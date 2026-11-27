@@ -30,6 +30,32 @@ const stagingXml = /* xml */ `
 	</SCL>
 `
 
+/** A staging document the IED is read from, never recorded: the project's own IED, set to fix while lent out. */
+const stagingOwnFixXml = /* xml */ `
+	<SCL ${ns} ${id}="source-root">
+		<Header id="Staging" fileType="SCD" uuid="10000000-0000-4000-8000-000000000001" version="0" revision="1"/>
+		<IED name="R" engRight="fix" owner="ProjectSource" uuid="20000000-0000-4000-8000-000000000001" ${id}="selected-ied">
+			<AccessPoint name="AP1" uuid="30000000-0000-4000-8000-000000000001"/>
+			<IEDSourceFiles>
+				<SclFileReference fileType="ICD" fileName="vendor" fileUuid="10000000-0000-4000-8000-000000000003" version="1" revision="0"/>
+			</IEDSourceFiles>
+		</IED>
+	</SCL>
+`
+
+/** A staging document the IED is read from: another project's IED, received with the fix right. */
+const stagingReceivedFixXml = /* xml */ `
+	<SCL ${ns} ${id}="source-root">
+		<Header id="Staging" fileType="SCD" uuid="10000000-0000-4000-8000-000000000001" version="0" revision="1"/>
+		<IED name="R" engRight="fix" owner="OtherProject" uuid="20000000-0000-4000-8000-000000000001" ${id}="selected-ied">
+			<AccessPoint name="AP1" uuid="30000000-0000-4000-8000-000000000001"/>
+			<IEDSourceFiles>
+				<SclFileReference fileType="ICD" fileName="vendor" fileUuid="10000000-0000-4000-8000-000000000003" version="1" revision="0"/>
+			</IEDSourceFiles>
+		</IED>
+	</SCL>
+`
+
 const IID = {
 	iedRef: { tagName: 'IED', id: 'selected-ied' },
 	fileType: 'IID',
@@ -68,6 +94,22 @@ describe('extract IED as IID - the project the IED goes back to is the document 
 					'/default:SCL/default:Header[@fileType="IID"]/default:SourceFiles/default:SclFileReference[@fileUuid="10000000-0000-4000-8000-000000000009"]',
 				],
 				unexpectedQueries: ['//default:IED[@owner="Staging"]'],
+			},
+		'own IED set to fix read from a staging document, the project as provenance holding its owner as Header id -> written with its owner':
+			{
+				sourceXml: stagingOwnFixXml,
+				targetXml: emptyTarget,
+				provenance: {
+					fileName: 'project.scd',
+					xml: /* xml */ `
+						<SCL ${ns} ${id}="project-root">
+							<Header id="ProjectSource" fileType="SCD" uuid="10000000-0000-4000-8000-000000000009" version="3" revision="C"/>
+						</SCL>
+					`,
+				},
+				expectedQueries: [
+					'/default:SCL/default:IED[@name="R"][@engRight="fix"][@owner="ProjectSource"]',
+				],
 			},
 	}
 
@@ -108,6 +150,20 @@ describe('extract IED as IID - a project recorded as source without a Header id'
 		'IED holding no owner, the project as provenance holding a Header with an empty id -> ASSERTION_FAILED, nothing written':
 			{
 				sourceXml: stagingXml,
+				targetXml: emptyTarget,
+				provenance: {
+					fileName: 'project.scd',
+					xml: /* xml */ `
+						<SCL ${ns} ${id}="project-root">
+							<Header id="" fileType="SCD" uuid="10000000-0000-4000-8000-000000000009" version="3" revision="C"/>
+						</SCL>
+					`,
+				},
+				expectedQueries: ['/default:SCL[count(*)=0]'],
+			},
+		'IED received with the fix right owned by another project, the project as provenance holding a Header with an empty id -> ASSERTION_FAILED, nothing written':
+			{
+				sourceXml: stagingReceivedFixXml,
 				targetXml: emptyTarget,
 				provenance: {
 					fileName: 'project.scd',
