@@ -11,7 +11,11 @@ import type {
 	ProcessReferenceFamily,
 	ReferencePlan,
 } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/reference-closure.types'
-import type { LandingOf } from '@/v2019C1/extensions/lifecycle/layers/topology'
+import type {
+	LandingOf,
+	LevelLandings,
+	SourceLevel,
+} from '@/v2019C1/extensions/lifecycle/layers/topology'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping/mapping.types'
 import type { CommitRefusal } from '@/v2019C1/hooks/before-commit/commit-plan.types'
 import type * as Core from '@dialecte/core'
@@ -130,4 +134,20 @@ export type WriteCopyReferencesParams = {
 	plan: ReferencePlan
 	/** The clone mappings of the copy: each source element named by the plan to the copy written of it. */
 	cloneMappings: readonly Scl.CloneMapping[]
+}
+
+export type MapFunctionLandingsParams = {
+	/** The levels the copied functions sit on in the source, each with the functions it holds. */
+	sourceLevels: readonly SourceLevel[]
+	/** Where each source level lands, as its row says. */
+	landings: LevelLandings
+}
+
+export type CopyMappingScopeParams = {
+	/** The record ids of the copied roots. */
+	rootIds: Iterable<string>
+	/** The parent the consumer pasted the copy under. */
+	anchor: Scl.Ref<Scl.ElementsOf>
+	/** Where each copied function lands when its level has a row, by its record id. */
+	functionLandings?: ReadonlyMap<string, Scl.Ref<Scl.ElementsOf>>
 }

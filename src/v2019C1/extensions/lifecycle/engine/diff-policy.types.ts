@@ -2,6 +2,7 @@ import type {
 	BoundLogicalNodeTypes,
 	TakeOvers,
 } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { CopyMappingScope } from '@/v2019C1/extensions/lifecycle/mapping/mapping.types'
 
 /**
  * What the consumer's `Resolution` tells the diff, resolved once (defaults applied) and handed down as ONE object:
@@ -20,4 +21,9 @@ export type DiffPolicy = {
 	 * its own document as the source (an instantiate) keeps reading it as a template.
 	 */
 	sourceIsProject?: true
+	/**
+	 * A copy inside one document, set by the verb that knows where it lands: the shared elements it reuses as its own
+	 * (see `ResolveMappingParams.copy`).
+	 */
+	copy?: CopyMappingScope
 }

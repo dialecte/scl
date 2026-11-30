@@ -7,6 +7,7 @@ import { foldSatelliteCompanions } from './satellite-companions'
 
 import { toRef } from '@dialecte/core/helpers'
 
+import { copyMappingScope, mapFunctionLandings } from '@/v2019C1/extensions/lifecycle/copy'
 import { readSatelliteIndex } from '@/v2019C1/extensions/lifecycle/cross-cutting/applied-satellites'
 import { readHeldApplications } from '@/v2019C1/extensions/lifecycle/cross-cutting/held-applications'
 import { withReferencesNotPlaced } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope'
@@ -40,8 +41,10 @@ import {
 	findLanding,
 	landAt,
 	readTemplateLevels,
+	readSourceLevels,
 	landLevelsByTag,
 	resolveLandedLevels,
+	resolveLevelLandings,
 	resolvePrimaryPlacement,
 	withLandedLevels,
 } from '@/v2019C1/extensions/lifecycle/layers/topology'
@@ -71,6 +74,7 @@ import type { TargetInstances } from '@/v2019C1/extensions/lifecycle/instance'
 import type { VariantSelection } from '@/v2019C1/extensions/lifecycle/layers/application'
 import type { PlacementLevel, TemplateLevel } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import type {
+	CopyMappingScope,
 	DecisionMappings,
 	ReportMapping,
 	ReportPass,
@@ -196,6 +200,18 @@ export async function reportAsd(
 			deepestLevel &&
 			findLanding({ placementLevels: placement.levels, levelId: deepestLevel.sourceRef.id })) ||
 		params.anchor
+	// a copy inside one document reuses as its own a shared element held by a level it lands everything inside
+	const copyScope =
+		firstPlacement && params.diffPolicy.sourceIsProject === true && anchor
+			? await readCopyMappingScope({
+					sourceQuery,
+					applicationRef,
+					composedFunctionRefs,
+					anchor,
+					placementLevels: placement.levels,
+				})
+			: undefined
+	const diffPolicy = copyScope ? { ...params.diffPolicy, copy: copyScope } : params.diffPolicy
 
 	const reportInstances: ReportInstance[] = []
 	// what each instance's selection of variants leaves out of the template, by instance record id
@@ -240,7 +256,7 @@ export async function reportAsd(
 			decisionMappings,
 			anchor,
 			removalBase,
-			diffPolicy: params.diffPolicy,
+			diffPolicy,
 			placeholderLineages: params.placeholderLineages,
 			namesFollow,
 			stoodOn: shared?.taken,
@@ -283,7 +299,7 @@ export async function reportAsd(
 				anchor,
 				foreignScope: foreignScopes.get(instance.id),
 				removalBase,
-				diffPolicy: params.diffPolicy,
+				diffPolicy,
 				placeholderLineages: params.placeholderLineages,
 				namesFollow,
 				selection,
@@ -312,7 +328,7 @@ export async function reportAsd(
 		decisionMappings,
 		anchor,
 		removalBase,
-		diffPolicy: params.diffPolicy,
+		diffPolicy,
 		placeholderLineages: params.placeholderLineages,
 		namesFollow,
 		selections,
@@ -435,6 +451,7 @@ async function reportApplicationInstance(
 		matchKey: params.matchKey,
 		removalBase: params.removalBase,
 		landings,
+		copy: params.diffPolicy.copy,
 	})
 	// what its roles refer to, on a first placement: placed whole, but what another clone of the placement places and
 	// what a function stood on holds; a variable applying to nothing reached is not placed, nor the references to it
@@ -864,4 +881,33 @@ async function readSharedFunctions(
 ): Promise<ReportedSharedFunctions> {
 	const functionRefs = await findComposedFunctionRefs(params.sourceQuery, params.applicationRef)
 	return reportSharedFunctions(query, { ...params, functionRefs })
+}
+
+/**
+ * The scope a copy of an application inside one document reuses its shared elements in: the application and the
+ * functions it composes, landing under the anchor or, each by its source level's row, where that row lands. One read of
+ * the functions' levels.
+ */
+async function readCopyMappingScope(params: {
+	sourceQuery: Core.Query<Config>
+	applicationRef: Scl.Ref<'Application'>
+	composedFunctionRefs: readonly Scl.Ref<Scl.ElementsOf>[]
+	anchor: Scl.Ref<Scl.ElementsOf>
+	placementLevels: readonly PlacementLevel[]
+}): Promise<CopyMappingScope> {
+	const { sourceQuery, applicationRef, composedFunctionRefs, anchor, placementLevels } = params
+	// one source level: everything lands under the anchor
+	const sourceLevels =
+		placementLevels.length > 0
+			? await readSourceLevels({ sourceQuery, primaryRefs: composedFunctionRefs })
+			: []
+	const functionLandings = mapFunctionLandings({
+		sourceLevels,
+		landings: resolveLevelLandings({ placementLevels }),
+	})
+	return copyMappingScope({
+		rootIds: [applicationRef.id ?? '', ...composedFunctionRefs.map((ref) => ref.id ?? '')],
+		anchor,
+		functionLandings,
+	})
 }

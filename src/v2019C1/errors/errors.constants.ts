@@ -17,10 +17,13 @@ export const SCL_ERRORS = defineErrors({
 		code: 'SCL1001',
 		message: 'The choice concerns an element the template does not bring',
 	},
-	/** A mapping choice for a mapping the instance already carries. `meta: { sourceId, tagName }` */
+	/**
+	 * A mapping choice for a locked mapping: the instance already carries it, or a copy landing inside the level holding
+	 * the element reuses it. `meta: { sourceId, tagName }`
+	 */
 	MAPPING_CHOICE_LOCKED: {
 		code: 'SCL1003',
-		message: 'The instance already carries the mapping of this element',
+		message: 'The mapping of this element is fixed: the consumer does not choose it',
 	},
 	/**
 	 * A mapping choice onto an element that is not a candidate.
