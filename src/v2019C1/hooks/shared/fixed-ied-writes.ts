@@ -1,3 +1,5 @@
+import { recordOfOperation } from './operation-record'
+
 import { NAME_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import {
@@ -80,12 +82,12 @@ export async function splitFixedIedWrites(
 	const { operations } = params
 	if (operations.length === 0) return { operations: [], kept: [] }
 	const fixedIeds = await readFixedIeds(query)
-	const records = operations.map(recordOf)
+	const records = operations.map((operation) => recordOfOperation({ operation }))
 	const held = new Map(records.map((record) => [record.id, record] as const))
 	const iedOf = await fixedIedOf(query, { records, fixedIeds, held })
 	const split: SplitFixedIedWrites = { operations: [], kept: [] }
 	for (const operation of operations) {
-		const record = recordOf(operation)
+		const record = recordOfOperation({ operation })
 		const ied = iedOf.get(record.id)
 		if (!ied) {
 			split.operations.push(operation)
@@ -99,8 +101,4 @@ export async function splitFixedIedWrites(
 		split.kept.push(kept)
 	}
 	return split
-}
-
-function recordOf(operation: Scl.Operation): Scl.RawRecord<Scl.ElementsOf> {
-	return operation.status === 'deleted' ? operation.oldRecord : operation.newRecord
 }

@@ -1,7 +1,12 @@
 import { refuseWith } from './commit-refusal'
 
 import { isFixed } from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping'
+import { iedsStampedOnCreate } from '@/v2019C1/hooks/after-created/min-requested-scd-file'
+import { iedsStampedOnUpdate } from '@/v2019C1/hooks/after-updated/min-requested-scd-file'
+import { iedsStampedOnDelete } from '@/v2019C1/hooks/before-delete/min-requested-scd-file'
 import { fixedIedOf, readFixedIeds } from '@/v2019C1/hooks/shared/fixed-ied-writes'
+import { planMinRequestedScdFiles } from '@/v2019C1/hooks/shared/min-requested-scd-file/sync-min-requested-scd-files'
+import { recordOfOperation } from '@/v2019C1/hooks/shared/operation-record'
 import { followTupleTargetRename } from '@/v2019C1/hooks/shared/tuple-reference-rename'
 
 import type {
@@ -33,7 +38,7 @@ export async function fixedIeds({ plan }: CommitStepParams): Promise<CommitStepR
 			stepOperations.map((operation) => ({ operation, step })),
 		),
 	]
-	const records = written.map(({ operation }) => recordOf(operation))
+	const records = written.map(({ operation }) => recordOfOperation({ operation }))
 	const held = new Map(records.map((record) => [record.id, record] as const))
 	const iedOf = await fixedIedOf(query, { records, fixedIeds: guarded, held })
 	// a record moved out of a guarded IED is a write there too: judged where it was
@@ -52,17 +57,19 @@ export async function fixedIeds({ plan }: CommitStepParams): Promise<CommitStepR
 	const fixedKept: FixedKeptWrite[] = []
 	const withdrawn = new Map<CommitStepName, Set<string>>()
 	for (const { operation, step } of written) {
-		const record = recordOf(operation)
+		const record = recordOfOperation({ operation })
 		const ied = iedOf.get(record.id) ?? movedFrom.get(record.id)
-		// a parent's children list follows a child's own write, refused or taken back on its own
-		if (!ied || isChildrenOnly(operation)) continue
+		if (!ied) continue
 		const element = { tagName: record.tagName, id: record.id }
+		// a step's write inside the IED is taken back whole, its parents' children lists with it
 		if (step) {
 			fixedKept.push({ ied, record: element, status: operation.status, step })
 			withdrawn.set(step, (withdrawn.get(step) ?? new Set()).add(record.id))
 			continue
 		}
-		if (refusedIds.has(record.id)) continue
+		// a parent's children list gaining or losing a child follows that child's own write, refused on its own; the same
+		// children in another order is a write of the parent
+		if (isChildFollower({ operation }) || refusedIds.has(record.id)) continue
 		refusedIds.add(record.id)
 		const refusal: CommitRefusal = {
 			key: 'IED_FIXED_WRITTEN',
@@ -90,7 +97,7 @@ async function readGuardedIeds(
 	if (after.size === 0) return after
 	const firstOfIed = new Map<string, Scl.Operation>()
 	for (const operation of params.operations) {
-		const record = recordOf(operation)
+		const record = recordOfOperation({ operation })
 		if (record.tagName === 'IED' && !firstOfIed.has(record.id)) firstOfIed.set(record.id, operation)
 	}
 	return new Map(
@@ -132,17 +139,78 @@ export async function readRenameKept(
 	return [...kept.values()]
 }
 
-/** Whether an update changes only the record's children list: no attribute, value or parent of its own. */
-function isChildrenOnly(operation: Scl.Operation): boolean {
-	if (operation.status !== 'updated') return false
-	const { oldRecord, newRecord } = operation
-	return (
-		oldRecord.value === newRecord.value &&
-		oldRecord.parent?.id === newRecord.parent?.id &&
-		JSON.stringify(oldRecord.attributes) === JSON.stringify(newRecord.attributes)
-	)
+/**
+ * The stamps of the current SCD the transaction's edits bring that its hooks left out of an IED with the `fix`
+ * engineering right (its owner is not told this project needs a newer file): the IEDs each edit stamps, as its hook
+ * reads them, planned again on the staged state; one entry per fix IED, `step: 'minRequestedScdFiles'`. A deleted
+ * record's IEDs are read from what the staged state still holds. Read by the commit's preview only.
+ */
+export async function readStampKept(
+	query: Core.Query<Config>,
+	params: { operations: ReadonlyArray<Scl.Operation> },
+): Promise<FixedKeptWrite[]> {
+	const iedRefs = new Map<string, Scl.Ref<'IED'>>()
+	for (const operation of params.operations) {
+		const stamped = await iedsStampedBy(query, { operation })
+		for (const ref of stamped) iedRefs.set(ref.id, ref)
+	}
+	if (iedRefs.size === 0) return []
+	const planned = await planMinRequestedScdFiles(query, { iedRefs: [...iedRefs.values()] })
+	const byIed = new Map<string, FixedKeptWrite>()
+	for (const { ied } of planned.kept) {
+		if (byIed.has(ied.id)) continue
+		byIed.set(ied.id, {
+			ied,
+			record: { tagName: ied.tagName, id: ied.id },
+			status: 'updated',
+			step: 'minRequestedScdFiles',
+		})
+	}
+	return [...byIed.values()]
 }
 
-function recordOf(operation: Scl.Operation): Scl.RawRecord<Scl.ElementsOf> {
-	return operation.status === 'deleted' ? operation.oldRecord : operation.newRecord
+/** The IEDs an operation stamps with the current SCD, as the hook of its kind reads them. */
+async function iedsStampedBy(
+	query: Core.Query<Config>,
+	params: { operation: Scl.Operation },
+): Promise<Scl.Ref<'IED'>[]> {
+	const { operation } = params
+	if (operation.status === 'created')
+		return iedsStampedOnCreate(query, { record: operation.newRecord })
+	if (operation.status === 'deleted')
+		return iedsStampedOnDelete(query, { record: operation.oldRecord })
+	return iedsStampedOnUpdate(query, {
+		oldRecord: operation.oldRecord,
+		newRecord: operation.newRecord,
+	})
+}
+
+/**
+ * Whether an update only follows a child's own write: the record's attributes, value and parent unchanged, and its
+ * children list gaining or losing children, not the same children in another order.
+ */
+function isChildFollower(params: { operation: Scl.Operation }): boolean {
+	const { operation } = params
+	if (operation.status !== 'updated') return false
+	const { oldRecord, newRecord } = operation
+	if (oldRecord.value !== newRecord.value || oldRecord.parent?.id !== newRecord.parent?.id)
+		return false
+	if (!sameAttributes({ before: oldRecord.attributes, after: newRecord.attributes })) return false
+	const before = oldRecord.children.map((child) => child.id)
+	const after = newRecord.children.map((child) => child.id)
+	const sameSet = before.length === after.length && before.every((id) => after.includes(id))
+	return !sameSet
+}
+
+/** Whether two attribute lists hold the same names with the same values, in any order. */
+function sameAttributes(params: {
+	before: Scl.RawRecord<Scl.ElementsOf>['attributes']
+	after: Scl.RawRecord<Scl.ElementsOf>['attributes']
+}): boolean {
+	const { before, after } = params
+	const values = new Map(before.map((attribute) => [attribute.name, attribute.value] as const))
+	return (
+		before.length === after.length &&
+		after.every((attribute) => values.get(attribute.name) === attribute.value)
+	)
 }

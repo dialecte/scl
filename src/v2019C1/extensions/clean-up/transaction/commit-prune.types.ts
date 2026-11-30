@@ -64,7 +64,8 @@ export type CommitPrune = {
 	normalised: NormalisedReferenceGroups[]
 	/**
 	 * What the commit leaves as it is inside an IED with the `fix` engineering right: each write a step of the commit would
-	 * make there (`step`), and each reference a rename of the transaction left there (`step: 'renames'`).
+	 * make there (`step`), each reference a rename of the transaction left there (`step: 'renames'`), and each fix IED an
+	 * edit of the transaction would have stamped with the current SCD, once per IED (`step: 'minRequestedScdFiles'`).
 	 */
 	fixedKept: FixedKeptWrite[]
 }
@@ -72,8 +73,8 @@ export type CommitPrune = {
 /** How the preview reads a transaction the commit refuses. */
 export type CommitPruneOptions = {
 	/**
-	 * List the moves the commit does not follow and the incoherent uuid references in `refusals` instead of throwing the
-	 * first; every other refusal still throws.
+	 * List the moves the commit does not follow, the incoherent uuid references and the writes inside a fix IED in
+	 * `refusals` instead of throwing the first; every other refusal still throws.
 	 */
 	collect?: boolean
 }

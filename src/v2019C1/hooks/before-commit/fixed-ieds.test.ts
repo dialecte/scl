@@ -143,6 +143,7 @@ describe('tx.cleanUp.commitPrune - collecting, a write inside a fix IED is liste
 	async function act({ source }: SclTest.ActParams<SclTest.BaseXmlTestCase>): Promise<void> {
 		const refusals = await previewThenCommit({
 			source,
+			refused: true,
 			write: async (tx) => {
 				await tx.delete({ tagName: 'ExtRef', id: 'ext9' })
 			},
@@ -252,24 +253,28 @@ describe('tx.cleanUp.commitPrune - the references a rename left in a fix IED are
 })
 
 /**
- * What a preview read after the writes gives; the transaction is then committed, a commit refusing a write inside a fix
- * IED caught (the collecting preview lists that refusal).
+ * What a preview read after the writes gives; the transaction is then committed. With `refused`, the commit must
+ * refuse a write inside a fix IED (the collecting preview lists that refusal); without, it must commit.
  */
 async function previewThenCommit<Result>(params: {
 	source: SclTest.ActParams<SclTest.BaseXmlTestCase>['source']
 	write: Write
 	read: (tx: Scl.Transaction) => Promise<Result>
+	refused?: boolean
 }): Promise<Result> {
-	const { source, write, read } = params
+	const { source, write, read, refused = false } = params
 	let result: Result | undefined
+	let refusal: string | undefined
 	try {
 		await source.transaction(async function preview(tx) {
 			await write(tx)
 			result = await read(tx)
 		})
 	} catch (error) {
-		if (toDialecteError(error)?.key !== 'IED_FIXED_WRITTEN') throw error
+		refusal = toDialecteError(error)?.key
+		if (refusal !== 'IED_FIXED_WRITTEN') throw error
 	}
+	expect(refusal).toBe(refused ? 'IED_FIXED_WRITTEN' : undefined)
 	return result as Result
 }
 

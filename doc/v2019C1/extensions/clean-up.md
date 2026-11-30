@@ -102,7 +102,9 @@ else await prepared.commit()
 - `fixedKept`: what the commit leaves as it is inside an IED with the `fix` engineering right (such an IED is never
   written), each `{ ied: { tagName, id, name }, record: { tagName, id }, status, step }`: a write a step of the commit
   would make there, taken back (`step` is that step: `objectReferenceValues`, `tupleNames`, ...), then each reference a
-  rename of the transaction left there (`step: 'renames'`). A write of the transaction itself inside such an IED is
+  rename of the transaction left there (`step: 'renames'`), then each fix IED an edit of the transaction would have
+  stamped with the current SCD (`MinRequestedSCDFiles`), once per IED (`step: 'minRequestedScdFiles'`): its owner is not
+  told this project needs a newer file. A write of the transaction itself inside such an IED is
   refused (`IED_FIXED_WRITTEN`), listed in `refusals` with `{ collect: true }`.
 - `types`: each data type the commit removes as unused, with the records it holds. A `DataTypeTemplates` they leave
   empty is listed under `containers`, holding none of them.

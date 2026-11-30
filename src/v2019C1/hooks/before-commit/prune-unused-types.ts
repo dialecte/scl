@@ -44,7 +44,14 @@ export async function pruneUnusedTypes(params: {
 			.flatMap((tree) => tree.records.slice(1))
 			.filter((record) => !alreadyGone.has(record.id))
 		return await buildCascadeOperations(query, {
-			cascade: { gone, causeById: new Map<string, string>(), deleted: [], within, cleared: [] },
+			cascade: {
+				gone,
+				causeById: new Map<string, string>(),
+				deleted: [],
+				within,
+				cleared: [],
+				fixedKept: [],
+			},
 			deletedRoots: trees.map((tree) => tree.root),
 			pending,
 		})

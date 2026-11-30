@@ -32,6 +32,7 @@ async function prunedCategory(tx: Scl.Transaction): Promise<{
 			deleted: [outside] as Scl.TrackedRecord<Scl.ElementsOf>[],
 			within: [],
 			cleared: [],
+			fixedKept: [],
 		},
 		everythingRead: new Map(
 			[category, held, outside].map((record) => [

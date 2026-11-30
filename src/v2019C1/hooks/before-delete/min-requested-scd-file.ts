@@ -26,11 +26,21 @@ export async function syncMinRequestedScdFileOnDelete<GenericElement extends Scl
 	query: Core.Query<Config>,
 	params: { record: Scl.RawRecord<GenericElement> },
 ): Promise<Scl.Operation[]> {
-	const record = widen(params.record)
-	if (record.tagName === 'IED') return []
-
-	const iedRefs = await resolveDeletedSubtreeIeds(query, { record })
+	const iedRefs = await iedsStampedOnDelete(query, { record: widen(params.record) })
 	return syncMinRequestedScdFiles(query, { iedRefs })
+}
+
+/**
+ * The IEDs deleting `record` stamps with the current SCD ({@link syncMinRequestedScdFileOnDelete}), read while its
+ * subtree is still readable; none for an IED itself.
+ */
+export async function iedsStampedOnDelete(
+	query: Core.Query<Config>,
+	params: { record: Scl.RawRecord<Scl.ElementsOf> },
+): Promise<Scl.Ref<'IED'>[]> {
+	const { record } = params
+	if (record.tagName === 'IED') return []
+	return resolveDeletedSubtreeIeds(query, { record })
 }
 
 async function resolveDeletedSubtreeIeds(
