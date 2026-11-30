@@ -7,6 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.31.0] - 2026-11-27
+
+`extract.ied` writes an IID of a real IED; a first placement of an IED keeps the project's subnetwork, takes the edition of an older ICD, records no file identity a file never had and can refuse a taken name with a proposal; requires `@dialecte/core` 0.17.1 (parallel IndexedDB reads fix). Behaviour changes: a fork placement refuses a taken IED name by default, a joined subnetwork keeps the project's settings, a pre-2007 C 5 source gets no `fileUuid`.
+
+### Added
+
+- `collisions: 'number' | 'refuse'` on an IED's report, apply and `instantiate.ied`: with `refuse`, a first placement whose IED name another IED of the project holds waits for a name (`requiresDecision: 'name-taken'`, `needsName: { taken, proposal }`, the proposal being the name numbering would write) and the apply refuses a taken name with the new `IED_NAME_TAKEN` (`SCL2018`, `meta: { name }`), nothing written.
+- With `collisions: 'refuse'`, an IED named `TEMPLATE` (a type name, not bound to a place in the project) waits for a name too (`requiresDecision: 'name-template'`, the first numbered name free proposed), refused unnamed with the new `IED_NAME_INVALID` (`SCL2019`, `meta: { name, issue }`). A name the consumer chooses for a placed IED is checked against the IED name type: empty, the reserved `None` or a broken pattern is refused with `IED_NAME_INVALID`, whatever `collisions`.
+- An IED's report records the collisions it was made with (`report.target.collisions`, asked or the scenario's default): an apply asking for others is refused with `REPORT_TARGET_MISMATCH` (`meta: { field: 'collisions' }`).
+- The report of a first placement from a file that is not an ISD and holds a process part (a `Substation`, `Process` or `Line`) warns `process-section-not-placed` (`{ fileType, lnodes }`): that part is never placed.
+- An IED placed from an ICD of a previous edition (before 2007 C 5; a root stating no version is a 2003 file) that states no original edition takes the edition of its file (`originalSclVersion`, `originalSclRevision`, `originalSclRelease` from the file's root; a 2003 file the version only).
+- An IED placed from an ICD records the ICD in its `IEDSourceFiles` whatever the scenario, a fork included.
+- `extract.ied` writes an IID of a real IED (`fileType: 'IID'`): the IED alone as the project holds it, every binding, receiver and report client kept as it is, its own communication with its addresses, the data types it needs, its `IEDSourceFiles` and `MinRequestedSCDFiles` as the source holds them, and its `owner` written as the project's `Header` id when it holds none; `includeSubstation` as for a CID. Suggested file name `<IED>.iid`. New warnings: `input-bound-outside` (an input or output bound to an IED the file does not hold, kept with its binding) and `bound-lnodes-not-carried` (the LNodes the IED implements, the substation part not written). An IED with no address is written. New type `IidExtractParams`. `interactingIeds` and `clientRefs`, options of a CID, are refused on an IID (`OPTION_NOT_AVAILABLE`).
+- `query.lifecycle.exportOptions` lists the IID after the CID: offered for a real IED, refused `IED_NOT_IMPLEMENTED` for a specification IED.
+
+### Changed
+
+- **Behaviour change: a first placement of an IED keeps the project's subnetwork as it is.** Joining a `SubNetwork` the project holds, the IED adds its `ConnectedAP`s only: the subnetwork's own attributes and settings (`BitRate`, `Text`, `Private`) stay the project's, whatever the file holds, for an ICD and an ISD alike (an update already did so). A subnetwork the project lacks is still added whole. An update of a template's instance the project holds adds its connections the same way, the project's subnetwork settings never taken over; the standard leaves whose settings a shared subnetwork keeps open. A fork update (an IED keeping the file's identity, updated from another version of the file) still follows that version's Communication, as before.
+- **Behaviour change: a fork placement refuses a taken IED name by default.** An ISD instance placed into a project where another IED holds its name now waits for a name (`collisions` defaults to `refuse` for a placement keeping the file's identity); pass `collisions: 'number'` to keep numbering it, or give the name (`values.name` in the decision; `tx.lifecycle.update.ied` takes `collisions` and the report's decisions too). A template ISD or an ICD placed as a new instance is still numbered by default.
+- **Behaviour change: no invented file identity in provenance.** A source of an edition before 2007 C 5 (a root stating no version included) holds no file uuid of its own; the `SclFileReference` written for it (an IED's, a function's, a document's) carries no `fileUuid`, and is matched by its file name. This includes a file exported from a document created before `@dialecte/core` 0.17, whose root states no version: it reads as a 2003 file.
+- Requires `@dialecte/core` 0.17.1 (pinned exactly, was 0.17.0): the IndexedDB store no longer fails a read or a write with `PrematureCommitError` under load, so parallel reads of one project, such as two queries started together, no longer fail. An app moves its other dialecte packages to core 0.17.1 with this one, keeping one `@dialecte/core` in its lockfile.
+
+## [0.30.0] - 2026-11-27
+
+`extract.ssd` carries the IEDs of its scope with their communication, as an SSD or an SCD, and writes the data types of the LNodes its levels and equipment hold; a copy lists, per family, the references it carries that leave what it copies, kept by default and droppable; a behaviour variable repeating in `lnodeUuid` the LNode of its own input or output no longer blocks a copy, an instantiate or a merge. scl runs on `@dialecte/core` 0.17.0.
+
+Breaking: `extract.ssd` now writes, by default, every IED the scope's LNodes are tied to, and those LNodes keep their bindings; its `sections-not-carried` warning is removed. See Changed and Removed.
+
+### Added
+
+- A copy's report (`scenario: 'copy'`) lists, per family, the references the copy carries naming an element of the document outside what it copies: one `DecisionGroup` each, `kind: 'references'`, id `outside-references:<family>` (`source-signal`, `control-signal`, `function-reference`, `terminal-node`), kept by default, depending on nothing, its rows in `references: OutsideReference[]` (`holder`, `target`, `effect: 'cleared' | 'deleted'`). `apply` writes each family as decided: kept as written, or — skipped — a `SourceRef` / `ControlRef` with its link removed and its expected data filled, a `FunctionRef` or a `Terminal` not written. `DecisionGroup.kind`, `DecisionGroup.references` and the type `OutsideReference` are additions to the public types.
+- `extract.ssd` carries the IEDs the scope's LNodes are tied to, with their communication. `ieds` chooses them: a rule by kind and assignment (`{ specification, implemented, shared: 'carry' | 'leave-out' }`) or an explicit list; the default `ALL_BOUND_IEDS` carries every one, `TEMPLATE_IED_SELECTION` only the specification IEDs the scope alone uses. A carried IED keeps its source files, its minimum SCD files and its lineage (a real IED stays real). An LNode bound to it keeps its binding, its data and the inputs and outputs implementing its specified ones; one bound to an IED not carried is released. A list naming an IED tied to no LNode of the scope is refused (`EXTRACT_IED_NOT_BOUND`, `SCL2017`).
+- `extract.ssd` takes `fileType: 'SSD' | 'SCD' | 'by-content'` (default `'SSD'`; `'by-content'` writes an SCD when a real IED is carried) and returns the file type written.
+- `extract.ssd` takes `addresses: 'drop' | 'keep'`: by default an SSD leaves the `Address` of each carried connection, GSE and SMV out (`address-not-carried`) and an SCD keeps them; an SCD written without them is told incomplete (`scd-incomplete`).
+- An input or output of a carried IED naming an IED not carried keeps its signal names and loses their uuids and the control block it names (`external-input`); one naming it by uuid only is reduced. A receiver or report client naming such an IED is left out.
+- New warnings: `ied-not-carried`, `external-input`, `address-not-carried`, `scd-incomplete`.
+- Import diagnostic `redundant-lnode-uuid` (information): a behaviour variable repeating in `lnodeUuid` the LNode of its own input or output is kept as read on import, no `dataName` written from that `lnodeUuid`, instead of the `exclusive-reference-groups` warning. Type `RedundantLNodeUuidDiagnostic`; `CommitPrune.normalised`, type `NormalisedReferenceGroups`.
+
+### Changed
+
+- `extract.ssd` no longer drops the IEDs and the Communication of the source: by default every IED the scope's LNodes are tied to is written, real ones included, and their LNodes keep their bindings (before, every bound LNode was released). Pass `ieds: TEMPLATE_IED_SELECTION`, or a list, to carry fewer.
+- `extract.ssd` writes the data types of the LNodes held by a level or an equipment, as for those a function holds.
+
+### Removed
+
+- The `sections-not-carried` warning of `extract.ssd`.
+
+### Fixed
+
+- **A behaviour variable repeating in `lnodeUuid` the LNode of its input or output no longer blocks a copy, an instantiate or a merge.** An `InputVar` / `OutputVar` naming its input or output (`inputName` / `inputUuid`, `outputName` / `outputUuid`) and holding, as its data group, only the `lnodeUuid` of the LNode holding that input or output (the shape some tools write) was refused at the commit (`REFERENCE_INCOHERENT`, `groups-together`). The commit now drops that `lnodeUuid`, and a `dataName` naming that LNode alone, and refuses nothing; `commitPrune` lists each such variable in its new `normalised` field, with the LNode the dropped attribute named. The copy report lists no refusal for it. Any other variable holding both groups is still refused.
+
 ## [0.29.0] - 2026-11-26
 
 `extract.ied` writes the CID of a real IED, with the IEDs it receives from; a Function or an Application is copied inside one document; a move is reported and applied for a merge review; `dataflow.unsubscribe` ends subscriptions; `boundIeds` lists the IEDs an SSD scope binds; the commit preview collects every refusal; an IED built from a template ISD takes only its shell; apply and extract report one forward-only progress plan; a vendor `Private` is read as an ordinary element. scl runs on `@dialecte/core` 0.17.0.

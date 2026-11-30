@@ -1,8 +1,9 @@
 import type { EditableAttribute, IdentityCollision } from '../constraints'
-import type { LifecycleScenario, LifecycleVerb } from '../contract.types'
+import type { IedCollisions, LifecycleScenario, LifecycleVerb } from '../contract.types'
 import type { OffLevel } from '../layers/topology/resolve-primary-placement.types'
 import type { ReportMapping } from '../mapping/mapping.types'
 import type { ReferenceOutsideScope } from './contribution-scope.types'
+import type { DecisionPolicy } from './decision-policy.types'
 import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-key-taken.types'
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
@@ -48,13 +49,22 @@ export type KeptTextChange = TextChange & { reason: KeptAttributeReason }
  * - `unbinds-another-ied`: the removal, in the specification of an IED an update updates, deletes an LNode the project
  *   bound to another IED; accepted, it goes with that binding (nothing in the other IED changes), skipped, it stays;
  * - `changes-another-ied`: accepting the group, in an IED update, changes another IED (`report.otherIedImpacts` lists
- *   what); accepted, it is written with that change, skipped, the other IED stays as it is.
+ *   what); accepted, it is written with that change, skipped, the other IED stays as it is;
+ * - `name-taken`: a first placement of an IED with `collisions: 'refuse'` whose name another IED of the project holds;
+ *   accepted with a free name (`values.name`), placed under it; skipped, nothing is placed (`needsName` proposes one);
+ * - `name-template`: a first placement of an IED with `collisions: 'refuse'` named `TEMPLATE`, the name of an IED type
+ *   not bound to a place in the project: decided as `name-taken` (`needsName` proposes a numbered name);
+ * - `no-default`: the report's decision policy (`every-change`) leaves no change a default: accepted, it is written,
+ *   skipped, it is not.
  */
 export type DecisionRequiredReason =
 	| 'value-outside-enumeration'
 	| 'names-deleted-data'
 	| 'unbinds-another-ied'
 	| 'changes-another-ied'
+	| 'name-taken'
+	| 'name-template'
+	| 'no-default'
 
 /**
  * One element's attributes compared: the changes an accepted update writes, its type references naming a type of other
@@ -261,6 +271,12 @@ export type DecisionGroup = {
 	 */
 	requiresDecision?: DecisionRequiredReason
 	/**
+	 * A first placement of an IED asking for a name (`requiresDecision: 'name-taken'` or `'name-template'`): the name it
+	 * cannot keep (`taken`: one the project holds, or `TEMPLATE`) and the one numbering would write (`proposal`), so every
+	 * consumer offers the same proposal.
+	 */
+	needsName?: { taken: string; proposal: string }
+	/**
 	 * The primary element's user-editable attributes with their edit mode
 	 * (schema-derived via the attribute classifier), tagged at report time so the UI
 	 * renders inputs directly from the report without re-deriving. Omitted until the
@@ -280,6 +296,20 @@ export type DecisionGroup = {
 	 * the review types others.
 	 */
 	keyTaken?: KeyTaken
+	/**
+	 * `'references'`: the group keeps the references a copy carries out of what it copies, of one family (`references`):
+	 * skipped, each is dropped as its `effect` says; its holders are written whatever the decision.
+	 */
+	kind?: 'references'
+	/** The references a `kind: 'references'` group decides: each holder, what it names, and what a skip does to it. */
+	references?: OutsideReference[]
+}
+
+/** A reference a copy carries out of what it copies: kept, or — skipped — its link cleared or its holder not written. */
+export type OutsideReference = {
+	holder: ReportedElement
+	target: ReportedElement
+	effect: 'cleared' | 'deleted'
 }
 
 /**
@@ -374,6 +404,8 @@ export type ReportTarget = {
 	targetInstance?: ReportedElement
 	/** The type of file the source is (`.isd`, `.icd`, `.iid`, or `.scd`, `.xml` and none for an SCD): an IED's report only. */
 	fileType?: SclFileType
+	/** What a first placement does with a taken name, asked or the scenario's default: an IED's report only. */
+	collisions?: IedCollisions
 }
 
 /** What a report applied to another target differs on first: `report` when it carries no target. */
@@ -386,6 +418,11 @@ export type DiffReport = {
 	 * built from carry none.
 	 */
 	target?: ReportTarget
+	/**
+	 * How the report's changes are decided (see {@link DecisionPolicy}), written by `query.lifecycle.report`: `apply`
+	 * refuses the decisions it does not take. The per-layer reports the surface is built from carry none.
+	 */
+	decisionPolicy?: DecisionPolicy
 	/** One entry per reported instance (`Application`/`Function`). */
 	instances: ReportInstance[]
 	/**
@@ -529,6 +566,15 @@ export type ReportWarning =
 			code: 'specification-instance-unresolved'
 			/** The template's application or function. */
 			source: AnyRefOrRecord
+	  }
+	| {
+			/**
+			 * A first placement of an IED from a file that is not an ISD and holds a process part (a `Substation`, a `Process`
+			 * or a `Line`): that part is not placed, its LNodes match nothing (`lnodes`, their number).
+			 */
+			code: 'process-section-not-placed'
+			fileType: SclFileType
+			lnodes: number
 	  }
 	| {
 			/**

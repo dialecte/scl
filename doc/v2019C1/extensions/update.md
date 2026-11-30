@@ -23,16 +23,17 @@ The `reconcile` / `diff` primitives below (in `extensions/lifecycle/engine`) are
 The verb-agnostic surface is the recommended consumer entry point. **Dialecte decides the track**, the consumer never picks it: ask for a report, then apply.
 
 ```ts
-query.lifecycle.report({ verb, scenario, sourceQuery, baseQuery?, ref, anchor, resolution? }) // -> DiffReport { target, instances, needsDecisions, summary, mappings, templateInstances, offLevel?, revisionBase? }
+query.lifecycle.report({ verb, scenario, sourceQuery, baseQuery?, ref, anchor, resolution?, decisionPolicy? }) // -> DiffReport { target, decisionPolicy, instances, needsDecisions, summary, mappings, templateInstances, offLevel?, revisionBase? }
 tx.lifecycle.apply({ verb, scenario, sourceQuery, baseQuery?, ref, anchor, report, resolution? }) // -> ApplyResult { report, instances }
 ```
 
-The parameter types are exported as `LifecycleReportParams` (`LifecycleTarget & { resolution? }`), `LifecycleApplyParams` and `Resolution`; `LifecycleTarget` is a verb arm (`LifecycleVerbTarget`) and a scenario arm (`LifecycleRevisionBase`): only `scenario: 'fork'` takes `baseQuery`.
+The parameter types are exported as `LifecycleReportParams` (`LifecycleTarget & { resolution?, decisionPolicy? }`), `LifecycleApplyParams` and `Resolution`; `LifecycleTarget` is a verb arm (`LifecycleVerbTarget`) and a scenario arm (`LifecycleRevisionBase`): only `scenario: 'fork'` takes `baseQuery`.
 
 - `verb`: `'fsd'` (then `ref` is a `Function` or a `FunctionTemplate` — `FsdFunctionRef`), `'asd'` (then `ref` is an `Application`), `'ssd'` (then `ref` is the topology scope, `Substation`/`VoltageLevel`/`Bay` — see [the note below](#tx-lifecycle-update-ssd)), or `'ied'` (then `ref` is an `IED` and `anchor` the project's `SCL` — see [An IED](#an-ied-—-verb-ied)) — the **layer**;
 - `scenario`: `'instantiate'` | `'copy'` | `'template'` | `'fork'` — the **operation** (see below; defaults to `'template'`). `'template'` and `'fork'` are the two **Update** modes (`UpdateMode`); `'copy'` copies a Function or an Application inside the document itself (see [a copy](#a-copy-inside-one-document-—-scenario-copy));
 - `anchor`: the target parent the instance lives under / is placed into.
 - `baseQuery`: for a `fork` only, the **previous revision** of the file — the one the project was forked from. An element the project holds that the newer revision lacks is removed when the previous revision held it, and is the project's own otherwise (see [the fork](#scenario-—-instantiate-vs-template-vs-fork)). `report` and `apply` each read it once. Refused with `REVISION_BASE_OTHER_FILE` when its `Header` names another file than the newer revision's (both carry a `uuid`, and they differ); another scenario given one is refused with `REVISION_BASE_WITHOUT_FORK`.
+- `decisionPolicy` (`report` only, type `DecisionPolicy`): how the report's changes are decided. `'default'` (when absent): each group takes its suggested action unless it waits for a decision of its own. `'every-change'`: no change takes a default, every group waits for an explicit decision (`requiresDecision: 'no-default'`, a group already waiting keeps its reason; suggested `skip`), and the report needs decisions even for a first placement. The report records the policy it ran (`report.decisionPolicy`); `apply` enforces the report's: decisions that do not name every group are refused with `DECISION_REQUIRED` (`meta: { groupIds }`), nothing written. A policy the engine does not offer (a report read back from a file) is refused with `OPTION_NOT_AVAILABLE` (`meta: { option: 'decisionPolicy', value }`).
 - `resolution`: what the consumer resolved, as one object — `{ decisions?, mappings?, keepNameTypesFrom?, boundLogicalNodeTypes?, referencesByName?, sharedFunctions?, consumerManagedTags?, afterApply? }` (type `Resolution`). `apply` reads all of it but `boundLogicalNodeTypes` and `consumerManagedTags`; `report` reads `mappings`, `boundLogicalNodeTypes`, `referencesByName`, `sharedFunctions` and `consumerManagedTags`, so the report is re-derived from the consumer's choices and shows their consequence:
   - `decisions`: accept / skip (and edited values) per decision group — see [Decision groups](#decision-groups-full-track);
   - `mappings`: where a shared element lands, per source element — see [Shared-element mappings](#shared-element-mappings);
@@ -63,13 +64,20 @@ finds nothing left to change.
 
 ### An IED — `verb: 'ied'`
 
-`report({ verb: 'ied', sourceQuery, ref, anchor, targetInstance? })` answers what placing the IED `ref` of a source file
+`report({ verb: 'ied', sourceQuery, ref, anchor, targetInstance?, collisions? })` answers what placing the IED `ref` of a source file
 in the project would add, or what a newer revision of its template changes in the IED of the project placed from it,
 `anchor` being the project's `SCL` root.
 
 **First placement.** When the project holds no IED placed from it (or `scenario: 'instantiate'`): one instance with no
 root in the project (`rootRef` undefined), every element of the IED `added` — the `IEDSourceFiles` of an ISD among
-them —, on the fast track (`needsDecisions: false`), even when the project holds another IED of the same name. What its
+them —, on the fast track (`needsDecisions: false`) when the IED's name may be placed: numbered where another IED of the
+project holds it (`collisions: 'number'`, the default of a placement stamping the template's identity). With
+`collisions: 'refuse'` (the default of a fork), a name another IED holds puts the IED's group on the full track
+(`requiresDecision: 'name-taken'`, `needsName: { taken, proposal }`, the proposal being the name numbering would write),
+and so does the type name `TEMPLATE` (`requiresDecision: 'name-template'`, the first numbered name free proposed): the
+apply places the IED under the name the decision gives (`values.name`), refusing a name the project holds
+(`IED_NAME_TAKEN`) or no IED may take (`IED_NAME_INVALID`). The report records the collisions it was made with
+(`report.target.collisions`): an apply asking for others is refused (`REPORT_TARGET_MISMATCH`). What its
 access points' `ConnectedAP`s add to the project's `Communication` rides the IED's group as companions (see
 [`instantiate.ied`](./instantiate#ied)). The specification the file carries beside its IED (its substation section)
 follows, reported as an SSD's first placement: where each level lands (`report.mappings`, a level the project holds
@@ -322,8 +330,19 @@ query and `anchor` the parent the consumer picked: `report` lists the copy as a 
   takenBy, proposed }` — the values `apply` writes unless the review types others; `takenBy` is the sibling of the
   document holding it, or, with `copyOf: true`, the copy of a source element the copy places there before (named by
   that source element: it has no id before it is written).
-- **Outside references** the copy carries (a signal input from another function, a terminal on a node of another bay)
-  are kept as written.
+- **Outside references** — what the copy carries naming an element of the document outside it is listed per family, one
+  `DecisionGroup` each (`kind: 'references'`, id `outside-references:<family>`, kept by default, depending on nothing),
+  its rows in `references: { holder, target, effect }[]`: `source-signal` (a `SourceRef` naming an LNode, effect
+  `cleared`), `control-signal` (a `ControlRef` controlling an LNode, `cleared`), `function-reference` (a role's
+  `FunctionRef` naming a function the application does not compose, an EqFunction, `deleted`), `terminal-node` (a
+  `Terminal` on a connectivity node, `deleted`). Accepted, the reference is written as it is. Skipped, a `SourceRef` /
+  `ControlRef` keeps its own content and loses its link — path, uuid and what names the data there removed together —,
+  the expected data it lacked filled from what it named (`pLN`, `pDO`, `pDA`, none overwritten); a `FunctionRef` (with
+  its `SignalRole`s) or a `Terminal` is not written. A skipped group never leaves its holders' elements out, and a group
+  is decided over the roots the copy places only. A reference naming what the copy places follows the copy (one naming
+  a function left out names the original), one naming nothing stays as written, and the other references the copy
+  carries (a behaviour's variables, a variable's application, a process resource, a terminal on the grounded node) are
+  kept as written.
 - **LNodes**: no IED travels with the copy, so each copied LNode bound to one is released from it — `iedName` `None`,
   `ldInst` and `lnUuid` removed, its prefix, class and instance as its `LNodeSpecNaming` gives them, the specification
   IED that names removed (its logical device kept), the references of its implementation (a `DOS` / `SDS` / `DAS`
@@ -454,7 +473,19 @@ type DecisionGroup = {
 
 // 'value-outside-enumeration': the project's value of an IED is no longer one its type allows
 // 'names-deleted-data': a reference names data the update deletes
-type DecisionRequiredReason = 'value-outside-enumeration' | 'names-deleted-data'
+// 'unbinds-another-ied': the removal deletes an LNode the project bound to another IED
+// 'changes-another-ied': accepting the group changes another IED (report.otherIedImpacts)
+// 'name-taken': a first placement refusing a taken IED name, whose name another IED holds
+// 'name-template': a first placement refusing a taken IED name, named TEMPLATE
+// 'no-default': the report's decision policy (`every-change`) leaves no change a default
+type DecisionRequiredReason =
+	| 'value-outside-enumeration'
+	| 'names-deleted-data'
+	| 'unbinds-another-ied'
+	| 'changes-another-ied'
+	| 'name-taken'
+	| 'name-template'
+	| 'no-default'
 
 type RemovalSideEffect = { element: { tagName: string; id: string }; effect: 'deleted' | 'cleared' }
 
@@ -788,7 +819,8 @@ The engine always **owns uniqueness**, in one format: a taken value is numbered 
 and a value that already ends with a number gets the next free one instead of a second number (`Prot_1`
 taken → `Prot_2`, never `Prot_1_1`). A `values` override lets the user set an editable field (typically
 `name`): the user's value is applied first, then uniqueness is re-ensured — a user name that itself
-collides is still numbered. Only attributes listed in the group's `editableAttributes` are honoured.
+collides is still numbered, except the name of an IED placed with `collisions: 'refuse'`, refused instead
+(`IED_NAME_TAKEN`). Only attributes listed in the group's `editableAttributes` are honoured.
 
 Which values must be unique is read from the uniqueness rules of the schema (the identity constraints of
 the parent's definition, read with `query.getDefinition`), as the schema writes them:
@@ -986,12 +1018,15 @@ For `verb: 'ssd'`, `report`/`apply` act on the element `ref` names (same resolut
 ## `tx.lifecycle.update.ied`
 
 `tx.lifecycle.update.ied({ sourceQuery, iedRef, anchor, fileType, scenario?, targetInstance?, report?, decisions?,
-keepNameTypesFrom?, takeOver? })` updates the IED of the project placed from a template ISD with a newer revision of it
+keepNameTypesFrom?, takeOver?, collisions? })` updates the IED of the project placed from a template ISD with a newer revision of it
 (`scenario: 'template'`, the default), or the IED of an open ISD with another version of it (`scenario: 'fork'`, see
 [An IED](#an-ied-—-verb-ied)),
 as `apply` does for an IED's report (see [An IED](#an-ied-—-verb-ied)), or places it when the project holds none
-([`instantiate.ied`](./instantiate#ied)). Given a report and decisions, a group waiting for a decision left out is refused
-(`DECISION_REQUIRED`) before anything is written. Without them, it writes everything the revision brings, a change to
+([`instantiate.ied`](./instantiate#ied)), following `collisions` for a name another IED of the project holds: a fork
+refuses it by default with `IED_NAME_TAKEN`, `collisions: 'number'` numbers it, and a name given in the decisions
+(`values.name`) is placed; such a placement reads the report's decisions for the name only (to decide its groups, use
+`report` and `apply`). Updating an IED the project holds, given a report and decisions, a group waiting for a decision
+left out is refused (`DECISION_REQUIRED`) before anything is written. Without them, it writes everything the revision brings, a change to
 another IED with its cleanup included: run `report` first to see and decide what would. Returns the IED, `placed` or
 `reconciled`.
 
