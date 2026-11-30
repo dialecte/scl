@@ -50,9 +50,7 @@ export async function unsubscribe(
 			: { fcdas: [], dataSets: [], controlBlocks: [], confRevs: [], kept: [] }
 
 	const result: UnsubscribeResult = {
-		unbound: [],
-		removed: [],
-		unlinked: [],
+		...emptyUnsubscribeResult(),
 		registrations: bookkeeping.registrations,
 		supervisions: bookkeeping.supervisions.map(({ dai }) => dai),
 		kept: [...bookkeeping.kept, ...cleanup.kept],
@@ -90,6 +88,21 @@ export async function unsubscribe(
 	for (const { val } of bookkeeping.supervisions) await tx.delete(val)
 	await applyUnusedDataCleanup(tx, cleanup)
 	return result
+}
+
+export function emptyUnsubscribeResult(): UnsubscribeResult {
+	return {
+		unbound: [],
+		removed: [],
+		unlinked: [],
+		registrations: [],
+		supervisions: [],
+		kept: [],
+		fcdas: [],
+		dataSets: [],
+		controlBlocks: [],
+		confRevs: [],
+	}
 }
 
 async function applyUnusedDataCleanup(

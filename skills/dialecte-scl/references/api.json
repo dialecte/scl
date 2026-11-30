@@ -1129,7 +1129,8 @@
 				"deallocate an LNode",
 				"remove the values an LNode's specification imported into its IED and unlink its SourceRef/ControlRef from their ExtRef/ExtCtrl"
 			],
-			"declaredAt": "src/v2019C1/extensions/data-model/transaction/unlock-lnode.ts:56"
+			"declaredAt": "src/v2019C1/extensions/data-model/transaction/unlock-lnode.ts:58",
+			"example": "await tx.dataModel.unlockLNode({ lnode: { tagName: 'LNode', id: 'breaker' } })"
 		},
 		{
 			"path": "tx.history.addEntry",
