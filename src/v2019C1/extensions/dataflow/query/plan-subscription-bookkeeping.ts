@@ -4,14 +4,16 @@ import {
 	BUFFERED_ATTRIBUTE,
 	CLIENT_LN_TAG,
 	REPORT_CONTROL_TAG,
-	ENGINEERING_RIGHT_ATTRIBUTE,
-	FIXED_ENGINEERING_RIGHT,
 	INDEXED_ATTRIBUTE,
 } from './plan-subscription-bookkeeping.constants'
 import { readSubscriber } from './read-subscriber'
 import { registrationPrecision } from './registration-precision'
 import { resolveControlBlock } from './resolve-control-block'
 
+import {
+	ENGINEERING_RIGHT_ATTRIBUTE,
+	FIXED_ENGINEERING_RIGHT,
+} from '@/v2019C1/constants/attribute-names.constants'
 import { TUPLE_REFERENCE_PAIRS } from '@/v2019C1/constants/reference-pairs'
 import { iedNameOf } from '@/v2019C1/extensions/reference/query/ied-tuple/ied-name-of'
 import { readAttribute } from '@/v2019C1/helpers'

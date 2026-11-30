@@ -40,7 +40,7 @@ const targetXml = /* xml */ `
 `
 
 describe('import.deep - the Private merge reads no more than main', () => {
-	it('an SCL Private merged into the target bay’s SCL Private of its type → no more store calls than main: 5', async () => {
+	it('an SCL Private merged into the target bay’s SCL Private of its type → no more store calls than main: 6, one the fix IEDs read by the commit', async () => {
 		const { source, target } = await createSclTestProject({
 			sourceXml,
 			targetXml,
@@ -63,6 +63,7 @@ describe('import.deep - the Private merge reads no more than main', () => {
 			return sum + (report[tally]?.count ?? 0)
 		}, 0)
 
-		expect(storeCalls).toBeLessThanOrEqual(5)
+		// main's 5, and the commit's one lookup of the IEDs with the fix engineering right
+		expect(storeCalls).toBeLessThanOrEqual(6)
 	})
 })

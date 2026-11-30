@@ -36,8 +36,7 @@ export type DeleteCascade = {
 	deleted: Scl.TrackedRecord<Scl.ElementsOf>[]
 	within: Scl.RawRecord<Scl.ElementsOf>[]
 	cleared: OrphanedRef[]
-	/** None when absent (a cascade built without a read, e.g. a step's empty one). */
-	fixedKept?: FixedIedRef[]
+	fixedKept: FixedIedRef[]
 }
 
 /** A reference a delete leaves as it is because it sits in an IED with the `fix` engineering right: that IED. */

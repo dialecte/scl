@@ -198,8 +198,8 @@ type Source = SclTest.ActParams<SclTest.BaseXmlTestCase>['source']
 
 /** What a preview says the commit does beside the edits: its count of staged operations left out. */
 function sideEffectsOf(preview: CommitPrune): Omit<CommitPrune, 'stagedCount' | 'normalised'> {
-	const { containers, types, moves, released, refusals } = preview
-	return { containers, types, moves, released, refusals }
+	const { containers, types, moves, released, refusals, fixedKept } = preview
+	return { containers, types, moves, released, refusals, fixedKept }
 }
 
 /** A ref of a fixture, by tag and id. */

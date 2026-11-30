@@ -340,4 +340,15 @@ export const SCL_ERRORS = defineErrors({
 		code: 'SCL4004',
 		message: 'A uuid reference the transaction writes cannot be named coherently',
 	},
+	/**
+	 * A transaction writes inside an IED with the `fix` engineering right (another project's IED, or one checked out):
+	 * such an IED is never written. An IED fix both before and after the transaction is guarded; taking it out of the
+	 * fix right, putting it in, or deleting it whole is not refused. The engine's own cascades leave such an IED as it is
+	 * and list it. `meta: { ied: { tagName, id, name }, record: { tagName, id }, status }` — the first write in log
+	 * order; the commit throws it, `tx.cleanUp.commitPrune({ collect: true })` lists every one.
+	 */
+	IED_FIXED_WRITTEN: {
+		code: 'SCL4005',
+		message: 'The transaction writes inside an IED with the fix engineering right',
+	},
 })

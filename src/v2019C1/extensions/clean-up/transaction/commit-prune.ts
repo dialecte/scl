@@ -7,6 +7,7 @@ import { buildPathFromAncestry } from '@/v2019C1/extensions/reference/query/buil
 import { compareDocumentOrder } from '@/v2019C1/extensions/reference/query/find/compare-document-order'
 import { readAttribute } from '@/v2019C1/helpers'
 import { planCommit } from '@/v2019C1/hooks/before-commit/before-commit'
+import { readRenameKept, readStampKept } from '@/v2019C1/hooks/before-commit/fixed-ieds'
 import { identityOf } from '@/v2019C1/hooks/shared/element-identity'
 
 import type {
@@ -45,6 +46,8 @@ export async function commitPrune(
 ): Promise<CommitPrune> {
 	const operations = tx.getStagedOperations()
 	const planned = await planCommit({ operations, query: tx, collect: options.collect ?? false })
+	const renameKept = await readRenameKept(tx, { operations })
+	const stampKept = await readStampKept(tx, { operations })
 	const containers = await describeContainers(tx, { containers: planned.containers })
 	return {
 		stagedCount: operations.length,
@@ -54,6 +57,7 @@ export async function commitPrune(
 		released: planned.released,
 		refusals: planned.refusals,
 		normalised: planned.normalised,
+		fixedKept: [...planned.fixedKept, ...renameKept, ...stampKept],
 	}
 }
 

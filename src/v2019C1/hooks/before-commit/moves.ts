@@ -322,6 +322,7 @@ async function unbindAndRemove(
 					deleted: [],
 					within: [],
 					cleared: [],
+					fixedKept: [],
 				}
 	const cleared: OrphanedRef[] = [...cascade.cleared]
 	for (const { record, attributes } of outOfReach.cleared) {
