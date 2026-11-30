@@ -8,6 +8,12 @@ import type { Scl } from '@/v2019C1/config'
 /** The attribute naming an element among its siblings: an IED, an access point, a control block. */
 export const NAME_ATTRIBUTE = 'name' satisfies Scl.AttributesOf<'IED'>
 
+/** The attribute of an IED holding its engineering right (`full`, `dataflow`, `fix`). */
+export const ENGINEERING_RIGHT_ATTRIBUTE = 'engRight' satisfies Scl.AttributesOf<'IED'>
+
+/** The engineering right that blocks every change of an IED: such an IED is never written. */
+export const FIXED_ENGINEERING_RIGHT = 'fix'
+
 /** Where an input (ExtRef) or output (ExtCtrl) lands in its own device: its internal address. */
 export const INTERNAL_ADDRESS_ATTRIBUTE = 'intAddr' satisfies Scl.AttributesOf<'ExtRef'> &
 	Scl.AttributesOf<'ExtCtrl'>

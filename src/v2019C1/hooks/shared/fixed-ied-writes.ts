@@ -1,11 +1,11 @@
 import { recordOfOperation } from './operation-record'
 
-import { NAME_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
-import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import {
 	ENGINEERING_RIGHT_ATTRIBUTE,
 	FIXED_ENGINEERING_RIGHT,
-} from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping.constants'
+	NAME_ATTRIBUTE,
+} from '@/v2019C1/constants/attribute-names.constants'
+import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type {

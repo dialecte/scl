@@ -1,5 +1,9 @@
 import { refuseWith } from './commit-refusal'
 
+import {
+	MIN_REQUESTED_SCD_CONNECTED_AP_TRIGGER_TAGS,
+	MIN_REQUESTED_SCD_SUBNETWORK_TRIGGER_TAGS,
+} from '@/v2019C1/constants'
 import { isFixed } from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping'
 import { iedsStampedOnCreate } from '@/v2019C1/hooks/after-created/min-requested-scd-file'
 import { iedsStampedOnUpdate } from '@/v2019C1/hooks/after-updated/min-requested-scd-file'
@@ -142,20 +146,34 @@ export async function readRenameKept(
 /**
  * The stamps of the current SCD the transaction's edits bring that its hooks left out of an IED with the `fix`
  * engineering right (its owner is not told this project needs a newer file): the IEDs each edit stamps, as its hook
- * reads them, planned again on the staged state; one entry per fix IED, `step: 'minRequestedScdFiles'`. A deleted
- * record's IEDs are read from what the staged state still holds. Read by the commit's preview only.
+ * reads them, planned again on the staged state; one entry per fix IED, `step: 'minRequestedScdFiles'`. Only the edits
+ * of the communication section are replayed (an edit inside an IED stamps that IED alone), and nothing when no IED is
+ * fix; a deleted record's IEDs are read from the record itself. Read by the commit's preview only.
  */
 export async function readStampKept(
 	query: Core.Query<Config>,
 	params: { operations: ReadonlyArray<Scl.Operation> },
 ): Promise<FixedKeptWrite[]> {
+	// no fix IED, nothing left out; an edit inside an IED stamps that IED only, written or refused on its own
+	const fixedIeds = await readFixedIeds(query)
+	if (fixedIeds.size === 0) return []
+	const communicationEdits = params.operations.filter(function editsCommunication(operation) {
+		const { tagName } = recordOfOperation({ operation })
+		return (
+			MIN_REQUESTED_SCD_SUBNETWORK_TRIGGER_TAGS.has(tagName) ||
+			MIN_REQUESTED_SCD_CONNECTED_AP_TRIGGER_TAGS.has(tagName)
+		)
+	})
 	const iedRefs = new Map<string, Scl.Ref<'IED'>>()
-	for (const operation of params.operations) {
+	for (const operation of communicationEdits) {
+		// dialecte-allow query-in-loop: a preview reads each communication edit's IEDs as its hook did
 		const stamped = await iedsStampedBy(query, { operation })
 		for (const ref of stamped) iedRefs.set(ref.id, ref)
 	}
 	if (iedRefs.size === 0) return []
-	const planned = await planMinRequestedScdFiles(query, { iedRefs: [...iedRefs.values()] })
+	const planned = await planMinRequestedScdFiles(query, {
+		iedRefs: [...iedRefs.values()].filter((ref) => fixedIeds.has(ref.id)),
+	})
 	const byIed = new Map<string, FixedKeptWrite>()
 	for (const { ied } of planned.kept) {
 		if (byIed.has(ied.id)) continue
