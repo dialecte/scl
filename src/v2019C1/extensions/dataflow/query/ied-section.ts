@@ -36,11 +36,11 @@ export async function readIedSection(query: Core.Query<Config>): Promise<IedSect
 	return iedSectionOf({ collected })
 }
 
-/** The IED section before staged operations: original records replace their writes, deleted records return. */
-export async function readIedSectionBefore(params: {
+/** Before and after views of staged operations, built from one read of the IED section. */
+export async function readIedSectionSnapshots(params: {
 	query: Core.Query<Config>
 	operations: ReadonlyArray<Scl.Operation>
-}): Promise<IedSection> {
+}): Promise<{ before: IedSection; after: IedSection }> {
 	const { query, operations } = params
 	const current = await collectWithAncestry(query, {
 		select: IED_SECTION_SELECT,
@@ -50,60 +50,28 @@ export async function readIedSectionBefore(params: {
 			operation.status === 'created' ? [operation.newRecord.id] : [],
 		),
 	)
-	const records = new Map(
+	const before = new Map(
 		current.records
 			.filter((record) => !created.has(record.id))
 			.map((record) => [record.id, record]),
 	)
+	const after = new Map(current.records.map((record) => [record.id, record]))
 	const original = new Map<string, Core.AnyRawRecord>()
 	for (const operation of operations) {
-		const before = operation.status === 'created' ? undefined : operation.oldRecord
-		if (before && !created.has(before.id) && !original.has(before.id))
-			original.set(before.id, before)
-	}
-	for (const [id, record] of original) records.set(id, record)
-	return collectedIedSection({ records: [...records.values()] })
-}
-
-/** The IED section after staged operations: the last write of each record is kept and deleted records leave. */
-export async function readIedSectionAfter(params: {
-	query: Core.Query<Config>
-	operations: ReadonlyArray<Scl.Operation>
-}): Promise<IedSection> {
-	const { query, operations } = params
-	const current = await collectWithAncestry(query, {
-		select: IED_SECTION_SELECT,
-	})
-	const records = new Map(current.records.map((record) => [record.id, record]))
-	for (const operation of operations) {
+		const oldRecord = operation.status === 'created' ? undefined : operation.oldRecord
+		if (oldRecord && !created.has(oldRecord.id) && !original.has(oldRecord.id))
+			original.set(oldRecord.id, oldRecord)
 		if (operation.status === 'deleted') {
-			records.delete(operation.oldRecord.id)
+			after.delete(operation.oldRecord.id)
 			continue
 		}
-		records.set(operation.newRecord.id, operation.newRecord)
+		after.set(operation.newRecord.id, operation.newRecord)
 	}
-	return collectedIedSection({ records: [...records.values()] })
-}
-
-function collectedIedSection(params: { records: readonly Core.AnyRawRecord[] }): IedSection {
-	const ordered = recordsInDocumentOrder(params)
-	const byId = new Map(ordered.map((record) => [record.id, record]))
-	return iedSectionOf({
-		collected: {
-			records: ordered,
-			ancestryOf(id) {
-				const ancestry = []
-				let parent = byId.get(id)?.parent
-				while (parent) {
-					const record = byId.get(parent.id)
-					if (!record) break
-					ancestry.unshift(record)
-					parent = record.parent
-				}
-				return ancestry
-			},
-		},
-	})
+	for (const [id, record] of original) before.set(id, record)
+	return {
+		before: iedSectionOf({ collected: recordsInDocumentOrder({ records: [...before.values()] }) }),
+		after: iedSectionOf({ collected: recordsInDocumentOrder({ records: [...after.values()] }) }),
+	}
 }
 
 /** Index the collected IED records once for every dataflow lookup. */
@@ -213,24 +181,41 @@ function iedSectionOf(params: { collected: CollectedWithAncestry }): IedSection 
 /** A pre-commit operation view in parent-before-child document order. */
 function recordsInDocumentOrder(params: {
 	records: readonly Core.AnyRawRecord[]
-}): Core.AnyRawRecord[] {
+}): CollectedWithAncestry {
 	const byId = new Map(params.records.map((record) => [record.id, record]))
 	const visited = new Set<string>()
 	const ordered: Core.AnyRawRecord[] = []
-	function visit(record: Core.AnyRawRecord): void {
+	const ancestryById = new Map<string, readonly Core.AnyRawRecord[]>()
+	function visit(params: {
+		record: Core.AnyRawRecord
+		ancestry: readonly Core.AnyRawRecord[]
+	}): void {
+		const { record, ancestry } = params
 		if (visited.has(record.id)) return
 		visited.add(record.id)
 		ordered.push(record)
+		ancestryById.set(record.id, ancestry)
+		const childAncestry = [...ancestry, record]
 		for (const child of record.children) {
 			const found = byId.get(child.id)
-			if (found) visit(found)
+			if (found) visit({ record: found, ancestry: childAncestry })
 		}
 	}
 	for (const record of params.records) {
-		if (!record.parent || !byId.has(record.parent.id)) visit(record)
+		if (!record.parent || !byId.has(record.parent.id)) visit({ record, ancestry: [] })
 	}
-	for (const record of params.records) visit(record)
-	return ordered
+	// a record its parent's children do not list still takes the ancestry of that parent
+	for (const record of params.records) {
+		const parent = record.parent ? byId.get(record.parent.id) : undefined
+		const parentAncestry = parent ? ancestryById.get(parent.id) : undefined
+		visit({ record, ancestry: parent && parentAncestry ? [...parentAncestry, parent] : [] })
+	}
+	return {
+		records: ordered,
+		ancestryOf(id) {
+			return ancestryById.get(id) ?? []
+		},
+	}
 }
 
 /** Indexes an ExtRef / ExtCtrl by its uuid and by its path, the elements of one path kept in document order. */

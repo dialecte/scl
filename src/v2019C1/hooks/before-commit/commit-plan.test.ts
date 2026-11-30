@@ -38,6 +38,7 @@ describe('planCommit - the commit runs its steps in one order', () => {
 			'moves true',
 			'releasedLNodes true',
 			'repeatedLNodeUuids true',
+			'subscriptionBookkeeping true',
 			'uuidReferences true',
 			'emptiedContainers true',
 			'unusedTypes true',

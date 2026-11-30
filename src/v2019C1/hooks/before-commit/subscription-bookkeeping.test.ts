@@ -4,9 +4,84 @@ import { subscriptionBookkeeping } from './subscription-bookkeeping'
 import { toRawRecord, widen } from '@dialecte/core/helpers'
 import { describe, expect } from 'vitest'
 
+import { createDataflowContext } from '@/v2019C1/extensions/dataflow/query/dataflow-context'
+import { planSubscriptionBookkeeping } from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping'
 import { runSclTestCases } from '@/v2019C1/test'
 
 import type { Scl } from '@/v2019C1/config'
+import type { SclTest } from '@/v2019C1/test'
+
+const fixedSubscriberXml = /* xml */ `
+	<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5">
+		<IED name="P"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+				<GSEControl name="gcb" appID="gcb" confRev="1" dev:db-id="gcb"><IEDName apRef="AP1" dev:db-id="registration">S</IEDName></GSEControl>
+			</LN0>
+			<LN lnClass="PTOC" inst="1" lnType="PTOC_T"/>
+		</LDevice></Server></AccessPoint></IED>
+		<IED name="S" engRight="fix"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
+			<LN lnClass="GGIO" inst="1" lnType="GGIO_T"><Inputs>
+				<ExtRef intAddr="in1" iedName="P" ldInst="LD0" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcb" dev:db-id="ext-ref"/>
+			</Inputs></LN>
+			<LN lnClass="LGOS" inst="1" lnType="LGOS_T"><DOI name="GoCBRef"><DAI name="setSrcRef"><Val dev:db-id="supervision-value">PLD0/LLN0.gcb</Val></DAI></DOI></LN>
+		</LDevice></Server></AccessPoint></IED>
+		<DataTypeTemplates>
+			<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+			<LNodeType id="PTOC_T" lnClass="PTOC"><DO name="Op" type="ACT_T"/></LNodeType>
+			<LNodeType id="GGIO_T" lnClass="GGIO"><DO name="Beh" type="ENS_T"/></LNodeType>
+			<LNodeType id="LGOS_T" lnClass="LGOS"><DO name="GoCBRef" type="ORG_T"/></LNodeType>
+			<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+			<DOType id="ACT_T" cdc="ACT"><DA name="general" fc="ST" bType="BOOLEAN"/></DOType>
+			<DOType id="ORG_T" cdc="ORG"><DA name="setSrcRef" fc="SP" bType="ObjRef"/></DOType>
+		</DataTypeTemplates>
+	</SCL>`
+
+describe('subscription bookkeeping respects the subscriber engineering right', () => {
+	type FixedCase = SclTest.BaseXmlTestCase & { endingIds: string[] }
+	runSclTestCases.withoutExport<FixedCase>({
+		testCases: {
+			'a fix subscriber of a deleted control block -> its supervision is kept with the reason': {
+				sourceXml: fixedSubscriberXml,
+				endingIds: ['gcb'],
+			},
+			'a fix subscriber of a deleted ExtRef control block -> its supervision is kept with the reason':
+				{
+					sourceXml: fixedSubscriberXml,
+					endingIds: ['ext-ref'],
+				},
+		},
+		act: async ({ source, testCase }) => {
+			const context = createDataflowContext(source.query)
+			const section = await context.iedSection()
+			const ending = [...section.controlBlocks.values(), ...section.extRefs].filter((node) =>
+				testCase.endingIds.includes(node.record.id),
+			)
+			const result = await planSubscriptionBookkeeping({ context, ending })
+			expect(result.supervisions).toEqual([])
+			expect(result.kept).toEqual([
+				{ element: { tagName: 'Val', id: 'supervision-value' }, why: 'eng-right-fix' },
+			])
+		},
+	})
+	runSclTestCases.withExport({
+		testCases: {
+			'a publisher control block deleted with a fix subscriber -> the supervision value stays': {
+				sourceXml: fixedSubscriberXml,
+				expectedQueries: [
+					'//default:IED[@name="S"][@engRight="fix"]//default:DAI[@name="setSrcRef"]/default:Val[.="PLD0/LLN0.gcb"]',
+				],
+				unexpectedQueries: ['//default:IED[@name="P"]//default:GSEControl[@name="gcb"]'],
+			},
+		},
+		act: async ({ source }) => {
+			await source.transaction(async function deletePublisher(tx) {
+				await tx.delete({ tagName: 'GSEControl', id: 'gcb' })
+			})
+			return { assertOn: 'source' }
+		},
+	})
+})
 
 // P publishes gcb to S and T. S holds the last two GOOSE ExtRefs to finish and an LGOS value naming gcb.
 describe('the commit finishes ended subscriptions', () => {

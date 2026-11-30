@@ -1,5 +1,5 @@
 import { readExtRefsByControlBlock } from './ext-refs-by-control-block'
-import { readIedSection, readIedSectionAfter, readIedSectionBefore } from './ied-section'
+import { readIedSection } from './ied-section'
 import { readProcessSection } from './process-section'
 import { readDataTypes } from './read-data-types'
 import { readUnusedDataSection } from './read-unused-data-section'
@@ -13,7 +13,7 @@ import type { IedNode, IedSection } from './ied-section.types'
 import type { ProcessSection } from './process-section.types'
 import type { SupervisionIndex } from './supervisions.types'
 import type { UnusedDataSection } from './unused-data-section.types'
-import type { Config, Scl } from '@/v2019C1/config'
+import type { Config } from '@/v2019C1/config'
 import type { DataTypes } from '@/v2019C1/extensions/data-model/query/data-types.types'
 import type { MappedLNodes } from '@/v2019C1/extensions/reference/query/resolve/resolve-mapped-lnodes.types'
 import type * as Core from '@dialecte/core'
@@ -22,8 +22,7 @@ import type * as Core from '@dialecte/core'
 export function createDataflowContext(
 	query: Core.Query<Config>,
 	params: {
-		operations?: ReadonlyArray<Scl.Operation>
-		snapshot?: 'before' | 'after'
+		iedSection?: IedSection
 	} = {},
 ): DataflowContext {
 	let processSection: Promise<ProcessSection> | undefined
@@ -42,11 +41,7 @@ export function createDataflowContext(
 			return processSection
 		},
 		iedSection() {
-			iedSection ??= params.operations
-				? params.snapshot === 'after'
-					? readIedSectionAfter({ query, operations: params.operations })
-					: readIedSectionBefore({ query, operations: params.operations })
-				: readIedSection(query)
+			iedSection ??= params.iedSection ? Promise.resolve(params.iedSection) : readIedSection(query)
 			return iedSection
 		},
 		unusedDataSection() {

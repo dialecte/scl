@@ -13,6 +13,7 @@ import {
 	unusedTypes,
 	uuidReferences,
 } from './commit-steps'
+import { subscriptionBookkeeping } from './subscription-bookkeeping'
 
 import type { CommitStep } from './commit-plan.types'
 
@@ -32,6 +33,8 @@ export const COMMIT_STEPS: readonly CommitStep[] = [
 	{ name: 'moves', readsEarlier: true, run: moves },
 	{ name: 'releasedLNodes', readsEarlier: true, run: releasedLNodes },
 	{ name: 'repeatedLNodeUuids', readsEarlier: true, run: repeatedLNodeUuids },
+	// Bookkeeping reads normalized bindings and leaves its cleanup for UUID validation and pruning.
+	{ name: 'subscriptionBookkeeping', readsEarlier: true, run: subscriptionBookkeeping },
 	{ name: 'uuidReferences', readsEarlier: true, run: uuidReferences },
 	{ name: 'emptiedContainers', readsEarlier: true, run: emptiedContainers },
 	{ name: 'unusedTypes', readsEarlier: true, run: unusedTypes },

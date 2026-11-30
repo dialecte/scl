@@ -12,7 +12,6 @@ import {
 	releasedLNodeBindings,
 } from './release-deleted-logical-nodes'
 import { specificationIedsOfCreated } from './specification-ieds-of-created'
-import { subscriptionBookkeeping } from './subscription-bookkeeping'
 import { writeTupleNamesAtCommit } from './tuple-names'
 import { foldChanges } from './tuple-reference-changes'
 import { writeTupleReferencesAtCommit } from './tuple-references'
@@ -253,7 +252,6 @@ export async function uuidReferences({
 }: CommitStepParams): Promise<CommitStepResult> {
 	const { operations, query, state, collect } = plan
 	const places = state.movePlaces
-	const subscriptions = await subscriptionBookkeeping({ plan, writes })
 	const references = await planUuidReferencesAtCommit({
 		operations,
 		query,
@@ -262,10 +260,7 @@ export async function uuidReferences({
 		moved: places ? { ids: places.movedBy.keys(), read: places.read } : undefined,
 		collect,
 	})
-	return {
-		...references,
-		operations: [...subscriptions.operations, ...references.operations],
-	}
+	return references
 }
 
 /**

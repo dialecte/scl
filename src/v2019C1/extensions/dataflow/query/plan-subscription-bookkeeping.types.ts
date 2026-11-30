@@ -14,7 +14,8 @@ export type RegistrationOperation =
 export type SupervisionOperation = { dai: Scl.Ref<'DAI'>; val: Scl.Ref<'Val'> }
 
 export type KeptRegistration = {
-	element: Scl.Ref<'IEDName' | 'ClientLN'>
+	/** The registration or supervision value protected from bookkeeping. */
+	element: Scl.Ref<'IEDName' | 'ClientLN' | 'Val'>
 	why: KeptRegistrationReason
 }
 

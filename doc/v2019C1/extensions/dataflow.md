@@ -259,8 +259,12 @@ transaction:
   `setSrcRef` value naming it in the subscriber's LGOS / LSVS is cleared (its `Val` removed); the logical node stays.
   The same bookkeeping runs at commit for inputs ended or control blocks deleted by any transaction, not only for
   `unsubscribe`. Bookkeeping already staged by the verb or the delete cascade is not written twice.
+  Its own `subscriptionBookkeeping` commit step runs after binding normalization and before UUID-reference validation,
+  so validation and pruning see its cleanup. Before/after views share one IED-section read; only input bindings touched
+  by operations are compared.
 - **Engineering rights.** An IED whose `engRight` is `fix` is never written: when it holds a given `ExtRef`, the call is refused with `DATAFLOW_UNSUBSCRIBE_REFUSED` (`meta: { reason: 'eng-right-fix', ied }`) and
-  nothing is written; when it is the publisher, its registrations are kept, listed with `eng-right-fix`.
+  nothing is written; when it is the publisher, its registrations are kept, listed with `eng-right-fix`. Commit-time
+  bookkeeping also keeps supervision values inside fixed subscribers, listing their `Val` in `kept` with `eng-right-fix`.
 - **Publisher data.** The default `cleanup: 'subscriptions'` leaves data sets, entries and control blocks alone.
   `unused-data` removes `FCDA`s no remaining subscriber of a sending control block reads, then data sets made empty, then
   control blocks left with no registration, bound `ExtRef` or data set. What may go is read from the publisher's
@@ -286,7 +290,7 @@ transaction:
 | `unlinked`      | the `SourceRef`s no longer linked                                                               |
 | `registrations` | each `IEDName` / `ClientLN` removed (`deleted`) or cleared to its IED (`cleared`, `attributes`) |
 | `supervisions`  | the `setSrcRef` `DAI`s whose value was cleared                                                  |
-| `kept`          | kept registrations and publisher data, with their registration or cleanup reason                |
+| `kept`          | kept registrations, supervision values and publisher data, with their reason                    |
 | `fcdas`         | the data-set entries removed by `unused-data` cleanup                                           |
 | `dataSets`      | the empty data sets removed by `unused-data` cleanup                                            |
 | `controlBlocks` | the unused control blocks removed by `unused-data` cleanup                                      |

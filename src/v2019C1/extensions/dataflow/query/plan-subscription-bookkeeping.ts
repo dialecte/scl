@@ -1,3 +1,4 @@
+import { CONTROL_BLOCK_TAGS } from '../constants/control-blocks.constants'
 import {
 	BOOLEAN_FALSE_VALUES,
 	BOOLEAN_TRUE_VALUES,
@@ -38,6 +39,7 @@ import type { AnyRawRecord } from '@dialecte/core'
  * none of them is in goes when the others are named already, else one such is cleared to the IED. A registration of a publisher whose
  * engineering right is `fix` is kept, as is a `ClientLN` of a buffered report control block, and one of an indexed
  * report control block followed by a client that stays (its position is the instance number of the clients after it).
+ * A supervision value inside a subscriber whose engineering right is `fix` is kept with `eng-right-fix`.
  *
  * @internal
  */
@@ -53,12 +55,7 @@ export async function planSubscriptionBookkeeping(
 	)
 	const endingControlBlocks = new Map(
 		ending
-			.filter(
-				(node): node is ControlBlockNode =>
-					node.record.tagName === 'GSEControl' ||
-					node.record.tagName === 'SampledValueControl' ||
-					node.record.tagName === 'ReportControl',
-			)
+			.filter((node): node is ControlBlockNode => CONTROL_BLOCK_TAGS.includes(node.record.tagName))
 			.map((controlBlock) => [controlBlock.record.id, controlBlock]),
 	)
 	const endingIds = new Set(endingExtRefs.map((extRef) => extRef.record.id))
@@ -75,7 +72,12 @@ export async function planSubscriptionBookkeeping(
 		if (remaining.length === 0) {
 			// a GOOSE / SV subscriber is its IED, a report client the logical node an ending ExtRef sits in
 			const supervision = supervisionIndex.supervisionOf({ controlBlock, subscriber })
-			if (supervision) bookkeeping = withSupervision({ bookkeeping, supervision })
+			if (supervision)
+				bookkeeping = withSupervision({
+					bookkeeping,
+					supervision,
+					ancestry: extRefs[0].ancestry,
+				})
 			if (endingControlBlocks.has(controlBlock.record.id)) continue
 			const nodes = subscribesAsIed(controlBlock)
 				? logicalNodesOf({ iedSection, ied: subscriber })
@@ -137,15 +139,20 @@ export async function planSubscriptionBookkeeping(
 		bookkeeping.kept.push(...removed.kept)
 	}
 	for (const controlBlock of endingControlBlocks.values()) {
-		const subscribers = new Set(
-			(byControlBlock.get(controlBlock.record.id) ?? []).map((extRef) => extRef.ied.id),
+		const subscribers = new Map(
+			(byControlBlock.get(controlBlock.record.id) ?? []).map((extRef) => [extRef.ied.id, extRef]),
 		)
-		for (const subscriber of subscribers) {
+		for (const subscriber of subscribers.values()) {
 			const supervision = supervisionIndex.supervisionOf({
 				controlBlock,
-				subscriber: { tagName: 'IED', id: subscriber },
+				subscriber: subscriber.ied,
 			})
-			if (supervision) bookkeeping = withSupervision({ bookkeeping, supervision })
+			if (supervision)
+				bookkeeping = withSupervision({
+					bookkeeping,
+					supervision,
+					ancestry: subscriber.ancestry,
+				})
 		}
 	}
 	return bookkeeping
@@ -154,9 +161,18 @@ export async function planSubscriptionBookkeeping(
 function withSupervision(params: {
 	bookkeeping: SubscriptionBookkeeping
 	supervision: SupervisionOperation
+	ancestry: readonly AnyRawRecord[]
 }): SubscriptionBookkeeping {
-	const { bookkeeping, supervision } = params
+	const { bookkeeping, supervision, ancestry } = params
 	if (bookkeeping.supervisions.some(({ val }) => val.id === supervision.val.id)) return bookkeeping
+	if (isFixed({ ancestry })) {
+		if (bookkeeping.kept.some(({ element }) => element.id === supervision.val.id))
+			return bookkeeping
+		return {
+			...bookkeeping,
+			kept: [...bookkeeping.kept, { element: supervision.val, why: 'eng-right-fix' }],
+		}
+	}
 	return {
 		...bookkeeping,
 		supervisions: [...bookkeeping.supervisions, supervision],

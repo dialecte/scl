@@ -1,10 +1,16 @@
 import { buildCascadeOperations } from '../before-delete'
+import { SUBSCRIPTION_BOOKKEEPING_PERF_SPAN } from './subscription-bookkeeping.constants'
 
 import { toTrackedRecord, widen } from '@dialecte/core/helpers'
 
+import {
+	CONTROL_BLOCK_TAGS,
+	EXT_REF_CONTROL_BLOCK_PAIR,
+} from '@/v2019C1/extensions/dataflow/constants/control-blocks.constants'
 import { createDataflowContext } from '@/v2019C1/extensions/dataflow/query/dataflow-context'
+import { readIedSectionSnapshots } from '@/v2019C1/extensions/dataflow/query/ied-section'
 import { planSubscriptionBookkeeping } from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping'
-import { resolveControlBlock } from '@/v2019C1/extensions/dataflow/query/resolve-control-block'
+import { resolveControlBlockInSection } from '@/v2019C1/extensions/dataflow/query/resolve-control-block'
 import { readAttribute } from '@/v2019C1/helpers'
 import { hasAttributeChange, withAttributeValues, updatedOperation } from '@/v2019C1/hooks/shared'
 import { CONTROL_BLOCK_ATTRIBUTES_BY_TAG } from '@/v2019C1/hooks/shared/input-source.constants'
@@ -12,7 +18,6 @@ import { CONTROL_BLOCK_ATTRIBUTES_BY_TAG } from '@/v2019C1/hooks/shared/input-so
 import type { DeleteCascade } from '../before-delete'
 import type { CommitStepParams, CommitStepResult } from './commit-plan.types'
 import type { Scl } from '@/v2019C1/config'
-import type { DataflowContext } from '@/v2019C1/extensions/dataflow/query/dataflow-context.types'
 import type {
 	ControlBlockNode,
 	IedNode,
@@ -27,15 +32,22 @@ export async function subscriptionBookkeeping({
 }: CommitStepParams): Promise<CommitStepResult> {
 	const operations = [...plan.operations, ...[...plan.staged.values()].flat()]
 	if (!canEndSubscription({ operations })) return { operations: [] }
-	const before = createDataflowContext(plan.query, {
-		operations,
-		snapshot: 'before',
-	})
-	const after = createDataflowContext(plan.query, {
-		operations,
-		snapshot: 'after',
-	})
-	const ending = await endingTargets({ operations, before, after })
+	plan.query.perf.start(SUBSCRIPTION_BOOKKEEPING_PERF_SPAN)
+	try {
+		return await bookkeepSubscriptions({ plan, writes, operations })
+	} finally {
+		plan.query.perf.stop(SUBSCRIPTION_BOOKKEEPING_PERF_SPAN)
+	}
+}
+
+async function bookkeepSubscriptions({
+	plan,
+	writes,
+	operations,
+}: CommitStepParams & { operations: ReadonlyArray<Scl.Operation> }): Promise<CommitStepResult> {
+	const snapshots = await readIedSectionSnapshots({ query: plan.query, operations })
+	const before = createDataflowContext(plan.query, { iedSection: snapshots.before })
+	const ending = endingTargets({ operations, ...snapshots })
 	if (ending.length === 0) return { operations: [] }
 	const bookkeeping = await planSubscriptionBookkeeping({ context: before, ending })
 	const occupied = new Set(
@@ -84,12 +96,12 @@ function canEndSubscription(params: { operations: ReadonlyArray<Scl.Operation> }
 			if (operation.status === 'created') return false
 			const oldUuid = readAttribute({
 				record: operation.oldRecord,
-				name: 'srcCBUuid',
+				name: EXT_REF_CONTROL_BLOCK_PAIR.attribute.uuid,
 				defaults: 'none',
 			})
 			const newUuid = readAttribute({
 				record: operation.newRecord,
-				name: 'srcCBUuid',
+				name: EXT_REF_CONTROL_BLOCK_PAIR.attribute.uuid,
 				defaults: 'none',
 			})
 			if (oldUuid || newUuid) return oldUuid !== newUuid
@@ -99,47 +111,45 @@ function canEndSubscription(params: { operations: ReadonlyArray<Scl.Operation> }
 				names: CONTROL_BLOCK_ATTRIBUTES_BY_TAG.get('ExtRef') ?? [],
 			})
 		}
-		return (
-			operation.status === 'deleted' &&
-			(record.tagName === 'GSEControl' ||
-				record.tagName === 'SampledValueControl' ||
-				record.tagName === 'ReportControl')
-		)
+		return operation.status === 'deleted' && CONTROL_BLOCK_TAGS.includes(record.tagName)
 	})
 }
 
-async function endingTargets(params: {
+/** Only operation-touched inputs need a before/after binding comparison; deleted blocks end directly. */
+function endingTargets(params: {
 	operations: ReadonlyArray<Scl.Operation>
-	before: DataflowContext
-	after: DataflowContext
-}): Promise<(IedNode<'ExtRef'> | ControlBlockNode)[]> {
+	before: IedSection
+	after: IedSection
+}): (IedNode<'ExtRef'> | ControlBlockNode)[] {
 	const { operations, before, after } = params
-	const deleted = new Set(
-		operations.flatMap((operation) =>
-			operation.status === 'deleted' ? [operation.oldRecord.id] : [],
-		),
+	const ending: (IedNode<'ExtRef'> | ControlBlockNode)[] = []
+	const touched = new Set(
+		operations.flatMap((operation) => {
+			const record = operation.status === 'deleted' ? operation.oldRecord : operation.newRecord
+			return record.tagName === 'ExtRef' ? [record.id] : []
+		}),
 	)
-	const beforeSection = await before.iedSection()
-	const afterSection = await after.iedSection()
-	const endingExtRefs = []
-	const afterExtRefs = new Map(
-		afterSection.extRefs.map((extRef) => [extRef.record.id, extRef] as const),
-	)
-	for (const extRef of beforeSection.extRefs) {
-		const beforeBlock = await resolveControlBlock({ extRef, context: before })
+	for (const id of touched) {
+		const extRef = before.implementations.get(id)
+		if (!isExtRefNode(extRef)) continue
+		const beforeBlock = resolveControlBlockInSection({ extRef, iedSection: before })
 		if (!beforeBlock) continue
-		const afterExtRef = afterExtRefs.get(extRef.record.id)
-		const afterBlock =
-			afterExtRef === undefined
-				? undefined
-				: await resolveControlBlock({ extRef: afterExtRef, context: after })
-		if (deleted.has(extRef.record.id) || beforeBlock.record.id !== afterBlock?.record.id)
-			endingExtRefs.push(extRef)
+		const afterExtRef = after.implementations.get(id)
+		const afterBlock = isExtRefNode(afterExtRef)
+			? resolveControlBlockInSection({ extRef: afterExtRef, iedSection: after })
+			: undefined
+		if (beforeBlock.record.id !== afterBlock?.record.id) ending.push(extRef)
 	}
-	const endingControlBlocks = [...beforeSection.controlBlocks.values()].filter((controlBlock) =>
-		deleted.has(controlBlock.record.id),
-	)
-	return [...endingExtRefs, ...endingControlBlocks]
+	for (const operation of operations) {
+		if (operation.status !== 'deleted') continue
+		const controlBlock = before.controlBlocks.get(operation.oldRecord.id)
+		if (controlBlock) ending.push(controlBlock)
+	}
+	return ending
+}
+
+function isExtRefNode(node: IedNode<'ExtRef' | 'ExtCtrl'> | undefined): node is IedNode<'ExtRef'> {
+	return node?.record.tagName === 'ExtRef'
 }
 
 async function registrationOperations(params: {

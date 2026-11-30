@@ -42,6 +42,12 @@ Verify against the repo or installed version: hooks evolve with each release.
 | beforeClone             | `before-clone/before-clone.ts`                | clones lose `uuid`; empty Private noise dropped; elements of a supported namespace that the definition no longer has are dropped                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | beforeCommit            | `before-commit/before-commit.ts`              | `LNodeSpecNaming` on each LNode created, specified on its specification IED (`specification-ieds-of-created.ts`); the LNodes created or rebound and the logical nodes their `lnUuid` name read once (`bound-logical-nodes.ts`); the tuple references naming a created target by uuid get its names, one read per referrer tag, and so does each bound LNode from its `lnUuid`, the uuid winning (`before-commit/tuple-names.ts`); the LNodes bound to a logical node the transaction deleted released, their signal addresses written again (`release-deleted-logical-nodes.ts`); types the transaction left unnamed go, with what only they named; emptied containers pruned; last, a deleted record leaving a child in the store: `CHILD_LEFT_BEHIND` |
 
+The `subscriptionBookkeeping` commit step runs after `repeatedLNodeUuids` and before `uuidReferences`: it reads earlier
+writes and leaves cleanup visible to validation and pruning. It compares operation-touched input bindings using
+before/after views from one IED-section read, with ancestry built top-down. It removes unused registrations and
+supervision values when subscriptions end, but keeps registrations in fixed publishers and supervision values in fixed
+subscribers (`eng-right-fix`). Reuse `planSubscriptionBookkeeping`; it is also used by `unsubscribe`.
+
 ## Import hooks (`io/io-hooks.ts`; one import session per file)
 
 Two passes, no store access:
