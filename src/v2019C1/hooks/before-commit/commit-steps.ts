@@ -4,6 +4,7 @@ import { LEFT_CHILDREN_PERF_SPAN } from './left-children.constants'
 import { readMovePlaces, topmostMovedRoots } from './moved-roots'
 import { movedTargetNameOperations } from './moved-within-an-ied'
 import { assertMovesFollowed, followMovesAtCommit, unfollowedMovesOf } from './moves'
+import { followObjectReferenceValuesAtCommit } from './object-reference-values'
 import { writePathReferencesAtCommit } from './path-references'
 import { pruneEmptiedContainers } from './prune-emptied-containers'
 import { pruneUnusedTypes } from './prune-unused-types'
@@ -388,4 +389,13 @@ function isRebinding(
 		fullObject: true,
 	})?.value
 	return Boolean(lnUuid) && hasAttributeChange({ ...operation, names: ['lnUuid'] })
+}
+
+/**
+ * The object reference values naming what the transaction renamed follow its new names
+ * ({@link followObjectReferenceValuesAtCommit}): every rename of the transaction gathered once, the values read once.
+ */
+export async function objectReferenceValues({ plan }: CommitStepParams): Promise<CommitStepResult> {
+	const { operations, query } = plan
+	return { operations: await followObjectReferenceValuesAtCommit({ operations, query }) }
 }

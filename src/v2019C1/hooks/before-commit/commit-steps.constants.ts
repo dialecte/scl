@@ -5,6 +5,7 @@ import {
 	movedRoots,
 	moves,
 	noChildLeftBehind,
+	objectReferenceValues,
 	pathReferences,
 	releasedLNodes,
 	repeatedLNodeUuids,
@@ -29,6 +30,8 @@ export const COMMIT_STEPS: readonly CommitStep[] = [
 	{ name: 'tupleNames', readsEarlier: true, run: tupleNames },
 	{ name: 'tupleReferences', readsEarlier: true, run: tupleReferences },
 	{ name: 'pathReferences', readsEarlier: true, run: pathReferences },
+	// reads the transaction's operations only (no earlier step renames); `true` keeps every step after the moved roots alike
+	{ name: 'objectReferenceValues', readsEarlier: true, run: objectReferenceValues },
 	{ name: 'moves', readsEarlier: true, run: moves },
 	{ name: 'releasedLNodes', readsEarlier: true, run: releasedLNodes },
 	{ name: 'repeatedLNodeUuids', readsEarlier: true, run: repeatedLNodeUuids },
