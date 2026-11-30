@@ -10,7 +10,6 @@ import { readIedSourceFileType } from './read-ied-source-file-type'
 import { refuseTargetNotEmpty } from './refuse-ied-export'
 
 import { throwDialecteError } from '@dialecte/core'
-import { invariant } from '@dialecte/core/utils'
 
 import { SCL_ERRORS } from '@/v2019C1/errors'
 import { readProcessSection } from '@/v2019C1/extensions/dataflow/query/process-section'
@@ -19,6 +18,7 @@ import { finalizeClonedIdentity } from '@/v2019C1/extensions/lifecycle/cross-cut
 import { withProgressPhases } from '@/v2019C1/extensions/lifecycle/cross-cutting/progress-phases'
 import { IED_EXTRACT_PROGRESS_PHASES } from '@/v2019C1/extensions/lifecycle/cross-cutting/progress-phases.constants'
 import { readIedExportRefusals } from '@/v2019C1/extensions/lifecycle/extract/query/read-ied-export-refusals'
+import { readProjectHeaderId } from '@/v2019C1/extensions/lifecycle/extract/query/read-project-header-id'
 import { readSelectedIedName } from '@/v2019C1/extensions/lifecycle/extract/query/read-selected-ied-name'
 import { applyRecordEdits } from '@/v2019C1/extensions/lifecycle/layers/ied/apply-record-edits'
 import { cloneIedProcess } from '@/v2019C1/extensions/lifecycle/layers/ied/clone-ied-process'
@@ -106,7 +106,7 @@ async function refuseRealIedExport(
 	tx: Core.Transaction<Config>,
 	params: RealIedExtractParams,
 ): Promise<string> {
-	const { sourceQuery, iedRef, fileType } = params
+	const { sourceQuery, provenanceQuery = sourceQuery, iedRef, fileType } = params
 	if (fileType === 'CID') refuseCidOptions(params)
 	else refuseCidOnlyOptions(params)
 	if (params.includeSubstation !== undefined && typeof params.includeSubstation !== 'boolean') {
@@ -117,7 +117,12 @@ async function refuseRealIedExport(
 	}
 	const iedName = await readSelectedIedName(sourceQuery, { iedRef })
 	const refusal = (
-		await readIedExportRefusals(sourceQuery, { iedRef, iedName, fileTypes: [fileType] })
+		await readIedExportRefusals(sourceQuery, {
+			iedRef,
+			iedName,
+			fileTypes: [fileType],
+			projectQuery: provenanceQuery,
+		})
 	)[fileType]
 	if (refusal) {
 		throwDialecteError(SCL_ERRORS[refusal.key], {
@@ -310,13 +315,9 @@ async function readWrittenOwner(
 	if (!REAL_IED_EXPORT_FILES[fileType].ownerFromProject) return undefined
 	const ied = await query.getRecord(iedRef)
 	if (ied && readAttribute({ record: ied, name: 'owner', defaults: 'none' })) return undefined
-	const [header] = await provenanceQuery.getRecordsByTagName('Header')
-	const projectId = header && readAttribute({ record: header, name: 'id', defaults: 'none' })
-	invariant(projectId, {
-		key: 'ASSERTION_FAILED',
+	return await readProjectHeaderId(provenanceQuery, {
 		detail: `extract.ied: the project recorded as the source of an ${fileType} names itself in no Header id, the IED's owner cannot be written`,
 	})
-	return projectId
 }
 
 /**
