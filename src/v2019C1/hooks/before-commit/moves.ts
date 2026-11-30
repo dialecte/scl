@@ -9,7 +9,6 @@ import {
 import {
 	PLACE_DEPENDENT_PAIRS_BY_TAG,
 	PLACE_DEPENDENT_TARGET_TAGS,
-	IED_TAG,
 	PLACE_READING_REFERRERS,
 	UNFOLLOWED_MOVE_TAGS,
 	UUID_ATTRIBUTE,
@@ -19,6 +18,7 @@ import { wrapMovedRoots } from './wrap-moved-roots'
 
 import { throwDialecteError } from '@dialecte/core'
 
+import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { SCL_ERRORS } from '@/v2019C1/errors'
 import { targetInScope } from '@/v2019C1/extensions/reference/query/resolve/target-in-scope'
 import { readAttribute } from '@/v2019C1/helpers'
@@ -322,6 +322,7 @@ async function unbindAndRemove(
 					deleted: [],
 					within: [],
 					cleared: [],
+					fixedKept: [],
 				}
 	const cleared: OrphanedRef[] = [...cascade.cleared]
 	for (const { record, attributes } of outOfReach.cleared) {

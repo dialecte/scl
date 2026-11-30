@@ -1,10 +1,14 @@
-import { FUNCTION_SATELLITE_CONTAINERS } from './satellites.constants'
+import {
+	FUNCTION_REFERENCE_BY_CONTAINER,
+	FUNCTION_SATELLITE_CONTAINERS,
+} from './satellites.constants'
 
 import { toRef } from '@dialecte/core/helpers'
 
 import { sortInDocumentOrder } from '@/v2019C1/extensions/lifecycle/source-root/document-order'
-import { reference } from '@/v2019C1/extensions/reference'
+import { readAttribute } from '@/v2019C1/helpers'
 
+import type { FunctionSatelliteContainer } from './satellites.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { SourceFunctionRef } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type * as Core from '@dialecte/core'
@@ -22,35 +26,68 @@ export async function resolveFunctionSatellites(
 		primaryRef: SourceFunctionRef
 		/** References left out (record ids): a satellite reached only through them is not resolved. */
 		leftOut?: ReadonlySet<string>
+		/** The container tags looked for. Default: the function layer's satellites ({@link FUNCTION_SATELLITE_CONTAINERS}). */
+		containers?: readonly FunctionSatelliteContainer[]
 	},
 ): Promise<Scl.Ref<Scl.ElementsOf>[]> {
 	const { primaryRef, leftOut } = params
+	const containers = params.containers ?? FUNCTION_SATELLITE_CONTAINERS
 
 	// the function itself plus its SubFunction descendants may each carry satellites
-	const targets: Scl.Ref<Scl.ElementsOf>[] = [primaryRef]
+	const primary = await query.getRecord(primaryRef)
 	const { SubFunction: subFunctions = [] } = await query.findDescendants(primaryRef, {
 		collect: 'SubFunction',
 	})
-	for (const subFunction of subFunctions) {
-		targets.push({ tagName: 'SubFunction', id: subFunction.id })
-	}
+	const uuids = [primary, ...subFunctions].flatMap(function uuidOf(record) {
+		const uuid = record ? readAttribute({ record, name: 'uuid' }) : undefined
+		return uuid ? [uuid] : []
+	})
+	if (uuids.length === 0) return []
 
-	const containers = new Map<string, AnyTrackedRecord>()
-	for (const target of targets) {
-		for (const containerTag of FUNCTION_SATELLITE_CONTAINERS) {
-			const refs = await reference.query.findRefsPointingTo(query, {
-				target,
-				containerTagName: containerTag,
-			})
-			for (const { ref, container } of refs) {
-				if (!container || containers.has(container.id) || leftOut?.has(ref.id)) continue
-				containers.set(container.id, container)
-			}
-		}
+	// the references naming them, one read per container tag looked for, then the ancestors of all of them in one read
+	// per level: each reference's container is its nearest ancestor of a container tag
+	const categoryReferences = await findReferencesHeldBy(query, {
+		container: 'FunctionCategory',
+		containers,
+		uuids,
+	})
+	const roleReferences = await findReferencesHeldBy(query, {
+		container: 'AllocationRole',
+		containers,
+		uuids,
+	})
+	const found = [categoryReferences, roleReferences]
+	const referrers = found.flat().filter((referrer) => !leftOut?.has(referrer.id))
+	const ancestries = referrers.length > 0 ? await query.any.findAncestorsOfEach(referrers) : []
+
+	const containerTags = new Set<string>(containers)
+	const held = new Map<string, AnyTrackedRecord>()
+	for (const ancestors of ancestries) {
+		const container = ancestors.find(function isContainer(ancestor) {
+			return containerTags.has(ancestor.tagName)
+		})
+		if (container && !held.has(container.id)) held.set(container.id, container)
 	}
 	// a store lists the subfunctions and the references by record id: the satellites follow the document's order
-	const ordered = await sortInDocumentOrder(query, { records: [...containers.values()] })
+	const ordered = await sortInDocumentOrder(query, { records: [...held.values()] })
 	return ordered.map(function refOf(container) {
 		return toRef(container) as Scl.Ref<Scl.ElementsOf>
+	})
+}
+
+/** The references a container tag holds naming one of `uuids` — none when that tag is not looked for. One read. */
+async function findReferencesHeldBy(
+	query: Core.Query<Config>,
+	params: {
+		container: FunctionSatelliteContainer
+		containers: readonly FunctionSatelliteContainer[]
+		uuids: string[]
+	},
+): Promise<AnyTrackedRecord[]> {
+	const { container, containers, uuids } = params
+	if (!containers.includes(container)) return []
+	return query.any.findByAttributes({
+		tagName: FUNCTION_REFERENCE_BY_CONTAINER[container],
+		attributes: { functionUuid: uuids },
 	})
 }

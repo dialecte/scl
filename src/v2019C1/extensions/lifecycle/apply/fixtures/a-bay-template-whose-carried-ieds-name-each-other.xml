@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A bay template Q01 carrying the specification IEDs S1 and P1:
+     - bound-lnode is bound to the PTOC 1 of S1, p1-lnode to the GGIO 1 of P1 (by lnUuid);
+     - specified-lnode is unassigned and only specified on S1 (LNodeSpecNaming sIedName="S1");
+     - P1 subscribes to S1's PTOC 1 (input-from-s1) and names it in an object reference value (val-p1-names-s1);
+     - S1 names its own LLN0 in an object reference value (val-s1-own). Both values are ObjRef, valImport true. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="source-root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+    <Substation name="TEMPLATE" dev:db-id="source-substation">
+        <VoltageLevel name="TEMPLATE" dev:db-id="source-voltage-level">
+            <Bay name="Q01" uuid="a1000000-0000-4000-8000-000000000001" dev:db-id="source-bay">
+                <LNode iedName="S1" ldInst="LD1" prefix="" lnClass="PTOC" lnInst="1" lnType="PTOC_T" lnUuid="a1000000-0000-4000-8000-000000000011" uuid="a1000000-0000-4000-8000-000000000002" dev:db-id="bound-lnode"/>
+                <LNode iedName="P1" ldInst="LD1" prefix="" lnClass="GGIO" lnInst="1" lnType="GGIO_T" lnUuid="a1000000-0000-4000-8000-000000000031" uuid="a1000000-0000-4000-8000-000000000003" dev:db-id="p1-lnode"/>
+                <LNode iedName="None" lnClass="PTOC" lnInst="2" lnType="PTOC_T" uuid="a1000000-0000-4000-8000-000000000004" dev:db-id="specified-lnode">
+                    <Private type="eIEC61850-6-100" dev:db-id="specified-lnode-private">
+                        <eIEC61850-6-100:LNodeSpecNaming sIedName="S1" sLdInst="LD1" sLnClass="PTOC" sLnInst="2" dev:db-id="specified-lnode-naming"/>
+                    </Private>
+                </LNode>
+            </Bay>
+        </VoltageLevel>
+    </Substation>
+    <IED name="S1" uuid="a1000000-0000-4000-8000-000000000010" dev:db-id="s1-ied">
+        <AccessPoint name="AP1" uuid="a1000000-0000-4000-8000-000000000012" dev:db-id="s1-access-point">
+            <Server dev:db-id="s1-server">
+                <Authentication dev:db-id="s1-authentication"/>
+                <LDevice inst="LD1" uuid="a1000000-0000-4000-8000-000000000013" dev:db-id="s1-device">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="a1000000-0000-4000-8000-000000000014" dev:db-id="s1-lln0"/>
+                    <LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" uuid="a1000000-0000-4000-8000-000000000011" dev:db-id="s1-ptoc"/>
+                    <LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="a1000000-0000-4000-8000-000000000015" dev:db-id="s1-ggio">
+                        <DOI name="InRef1" dev:db-id="s1-in-ref"><DAI name="setSrcRef" dev:db-id="s1-src-ref"><Val dev:db-id="val-s1-own">S1LD1/LLN0.Beh</Val></DAI></DOI>
+                    </LN>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <IED name="P1" uuid="a1000000-0000-4000-8000-000000000030" dev:db-id="p1-ied">
+        <AccessPoint name="AP1" uuid="a1000000-0000-4000-8000-000000000032" dev:db-id="p1-access-point">
+            <Server dev:db-id="p1-server">
+                <Authentication dev:db-id="p1-authentication"/>
+                <LDevice inst="LD1" uuid="a1000000-0000-4000-8000-000000000033" dev:db-id="p1-device">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="a1000000-0000-4000-8000-000000000034" dev:db-id="p1-lln0">
+                        <Inputs dev:db-id="p1-inputs">
+                            <ExtRef iedName="S1" ldInst="LD1" prefix="" lnClass="PTOC" lnInst="1" doName="Beh" daName="stVal" lnUuid="a1000000-0000-4000-8000-000000000011" dev:db-id="input-from-s1"/>
+                        </Inputs>
+                    </LN0>
+                    <LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="a1000000-0000-4000-8000-000000000031" dev:db-id="p1-ggio">
+                        <DOI name="InRef1" dev:db-id="p1-in-ref"><DAI name="setSrcRef" dev:db-id="p1-src-ref"><Val dev:db-id="val-p1-names-s1">S1LD1/PTOC1.Beh</Val></DAI></DOI>
+                    </LN>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <DataTypeTemplates dev:db-id="source-types">
+        <LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lln0-type"><DO name="Beh" type="ENS_T" dev:db-id="lln0-beh"/></LNodeType>
+        <LNodeType id="PTOC_T" lnClass="PTOC" dev:db-id="ptoc-type"><DO name="Beh" type="ENS_T" dev:db-id="ptoc-beh"/></LNodeType>
+        <LNodeType id="GGIO_T" lnClass="GGIO" dev:db-id="ggio-type"><DO name="InRef1" type="ORG_T" dev:db-id="ggio-in-ref"/></LNodeType>
+        <DOType id="ENS_T" cdc="ENS" dev:db-id="ens-type"><DA name="stVal" bType="INT32" fc="ST" dev:db-id="ens-stval"/></DOType>
+        <DOType id="ORG_T" cdc="ORG" dev:db-id="org-type"><DA name="setSrcRef" fc="SP" bType="ObjRef" valImport="true" dev:db-id="org-src-ref"/></DOType>
+    </DataTypeTemplates>
+</SCL>

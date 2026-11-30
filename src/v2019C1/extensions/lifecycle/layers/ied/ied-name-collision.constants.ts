@@ -16,9 +16,6 @@ export const DEFAULT_IED_COLLISIONS: Readonly<
 	copy: 'number',
 }
 
-/** The attribute an IED is named by under the project root. */
-export const IED_NAME_ATTRIBUTE = 'name'
-
 /** The IED name type (`tIEDName`): what a name chosen for a placed IED is checked against. */
 export const IED_NAME_TYPE = SCL_DIALECTE_CONFIG.definition.IED.attributes.details.name.type
 

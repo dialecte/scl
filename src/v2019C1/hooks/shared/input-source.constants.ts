@@ -1,24 +1,17 @@
 import { namesControlBlock } from './control-block-reference'
 
+import {
+	DATA_ATTRIBUTE_ATTRIBUTE,
+	DATA_OBJECT_ATTRIBUTE,
+	SERVICE_TYPE_ATTRIBUTE,
+} from '@/v2019C1/constants/attribute-names.constants'
 import { ATTRIBUTES } from '@/v2019C1/definition/constants.generated'
 import { REFERENCE_UUIDS_BY_TAG } from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'
 
 import type { ReferenceUuid } from '@/v2019C1/extensions/reference/constants/reference-uuids.types'
 
-/**
- * The attribute holding an input's or output's address inside its own IED: without it, an input or output whose source
- * goes holds nothing of its own and goes too.
- */
-export const INTERNAL_ADDRESS_ATTRIBUTE = 'intAddr'
-
 /** The attributes of an input or output naming the data within the logical node it names, when the tag has them. */
-const DATA_NAME_ATTRIBUTES = ['doName', 'daName'] as const
-
-/**
- * The attribute naming the service a bound input receives its data by: set with the binding (not in a template), so
- * cleared with it.
- */
-export const SERVICE_ATTRIBUTE = 'serviceType'
+const DATA_NAME_ATTRIBUTES = [DATA_OBJECT_ATTRIBUTE, DATA_ATTRIBUTE_ATTRIBUTE] as const
 
 /**
  * The references naming another IED's data that hold content of their own, an internal address above all: an input
@@ -47,7 +40,8 @@ export const SOURCE_ATTRIBUTES_BY_TAG: ReadonlyMap<string, readonly string[]> = 
 			...new Set([
 				...referencesOf(tagName).flatMap(namingAttributes),
 				...DATA_NAME_ATTRIBUTES.filter((name) => name in attributesOf(tagName)),
-				...(SERVICE_ATTRIBUTE in attributesOf(tagName) ? [SERVICE_ATTRIBUTE] : []),
+				// the service is set with the binding (not in a template), so it is cleared with it
+				...(SERVICE_TYPE_ATTRIBUTE in attributesOf(tagName) ? [SERVICE_TYPE_ATTRIBUTE] : []),
 			]),
 		],
 	]),

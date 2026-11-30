@@ -3,10 +3,13 @@ import { createPlacementListing } from './placement-listing'
 import { withPrimaryMoves } from './primary-moves'
 import { reportAsd } from './report-asd'
 import { reportFsd } from './report-fsd'
+import { buildReportInstance } from './report-instance'
 import { reportTopologyFrame } from './report-topology-frame'
 
+import { throwDialecteError } from '@dialecte/core'
 import { toRef } from '@dialecte/core/helpers'
 
+import { SCL_ERRORS } from '@/v2019C1/errors'
 import { readSatelliteIndex } from '@/v2019C1/extensions/lifecycle/cross-cutting/applied-satellites'
 import { readHeldApplications } from '@/v2019C1/extensions/lifecycle/cross-cutting/held-applications'
 import { assembleReport } from '@/v2019C1/extensions/lifecycle/engine/diff'
@@ -14,6 +17,20 @@ import { addDroppedGroups, placeFor } from '@/v2019C1/extensions/lifecycle/engin
 import { linkPlacementDependencies } from '@/v2019C1/extensions/lifecycle/engine/link-placement-dependencies'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { collectComposedFunctionUuids } from '@/v2019C1/extensions/lifecycle/instance'
+import {
+	describeCarriedIedPlacement,
+	linkCarriedIedBindings,
+	readCarriedIeds,
+	readScopeBoundIeds,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/carried-ied-placement'
+import {
+	readIedNameClaims,
+	resolveIedCollisions,
+	withNameClaim,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
+import { readInputProposals } from '@/v2019C1/extensions/lifecycle/layers/ied/input-proposals'
+import { addedOfTags } from '@/v2019C1/extensions/lifecycle/layers/ied/link-specification-bindings'
+import { SPECIFICATION_BINDING_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/link-specification-bindings.constants'
 import {
 	describePlacementMappings,
 	findDroppedPrimaries,
@@ -33,10 +50,17 @@ import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 
 import type { SatelliteFoldTarget } from './cross-cutting-satellites.types'
 import type { PlacementListing } from './placement-listing.types'
-import type { FoldFrameSatellitesParams } from './report-ssd.types'
+import type {
+	AssertNoCarriedIedsParams,
+	FoldFrameSatellitesParams,
+	ReportCarriedIedsParams,
+} from './report-ssd.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
-import type { LifecycleScenario } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type {
+	IedCollisions,
+	LifecycleScenario,
+} from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type {
 	DecisionGroup,
@@ -67,6 +91,14 @@ import type * as Core from '@dialecte/core'
  *
  * The scope is the element the consumer names, the unit its `TEMPLATE` scaffolding holds when it names that; several
  * units there and none chosen is refused with `SSD_SCOPE_AMBIGUOUS`.
+ *
+ * A substation template's own report (`carriesIeds`) places with a first placement the IEDs of the file the LNodes it
+ * adds are bound to (see `boundIeds`; an LNode of a level above the scope, which it does not write, carries none): one
+ * instance per IED, after the frame and the primaries, as `report.ied` reports a first placement of an IED (no root,
+ * every element added, its connections as companions, a taken name asked for under `collisions: 'refuse'`, which
+ * needs decisions); an LNode such an IED implements depends on the IED's group (see `linkCarriedIedBindings`). An
+ * update places none. A fork of a scope whose own LNodes are bound to IEDs is refused with `OPTION_NOT_AVAILABLE`
+ * (`meta: { option: 'scenario', value: 'fork' }`).
  */
 export async function reportSsd(
 	query: Core.Query<Config>,
@@ -103,6 +135,13 @@ export async function reportSsd(
 		diffPolicy: DiffPolicy
 		/** The lineages a reference of the project may pair by name on: see `PlaceholderLineages`. */
 		placeholderLineages?: PlaceholderLineages
+		/**
+		 * The IEDs of the file the scope's LNodes are bound to are placed with it: a substation template's own report.
+		 * Not when the report of an IED places the specification beside it.
+		 */
+		carriesIeds?: boolean
+		/** What a first placement does with a carried IED whose name the project holds: see `IedCollisions`. */
+		collisions?: IedCollisions
 	},
 ): Promise<DiffReport> {
 	const { sourceQuery, scopeRef, targetParent, scenario, targetInstance, decisionMappings } = params
@@ -127,6 +166,14 @@ export async function reportSsd(
 	const removalBase =
 		params.removalBase ??
 		(await resolveRemovalBase({ policy, sourceQuery, target: query, within: scope.root }))
+	// a fork keeps the file's identity: a scope whose own LNodes are bound to IEDs is refused before anything is diffed
+	if (params.carriesIeds && scenario === 'fork') {
+		const scopeIeds = await readScopeBoundIeds(sourceQuery, {
+			scopeRef: root,
+			leftOut: scope.leftOut,
+		})
+		assertNoCarriedIeds({ carriedIeds: scopeIeds })
+	}
 	const firstPlacement =
 		!policy.matchesInstances ||
 		!(await hasScopeInstance(query, {
@@ -137,7 +184,6 @@ export async function reportSsd(
 			matchKey,
 			leftOut: scope.leftOut,
 		}))
-
 	// where each level of the template lands, on a first placement
 	const placementLevels = firstPlacement
 		? await resolvePlacementMappings(query, {
@@ -318,19 +364,56 @@ export async function reportSsd(
 		})
 	}
 
+	// the IEDs the LNodes a first placement adds are bound to
+	const carriedIeds =
+		params.carriesIeds && firstPlacement
+			? await readCarriedIeds(sourceQuery, {
+					scopeRef: root,
+					placedLNodeIds: addedLNodeIds([...frameInstances, ...primaryInstances]),
+				})
+			: []
+	// the IEDs the scope carries, placed for the first time with it, after the frame and the primaries
+	const carriedInstances = firstPlacement
+		? await reportCarriedIeds(query, {
+				sourceQuery,
+				carriedIeds,
+				matchKey,
+				diffPolicy: params.diffPolicy,
+				placeholderLineages: params.placeholderLineages,
+				collisions: params.collisions,
+				placementIdentity: policy.placementIdentity,
+			})
+		: []
+
 	// what lands in a level the placement adds goes with it, a reference with what it points at
-	for (const scope of listPlacementScopes({ firstPlacement, frameInstances, primaryInstances })) {
+	const placementScopes = listPlacementScopes({
+		firstPlacement,
+		frameInstances,
+		primaryInstances,
+		carriedInstances,
+	})
+	for (const scope of placementScopes) {
 		await linkPlacementDependencies(sourceQuery, { instances: scope, index })
 	}
+	// an LNode a carried IED implements goes with the IED
+	linkCarriedIedBindings({
+		carriedIeds,
+		iedGroups: carriedInstances.flatMap((instance) => instance.groups),
+		placementGroups: [...frameInstances, ...primaryInstances].flatMap(
+			(instance) => instance.groups,
+		),
+	})
 
 	// a primary the revision puts on another level is one move, waiting for the level it lands in
 	const moved = withPrimaryMoves({ frameInstances, primaryInstances, moves: primaryMoves })
 	const report = assembleReport({
-		instances: [...moved.frameInstances, ...moved.primaryInstances],
+		instances: [...moved.frameInstances, ...moved.primaryInstances, ...carriedInstances],
 		templateRoots: moved.frameInstances,
 	})
 	// a level nothing is decided for is the consumer's to choose before anything is written
 	if (placementLevels.some((level) => level.undecided)) report.needsDecisions = true
+	// a carried IED waiting for a name is the consumer's to name before anything is written
+	if (carriedInstances.some(waitsForName)) report.needsDecisions = true
 	// the unit named came with the units linked to it: the report says which it acts on
 	if (scope.units.length > 1) report.scopeUnits = scope.units
 	return report
@@ -446,7 +529,7 @@ async function findPrimaryPlaces(
 }
 
 /**
- * The report instances of each placement: on a first placement, all of them; on an update, each
+ * The report instances of each placement: on a first placement, all of them, the IEDs it carries included; on an update, each
  * instance of the unit with the primaries placed in it afresh — those listed for it, and those
  * listed once, which land in the one instance there is.
  */
@@ -454,9 +537,11 @@ function listPlacementScopes(params: {
 	firstPlacement: boolean
 	frameInstances: readonly ReportInstance[]
 	primaryInstances: readonly ReportInstance[]
+	/** The IEDs a first placement carries: none on an update. */
+	carriedInstances: readonly ReportInstance[]
 }): ReportInstance[][] {
 	const { firstPlacement, frameInstances, primaryInstances } = params
-	if (firstPlacement) return [[...frameInstances, ...primaryInstances]]
+	if (firstPlacement) return [[...frameInstances, ...primaryInstances, ...params.carriedInstances]]
 
 	const placed = primaryInstances.filter((instance) => !instance.rootRef)
 	return frameInstances.map((frameInstance) => [
@@ -503,4 +588,94 @@ async function linkToComposingApplications(
 			if (composed.has(functionUuid)) group.dependsOn.push(applicationGroup.id)
 		}
 	}
+}
+
+/**
+ * One instance per IED the scope carries, each a first placement of the IED as `report.ied` lists it (no root, every
+ * element added, its connections as companions of its group), under the project's root, with the inputs from IEDs the
+ * placement does not carry it proposes to bind (`inputProposals`, see `readInputProposals`).
+ */
+async function reportCarriedIeds(
+	query: Core.Query<Config>,
+	params: ReportCarriedIedsParams,
+): Promise<ReportInstance[]> {
+	const { sourceQuery, carriedIeds } = params
+	if (carriedIeds.length === 0) return []
+	const projectRoot = await query.getRoot()
+	const anchor = toRef(projectRoot) as Scl.Ref<'SCL'>
+	// the inputs from IEDs the placement does not carry, read once for every carried IED
+	const proposals = await readInputProposals(query, {
+		sourceQuery,
+		carriedIeds,
+		projectRoot: anchor,
+	})
+	// each carried IED's name claimed against the project and the others it is placed with, as the apply names them
+	const claims =
+		resolveIedCollisions(params) === 'refuse'
+			? await readIedNameClaims(query, {
+					sourceQuery,
+					anchor,
+					ieds: carriedIeds.map(({ ied }) => ({ iedRef: ied })),
+				})
+			: []
+	const instances: ReportInstance[] = []
+	for (const [at, { ied }] of carriedIeds.entries()) {
+		const instanceDiff = await describeCarriedIedPlacement(query, {
+			sourceQuery,
+			iedRef: ied,
+			anchor,
+			matchKey: params.matchKey,
+			diffPolicy: params.diffPolicy,
+			placeholderLineages: params.placeholderLineages,
+		})
+		const built = await buildReportInstance(query, {
+			instanceDiff,
+			instance: undefined,
+			sourceQuery,
+			sourceRef: ied,
+		})
+		// a name the project holds waits for one when the placement asks for it, as for an IED placed alone
+		const reportInstance = await withNameClaim(query, {
+			reportInstance: built,
+			sourceQuery,
+			iedRef: ied,
+			anchor,
+			collisions: params.collisions,
+			placementIdentity: params.placementIdentity,
+			claim: claims[at],
+		})
+		const inputProposals = proposals.get(ied.id)
+		instances.push(
+			inputProposals ? { ...reportInstance, inputProposals: [...inputProposals] } : reportInstance,
+		)
+	}
+	return instances
+}
+
+/** Whether a carried IED's group waits for the name it is placed under. */
+function waitsForName(instance: ReportInstance): boolean {
+	return instance.groups.some((group) => group.needsName !== undefined)
+}
+
+/** The source records of the LNodes the groups of the instances add (record ids). */
+function addedLNodeIds(instances: readonly ReportInstance[]): Set<string> {
+	const added = addedOfTags({
+		groups: instances.flatMap((instance) => instance.groups),
+		tags: SPECIFICATION_BINDING_TAGS,
+	})
+	return new Set(added.flatMap(({ node }) => (node.sourceRef?.id ? [node.sourceRef.id] : [])))
+}
+
+/**
+ * Refuse a fork of a scope carrying IEDs: a fork keeps the file's identity, the IEDs it carries are not placed with
+ * it.
+ */
+function assertNoCarriedIeds(params: AssertNoCarriedIedsParams): void {
+	const { carriedIeds } = params
+	if (carriedIeds.length === 0) return
+	const names = carriedIeds.map((carried) => `"${carried.name}"`).join(', ')
+	throwDialecteError(SCL_ERRORS.OPTION_NOT_AVAILABLE, {
+		meta: { option: 'scenario', value: 'fork' },
+		detail: `report (ssd): a fork does not place the IEDs the scope carries: ${names}`,
+	})
 }

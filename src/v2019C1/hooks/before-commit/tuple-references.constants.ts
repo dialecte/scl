@@ -1,9 +1,6 @@
 import { REQUIRED_ATTRIBUTES } from '@/v2019C1/definition/constants.generated'
 import { REFERENCE_UUIDS_BY_TAG } from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'
 
-/** The element whose rename renames every tuple target in it. */
-export const IED_TAG = 'IED'
-
 /**
  * Per referrer tag and uuid attribute, the names of a pair no other pair of the tag holds, or all its names when another
  * pair holds each of them: the names an edit removes to unbind that pair (an `IEDName`'s logical node part, or its

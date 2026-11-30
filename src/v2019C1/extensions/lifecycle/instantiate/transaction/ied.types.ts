@@ -6,6 +6,7 @@ import type {
 } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { CollisionOverrides } from '@/v2019C1/extensions/lifecycle/engine/decide.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
+import type { PlacedCarriedIed } from '@/v2019C1/extensions/lifecycle/layers/ied/follow-carried-names.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
@@ -50,13 +51,11 @@ export type CloneSpecificationParams = IedParams & {
 	policy: ScenarioPolicy
 }
 
-export type SettleIedParams = IedParams & {
-	/** The policy of the scenario the placement is made for. */
-	policy: ScenarioPolicy
-	/** The IED placed. */
-	placed: Scl.Ref<'IED'>
-	/** What the Communication part of the placement cloned. */
-	connections: readonly Scl.CloneMapping[]
+export type SettleOwnIedParams = CloneSpecificationParams & {
+	/** The IED as cloned, under its final name. */
+	own: PlacedCarriedIed
+	/** Everything the placement cloned: the IED, its connections, its specification. */
+	cloneMappings: readonly Scl.CloneMapping[]
 }
 
 export type IedResult = {

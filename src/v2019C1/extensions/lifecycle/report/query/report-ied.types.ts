@@ -4,11 +4,7 @@ import type {
 	LifecycleScenario,
 } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
-import type {
-	DiffReport,
-	InstanceDiff,
-	ReportInstance,
-} from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type { DiffReport, ReportInstance } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type { FileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication.types'
@@ -39,13 +35,6 @@ export type ReportIedParams = {
 	removalBase: RemovalBase
 	/** What a first placement does with a name the project holds: see `IedCollisions`. */
 	collisions?: IedCollisions
-}
-
-export type WithCompanionParams = {
-	instanceDiff: InstanceDiff
-	iedRef: Scl.Ref<'IED'>
-	/** What the IED's Communication part adds to the project's, when the source holds one for it. */
-	companion: InstanceDiff | undefined
 }
 
 /** An IED update's parameters, its policy, and the Communication of both versions of the file. */

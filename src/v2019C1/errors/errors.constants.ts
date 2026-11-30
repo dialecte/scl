@@ -17,10 +17,13 @@ export const SCL_ERRORS = defineErrors({
 		code: 'SCL1001',
 		message: 'The choice concerns an element the template does not bring',
 	},
-	/** A mapping choice for a mapping the instance already carries. `meta: { sourceId, tagName }` */
+	/**
+	 * A mapping choice for a locked mapping: the instance already carries it, or a copy landing inside the level holding
+	 * the element reuses it. `meta: { sourceId, tagName }`
+	 */
 	MAPPING_CHOICE_LOCKED: {
 		code: 'SCL1003',
-		message: 'The instance already carries the mapping of this element',
+		message: 'The mapping of this element is fixed: the consumer does not choose it',
 	},
 	/**
 	 * A mapping choice onto an element that is not a candidate.
@@ -255,6 +258,15 @@ export const SCL_ERRORS = defineErrors({
 		message: 'This name is no name for a placed IED',
 	},
 	/**
+	 * A binding chosen for an input (`Resolution.inputProposals`) that the report does not offer: the input is none it
+	 * proposes, or the element chosen is none it offers for that input. `meta: { input: { id }, candidate?: { tagName,
+	 * id } }` — the first one; `candidate` when the input is proposed.
+	 */
+	INPUT_PROPOSAL_NOT_OFFERED: {
+		code: 'SCL2020',
+		message: 'The binding chosen for an input is not one the report offers',
+	},
+	/**
 	 * The selected IED may be held only partly: it holds the `fix` or `dataflow` engineering right and its `owner` is absent or
 	 * not the project's Header id (another project's IED, received in part). A CID or an IID of it would describe the whole
 	 * IED from a part of it. `meta: { ied, engRight, owner?, project? }`: `owner` and `project` when the IED holds an owner.
@@ -327,5 +339,16 @@ export const SCL_ERRORS = defineErrors({
 	REFERENCE_INCOHERENT: {
 		code: 'SCL4004',
 		message: 'A uuid reference the transaction writes cannot be named coherently',
+	},
+	/**
+	 * A transaction writes inside an IED with the `fix` engineering right (another project's IED, or one checked out):
+	 * such an IED is never written. An IED fix both before and after the transaction is guarded; taking it out of the
+	 * fix right, putting it in, or deleting it whole is not refused. The engine's own cascades leave such an IED as it is
+	 * and list it. `meta: { ied: { tagName, id, name }, record: { tagName, id }, status }` — the first write in log
+	 * order; the commit throws it, `tx.cleanUp.commitPrune({ collect: true })` lists every one.
+	 */
+	IED_FIXED_WRITTEN: {
+		code: 'SCL4005',
+		message: 'The transaction writes inside an IED with the fix engineering right',
 	},
 })

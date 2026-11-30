@@ -135,6 +135,7 @@ export async function foldSatelliteCompanions(
 			matchKey,
 			removalBase: params.removalBase,
 			landings: params.landings,
+			copy: params.diffPolicy.copy,
 		}))
 	const { resolvedMappings } = reading
 	// what the report already listed and named: the caller's, else this fold's own

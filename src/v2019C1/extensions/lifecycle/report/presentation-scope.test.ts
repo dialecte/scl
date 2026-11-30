@@ -15,6 +15,14 @@ type TestCase = SclTest.BaseTestCase & {
 
 describe('presentationScope', () => {
 	const testCases: Record<string, TestCase> = {
+		'a substation template → rooted at Substation, its IEDs and communication added beside it': {
+			verb: 'ssd',
+			expected: {
+				rootTag: 'Substation',
+				omit: [],
+				include: ['DataTypeTemplates', 'IED', 'Communication'],
+			},
+		},
 		'an IED → rooted at SCL, nothing omitted or added beside it': {
 			verb: 'ied',
 			expected: { rootTag: 'SCL', omit: [], include: [] },

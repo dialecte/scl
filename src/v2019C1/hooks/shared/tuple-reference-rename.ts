@@ -1,3 +1,4 @@
+import { splitFixedIedWrites } from './fixed-ied-writes'
 import { inTagReadOrder } from './in-tag-read-order'
 import { namedTargetUuids, partsOf } from './named-target-uuids'
 import { followNamesOnlyIedRename } from './names-only-ied-rename'
@@ -13,6 +14,7 @@ import { TUPLE_TARGET_KINDS } from '@/v2019C1/extensions/reference/query/ied-tup
 import { targetTupleParts } from '@/v2019C1/extensions/reference/query/ied-tuple/target-tuple-address'
 import { readAttribute } from '@/v2019C1/helpers'
 
+import type { SplitFixedIedWrites } from './fixed-ied-writes.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { TupleReferencePair } from '@/v2019C1/constants'
 import type { TupleTargetParts } from '@/v2019C1/extensions/reference/query/ied-tuple/ied-tuple.types'
@@ -24,8 +26,20 @@ import type { AnyRawRecord } from '@dialecte/core'
  * device, a logical node, a control block), the tuple references pointing by uuid at it or at an
  * element below it write the new names (see `tupleReferenceWrite`). A reference that names its target
  * without the uuid is not found this way, except by the IED it names (see `followNamesOnlyIedRename`).
+ *
+ * A reference inside an IED with the `fix` engineering right is never written: its write is left out and listed in
+ * `kept` (`splitFixedIedWrites`).
  */
 export async function followTupleTargetRename(
+	query: Core.Query<Config>,
+	params: { oldRecord: Scl.RawRecord<Scl.ElementsOf>; newRecord: Scl.RawRecord<Scl.ElementsOf> },
+): Promise<SplitFixedIedWrites> {
+	const operations = await tupleRenameOperations(query, params)
+	return await splitFixedIedWrites(query, { operations })
+}
+
+/** The names the rename brings to every reference naming the renamed element or one below it, by uuid or IED name. */
+async function tupleRenameOperations(
 	query: Core.Query<Config>,
 	params: { oldRecord: Scl.RawRecord<Scl.ElementsOf>; newRecord: Scl.RawRecord<Scl.ElementsOf> },
 ): Promise<Scl.Operation[]> {

@@ -124,7 +124,8 @@ export async function updateRefPaths<GenericElement extends Scl.ElementsOf>(para
 		operations.push(...namedLNodeOps)
 	}
 
-	const tupleOperations = await followTupleTargetRename(query, {
+	// a reference inside an IED with the fix engineering right is left out: a hook has no list to give it to
+	const { operations: tupleOperations } = await followTupleTargetRename(query, {
 		oldRecord: previous,
 		newRecord: current,
 	})

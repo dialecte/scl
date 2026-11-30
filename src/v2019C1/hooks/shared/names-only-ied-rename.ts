@@ -122,7 +122,7 @@ async function readReferrersNamingIed(
 }
 
 /** What a reference naming `oldName` by its names only writes to name `newName`; `undefined` when it is none. */
-function namesOnlyIedWrite(params: {
+export function namesOnlyIedWrite(params: {
 	record: AnyRawRecord
 	pairs: readonly TupleReferencePair[]
 	oldName: string

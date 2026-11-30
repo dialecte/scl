@@ -1,10 +1,9 @@
-import {
-	EXPECTED_FROM_BINDING,
-	EXPECTED_SERVICE,
-	INPUT_DESCRIPTION,
-	SERVICE_TYPE,
-} from './plan-later-binding-inputs.constants'
+import { EXPECTED_FROM_BINDING, INPUT_DESCRIPTION } from './plan-later-binding-inputs.constants'
 
+import {
+	EXPECTED_SERVICE_ATTRIBUTE,
+	SERVICE_TYPE_ATTRIBUTE,
+} from '@/v2019C1/constants/attribute-names.constants'
 import { EXT_REF_LATER_BINDING } from '@/v2019C1/extensions/dataflow/constants/ext-ref-state.constants'
 import { readAttributes } from '@/v2019C1/helpers'
 
@@ -33,11 +32,13 @@ export function planLaterBindingInputs(params: { extRefs: readonly Scl.RawRecord
 		const written = { ...current, ...attributes }
 		if (Object.keys(attributes).length > 0)
 			edits.push({ ref: { tagName: 'ExtRef', id: extRef.id }, attributes })
-		const missing = [INPUT_DESCRIPTION, ...EXT_REF_LATER_BINDING.required, SERVICE_TYPE].filter(
-			function isMissing(name) {
-				return !written[name]
-			},
-		)
+		const missing = [
+			INPUT_DESCRIPTION,
+			...EXT_REF_LATER_BINDING.required,
+			SERVICE_TYPE_ATTRIBUTE,
+		].filter(function isMissing(name) {
+			return !written[name]
+		})
 		if (missing.length > 0)
 			warnings.push({
 				code: 'input-incomplete',
@@ -59,8 +60,8 @@ function laterBindingAttributes(
 	for (const name of EXT_REF_LATER_BINDING.forbidden) {
 		if (current[name] !== undefined) attributes[name] = undefined
 	}
-	const service = attributes[EXPECTED_SERVICE] ?? current[EXPECTED_SERVICE]
-	if (service !== current[SERVICE_TYPE]) attributes[SERVICE_TYPE] = service
-	else delete attributes[SERVICE_TYPE]
+	const service = attributes[EXPECTED_SERVICE_ATTRIBUTE] ?? current[EXPECTED_SERVICE_ATTRIBUTE]
+	if (service !== current[SERVICE_TYPE_ATTRIBUTE]) attributes[SERVICE_TYPE_ATTRIBUTE] = service
+	else delete attributes[SERVICE_TYPE_ATTRIBUTE]
 	return attributes
 }

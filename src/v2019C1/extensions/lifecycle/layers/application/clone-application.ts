@@ -7,6 +7,7 @@ import { toRef } from '@dialecte/core/helpers'
 import { invariant } from '@dialecte/core/utils'
 
 import { SCL_ERRORS } from '@/v2019C1/errors'
+import { copyMappingScope } from '@/v2019C1/extensions/lifecycle/copy/copy-mapping-scope'
 import { readSatelliteIndex } from '@/v2019C1/extensions/lifecycle/cross-cutting/applied-satellites'
 import { scopeCarriedSatellites } from '@/v2019C1/extensions/lifecycle/cross-cutting/carried-satellites'
 import { readHeldApplications } from '@/v2019C1/extensions/lifecycle/cross-cutting/held-applications'
@@ -42,7 +43,11 @@ import type { SatelliteIndex } from '@/v2019C1/extensions/lifecycle/cross-cuttin
 import type { CarriedScoping } from '@/v2019C1/extensions/lifecycle/cross-cutting/carried-satellites.types'
 import type { HeldApplications } from '@/v2019C1/extensions/lifecycle/cross-cutting/held-applications.types'
 import type { ContributionScope } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope.types'
-import type { DecisionMappings, ResolvedMappings } from '@/v2019C1/extensions/lifecycle/mapping'
+import type {
+	CopyMappingScope,
+	DecisionMappings,
+	ResolvedMappings,
+} from '@/v2019C1/extensions/lifecycle/mapping'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { TargetStructure } from '@/v2019C1/extensions/lifecycle/transplant/transaction'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
@@ -144,6 +149,20 @@ export async function cloneApplicationContent(
 	// is found by name where its level lands, each level of the template by its tag on the structure
 	const sharedLandings =
 		params.roles && params.categoryMappings ? [] : await landLevelsByTag(sourceQuery, { structure })
+	const { copy } = params
+	// a copy composes copies of every function it composes, read once
+	const copiedFunctionRefs = copy
+		? await findComposedFunctionRefs(sourceQuery, applicationRef)
+		: undefined
+	// a copy inside one document reuses as its own a role or category held by a level it lands everything inside
+	const copyScope =
+		copy && copiedFunctionRefs
+			? copyMappingScope({
+					rootIds: [applicationRef.id ?? '', ...copiedFunctionRefs.map((ref) => ref.id)],
+					anchor: copy.placeUnder,
+					functionLandings: copy.functionLandings,
+				})
+			: undefined
 	const roles =
 		params.roles ??
 		(await resolveOwnRoles(tx, {
@@ -152,6 +171,7 @@ export async function cloneApplicationContent(
 			decisionMappings,
 			matchKey,
 			landings: sharedLandings,
+			copy: copyScope,
 		}))
 	const categoryMappings =
 		params.categoryMappings ??
@@ -160,6 +180,7 @@ export async function cloneApplicationContent(
 			decisionMappings,
 			matchKey,
 			landings: sharedLandings,
+			copy: copyScope,
 		}))
 
 	// Source record id -> cloned target ref, accumulated as functions are cloned, so
@@ -170,13 +191,10 @@ export async function cloneApplicationContent(
 	// 1. Functions: resolve structural parent per function, clone tree + data model; one the operation already placed
 	// for another application is that clone
 	const alreadyCloned = new Set(params.alreadyPlaced?.keys())
-	const { copy } = params
 	const sourceIsProject = copy !== undefined
 	// a copy composes copies of every function, never the originals: none is missing in the document it reads
-	const composedFunctions = copy
-		? (await findComposedFunctionRefs(sourceQuery, applicationRef)).filter(
-				(ref) => !alreadyCloned.has(ref.id),
-			)
+	const composedFunctions = copiedFunctionRefs
+		? copiedFunctionRefs.filter((ref) => !alreadyCloned.has(ref.id))
 		: await findMissingReferencedRecords(tx, {
 				sourceQuery,
 				scopeRef: applicationRef,
@@ -377,15 +395,18 @@ async function resolveOwnRoles(
 		decisionMappings: DecisionMappings | undefined
 		matchKey: MatchKey
 		landings: readonly RedirectMapping[]
+		/** A copy inside the document it reads: see `ResolveMappingParams.copy`. */
+		copy: CopyMappingScope | undefined
 	},
 ): Promise<readonly ResolvedRole[]> {
-	const { sourceQuery, applicationRef, decisionMappings, matchKey, landings } = params
+	const { sourceQuery, applicationRef, decisionMappings, matchKey, landings, copy } = params
 	const roleMappings = await resolveRoleMappings(tx, {
 		sourceQuery,
 		applicationRefs: [applicationRef],
 		decisionMappings,
 		matchKey,
 		landings,
+		copy,
 	})
 	return roleMappings.get(applicationRef.id) ?? []
 }

@@ -1,9 +1,6 @@
-import {
-	CONTROL_BLOCK_ATTRIBUTES_BY_TAG,
-	INTERNAL_ADDRESS_ATTRIBUTE,
-	SOURCE_ATTRIBUTES_BY_TAG,
-} from './input-source.constants'
+import { CONTROL_BLOCK_ATTRIBUTES_BY_TAG, SOURCE_ATTRIBUTES_BY_TAG } from './input-source.constants'
 
+import { INTERNAL_ADDRESS_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type { InputSourceEffect, InputSourceScope } from './input-source.types'
@@ -38,6 +35,7 @@ export function inputSourceEffect(params: {
 		name: INTERNAL_ADDRESS_ATTRIBUTE,
 		defaults: 'none',
 	})
+	// without an address inside its own IED, an input or output whose source goes holds nothing of its own and goes too
 	if (scope === 'data' && !internalAddress) return { effect: 'deleted' }
 	return { effect: 'cleared', attributes: clearedInputSource({ tagName: record.tagName, scope }) }
 }

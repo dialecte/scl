@@ -5,12 +5,6 @@ export const KEPT_REGISTRATION_REASONS = [
 	'eng-right-fix',
 ] as const
 
-/** The engineering right that blocks every change of an IED. */
-export const FIXED_ENGINEERING_RIGHT = 'fix'
-
-/** The attribute of an IED holding its engineering right. */
-export const ENGINEERING_RIGHT_ATTRIBUTE = 'engRight'
-
 /** The attribute of a report control block telling it is buffered. */
 export const BUFFERED_ATTRIBUTE = 'buffered'
 

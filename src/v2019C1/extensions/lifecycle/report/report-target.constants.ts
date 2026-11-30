@@ -1,5 +1,8 @@
+import { SCL_FILE_TYPE_BY_EXTENSION } from '@/v2019C1/extensions/lifecycle/source-file-type.constants'
+
 import type { ReportTarget } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { SclFileExtension } from '@/v2019C1/extensions/lifecycle/source-file-type.types'
+import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 
 /** Every field of a report's target, in the order a report applied to another target is told apart. */
 const REPORT_TARGET_FIELD_ORDER = {
@@ -26,3 +29,17 @@ export const IED_SOURCE_EXTENSIONS: ReadonlySet<SclFileExtension> = new Set<SclF
 	'.xml',
 	'',
 ])
+
+/** The types of file a substation template (`verb: 'ssd'`) is placed from: an SSD, or an SCD. */
+export const SSD_TEMPLATE_FILE_TYPES = ['SSD', 'SCD'] as const satisfies readonly SclFileType[]
+
+/** The source extensions a substation template is placed from: those naming one of {@link SSD_TEMPLATE_FILE_TYPES}. */
+export const SSD_SOURCE_EXTENSIONS: ReadonlySet<SclFileExtension> = new Set(
+	(Object.keys(SCL_FILE_TYPE_BY_EXTENSION) as SclFileExtension[]).filter(
+		function namesSsdTemplateType(extension) {
+			return (SSD_TEMPLATE_FILE_TYPES as readonly SclFileType[]).includes(
+				SCL_FILE_TYPE_BY_EXTENSION[extension],
+			)
+		},
+	),
+)

@@ -1,4 +1,5 @@
 export { assertCopyFits } from './assert-copy-fits'
+export { copyMappingScope, mapFunctionLandings } from './copy-mapping-scope'
 export { describeCopy } from './describe-copy'
 export { listCopyRefusals } from './list-copy-refusals'
 export { planCopyUnbinds } from './plan-copy-unbinds'

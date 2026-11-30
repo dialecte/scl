@@ -1,6 +1,7 @@
 import { throwDialecteError } from '@dialecte/core'
 
 import { TUPLE_REFERENCE_PAIRS } from '@/v2019C1/constants'
+import { LOGICAL_NODE_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import { PARENTS } from '@/v2019C1/definition/constants.generated'
 import { RESOLUTION_TYPE } from '@/v2019C1/extensions/reference/constants'
 import { PATH_PAIRS_BY_TAG } from '@/v2019C1/hooks/shared/path-references.constants'
@@ -47,9 +48,6 @@ function placeDependentTargetTags(): Set<string> {
 /** The attribute an element is named by in a reference. */
 export const UUID_ATTRIBUTE = 'uuid'
 
-/** The logical nodes: what sits only below them is named by its place in an IED's data model. */
-const LOGICAL_NODE_TAGS: ReadonlySet<string> = new Set(['LN', 'LN0'])
-
 /**
  * The tags the definition places only at or below a logical node: each parent is a logical node or such a tag (a
  * `DOI`, an `SDI`, a `DAI`, a `DataSet`, a control block), found to a fixpoint. A `Text` or a `Private`, which other
@@ -57,7 +55,7 @@ const LOGICAL_NODE_TAGS: ReadonlySet<string> = new Set(['LN', 'LN0'])
  */
 function tagsOnlyBelowLogicalNodes(): Set<string> {
 	const parentsOf = PARENTS as Readonly<Record<string, readonly string[]>>
-	const below = new Set<string>(LOGICAL_NODE_TAGS)
+	const below = new Set<string>(LOGICAL_NODE_TAG_SET)
 	let grew = true
 	while (grew) {
 		grew = false
@@ -111,9 +109,6 @@ function placeReadingReferrers(): Map<string, PlaceReadingRole> {
 	return byTag
 }
 
-/** The tag of the element an `ancestor` IED role reads. */
-export const IED_TAG = 'IED'
-
 /**
  * The tuple targets a move within their own IED is followed for: what a tuple pair names by its logical node (`lnClass`)
  * or by its logical device alone (`lDevice`), never by a control block or an access point. Anything else moved within
@@ -155,13 +150,8 @@ function addressTagsByControlBlock(): Map<string, string[]> {
 	return byControlBlock
 }
 
-/** The tag of an access point, a logical device, and of the connection naming an access point on a subnetwork. */
-export const ACCESS_POINT_TAG = 'AccessPoint'
-export const LOGICAL_DEVICE_TAG = 'LDevice'
+/** The tag of the connection naming an access point on a subnetwork. */
 export const CONNECTED_ACCESS_POINT_TAG = 'ConnectedAP'
-
-/** The attribute naming an element among its siblings: an access point, a control block, an IED. */
-export const NAME_ATTRIBUTE = 'name'
 
 /** The attribute naming a logical device in its IED. */
 export const DEVICE_INST_ATTRIBUTE = 'inst'

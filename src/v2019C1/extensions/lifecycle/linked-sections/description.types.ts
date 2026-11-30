@@ -2,6 +2,7 @@ import type { Config, Scl } from '@/v2019C1/config'
 import type { ContributionScope } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type {
+	CopyMappingScope,
 	DecisionMappings,
 	ResolvedMappings,
 	SatelliteRemoval,
@@ -37,4 +38,6 @@ export type ReadLinkedSectionsParams = {
 	 * element where its own level lands (see `ResolveMappingParams.landings`). None for a file of its own, nor for what applies to a primary.
 	 */
 	landings: readonly RedirectMapping[]
+	/** A copy inside the document it reads: see `ResolveMappingParams.copy`. */
+	copy?: CopyMappingScope
 }

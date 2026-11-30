@@ -112,6 +112,12 @@ export type LifecycleVerbTarget =
 			 * its Applications and composed Functions all resolve under it. Absent = all instances.
 			 */
 			targetInstance?: Scl.Ref<Scl.ElementsOf>
+			/**
+			 * What a first placement does with each IED the template carries whose name another IED of the project holds,
+			 * as for an IED placed alone (see {@link IedCollisions}). Default: `number`, the placement stamping the template's
+			 * identity.
+			 */
+			collisions?: IedCollisions
 	  }
 	| {
 			verb: 'ied'
@@ -197,6 +203,8 @@ export type SharedFunctions = 'clone' | 'merge'
  *    by `report`: such a value is listed as a change, its group decided as any; the reconcile writes it given the same
  *    take-overs (`reconcile`'s `takeOver`): `apply` passes them to an IED update, and `tx.lifecycle.update.ied` takes
  *    them as its `takeOver`;
+ *  - `inputProposals` — which of the inputs the report proposes to bind (see {@link InputProposals}); default `'none'`.
+ *    Read by `report`: a choice naming an input it does not propose, or an element it does not offer for it, is refused;
  *  - `afterApply` — the consumer's own step, run by `apply` once it wrote (see {@link AfterApplyHook}).
  */
 export type Resolution = {
@@ -208,8 +216,17 @@ export type Resolution = {
 	sharedFunctions?: SharedFunctions
 	consumerManagedTags?: readonly Scl.ElementsOf[]
 	takeOver?: TakeOvers
+	inputProposals?: InputProposals
 	afterApply?: AfterApplyHook
 }
+
+/**
+ * Which inputs of the IEDs a substation template carries are bound to an element of the project the report proposes
+ * (`ReportInstance.inputProposals`): none (`'none'`, the default), every one it proposes (`'all'`), or
+ * those the map names, by the template input's record id, each with the candidate chosen. A map naming an input the
+ * report does not propose, or an element it does not offer for it, is refused (`INPUT_PROPOSAL_NOT_OFFERED`).
+ */
+export type InputProposals = 'none' | 'all' | ReadonlyMap<string, Core.AnyRefOrRecord>
 
 /**
  * Values the project keeps that the consumer takes over: the template's value of each is listed and written as any

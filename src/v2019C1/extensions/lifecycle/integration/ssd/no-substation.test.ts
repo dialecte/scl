@@ -55,7 +55,7 @@ describe('ssd verbs on a file holding no substation, no scope named', () => {
 		const written = await target.document.transaction(async function updateFromNothing(tx) {
 			return updateSsd(tx, { sourceQuery: source.document.query, targetParent: projectSubstation })
 		})
-		expect(written).toEqual({ applications: [], functions: [] })
+		expect(written).toEqual({ applications: [], functions: [], ieds: [] })
 		const after = await target.document.query.getSnapshot({ as: 'xml' })
 		expect(after).toBe(before)
 	})

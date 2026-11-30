@@ -131,6 +131,16 @@ On import, the names an earlier version wrote (`Trip.general` for the only `Trip
 - A logical node moved to another logical device of its IED, or a logical device moved to another access point of its IED, is followed: every tuple reference naming what moved by its uuid (an `LNode`, an `ExtRef`, an `FCDA`, a `ClientLN`, an `IEDName`, an `Association`, an `ExtCtrl`) takes its names at the new place, an `LNode` as on a rebinding; a reference naming the new place by names only takes the uuid of what now stands there, as after a rename; a mapped name (`DOS` / `SDS` / `DAS`) stays as it is, being written within its logical node; a `LogControl` with no `ldInst` gets the `inst` of the device it was in, so it keeps naming the same log; the addresses (`GSE` / `SMV`) of a moved device's control blocks go to its new access point's `ConnectedAP` on the same subnetwork, their record and address kept, and a device whose new access point has no connection there refuses the commit (`MOVE_NOT_FOLLOWED`). A move into a logical device already holding a logical node of the same prefix, class and instance commits as a rename to it does.
 - A moved subtree holding what references name by its place, which a move does not follow yet, refuses the commit (`MOVE_NOT_FOLLOWED`, see [errors](../api/errors.md)): a logical node or a logical device moved to another IED, an access point, a control block, what sits only below a logical node (a data instance, a data set, an input), or a reference reading its IED from where it sits moved away from it (a GOOSE or sampled value address moved to another connection, a served access point). A reference naming its IED outright (an `LNode`, a `ConnectedAP`) moves as it is, and so does a subtree holding none of these, wherever it goes.
 
+**Object reference values**: a value of a data instance of an IED whose data attribute is of the basic type `ObjRef` names an element by its names, as a text (`P1LD0/Q0XCBR1.Pos.stVal`, `P1LD0/LLN0.gcb1`). When its effective `valImport` is true (its `DAI`'s, else its data attribute's), it follows a rename of what it names, in every IED of the document. The commit gathers every rename of the transaction at once, from the names each element was first seen with in it (as created, or before its first update) to those it is left with, and moves each value once: a placement creating an IED `TEMPLATE` and numbering or naming it, several renames at once, two IEDs swapping their names.
+
+- an IED renamed: the names of its logical devices made of its name and their `inst` (`P1LD0` to `P9LD0`), a device having an `ldName` included (a value may name it either way); the names by `ldName` stay;
+- a logical device renamed (`inst`, `ldName`): its names, and in the values of its own IED its `@inst` (`@LD0/...` to `@LD1/...`); a device given an `ldName` is named by it from then on, one losing it by its IED's name and its `inst` again;
+- a logical node (`prefix`, `lnClass`, `inst`) or a control block (`GSEControl`, `SampledValueControl`, `ReportControl`, `LogControl` `name`) renamed: the names below its logical device, the data path after them kept.
+
+A value naming an element by its uuid (`#UID...`), a value that is not imported (`valImport` false) and a text that is not an object reference stay as they are, and so do the values of a data type (`DA`, `BDA`) and of a specification (`DAS`). While another IED went by the name the renamed element's IED had, only the values of the renamed element's own IED follow (a copy not renamed yet, an IED placed beside one still named `TEMPLATE`). A clone created under its final name is no rename: a pass naming cloned IEDs moves their values with `objectReferenceValueUpdates` and its own renames.
+
+Moves are not followed: an element moved to another logical device of its IED keeps the values naming it where it was, and one moved and renamed in one transaction has its former names read under its new parent. A value by uuid that replaces only the logical device (`#UID<uuid>/Q0XCBR1.Pos`) still writes the logical node by its name after it: a rename of that logical node does not move it.
+
 ---
 
 ## buildElementPaths
@@ -500,7 +510,7 @@ One entry per pair whose names name exactly one element, in the registry's order
 ```ts
 reference.query.resolveTuples(
   query: Scl.Query | Scl.Transaction,
-  params: { references: readonly { reference: TupleReferenceDraft; parent: Scl.Ref<Scl.ElementsOf> }[] },
+  params: ResolveTuplesParams, // { references: readonly TupleToResolve[] }
 ): Promise<ResolvedTuplePair[][]>
 ```
 

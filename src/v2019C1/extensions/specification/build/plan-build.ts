@@ -23,8 +23,9 @@ import {
 	EMPTY_REBUILD_REPORT,
 	LN0_IDENTITY,
 } from '../transaction/build-ied.constants'
-import { FUNCTION_LIKES, PROCESS_ROOTS, SUB_FUNCTIONS } from './build.constants'
+import { FUNCTION_LIKES, SUB_FUNCTIONS } from './build.constants'
 
+import { PROCESS_ROOT_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import { readAttributes } from '@/v2019C1/helpers'
 
 import type { PairedLNodes } from '../query/plan-rebuild.types'
@@ -352,7 +353,7 @@ export function serverOf(params: {
 
 function inProcessSection(section: SectionElement): boolean {
 	return (
-		section.ancestry.some((ancestor) => PROCESS_ROOTS.has(ancestor.tagName)) &&
+		section.ancestry.some((ancestor) => PROCESS_ROOT_TAG_SET.has(ancestor.tagName)) &&
 		!section.ancestry.some((ancestor) => ancestor.tagName === 'FunctionTemplate')
 	)
 }

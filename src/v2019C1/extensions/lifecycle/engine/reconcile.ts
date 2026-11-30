@@ -60,6 +60,7 @@ import type { TemplateBlocks } from '@/v2019C1/extensions/lifecycle/layers/ied/b
 import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
+import type { WrittenAttributes } from '@/v2019C1/extensions/lifecycle/transplant/transaction/primitives/clone-tree.types'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRefOrRecord, AnyTreeRecord, OmitEntry } from '@dialecte/core'
@@ -98,6 +99,8 @@ export async function reconcile(
 		 * element before its placement collision is resolved. Omit for auto-resolve only.
 		 */
 		overrides?: CollisionOverrides
+		/** Per source record id, the attributes an added element is written with over the source's (`deep`). */
+		writtenAttributes?: WrittenAttributes
 		/** Type-dedup name authority for added subtrees, forwarded to `importTypes`. */
 		keepNameTypesFrom?: KeepNameTypesFrom
 		/** How instance elements match source: the scenario's key. */
@@ -311,6 +314,7 @@ export async function reconcile(
 		placeholderLineages: params.placeholderLineages ?? new Set(),
 		contributeOnly,
 		contributedChildren: params.contributedChildren,
+		writtenAttributes: params.writtenAttributes,
 		landedOn,
 		sourceIsProject: params.sourceIsProject ?? false,
 		moves,
@@ -413,6 +417,8 @@ async function reconcileChildren(
 		contributeOnly: boolean
 		/** On a contribution, the children of a held container it brings: see `reconcile`. */
 		contributedChildren: ReadonlyMap<string, ReadonlySet<string>> | undefined
+		/** The attributes an added element is written with: see `reconcile`. */
+		writtenAttributes?: WrittenAttributes
 		/** Accumulates, on a contribution, where its identified source elements landed. */
 		landedOn: RedirectMapping[]
 		/** The accepted moves the walk finds, written once it is done (`writeMoves`). */
@@ -560,6 +566,7 @@ async function reconcileChildren(
 				placeholderLineages: params.placeholderLineages,
 				contributeOnly: params.contributeOnly,
 				contributedChildren: params.contributedChildren,
+				writtenAttributes: params.writtenAttributes,
 				landedOn: params.landedOn,
 				sourceIsProject: params.sourceIsProject,
 				moves: params.moves,
@@ -605,6 +612,7 @@ async function reconcileChildren(
 			// a contribution pours shared elements and a level's own content: the types are the placement's to bring
 			withTypes: params.contributeOnly ? false : { keepNameFrom: keepNameTypesFrom },
 			leaveOut,
+			attributes: params.writtenAttributes,
 		})
 		for (const moved of movedInside) {
 			if (accepted && !accepted.sourceIds.has(moved.source.id)) continue

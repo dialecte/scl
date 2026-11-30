@@ -120,7 +120,7 @@
 				"which part of the document a merge review displays",
 				"root and sections of a merge view"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/report/presentation-scope.ts:21"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/report/presentation-scope.ts:24"
 		},
 		{
 			"path": "@dialecte/scl/v2019C1.readAttribute",
@@ -637,7 +637,7 @@
 				"decisions to review before a template update",
 				"what placing an IED from an ISD/ICD/IID would add"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/report/report.ts:61"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/report/report.ts:62"
 		},
 		{
 			"path": "doc.query.lifecycle.scenarioOf.fsd",
@@ -926,19 +926,19 @@
 				"find the element an ExtRef or FCDA names by its names",
 				"resolve a tuple reference's names to a uuid"
 			],
-			"declaredAt": "src/v2019C1/extensions/reference/query/resolve/resolve-tuple.ts:31"
+			"declaredAt": "src/v2019C1/extensions/reference/query/resolve/resolve-tuple.ts:36"
 		},
 		{
 			"path": "doc.query.reference.resolveTuples",
 			"root": "q",
 			"otherRoutes": [],
-			"signature": "(params: { references: readonly TupleToResolve[]; }) => Promise<ResolvedTuplePair[][]>",
+			"signature": "(params: ResolveTuplesParams) => Promise<ResolvedTuplePair[][]>",
 			"summary": "The answer of `resolveTuple` for each of `references`, in input order (a parent naming nothing answers nothing).",
 			"intents": [
 				"bind many references created by names",
 				"resolve the names of many tuple references to uuids in one pass"
 			],
-			"declaredAt": "src/v2019C1/extensions/reference/query/resolve/resolve-tuple.ts:47"
+			"declaredAt": "src/v2019C1/extensions/reference/query/resolve/resolve-tuple.ts:52"
 		},
 		{
 			"path": "doc.query.signature.elementSignature",
@@ -999,7 +999,7 @@
 				"warn before a commit prunes a container",
 				"list what a commit deletes beyond the edits"
 			],
-			"declaredAt": "src/v2019C1/extensions/clean-up/transaction/commit-prune.ts:42"
+			"declaredAt": "src/v2019C1/extensions/clean-up/transaction/commit-prune.ts:43"
 		},
 		{
 			"path": "tx.cleanUp.orphanUuidRefs",
@@ -1195,7 +1195,7 @@
 				"write a lifecycle report with user decisions",
 				"accept or skip changes from a newer FSD/ASD/SSD"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/apply/apply.ts:92",
+			"declaredAt": "src/v2019C1/extensions/lifecycle/apply/apply.ts:90",
 			"example": "await tx.lifecycle.apply({ ...lifecycleTarget, report: reported, resolution: { afterApply } })"
 		},
 		{
@@ -1304,7 +1304,7 @@
 				"add a Function from a template under a Bay or Function",
 				"place a function template"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/instantiate/transaction/fsd.ts:68"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/instantiate/transaction/fsd.ts:70"
 		},
 		{
 			"path": "tx.lifecycle.instantiate.ied",
@@ -1319,7 +1319,7 @@
 				"place an ISD with its specification (functions and LNodes) in a project",
 				"import an ISD instance keeping its identity"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/instantiate/transaction/ied.ts:59"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/instantiate/transaction/ied.ts:56"
 		},
 		{
 			"path": "tx.lifecycle.instantiate.resolveTargetStructure",
@@ -1344,7 +1344,7 @@
 				"add a bay typical or process section from a template",
 				"use an SSD as a project base"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/instantiate/transaction/ssd.ts:31",
+			"declaredAt": "src/v2019C1/extensions/lifecycle/instantiate/transaction/ssd.ts:48",
 			"example": "await tx.lifecycle.instantiate.ssd({ sourceQuery: source.query, targetParent: targetVl })"
 		},
 		{

@@ -34,6 +34,22 @@ export async function syncMinRequestedScdFileOnUpdate<GenericElement extends Scl
 		newRecord: Scl.RawRecord<GenericElement>
 	},
 ): Promise<Scl.Operation[]> {
+	const iedRefs = await iedsStampedOnUpdate(query, params)
+	return syncMinRequestedScdFiles(query, { iedRefs })
+}
+
+/**
+ * The IEDs an update stamps with the current SCD ({@link syncMinRequestedScdFileOnUpdate}): none for an update that
+ * changes no configuration; the IED itself, or the IEDs of the updated trigger, and the former IED of a reassigned
+ * `ConnectedAP`.
+ */
+export async function iedsStampedOnUpdate<GenericElement extends Scl.ElementsOf>(
+	query: Core.Query<Config>,
+	params: {
+		oldRecord: Scl.RawRecord<GenericElement>
+		newRecord: Scl.RawRecord<GenericElement>
+	},
+): Promise<Scl.Ref<'IED'>[]> {
 	const oldRecord = widen(params.oldRecord)
 	const newRecord = widen(params.newRecord)
 
@@ -53,7 +69,7 @@ export async function syncMinRequestedScdFileOnUpdate<GenericElement extends Scl
 		if (formerIed) iedRefs.push(formerIed)
 	}
 
-	return syncMinRequestedScdFiles(query, { iedRefs })
+	return iedRefs
 }
 
 function isConfigurationChange(params: {
