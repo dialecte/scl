@@ -226,6 +226,7 @@ async function reportVerb(
 				placeholderLineages,
 				removalBase,
 				carriesIeds: true,
+				collisions: target.collisions,
 			})
 		case 'asd':
 			return reportAsd(query, {

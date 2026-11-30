@@ -19,8 +19,8 @@ import type { AnyRawRecord } from '@dialecte/core'
 
 /**
  * The inputs of the carried IEDs the report proposes to bind, per IED: each input (`ExtRef`) naming by its `iedName` an
- * IED the placement does not carry (one the file holds for another unit included), with the elements of the project its names name (as the commit resolves a reference
- * created by names, `resolveTuples`). An input whose names name nothing in the project is not proposed. Nothing is
+ * IED the placement does not carry (one the file holds for another unit included), with the elements of the project its
+ * names name (as the commit resolves a reference created by names, `resolveTuples`). An input whose names name nothing in the project is not proposed. Nothing is
  * bound. The template's inputs are read once, the project's targets once, whatever the number of inputs.
  */
 export async function readInputProposals(

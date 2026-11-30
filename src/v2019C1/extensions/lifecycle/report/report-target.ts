@@ -18,8 +18,8 @@ import type { AnyRefOrRecord } from '@dialecte/core'
  * The target a report is made for, read from the target it is asked for and the documents: what `apply` compares the
  * report with. The operation is `template` when none is asked for. For an IED or a substation template, the type of file
  * the source is, read from its extension: an extension it is not placed from is refused with `OPTION_NOT_AVAILABLE`
- * (a substation template is placed from an SSD or an SCD, see `SSD_TEMPLATE_FILE_TYPES`). For an IED, what a first
- * placement does with a taken name, asked or the scenario's default.
+ * (a substation template is placed from an SSD or an SCD, see `SSD_TEMPLATE_FILE_TYPES`). For an IED, or the IEDs a
+ * substation template carries, what a first placement does with a taken name, asked or the scenario's default.
  */
 export async function reportTargetOf(
 	query: Core.Query<Config>,
@@ -30,7 +30,7 @@ export async function reportTargetOf(
 	const fileType = await sourceFileType(target)
 	const scenario = target.scenario ?? 'template'
 	const collisions =
-		target.verb === 'ied'
+		target.verb === 'ied' || target.verb === 'ssd'
 			? resolveIedCollisions({
 					collisions: target.collisions,
 					placementIdentity: scenarioPolicy({ scenario }).placementIdentity,

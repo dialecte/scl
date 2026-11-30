@@ -22,6 +22,7 @@ import {
 	readCarriedIeds,
 	readScopeBoundIeds,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/carried-ied-placement'
+import { withNameClaim } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
 import { readInputProposals } from '@/v2019C1/extensions/lifecycle/layers/ied/input-proposals'
 import {
 	addedOfTags,
@@ -50,7 +51,10 @@ import type { PlacementListing } from './placement-listing.types'
 import type { FoldFrameSatellitesParams, ReportCarriedIedsParams } from './report-ssd.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
-import type { LifecycleScenario } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type {
+	IedCollisions,
+	LifecycleScenario,
+} from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type {
 	DecisionGroup,
@@ -84,8 +88,10 @@ import type * as Core from '@dialecte/core'
  * units there and none chosen is refused with `SSD_SCOPE_AMBIGUOUS`.
  *
  * A substation template's own report (`carriesIeds`) places with a first placement the IEDs of the file the LNodes it
- * adds are bound to (see `boundIeds`; an LNode of a level above the scope, which it does not write, carries none): one instance per IED, after the frame and the primaries, as `report.ied`
- * reports a first placement of an IED (no root, every element added, its connections as companions); an LNode bound to
+ * adds are bound to (see `boundIeds`; an LNode of a level above the scope, which it does not write, carries none): one
+ * instance per IED, after the frame and the primaries, as `report.ied` reports a first placement of an IED (no root,
+ * every element added, its connections as companions, a taken name asked for under `collisions: 'refuse'`, which
+ * needs decisions); an LNode bound to
  * a logical node such an IED brings depends on the IED's group. An update places none. A fork of a scope carrying IEDs
  * is refused with `OPTION_NOT_AVAILABLE` (`meta: { option: 'scenario', value: 'fork' }`).
  */
@@ -129,6 +135,8 @@ export async function reportSsd(
 		 * Not when the report of an IED places the specification beside it.
 		 */
 		carriesIeds?: boolean
+		/** What a first placement does with a carried IED whose name the project holds: see `IedCollisions`. */
+		collisions?: IedCollisions
 	},
 ): Promise<DiffReport> {
 	const { sourceQuery, scopeRef, targetParent, scenario, targetInstance, decisionMappings } = params
@@ -367,6 +375,8 @@ export async function reportSsd(
 				matchKey,
 				diffPolicy: params.diffPolicy,
 				placeholderLineages: params.placeholderLineages,
+				collisions: params.collisions,
+				placementIdentity: policy.placementIdentity,
 			})
 		: []
 
@@ -398,6 +408,8 @@ export async function reportSsd(
 	})
 	// a level nothing is decided for is the consumer's to choose before anything is written
 	if (placementLevels.some((level) => level.undecided)) report.needsDecisions = true
+	// a carried IED waiting for a name is the consumer's to name before anything is written
+	if (carriedInstances.some(waitsForName)) report.needsDecisions = true
 	// the unit named came with the units linked to it: the report says which it acts on
 	if (scope.units.length > 1) report.scopeUnits = scope.units
 	return report
@@ -603,11 +615,20 @@ async function reportCarriedIeds(
 			diffPolicy: params.diffPolicy,
 			placeholderLineages: params.placeholderLineages,
 		})
-		const reportInstance = await buildReportInstance(query, {
+		const built = await buildReportInstance(query, {
 			instanceDiff,
 			instance: undefined,
 			sourceQuery,
 			sourceRef: ied,
+		})
+		// a name the project holds waits for one when the placement asks for it, as for an IED placed alone
+		const reportInstance = await withNameClaim(query, {
+			reportInstance: built,
+			sourceQuery,
+			iedRef: ied,
+			anchor,
+			collisions: params.collisions,
+			placementIdentity: params.placementIdentity,
 		})
 		const inputProposals = proposals.get(ied.id)
 		instances.push(
@@ -615,6 +636,11 @@ async function reportCarriedIeds(
 		)
 	}
 	return instances
+}
+
+/** Whether a carried IED's group waits for the name it is placed under. */
+function waitsForName(instance: ReportInstance): boolean {
+	return instance.groups.some((group) => group.needsName !== undefined)
 }
 
 /** The source records of the LNodes the groups of the instances add (record ids). */

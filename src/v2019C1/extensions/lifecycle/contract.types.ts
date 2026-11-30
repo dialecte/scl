@@ -112,6 +112,12 @@ export type LifecycleVerbTarget =
 			 * its Applications and composed Functions all resolve under it. Absent = all instances.
 			 */
 			targetInstance?: Scl.Ref<Scl.ElementsOf>
+			/**
+			 * What a first placement does with each IED the template carries whose name another IED of the project holds,
+			 * as for an IED placed alone (see {@link IedCollisions}). Default: `number`, the placement stamping the template's
+			 * identity.
+			 */
+			collisions?: IedCollisions
 	  }
 	| {
 			verb: 'ied'

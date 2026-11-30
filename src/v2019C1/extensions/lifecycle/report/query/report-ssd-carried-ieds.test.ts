@@ -8,6 +8,8 @@ import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { ALL_XMLNS_NAMESPACES, CUSTOM_RECORD_ID_ATTRIBUTE, runSclTestCases } from '@/v2019C1/test'
 
 import type { Scl } from '@/v2019C1/config'
+import type { IedCollisions } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { DecisionGroup } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { SclTest } from '@/v2019C1/test'
 
 const id = CUSTOM_RECORD_ID_ATTRIBUTE
@@ -149,6 +151,70 @@ describe('query.lifecycle.report (ssd) - an LNode bound to a carried IED waits f
 			(group) => group.primary.sourceRef?.id === testCase.lnodeHolder,
 		)
 		expect({ dependsOn: holderGroup?.dependsOn }).toEqual(testCase.expected)
+	}
+
+	runSclTestCases.withoutExport({ testCases, act })
+})
+
+type NameCase = SclTest.BaseXmlTestCase & {
+	collisions?: IedCollisions
+	expected: {
+		needsDecisions: boolean
+		carried: Pick<DecisionGroup, 'requiresDecision' | 'needsName'>[]
+	}
+}
+
+// the project already holds an IED named S1, the name of the IED the template carries
+const projectHoldingS1Xml = /* xml */ `
+	<SCL ${ns} ${id}="project-root">
+		<Substation name="S1" ${id}="project-substation">
+			<VoltageLevel name="E1" ${id}="project-voltage-level"/>
+		</Substation>
+		<IED name="S1" manufacturer="M" uuid="50000000-0000-4000-8000-000000000001" ${id}="project-ied"/>
+	</SCL>
+`
+
+// A carried IED whose name the project holds takes the next free name, or, when the placement refuses a taken name,
+// waits for one with the name numbering would write proposed, as an IED placed alone does.
+describe('query.lifecycle.report (ssd) - a carried IED whose name the project holds', () => {
+	const testCases: SclTest.TestCases<NameCase> = {
+		'the project holds S1, collisions refuse → the IED group asks for a name, S1_1 proposed, decisions needed':
+			{
+				sourceXml: aBayTemplateCarryingOneSpecificationIedXml,
+				targetXml: projectHoldingS1Xml,
+				collisions: 'refuse',
+				expected: {
+					needsDecisions: true,
+					carried: [
+						{ requiresDecision: 'name-taken', needsName: { taken: 'S1', proposal: 'S1_1' } },
+					],
+				},
+			},
+		'the project holds S1, collisions default → numbered by the apply, no name asked, fast track': {
+			sourceXml: aBayTemplateCarryingOneSpecificationIedXml,
+			targetXml: projectHoldingS1Xml,
+			expected: { needsDecisions: false, carried: [{}] },
+		},
+	}
+
+	async function act({ source, target, testCase }: SclTest.ActParams<NameCase>): Promise<void> {
+		if (!target) throw new Error('target required')
+		const report = await target.query.lifecycle.report({
+			verb: 'ssd',
+			sourceQuery: source.query,
+			ref: scopeRef,
+			anchor,
+			scenario: 'instantiate',
+			collisions: testCase.collisions,
+		})
+		const iedGroups = allGroups(report).filter((group) => group.primary.tagName === 'IED')
+		expect({
+			needsDecisions: report.needsDecisions,
+			carried: iedGroups.map((group) => ({
+				...(group.requiresDecision ? { requiresDecision: group.requiresDecision } : {}),
+				...(group.needsName ? { needsName: group.needsName } : {}),
+			})),
+		}).toEqual(testCase.expected)
 	}
 
 	runSclTestCases.withoutExport({ testCases, act })
