@@ -32,6 +32,9 @@ describe('extract IED - the sending IEDs the file adds, in the result', () => {
 				params: { ...BASE, fileType: 'CID', interactingIeds: 'publishers' },
 				expectedQueries: [
 					'/default:SCL[count(default:IED)=3]',
+					'/default:SCL/default:IED[1][@name="Selected"]',
+					'/default:SCL/default:IED[2][@name="PubB"]',
+					'/default:SCL/default:IED[3][@name="PubA"]',
 					'/default:SCL/default:IED[@name="PubB"]//default:LDevice[@inst="LD1"][count(default:LN0)=1][count(default:LN)=1]/default:LN[@lnClass="GGIO"][@inst="2"]',
 					'/default:SCL/default:IED[@name="PubA"]//default:LN0[count(default:GSEControl)=1][count(default:SampledValueControl)=1]',
 					'/default:SCL/default:IED[@name="PubA"]//default:LDevice[@inst="LD1"][count(default:LN)=1]/default:LN[@lnClass="GGIO"][@inst="1"]',
