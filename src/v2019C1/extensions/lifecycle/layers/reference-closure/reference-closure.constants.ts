@@ -1,4 +1,5 @@
 import { UUID_REFERENCE_PAIRS } from '@/v2019C1/constants'
+import { LOGICAL_NODE_TAGS } from '@/v2019C1/constants/element-tags.constants'
 import { EXT_REF_CONTROL_BLOCK_PAIR } from '@/v2019C1/extensions/dataflow/constants/control-blocks.constants'
 import {
 	EXT_CTRL_LATER_BINDING,
@@ -69,8 +70,7 @@ export const OUTPUT_UUID_ATTRIBUTES: readonly string[] = [EXT_CTRL_SIGNAL.uuid]
 
 /** The elements an input's or an output's uuid names: logical nodes and control blocks. */
 export const UUID_TARGET_TAGS = [
-	'LN',
-	'LN0',
+	...LOGICAL_NODE_TAGS,
 	'GSEControl',
 	'SampledValueControl',
 	'ReportControl',

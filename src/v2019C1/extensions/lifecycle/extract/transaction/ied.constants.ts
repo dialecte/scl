@@ -1,12 +1,9 @@
+import { IED_TAG, PROCESS_ROOT_TAGS } from '@/v2019C1/constants/element-tags.constants'
+
 import type { CidSenders } from './ied.types'
 
 /** What an IED export writes under the root of an empty target: a target already holding one is refused. */
-export const EXPORTED_ROOT_TAGS: ReadonlySet<string> = new Set([
-	'IED',
-	'Substation',
-	'Line',
-	'Process',
-])
+export const EXPORTED_ROOT_TAGS: ReadonlySet<string> = new Set([IED_TAG, ...PROCESS_ROOT_TAGS])
 
 /** The input modes an IED export offers: no input, or every input in later-binding form. */
 export const INPUT_MODES: ReadonlySet<string> = new Set(['none', 'later-binding'])
