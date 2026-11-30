@@ -15,6 +15,7 @@ export type {
 	GroupDecision,
 	KeptAttributeChange,
 	KeptAttributeReason,
+	OutsideReference,
 	RemovalSideEffect,
 	TextChange,
 	ReportedElement,
@@ -35,6 +36,7 @@ export type {
 export type {
 	AfterApplyHook,
 	BoundLogicalNodeTypes,
+	IedCollisions,
 	ReferencesByName,
 	SharedFunctions,
 	LifecycleApplyParams,
@@ -50,15 +52,23 @@ export type {
 export type { AppliedInstance, AppliedInstances, AppliedPlacement, ApplyResult } from './apply'
 
 export type {
+	AddressChoice,
 	AsdExtractOptions,
+	CarryChoice,
 	ExtractOptions,
 	ExtractWarning,
 	FsdExtractOptions,
 	FunctionPlacement,
 	FunctionSection,
 	FunctionSections,
+	IedSelection,
+	IedSelectionRule,
+	SsdExtractFileType,
+	SsdExtractOptions,
+	SsdExtractResult,
 	TemplateLink,
 } from './extract/transaction/extract.types'
+export { ALL_BOUND_IEDS, TEMPLATE_IED_SELECTION } from './extract/transaction/ssd.constants'
 
 export type {
 	DecisionMapping,
@@ -116,6 +126,7 @@ export type {
 	IedExtractBase,
 	IedExtractParams,
 	IedExtractResult,
+	IidExtractParams,
 	InteractingIeds,
 	IsdExtractParams,
 } from './extract/transaction/ied.types'

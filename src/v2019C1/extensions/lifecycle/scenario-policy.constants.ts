@@ -26,10 +26,8 @@ export const SCENARIO_POLICIES = {
 		writesProvenance: true,
 		removalBase: 'none',
 		namesFollow: 'project',
-		subNetworkSettings: 'source',
 		placement: 'template-levels',
 		composedFunctions: 'missing',
-		outsideReferences: 'leave-out',
 	},
 	template: {
 		matchKey: 'templateUuid',
@@ -41,10 +39,8 @@ export const SCENARIO_POLICIES = {
 		writesProvenance: true,
 		removalBase: 'lineage',
 		namesFollow: 'project',
-		subNetworkSettings: 'project',
 		placement: 'template-levels',
 		composedFunctions: 'missing',
-		outsideReferences: 'leave-out',
 	},
 	fork: {
 		matchKey: 'uuid',
@@ -56,10 +52,8 @@ export const SCENARIO_POLICIES = {
 		writesProvenance: false,
 		removalBase: 'revision',
 		namesFollow: 'source',
-		subNetworkSettings: 'source',
 		placement: 'template-levels',
 		composedFunctions: 'missing',
-		outsideReferences: 'leave-out',
 	},
 	copy: {
 		matchKey: 'uuid',
@@ -71,9 +65,7 @@ export const SCENARIO_POLICIES = {
 		writesProvenance: false,
 		removalBase: 'none',
 		namesFollow: 'project',
-		subNetworkSettings: 'source',
 		placement: 'source-levels',
 		composedFunctions: 'all',
-		outsideReferences: 'keep',
 	},
 } as const satisfies Record<LifecycleScenario, ScenarioPolicy>
