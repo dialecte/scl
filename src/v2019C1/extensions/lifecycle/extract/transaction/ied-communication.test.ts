@@ -150,7 +150,7 @@ describe('extract IED Communication', () => {
 				who: 'test',
 			})
 		})
-		expect(result).toEqual({ warnings: [], fileName: 'ISD_Selected.isd' })
+		expect(result).toEqual({ warnings: [], fileName: 'ISD_Selected.isd', senders: [] })
 		return { assertOn: 'target' }
 	}
 

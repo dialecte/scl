@@ -1,5 +1,7 @@
 import type { CLOSURE_MODEL_TAGS } from './closure.constants'
+import type { UUID_TARGET_TAGS } from './reference-closure.constants'
 import type { Scl } from '@/v2019C1/config'
+import type { LOGICAL_NODE_TAGS } from '@/v2019C1/constants/element-tags.constants'
 import type { DataTypes } from '@/v2019C1/extensions/data-model/query/data-types.types'
 import type * as Core from '@dialecte/core'
 
@@ -10,7 +12,10 @@ export type ClosureSeed =
 	/** A logical node named without a control block (an input polling it): it, its logical device, its connection's address. */
 	| { ref: Scl.Ref<'LN' | 'LN0'>; depth: 'interface' }
 
-/** The records a closure reads, by tag: every IED of the document, its IED section, and every connection with its GSE and SMV. */
+/**
+ * The records a closure reads, by tag: every IED of the document (in document order), its IED section, and every connection
+ * with its GSE and SMV.
+ */
 export type ClosureModel = {
 	readonly [Tag in (typeof CLOSURE_MODEL_TAGS)[number]]: readonly Scl.RawRecord<Tag>[]
 }
@@ -48,5 +53,21 @@ export type ClosureModelIndex = {
 	targets: ReadonlyMap<string, string>
 }
 
-/** What an IED kept for its interface keeps: the uuids of its logical nodes and control blocks, and its control blocks. */
-export type InterfaceKeep = { uuids: ReadonlySet<string>; controlBlocks: ReadonlySet<string> }
+/**
+ * What an IED kept for its interface keeps: the uuids of its logical nodes and control blocks, its control blocks and its
+ * logical nodes, each in document order.
+ */
+export type InterfaceKeep = {
+	uuids: ReadonlySet<string>
+	controlBlocks: readonly Scl.Ref<InterfaceControlBlockTag>[]
+	logicalNodes: readonly Scl.Ref<InterfaceLogicalNodeTag>[]
+}
+
+/** The logical node tags an IED kept for its interface carries. */
+export type InterfaceLogicalNodeTag = (typeof LOGICAL_NODE_TAGS)[number]
+
+/** The control block tags an IED kept for its interface carries: the uuid targets that are no logical node. */
+export type InterfaceControlBlockTag = Exclude<
+	(typeof UUID_TARGET_TAGS)[number],
+	InterfaceLogicalNodeTag
+>
