@@ -4,7 +4,6 @@ import {
 	INPUT_SOURCE_ATTRIBUTES,
 	INPUT_CONTROL_BLOCK_NAME_ATTRIBUTES,
 	INPUT_UUID_ATTRIBUTES,
-	INTERNAL_ADDRESS,
 	OUTPUT_UUID_ATTRIBUTES,
 	OUTPUT_SOURCE_ATTRIBUTES,
 	REFERENCE_HOLDER_TAGS,
@@ -16,6 +15,7 @@ import {
 import { toRef } from '@dialecte/core/helpers'
 import { invariant } from '@dialecte/core/utils'
 
+import { INTERNAL_ADDRESS_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import { createDataflowContext } from '@/v2019C1/extensions/dataflow/query/dataflow-context'
 import { isNativeRecord } from '@/v2019C1/extensions/reference/query/find/is-native-record'
 import { readAttribute, readAttributes } from '@/v2019C1/helpers'
@@ -286,7 +286,7 @@ function assertBindingAction(params: {
 }): void {
 	const { record, family, action } = params
 	const hasInternalAddress = Boolean(
-		readAttribute({ record, name: INTERNAL_ADDRESS, defaults: 'none' }),
+		readAttribute({ record, name: INTERNAL_ADDRESS_ATTRIBUTE, defaults: 'none' }),
 	)
 	invariant(action !== 'remove' || (family === 'input' && !hasInternalAddress), {
 		key: 'ASSERTION_FAILED',
@@ -559,7 +559,7 @@ function bindingContribution(params: {
 	const ref = { tagName: record.tagName, id: record.id } as Scl.Ref<'ExtRef' | 'ExtCtrl'>
 	const named = decision.iedName === undefined ? {} : { iedName: decision.iedName }
 	const hasInternalAddress = Boolean(
-		readAttribute({ record, name: INTERNAL_ADDRESS, defaults: 'none' }),
+		readAttribute({ record, name: INTERNAL_ADDRESS_ATTRIBUTE, defaults: 'none' }),
 	)
 	if (action === 'remove' || (action === 'reduce' && family === 'input' && !hasInternalAddress)) {
 		return {

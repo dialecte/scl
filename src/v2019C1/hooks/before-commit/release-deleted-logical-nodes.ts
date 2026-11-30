@@ -1,12 +1,10 @@
-import {
-	LNODE_BINDING_PAIR,
-	LOGICAL_NODE_TAG_NAMES,
-} from './release-deleted-logical-nodes.constants'
-import { LNODE_BINDING_ATTRIBUTES, LNODE_TAG } from './release-deleted-logical-nodes.constants'
+import { LNODE_BINDING_PAIR } from './release-deleted-logical-nodes.constants'
+import { LNODE_BINDING_ATTRIBUTES } from './release-deleted-logical-nodes.constants'
 import { readAncestries } from './tuple-names'
 
 import { toRawRecord } from '@dialecte/core/helpers'
 
+import { LNODE_TAG, LOGICAL_NODE_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import { isAssignedToIed } from '@/v2019C1/extensions/data-model/naming/lnode-naming'
 import { planLNodeReleases } from '@/v2019C1/extensions/data-model/query/plan-lnode-releases'
 import { referrerTupleAddress } from '@/v2019C1/extensions/reference/query/ied-tuple/referrer-tuple-address'
@@ -89,10 +87,10 @@ async function readDeletedLogicalNodes(
 		if (operation.status === 'deleted') {
 			const record = operation.oldRecord as AnyRawRecord
 			held.set(record.id, record)
-			if (LOGICAL_NODE_TAG_NAMES.has(record.tagName)) deleted.push(record)
+			if (LOGICAL_NODE_TAG_SET.has(record.tagName)) deleted.push(record)
 		} else if (
 			operation.status === 'created' &&
-			LOGICAL_NODE_TAG_NAMES.has(operation.newRecord.tagName)
+			LOGICAL_NODE_TAG_SET.has(operation.newRecord.tagName)
 		) {
 			created.push(operation.newRecord as AnyRawRecord)
 		}

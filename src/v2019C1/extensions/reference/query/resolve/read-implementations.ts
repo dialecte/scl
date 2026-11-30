@@ -1,7 +1,7 @@
-import { MAPPED_DATA_TAGS } from './read-implementations.constants'
 import { implementerOf, readLogicalNodeIndex } from './resolve-mapped-lnodes'
 
 import { UNALLOCATED_IED_NAME } from '@/v2019C1/constants'
+import { MAPPED_DATA_TAGS } from '@/v2019C1/constants/element-tags.constants'
 import { readAttributes } from '@/v2019C1/helpers'
 
 import type {

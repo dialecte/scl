@@ -76,9 +76,6 @@ export const UUID_TARGET_TAGS = [
 	'ReportControl',
 ] as const
 
-/** The attribute naming the internal address an input or output lands on in its device. */
-export const INTERNAL_ADDRESS = 'intAddr'
-
 /** What a reference inside an IED starts with in place of the IED's name. */
 export const IED_RELATIVE_PREFIX = IED_RELATIVE_REFERENCE_PREFIX
 

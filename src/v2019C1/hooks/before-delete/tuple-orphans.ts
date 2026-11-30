@@ -1,12 +1,11 @@
 import {
 	DELETED_TUPLE_REFERRER_TAGS,
-	SUBSCRIBED_ACCESS_POINT_TAG,
-	SUBSCRIBED_DEVICE_TAG,
 	SUBSCRIBER_DEVICE_PART_ATTRIBUTES_BY_TAG,
 	SUBSCRIBER_NODE_PART_ATTRIBUTES_BY_TAG,
 	TUPLE_ORPHAN_TAGS,
 } from './orphaned-refs.constants'
 
+import { ACCESS_POINT_TAG, LOGICAL_DEVICE_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { REFERENCE_UUIDS_BY_TAG } from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 import { namesControlBlock } from '@/v2019C1/hooks/shared/control-block-reference'
@@ -97,11 +96,11 @@ function subscriberOrphanOf(params: {
 			return target ? deletedAncestryTags({ record: target, subtree }) : []
 		}),
 	)
-	if (gone.has(SUBSCRIBED_ACCESS_POINT_TAG)) return deleted
+	if (gone.has(ACCESS_POINT_TAG)) return deleted
 	return {
 		record: refRecord,
 		effect: 'cleared',
-		attributes: new Set(gone.has(SUBSCRIBED_DEVICE_TAG) ? deviceParts : nodeParts),
+		attributes: new Set(gone.has(LOGICAL_DEVICE_TAG) ? deviceParts : nodeParts),
 	}
 }
 

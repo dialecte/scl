@@ -1,5 +1,4 @@
-import { PROCESS_ROOT_TAGS } from './ied-process.constants'
-
+import { PROCESS_ROOT_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import { buildPathFromAncestry } from '@/v2019C1/extensions/reference/query/build/path-segment'
 import { readAttribute } from '@/v2019C1/helpers'
 
@@ -31,7 +30,7 @@ export function indexProcessSection(section: ProcessSection): ProcessIndex {
 		const siblings = childrenOf.get(parent.id)
 		if (siblings) siblings.push(node)
 		else childrenOf.set(parent.id, [node])
-		if (ancestry.length === 1 && PROCESS_ROOT_TAGS.has(record.tagName)) roots.push(node)
+		if (ancestry.length === 1 && PROCESS_ROOT_TAG_SET.has(record.tagName)) roots.push(node)
 	}
 	for (const [path, lnode] of section.lnodeByPath) byPath.set(path, lnode)
 	return { nodes: section.nodes, byId, byUuid, byPath, childrenOf, roots }

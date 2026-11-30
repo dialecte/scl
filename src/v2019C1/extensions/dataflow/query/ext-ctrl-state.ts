@@ -1,10 +1,8 @@
-import {
-	EXT_CTRL_LATER_BINDING,
-	EXT_CTRL_SIGNAL,
-	INTERNAL_ADDRESS_ATTRIBUTE,
-} from '../constants/ext-ref-state.constants'
+import { EXT_CTRL_LATER_BINDING, EXT_CTRL_SIGNAL } from '../constants/ext-ref-state.constants'
 import { isLaterBinding } from './is-later-binding'
 import { namesSignal } from './names-signal'
+
+import { INTERNAL_ADDRESS_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 
 import type { ExtCtrlState } from '../dataflow.types'
 

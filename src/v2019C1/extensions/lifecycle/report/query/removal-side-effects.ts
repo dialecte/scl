@@ -1,5 +1,6 @@
 import { toRawRecord } from '@dialecte/core/helpers'
 
+import { LOGICAL_NODE_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import {
 	collectUnusedTypes,
 	createTypeReads,
@@ -10,7 +11,6 @@ import {
 	lnodesBoundTo,
 	readLogicalNodeKeys,
 } from '@/v2019C1/hooks/before-commit/release-deleted-logical-nodes'
-import { LOGICAL_NODE_TAG_NAMES } from '@/v2019C1/hooks/before-commit/release-deleted-logical-nodes.constants'
 import {
 	collectDeleteCascade,
 	collectEmptiedAbove,
@@ -178,7 +178,7 @@ async function readReleasedLNodes(
 	params: { subtree: readonly Scl.RawRecord<Scl.ElementsOf>[]; lnodeReads: LNodeReads },
 ): Promise<RemovalSideEffect[]> {
 	const logicalNodes = params.subtree
-		.filter((record) => LOGICAL_NODE_TAG_NAMES.has(record.tagName))
+		.filter((record) => LOGICAL_NODE_TAG_SET.has(record.tagName))
 		.map((record) => toRawRecord(record) as AnyRawRecord)
 	if (logicalNodes.length === 0) return []
 	const keys = await readLogicalNodeKeys(query, { records: logicalNodes })

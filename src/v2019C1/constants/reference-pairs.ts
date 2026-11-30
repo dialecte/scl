@@ -1,3 +1,5 @@
+import { LNODE_TAG } from './element-tags.constants'
+
 /**
  * Complete mapping of elements that have path/name -> UUID reference pairs.
  *
@@ -31,7 +33,7 @@ export const FUNCTION_SCOPE_TAGS: ReadonlySet<string> = new Set(['Function', 'Eq
  * The element whose behaviour names its own data alone (`Op.general`): a `behavior-description` data path read from a
  * BehaviorDescription it holds has no level before the data. Below any other level, the path reaches an LNode first.
  */
-export const BEHAVIOR_DATA_HOLDER_TAG = 'LNode' satisfies Scl.ElementsOf
+export const BEHAVIOR_DATA_HOLDER_TAG = LNODE_TAG
 
 export const UUID_REFERENCE_PAIRS = {
 	AllocationRoleRef: [

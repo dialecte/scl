@@ -1,9 +1,9 @@
 import { SPECIFIED_IED_NAME_ATTRIBUTE, SPECIFIED_NAMING_ATTRIBUTES } from '@/v2019C1/constants'
+import { LOGICAL_NODE_TAGS } from '@/v2019C1/constants/element-tags.constants'
 import { unassignedNaming } from '@/v2019C1/extensions/data-model/naming/lnode-naming'
 import { planReleases } from '@/v2019C1/extensions/data-model/naming/release-plan'
 import { readSpecificationRelease } from '@/v2019C1/extensions/data-model/query/specification-release'
 import { readAttribute, readAttributes } from '@/v2019C1/helpers'
-import { LOGICAL_NODE_TAGS } from '@/v2019C1/hooks/shared/lnode-binding.constants'
 import { ensureLNodeSpecNaming } from '@/v2019C1/hooks/shared/lnode-spec-naming'
 import {
 	hasAttributeChange,

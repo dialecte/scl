@@ -1,5 +1,4 @@
-import { DATA_TAGS } from './mapped-data-import.constants'
-
+import { MAPPED_DATA_PARENT_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import { MAPPED_NAME_REFS } from '@/v2019C1/extensions/reference/constants'
 import { buildMappedDataAttributes } from '@/v2019C1/extensions/reference/query/build/build-mapped-data-attributes'
 import { buildMappedLNodePath } from '@/v2019C1/extensions/reference/query/build/build-mapped-lnode-path'
@@ -63,7 +62,7 @@ export function createMappedDataImport(): MappedDataImport {
 			ix: attributes.ix,
 			mappedName: attributes[attributeNames.path],
 			mappedLnUuid: attributes[attributeNames.uuid],
-			parent: ancestry.findLast((ancestor) => DATA_TAGS.has(ancestor.tagName))?.id,
+			parent: ancestry.findLast((ancestor) => MAPPED_DATA_PARENT_TAG_SET.has(ancestor.tagName))?.id,
 			lnodeId: ancestry.findLast((ancestor) => ancestor.tagName === 'LNode')?.id,
 		})
 	}

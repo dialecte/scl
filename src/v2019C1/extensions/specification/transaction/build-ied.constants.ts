@@ -14,9 +14,6 @@ export const FUNCTION_LIKE_TAGS = [
 /** The subfunction tags: a function-like holding one of them is not a leaf. */
 export const SUB_FUNCTION_TAGS = ['SubFunction', 'EqSubFunction'] as const
 
-/** The root elements of the process section: an LNode built into an IED sits below one of them. */
-export const PROCESS_ROOT_TAGS = ['Substation', 'Line', 'Process'] as const
-
 /** The longest logical device name (IED name followed by the inst), from the definition. */
 export const LDEVICE_NAME_MAX = DEFINITION.LDevice.attributes.details.ldName.type.facets.maxLength
 

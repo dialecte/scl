@@ -1,8 +1,7 @@
-import { IED_TAG } from './tuple-references.constants'
-
 import { toRawRecord } from '@dialecte/core/helpers'
 
 import { TUPLE_REFERENCE_PAIRS } from '@/v2019C1/constants'
+import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { ANCESTORS, PARENTS } from '@/v2019C1/definition/constants.generated'
 import { getIdentityFields } from '@/v2019C1/extensions/lifecycle/constraints/identity-fields'
 import { REFERENCE_UUIDS_BY_TAG } from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'

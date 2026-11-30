@@ -1,10 +1,10 @@
 import {
 	DATA_ATTRIBUTE_INSTANCE_TAG,
-	LOGICAL_NODE_TAGS,
 	OBJECT_REFERENCE_BASIC_TYPE,
 	OBJECT_REFERENCE_BOUNDARIES,
 } from './object-reference-rewrite.constants'
 
+import { LOGICAL_NODE_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import { readAttribute, readValueImport } from '@/v2019C1/helpers'
 
 import type {
@@ -100,7 +100,7 @@ function dataAttributeOf(params: {
 	types: ValueTypes
 }): TypeMember | undefined {
 	const { ancestry, types } = params
-	const logicalNodeAt = ancestry.findIndex((record) => LOGICAL_NODE_TAGS.has(record.tagName))
+	const logicalNodeAt = ancestry.findIndex((record) => LOGICAL_NODE_TAG_SET.has(record.tagName))
 	if (logicalNodeAt < 0) return undefined
 	const lnType = readAttribute({
 		record: ancestry[logicalNodeAt],

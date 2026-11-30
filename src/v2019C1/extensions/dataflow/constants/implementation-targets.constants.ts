@@ -1,6 +1,6 @@
 import { UUID_REFERENCE_PAIRS } from '@/v2019C1/constants'
+import { LOGICAL_NODE_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import { RESOLUTION_TYPE } from '@/v2019C1/extensions/reference/constants'
-import { LN_TARGETS } from '@/v2019C1/extensions/reference/query/resolve/resolve-mapped-lnode.constants'
 
 import type { ReferencePair } from '@/v2019C1/extensions/reference/constants'
 
@@ -18,7 +18,7 @@ export const IMPLEMENTATION_PAIRS_BY_REF: ReadonlyMap<string, readonly Reference
 
 /** The elements those references point at, and the logical nodes an LNode is bound to. */
 export const IMPLEMENTATION_TARGET_TAGS: ReadonlySet<string> = new Set([
-	...LN_TARGETS,
+	...LOGICAL_NODE_TAG_SET,
 	...[...IMPLEMENTATION_PAIRS_BY_REF.values()].flatMap((pairs) =>
 		pairs.flatMap((pair) => pair.target),
 	),
@@ -27,6 +27,6 @@ export const IMPLEMENTATION_TARGET_TAGS: ReadonlySet<string> = new Set([
 function namesImplementation(pair: ReferencePair): boolean {
 	return (
 		pair.resolution === RESOLUTION_TYPE.iedAddress ||
-		pair.target.every((tagName) => LN_TARGETS.has(tagName))
+		pair.target.every((tagName) => LOGICAL_NODE_TAG_SET.has(tagName))
 	)
 }

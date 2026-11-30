@@ -12,10 +12,10 @@ import {
 
 import { throwDialecteError } from '@dialecte/core'
 
+import { SERVICE_TYPE_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import { SPECIFIED_IED_NAME_ATTRIBUTE } from '@/v2019C1/constants/lnode-spec-naming'
 import { isAssignedToIed } from '@/v2019C1/extensions/data-model/naming/lnode-naming'
 import { CONF_REV_CONTROL_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.constants'
-import { SERVICE_ATTRIBUTE } from '@/v2019C1/hooks/shared/input-source.constants'
 
 import type { ProjectOwnedAttributes } from './project-owned-attributes.types'
 import type { BoundLogicalNodeTypes } from '@/v2019C1/extensions/lifecycle/contract.types'
@@ -86,7 +86,7 @@ function isBound(params: {
 	instanceAttributes: Readonly<Record<string, string | undefined>>
 }): boolean {
 	return [...params.owned.attributes].some(
-		(name) => name !== SERVICE_ATTRIBUTE && Boolean(params.instanceAttributes[name]),
+		(name) => name !== SERVICE_TYPE_ATTRIBUTE && Boolean(params.instanceAttributes[name]),
 	)
 }
 

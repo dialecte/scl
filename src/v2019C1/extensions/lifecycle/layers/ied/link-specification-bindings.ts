@@ -2,12 +2,12 @@ import { SPECIFICATION_BINDING_TAGS } from './link-specification-bindings.consta
 
 import { toRef } from '@dialecte/core/helpers'
 
+import { LOGICAL_NODE_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import {
 	addDependency,
 	addedNodes,
 } from '@/v2019C1/extensions/lifecycle/engine/link-placement-dependencies'
 import { readAttribute } from '@/v2019C1/helpers'
-import { LOGICAL_NODE_TAG_NAMES } from '@/v2019C1/hooks/before-commit/release-deleted-logical-nodes.constants'
 
 import type {
 	AddedNode,
@@ -27,7 +27,7 @@ export async function linkSpecificationBindings(
 	sourceQuery: Core.Query<Config>,
 	params: LinkSpecificationBindingsParams,
 ): Promise<void> {
-	const logicalNodes = addedOfTags({ groups: params.iedGroups, tags: LOGICAL_NODE_TAG_NAMES })
+	const logicalNodes = addedOfTags({ groups: params.iedGroups, tags: LOGICAL_NODE_TAG_SET })
 	const lnodes = addedOfTags({
 		groups: params.specificationGroups,
 		tags: SPECIFICATION_BINDING_TAGS,

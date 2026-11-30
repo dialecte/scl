@@ -1,13 +1,13 @@
 import {
 	DEFAULT_IED_COLLISIONS,
 	FIRST_NUMBER_SUFFIX,
-	IED_NAME_ATTRIBUTE,
 	IED_NAME_TYPE,
 } from './ied-name-collision.constants'
 
 import { throwDialecteError } from '@dialecte/core'
 import { validateValue } from '@dialecte/core/utils'
 
+import { NAME_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import { TEMPLATE_NAME } from '@/v2019C1/constants/naming'
 import { SCL_ERRORS } from '@/v2019C1/errors'
 import {
@@ -48,7 +48,7 @@ export async function readIedNameClaim(
 ): Promise<IedNameClaim> {
 	const { anchor, name, excludeId } = params
 	const scope = await readConstraintScope(query, { parentRef: anchor, childTag: 'IED' })
-	const candidate = { [IED_NAME_ATTRIBUTE]: name }
+	const candidate = { [NAME_ATTRIBUTE]: name }
 	const violation = findViolationInScope({ scope, candidate, excludeId })
 	if (!violation) return { taken: false, proposal: name }
 	const proposal = findUniqueValueInScope({
@@ -56,7 +56,7 @@ export async function readIedNameClaim(
 		parentRef: anchor,
 		childTag: 'IED',
 		candidate,
-		attr: IED_NAME_ATTRIBUTE,
+		attr: NAME_ATTRIBUTE,
 		excludeId,
 	})
 	return { taken: true, proposal }
@@ -108,7 +108,7 @@ function refuseIedName(params: RefuseIedNameParams): never {
 /** The name an IED is placed under: the one the consumer chose, else the source IED's. */
 export async function readPlacedIedName(params: ReadIedNameParams): Promise<string> {
 	if (params.chosen) return params.chosen
-	const name = await params.sourceQuery.getAttribute(params.iedRef, { name: IED_NAME_ATTRIBUTE })
+	const name = await params.sourceQuery.getAttribute(params.iedRef, { name: NAME_ATTRIBUTE })
 	return name ?? ''
 }
 
