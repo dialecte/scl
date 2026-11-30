@@ -1,4 +1,3 @@
-import { DATA_OBJECT_ATTRIBUTE } from './companions-of.constants'
 import { createDataflowContext } from './dataflow-context'
 import { describeDocument } from './describe-document'
 import { resolveControlBlock } from './resolve-control-block'
@@ -7,6 +6,7 @@ import { signalsByElement } from './signals-by-element'
 
 import { invariant } from '@dialecte/core/utils'
 
+import { DATA_OBJECT_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type { CompanionsOfParams, CompanionsParams } from './companions-of.types'

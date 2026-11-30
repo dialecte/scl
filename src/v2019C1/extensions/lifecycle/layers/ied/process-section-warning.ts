@@ -1,6 +1,6 @@
-import { PROCESS_SECTION_TAGS } from './process-section-warning.constants'
-
 import { toRef } from '@dialecte/core/helpers'
+
+import { PROCESS_ROOT_TAGS } from '@/v2019C1/constants/element-tags.constants'
 
 import type { ProcessSectionWarningParams } from './process-section-warning.types'
 import type { Config } from '@/v2019C1/config'
@@ -31,5 +31,5 @@ export async function readProcessSectionWarning(
 
 /** Whether a child of the root is one of the process sections. */
 function isProcessSection(tagName: string): boolean {
-	return (PROCESS_SECTION_TAGS as readonly string[]).includes(tagName)
+	return (PROCESS_ROOT_TAGS as readonly string[]).includes(tagName)
 }

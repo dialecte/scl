@@ -1,8 +1,9 @@
-import { LOGICAL_NODE_TAGS, WAY_TO_LOGICAL_NODES } from './bound-logical-nodes.constants'
+import { WAY_TO_LOGICAL_NODES } from './bound-logical-nodes.constants'
 import { readAncestries } from './tuple-names'
 
 import { toRawRecord } from '@dialecte/core/helpers'
 
+import { LOGICAL_NODE_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import { boundLogicalNodeOf } from '@/v2019C1/extensions/data-model/naming/specification-ied'
 import { mappedLNodeKey } from '@/v2019C1/extensions/reference/query/resolve/mapped-lnode-key'
 import { readAttributes } from '@/v2019C1/helpers'
@@ -88,8 +89,8 @@ async function readLogicalNodesOfNamedIeds(params: {
 		const read = (await query.getRecords(below as Scl.Ref<Scl.ElementsOf>[])).flatMap((record) =>
 			record ? [toRawRecord(record) as AnyRawRecord] : [],
 		)
-		logicalNodes.push(...read.filter((record) => LOGICAL_NODE_TAGS.has(record.tagName)))
-		level = read.filter((record) => !LOGICAL_NODE_TAGS.has(record.tagName))
+		logicalNodes.push(...read.filter((record) => LOGICAL_NODE_TAG_SET.has(record.tagName)))
+		level = read.filter((record) => !LOGICAL_NODE_TAG_SET.has(record.tagName))
 	}
 	return logicalNodes.filter((record) => uuidOf({ record }).some((uuid) => uuids.has(uuid)))
 }

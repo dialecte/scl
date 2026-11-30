@@ -3,6 +3,7 @@ import { readAncestries } from './tuple-names'
 
 import { toRawRecord } from '@dialecte/core/helpers'
 
+import { LOGICAL_NODE_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import { readValueTypes } from '@/v2019C1/extensions/data-model/query/read-value-types'
 import { IED_RELATIVE_REFERENCE_PREFIX } from '@/v2019C1/extensions/dataflow/constants/supervision.constants'
 import { logicalNodeName } from '@/v2019C1/extensions/reference/query/build/path-extractors'
@@ -12,7 +13,6 @@ import {
 	objectReferenceValueUpdates,
 	rewriteObjectReference,
 } from '@/v2019C1/hooks/shared'
-import { LOGICAL_NODE_TAGS } from '@/v2019C1/hooks/shared/object-reference-rewrite.constants'
 
 import type { ElementAddress, FirstAndLast, NamedElement } from './object-reference-values.types'
 import type { Config, Scl } from '@/v2019C1/config'
@@ -237,7 +237,7 @@ function addressOf(params: {
 	if (!parent || parent.tagName === 'IED') return undefined
 	const above = addressOf({ record: parent, ancestry: ancestry.slice(0, -1) })
 	if (!above) return undefined
-	const tail = LOGICAL_NODE_TAGS.has(record.tagName)
+	const tail = LOGICAL_NODE_TAG_SET.has(record.tagName)
 		? `/${lnNameOf({ record })}`
 		: `.${readName({ record })}`
 	return {

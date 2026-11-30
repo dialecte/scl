@@ -4,9 +4,6 @@ import { UUID_REFERENCE_PAIRS } from '@/v2019C1/constants'
 import type { ProcessOptionTags } from './ied-process.types'
 import type { Scl } from '@/v2019C1/config'
 
-/** The roots of the process part an IED is exported with: a function template is no part of it. */
-export const PROCESS_ROOT_TAGS: ReadonlySet<string> = new Set(['Substation', 'Line', 'Process'])
-
 /**
  * What the process part holds only when it leads to an LNode of the IED, or the frame needs it: the LNode, and every
  * element that may hold one (a level, an equipment, a function, a connectivity node).
@@ -38,9 +35,6 @@ export const CONNECTION_REFERENCE_TAGS: ReadonlySet<string> = new Set(
 
 /** The specifications of the inputs and outputs of an LNode: a link of theirs to what is not written is cut, and said. */
 export const SPECIFICATION_LINK_TAGS: ReadonlySet<string> = new Set(['SourceRef', 'ControlRef'])
-
-/** The data specifications of an LNode, whose mapping to the implementing logical node is no part of a specification. */
-export const MAPPING_DOCUMENTATION_TAGS = ['DOS', 'SDS', 'DAS'] as const
 
 /**
  * What the process part never holds, whatever the options: the function categories, a classification of the

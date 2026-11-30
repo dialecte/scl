@@ -53,7 +53,7 @@ export const KEPT_UNDER_INTERFACE: ReadonlyMap<string, ReadonlySet<string>> = ne
 	]),
 )
 
-/** The control blocks an interface seed may name; a logical node seed is in `LOGICAL_NODE_SEED_TAGS`. */
+/** The control blocks an interface seed may name; a logical node seed is one of `LOGICAL_NODE_TAG_SET`. */
 export const CONTROL_BLOCK_SEED_TAGS: ReadonlySet<string> = new Set([
 	'GSEControl',
 	'SampledValueControl',
@@ -78,9 +78,6 @@ export const CUT_INSIDE_TAGS: ReadonlySet<string> = new Set([
 
 /** The addresses of control blocks a connection holds, named by what they address: GSE, SMV. */
 export const CONTROL_BLOCK_ADDRESS_TAGS: ReadonlySet<string> = new Set(['GSE', 'SMV'])
-
-/** The logical nodes an interface seed may name (an input polling it names no control block). */
-export const LOGICAL_NODE_SEED_TAGS: ReadonlySet<string> = new Set(['LN', 'LN0'])
 
 /** The uuid companions an input or output names its source by: its control block's, then its logical node's. */
 export const SENDER_UUID_ATTRIBUTES = [

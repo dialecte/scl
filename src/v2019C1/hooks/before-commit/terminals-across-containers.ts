@@ -2,12 +2,11 @@ import { chainOf, isInMovedSubtree } from './moved-roots'
 import { UUID_ATTRIBUTE } from './moves.constants'
 import {
 	CONNECTIVITY_NODE_TAG,
-	LINE_TAG,
 	NODE_REFERRERS_BY_TAG,
-	SUBSTATION_TAG,
 	TERMINAL_CONTAINER_TAGS,
 } from './terminals-across-containers.constants'
 
+import { LINE_TAG, SUBSTATION_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 import { namesGroundedNode } from '@/v2019C1/helpers/grounded-node'
 
@@ -64,7 +63,9 @@ function namedNode(params: {
 function isLegal(containers: TerminalContainers): boolean {
 	const { terminal, node } = containers
 	if (!terminal || !node) return true
+	// a substation's terminals name its own nodes only
 	if (terminal.tagName === SUBSTATION_TAG) return node.id === terminal.id
+	// a line's terminals name its own nodes, or nodes of a substation
 	if (terminal.tagName === LINE_TAG)
 		return node.id === terminal.id || node.tagName === SUBSTATION_TAG
 	return true
