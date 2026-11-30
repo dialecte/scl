@@ -1,7 +1,0 @@
-### Added
-
-- **A copied function joins its roles.** A copy inside one document (`scenario: 'copy'`, `verb: 'fsd'`) adds to every `AllocationRole` allocating the copied `Function` or one of its subfunctions one `FunctionRef` naming the copy, as it already did for its categories: no role created, none duplicated, the role's other references kept; a choice creating a role in place of one of them is refused with `OPTION_NOT_AVAILABLE` (`meta: { option: 'mappings', value: 'create', sourceId }`). The report lists each role as a `kind: 'shared'` row and the reference it gains with the function's group; report and apply agree. A role or a category the copy joins tells nothing as "not placed" any more for the references it keeps for other functions.
-
-### Changed
-
-- **A copy's shared rows are locked where it lands inside.** In a copy inside one document (`fsd` or `asd`), a `FunctionCategory` or an `AllocationRole` outside what is copied, held by a level that is or holds every parent the copy lands under, is reported `locked` on that element itself, with one candidate; a choice for it is refused with `MAPPING_CHOICE_LOCKED` by `report` and `apply`. Landing outside that level, the row stays a choice pre-selected on the element. `ReportMapping.locked` and `ResolvedMapping.locked` now also mean this, and the `MAPPING_CHOICE_LOCKED` message reads "The mapping of this element is fixed: the consumer does not choose it".
