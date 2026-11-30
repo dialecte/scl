@@ -11,11 +11,14 @@ import {
 import { toRawRecord, toRef } from '@dialecte/core/helpers'
 
 import { UNALLOCATED_IED_NAME } from '@/v2019C1/constants/naming'
+import { isFixed } from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { getPathSegment } from '@/v2019C1/extensions/reference/query/build/path-segment'
 import { TUPLE_TARGET_KINDS } from '@/v2019C1/extensions/reference/query/ied-tuple/ied-tuple.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 import { readAncestries } from '@/v2019C1/hooks/before-commit/tuple-names'
+import { fixedIedOf, readFixedIeds } from '@/v2019C1/hooks/shared/fixed-ied-writes'
+import { FIXED_IED_REASON } from '@/v2019C1/hooks/shared/fixed-ied-writes.constants'
 import { CONTROL_BLOCK_ATTRIBUTES_BY_TAG } from '@/v2019C1/hooks/shared/input-source.constants'
 
 import type {
@@ -23,6 +26,7 @@ import type {
 	DataSetEntry,
 	IedReader,
 	MovedOutsideParams,
+	OwningIed,
 	OwningIedsParams,
 	OtherIedImpacts,
 	Subscription,
@@ -85,10 +89,16 @@ export async function readOtherIedImpacts(
 		// an element is listed once per group bringing the change
 		const key = `${candidate.element.id}|${candidate.groupId}`
 		if (!ied || listed.has(key)) continue
-		listed.set(key, { ied, ...candidate })
+		// an element of an IED with the fix engineering right is left as it is: listed, no decision waits on it
+		listed.set(key, {
+			ied: ied.name,
+			...candidate,
+			...(ied.fixed ? { kept: FIXED_IED_REASON } : {}),
+		})
 	}
 	const impacts = [...listed.values()]
-	return { impacts, decidingGroupIds: new Set(impacts.map((impact) => impact.groupId)) }
+	const deciding = impacts.filter((impact) => !impact.kept)
+	return { impacts, decidingGroupIds: new Set(deciding.map((impact) => impact.groupId)) }
 }
 
 /**
@@ -126,8 +136,8 @@ export async function readSubscriptionsTo(
 /**
  * Clear the control block of each input subscribed before the update and no longer once it is written
  * (`CONTROL_BLOCK_ATTRIBUTES_BY_TAG`): its data source and internal address kept, it names no control block that no
- * longer sends its data. An input the update deleted is left as it is. The subscriptions read again from the IED as it
- * stands, the inputs at once.
+ * longer sends its data. An input the update deleted, or one inside an IED with the `fix` engineering right, is left as
+ * it is. The subscriptions read again from the IED as it stands, the inputs at once.
  */
 export async function clearLostSubscriptions(
 	tx: Core.Transaction<Config>,
@@ -139,11 +149,16 @@ export async function clearLostSubscriptions(
 	const stillIds = new Set(still.map((subscription) => subscription.input.id))
 	const lost = params.subscriptions.filter((subscription) => !stillIds.has(subscription.input.id))
 	if (lost.length === 0) return
-	const inputs = await tx.any.getRecords(
-		lost.map((subscription) => subscription.input as Scl.Ref<Scl.ElementsOf>),
-	)
+	const inputs = (
+		await tx.any.getRecords(
+			lost.map((subscription) => subscription.input as Scl.Ref<Scl.ElementsOf>),
+		)
+	).flatMap((input) => (input ? [toRawRecord(input) as Scl.RawRecord<Scl.ElementsOf>] : []))
+	// an input of an IED with the fix engineering right is left as it is (`readOtherIedImpacts` lists it kept)
+	const fixedIeds = await readFixedIeds(tx)
+	const fixed = await fixedIedOf(tx, { records: inputs, fixedIeds })
 	for (const input of inputs) {
-		if (!input) continue
+		if (fixed.has(input.id)) continue
 		const names = CONTROL_BLOCK_ATTRIBUTES_BY_TAG.get(input.tagName) ?? []
 		const cleared = Object.fromEntries(names.map((name) => [name, undefined]))
 		// `update` removes an attribute given `undefined`; the untyped surface takes string values only
@@ -454,16 +469,19 @@ function isWithin(params: { path: string; below: string }): boolean {
 async function owningIeds(
 	reader: IedReader,
 	params: OwningIedsParams,
-): Promise<Map<string, string>> {
+): Promise<Map<string, OwningIed>> {
 	const { records, updated } = params
 	const ancestries = await readAncestries({ records, query: reader })
-	const owners = new Map<string, string>()
+	const owners = new Map<string, OwningIed>()
 	const underLNode = new Map<string, AnyRawRecord>()
 	for (const record of records) {
 		const ancestry = ancestries.get(record.id) ?? []
 		const top = record.tagName === 'IED' ? record : ancestry[0]
 		if (top?.tagName === 'IED') {
-			owners.set(record.id, readAttribute({ record: top, name: 'name', defaults: 'none' }))
+			owners.set(record.id, {
+				name: readAttribute({ record: top, name: 'name', defaults: 'none' }),
+				fixed: isFixed({ ancestry: [top] }),
+			})
 			continue
 		}
 		const lnode = ancestry.findLast((ancestor) => ancestor.tagName === 'LNode')
@@ -486,7 +504,9 @@ async function owningIeds(
 	for (const [recordId, lnode] of underLNode) {
 		const bound = readAttribute({ record: lnode, name: 'iedName', defaults: 'none' })
 		const owner = bound && bound !== UNALLOCATED_IED_NAME ? bound : specifiedOn.get(lnode.id)
-		if (owner && owner !== UNALLOCATED_IED_NAME && owner !== updated) owners.set(recordId, owner)
+		// an LNode naming an IED sits outside it: never left as it is for that IED's right
+		if (owner && owner !== UNALLOCATED_IED_NAME && owner !== updated)
+			owners.set(recordId, { name: owner, fixed: false })
 	}
 	return owners
 }

@@ -144,7 +144,7 @@ the same report and the same apply: its instances follow the IED's, decided grou
   writes nothing.
 
 **A change to another IED waits for a decision.** What accepting a group would change in another IED is listed in
-`report.otherIedImpacts` before the decision (`{ ied, element, effect: 'deleted' | 'cleared' | 'renamed', groupId }`,
+`report.otherIedImpacts` before the decision (`{ ied, element, effect: 'deleted' | 'cleared' | 'renamed', groupId, kept? }`,
 type `OtherIedImpact`), once per group bringing it:
 
 - `deleted`: an input of it naming what the update removes, holding no internal address;
@@ -157,6 +157,12 @@ type `OtherIedImpact`), once per group bringing it:
   (`SourceRef`, `ControlRef`, ...) naming it, or what it holds, by a full path is listed under the IED its `LNode` is
   bound to, else the one it is specified on (`LNodeSpecNaming`); one of the updated IED's own specification is not
   another IED's, and is not listed.
+
+An IED with the `fix` engineering right (another project's, or checked out) is never written: what the update would
+change there is listed with `kept: 'eng-right-fix'`, left as it is whatever the decisions, and makes no group wait; its
+references keep naming what the update removes, retypes or renames. The removal's `sideEffects` list it the same way.
+Each cascade reads the fix right as the transaction stands when it runs: a write made before the transaction changes
+an IED's `engRight` follows the right as it was then.
 
 The group bringing it waits for a decision (`requiresDecision: 'changes-another-ied'`, a reference to deleted data
 keeping `names-deleted-data`), suggested `skip`, and the report needs decisions. Accepted, the change is written with

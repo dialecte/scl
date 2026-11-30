@@ -19,6 +19,7 @@ import {
 import { DATA_SET_TAG } from '@/v2019C1/hooks/before-delete/orphaned-refs.constants'
 import { dataSetRemovalsOf } from '@/v2019C1/hooks/shared/data-set-entry'
 import { DATA_SET_SENDER_TAGS } from '@/v2019C1/hooks/shared/data-set-entry.constants'
+import { FIXED_IED_REASON } from '@/v2019C1/hooks/shared/fixed-ied-writes.constants'
 
 import type { LNodeReads, SideEffectReadParams } from './removal-side-effects.types'
 import type { Config, Scl } from '@/v2019C1/config'
@@ -55,7 +56,15 @@ export async function listRemovalSideEffects(
 		),
 	)
 	for (const group of params.groups) {
-		const sideEffects = await readSideEffects(query, { group, typeReads, lnodeReads, stays })
+		const read = await readSideEffects(query, { group, typeReads, lnodeReads, stays })
+		// the references to deleted data a fix IED holds, listed kept by the diff, stay listed once
+		const sideEffects = [
+			...(group.sideEffects ?? []),
+			...read.filter(
+				(sideEffect) =>
+					!group.sideEffects?.some((listed) => listed.element.id === sideEffect.element.id),
+			),
+		]
 		if (sideEffects.length > 0) group.sideEffects = sideEffects
 	}
 }
@@ -116,6 +125,14 @@ async function readSideEffects(
 	}
 	for (const { record } of cascade.cleared) {
 		sideEffects.push({ element: { tagName: record.tagName, id: record.id }, effect: 'cleared' })
+	}
+	// a reference inside an IED with the fix engineering right is left as it is: listed with what it escapes
+	for (const { record, effect } of cascade.fixedKept ?? []) {
+		sideEffects.push({
+			element: { tagName: record.tagName, id: record.id },
+			effect,
+			kept: FIXED_IED_REASON,
+		})
 	}
 	const released = await readReleasedLNodes(query, { subtree, lnodeReads: params.lnodeReads })
 	const senders = await readDataSetSenders(query, {

@@ -78,6 +78,8 @@ describe('a rename finds its tuple references by lookups', () => {
 						'LNode lnUuid',
 						'KDC apUuid',
 						'ServerAt apUuid',
+						// the IEDs with the fix engineering right, whose references a rename leaves as they are
+						'IED engRight',
 					],
 				},
 			},
@@ -140,8 +142,9 @@ describe('a rename moves the records of its referrers only', () => {
 			sourceXml: subscription,
 			rename: { tagName: 'IED', id: 'p2', attributes: { name: 'P9' } },
 			unindexed: {
-				recordsMoved: 32,
-				extraTagReads: 'ExtRef once (2 records), IEDName twice (1 record each)',
+				recordsMoved: 34,
+				extraTagReads:
+					'ExtRef once (2 records), IEDName twice (1 record each), the IEDs once for their engineering right (2 records)',
 			},
 			main: {
 				calls: {
@@ -156,7 +159,7 @@ describe('a rename moves the records of its referrers only', () => {
 			},
 			expected: {
 				calls: {
-					findByAttributes: 23,
+					findByAttributes: 24,
 					getRecord: 1,
 					getDocumentInfo: 1,
 					getChildren: 1,
@@ -181,8 +184,9 @@ describe('a rename moves the records of its referrers only', () => {
 			sourceXml: sixSubscriptionsToEach,
 			rename: { tagName: 'IED', id: 'p2', attributes: { name: 'P9' } },
 			unindexed: {
-				recordsMoved: 82,
-				extraTagReads: 'none: no tag holding records is looked up by two uuid attributes',
+				recordsMoved: 85,
+				extraTagReads:
+					'the IEDs once for their engineering right (3 records); no tag holding records is looked up by two uuid attributes',
 			},
 			main: {
 				calls: {
@@ -197,7 +201,7 @@ describe('a rename moves the records of its referrers only', () => {
 			},
 			expected: {
 				calls: {
-					findByAttributes: 21,
+					findByAttributes: 22,
 					getRecord: 1,
 					getDocumentInfo: 1,
 					getChildren: 1,
