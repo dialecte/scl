@@ -1,3 +1,4 @@
+import { isFixed } from './plan-subscription-bookkeeping'
 import { BOOLEAN_TRUE_VALUES } from './plan-subscription-bookkeeping.constants'
 
 import { readAttribute } from '@/v2019C1/helpers'
@@ -11,12 +12,7 @@ import type { IedNode } from './ied-section.types'
 /** Whether an IED's capabilities allow cleanup of a data set entry, data set or control block. */
 export function dataCleanupCapability(params: DataCleanupCapabilityParams): DataCleanupCapability {
 	const { node, services } = params
-	const engineeringRight = readAttribute({
-		record: node.ancestry.find((record) => record.tagName === 'IED') ?? node.record,
-		name: 'engRight',
-		defaults: 'none',
-	})
-	if (engineeringRight === 'fix') return 'engright'
+	if (isFixed({ ancestry: node.ancestry })) return 'engright'
 	if (node.record.tagName === 'FCDA' || node.record.tagName === 'DataSet') {
 		const capability = dataSetCapability({
 			node: node as IedNode<'FCDA' | 'DataSet'>,

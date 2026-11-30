@@ -2,7 +2,7 @@ import { DATA_SET_SENDER_TAGS } from './data-set-entry.constants'
 
 import { CONF_REV_CONTROL_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.constants'
 import { nextConfRev } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev'
-import { DATA_SET_CONF_REV_STEP } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.constants'
+import { CONF_REV_STEP } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type { ConfRevRaise, DataSetRemoval } from './data-set-entry.types'
@@ -24,7 +24,7 @@ export function confRevRaisesOf(params: {
 			return []
 		const next = nextConfRev({
 			value: readAttribute({ record: block, name: 'confRev', defaults: 'none' }),
-			step: DATA_SET_CONF_REV_STEP,
+			step: CONF_REV_STEP,
 		})
 		return 'next' in next ? [{ block, confRev: next.next }] : []
 	})

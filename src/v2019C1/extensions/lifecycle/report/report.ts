@@ -10,7 +10,7 @@ import { resolveDefinition } from '@dialecte/core/utils'
 import { SCL_DIALECTE_CONFIG } from '@/v2019C1/config'
 import { editableAttributes } from '@/v2019C1/extensions/lifecycle/constraints'
 import { assertCopyFits, describeCopy } from '@/v2019C1/extensions/lifecycle/copy'
-import { acceptedCollisions } from '@/v2019C1/extensions/lifecycle/engine'
+import { acceptedCollisions, withDecisionPolicy } from '@/v2019C1/extensions/lifecycle/engine'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { readDiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy'
 import { resolvePlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages'
@@ -46,7 +46,8 @@ import type * as Core from '@dialecte/core'
  * Dispatches on `verb` to the per-layer report and returns a {@link DiffReport} (one
  * {@link ReportInstance} per instance). `report.needsDecisions` tells the consumer the
  * track: `false` = fast (apply headless), `true` = full (resolve decisions first). The
- * consumer never picks the track — dialecte decides it here.
+ * consumer never picks the track — dialecte decides it here; `decisionPolicy: 'every-change'` leaves no change a
+ * default (see `DecisionPolicy`), a first placement on the full track too.
  *
  * Tags each decision group with its primary's editable attributes (schema-derived)
  * so the UI renders inputs straight from the report without re-deriving them.
@@ -83,10 +84,11 @@ export async function report(
 		referencesByName: target.resolution?.referencesByName,
 	})
 	// what the resolution tells every diff of the report, read once as well
-	// a copy reads the document it is placed into (its entry refused any other): the source is the project
+	// the source is the project: a copy, reading the document it is made in (a template placed from the same document is
+	// a placement from a file all the same)
 	const diffPolicy = readDiffPolicy({
 		resolution: target.resolution,
-		sourceIsProject: scenarioPolicy({ scenario: target.scenario }).placementIdentity === 'copy',
+		sourceIsProject: target.scenario === 'copy' && reportTarget.document === reportTarget.source,
 	})
 	const report = await reportVerb(query, {
 		target,
@@ -132,6 +134,9 @@ export async function report(
 			const keyTaken = copied.keysTaken.get(group.id)
 			if (keyTaken) group.keyTaken = keyTaken
 		}
+		// listed with the copied root's instance: decided once for the whole copy
+		const [rootInstance] = report.instances
+		if (rootInstance) rootInstance.groups.push(...copied.referenceGroups)
 	}
 
 	// what a removal makes the delete hooks do outside it, read before anything is decided
@@ -163,7 +168,8 @@ export async function report(
 	if (decisionMappings)
 		assertMappingsCoherent({ reportMappings: report.mappings, decisionMappings })
 
-	return report
+	// how its changes are decided, once every group is listed: the report says which policy it ran
+	return withDecisionPolicy({ report, decisionPolicy: target.decisionPolicy })
 }
 
 /**
@@ -242,6 +248,7 @@ async function reportVerb(
 				pass,
 				targetInstance: target.targetInstance,
 				removalBase,
+				collisions: target.collisions,
 			})
 	}
 }

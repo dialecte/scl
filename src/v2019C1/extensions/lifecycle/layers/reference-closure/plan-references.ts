@@ -1,6 +1,8 @@
+import { planProcessReferences } from './process-references'
 import {
 	INPUT_LATER_BINDING_NEEDS,
 	INPUT_SOURCE_ATTRIBUTES,
+	INPUT_CONTROL_BLOCK_NAME_ATTRIBUTES,
 	INPUT_UUID_ATTRIBUTES,
 	INTERNAL_ADDRESS,
 	OUTPUT_UUID_ATTRIBUTES,
@@ -20,6 +22,8 @@ import { readAttribute, readAttributes } from '@/v2019C1/helpers'
 
 import type {
 	ClassifiedReference,
+	ClearedSourceReferencesParams,
+	PlanContribution,
 	ClosureRoot,
 	PlanReferencesParams,
 	ReferenceAction,
@@ -32,8 +36,6 @@ import type {
 	Landing,
 } from './reference-closure.types'
 import type { Config, Scl } from '@/v2019C1/config'
-import type { ExtractWarning } from '@/v2019C1/extensions/lifecycle/extract/transaction/extract.types'
-import type { RecordEdit } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-process.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -49,6 +51,51 @@ import type * as Core from '@dialecte/core'
  * @intent which references of an IED leave the file, reduce the inputs bound to IEDs outside a file, classify references inside or outside a closure, cut the references of an exported or copied IED
  */
 export async function planReferences(params: PlanReferencesParams): Promise<ReferencePlan> {
+	const { roots, sourceQuery, destinationQuery, policy, processPolicy } = params
+	// the IED section is read only for IED roots; the process references only of the other roots
+	const iedRoots = roots.filter((root) => root.depth === 'interface' || root.ref.tagName === 'IED')
+	const processRoots = roots.flatMap((root) =>
+		root.depth === 'whole' && root.ref.tagName !== 'IED' ? [root.ref] : [],
+	)
+	invariant(iedRoots.length === 0 || policy, {
+		key: 'ELEMENT_NOT_FOUND',
+		detail: 'planReferences: IED roots need a policy for the IED families',
+	})
+	invariant(processRoots.length === 0 || processPolicy, {
+		key: 'ELEMENT_NOT_FOUND',
+		ref: processRoots[0],
+		detail: 'planReferences: a root that is no IED needs a policy for the process families',
+	})
+	const plans = await Promise.all([
+		iedRoots.length > 0 && policy
+			? planIedReferences({ ...params, roots: iedRoots, policy })
+			: emptyPlan(),
+		processRoots.length > 0 && processPolicy
+			? planProcessReferences({
+					roots: processRoots,
+					sourceQuery,
+					destinationQuery,
+					policy: processPolicy,
+				})
+			: emptyPlan(),
+	])
+	return {
+		references: plans.flatMap((plan) => plan.references),
+		leaveOut: new Set(plans.flatMap((plan) => [...plan.leaveOut])),
+		edits: plans.flatMap((plan) => plan.edits),
+		warnings: plans.flatMap((plan) => plan.warnings),
+	}
+}
+
+/** A plan deciding nothing: what a half of `planReferences` with no root of its kind gives. */
+function emptyPlan(): ReferencePlan {
+	return { references: [], leaveOut: new Set(), edits: [], warnings: [] }
+}
+
+/** The IED half of `planReferences`: the references the IED roots make. */
+async function planIedReferences(
+	params: PlanReferencesParams & { policy: ReferencePolicy },
+): Promise<ReferencePlan> {
 	const { roots, sourceQuery, destinationQuery, policy } = params
 	const ieds = await sourceQuery.getRecordsByTagName('IED')
 	const iedById = new Map(ieds.map((ied) => [ied.id, ied] as const))
@@ -63,13 +110,14 @@ export async function planReferences(params: PlanReferencesParams): Promise<Refe
 	}
 	const rootRecords = await Promise.all(
 		wholeRoots.map(async function readRoot(root) {
-			const ied = iedById.get(root.ref.id)
+			const ied = iedById.get(root.ref.id ?? '')
 			invariant(ied, {
 				key: 'ELEMENT_NOT_FOUND',
 				ref: root.ref,
 				detail: 'planReferences: root not found',
 			})
-			return { ied, records: await readHolderRecords(sourceQuery, { iedRef: root.ref }) }
+			const iedRef = root.ref as Scl.Ref<'IED'>
+			return { ied, records: await readHolderRecords(sourceQuery, { iedRef }) }
 		}),
 	)
 	const landing = await readLanding({
@@ -279,6 +327,11 @@ function decideNamedReferences(params: {
 			detail:
 				'planReferences: an association or a key distribution entry is device configuration, kept',
 		})
+		invariant(action !== 'keep-names', {
+			key: 'ASSERTION_FAILED',
+			detail:
+				'planReferences: only an input or an output keeps its source names without their uuids',
+		})
 		return [decisionOf({ record, family, direction: 'incoming', referenceClass, iedName, action })]
 	})
 }
@@ -295,7 +348,9 @@ async function decideSupervisions(params: {
 	policy: ReferencePolicy
 }): Promise<Decision[]> {
 	const { sourceQuery, roots, policy } = params
-	const rootIds = new Set(roots.flatMap((root) => (root.depth === 'whole' ? [root.ref.id] : [])))
+	const rootIds = new Set(
+		roots.flatMap((root) => (root.depth === 'whole' ? [root.ref.id ?? ''] : [])),
+	)
 	const interfaceControlBlocks = new Set(
 		roots.flatMap((root) => (root.depth === 'interface' ? [...root.controlBlocks] : [])),
 	)
@@ -370,7 +425,10 @@ async function insideSupervisionValues(params: {
 			.flatMap((controlBlock) =>
 				roots.flatMap((root) => {
 					if (root.depth !== 'whole') return []
-					const supervision = index.supervisionOf({ controlBlock, subscriber: root.ref })
+					const supervision = index.supervisionOf({
+						controlBlock,
+						subscriber: root.ref as Scl.Ref<'IED'>,
+					})
 					return supervision ? [supervision.val.id] : []
 				}),
 			),
@@ -449,72 +507,141 @@ function composePlan(params: {
 	rootRecords: readonly { records: HolderRecords }[]
 }): ReferencePlan {
 	const { decisions, rootRecords } = params
-	const leaveOut = new Set<string>()
-	const edits: RecordEdit[] = []
-	const warnings: ExtractWarning[] = []
-	for (const decision of decisions) {
-		const { record, family, action } = decision
-		const ref = { tagName: record.tagName, id: record.id }
-		const iedName = decision.iedName ?? ''
-		if (action === 'keep') continue
-		if (family === 'supervision') {
-			warnings.push({
-				code: 'supervision-source-absent',
-				source: ref as Scl.Ref<'LN'>,
-				reference: decision.reference ?? '',
-			})
-			continue
-		}
-		if (family === 'input' || family === 'output') {
-			const hasInternalAddress = Boolean(
-				readAttribute({ record, name: INTERNAL_ADDRESS, defaults: 'none' }),
-			)
-			if (
-				action === 'remove' ||
-				(action === 'reduce' && family === 'input' && !hasInternalAddress)
-			) {
-				leaveOut.add(record.id)
-				warnings.push({
-					code: 'input-removed',
-					source: ref as Scl.Ref<'ExtRef'>,
-					...(decision.iedName === undefined ? {} : { iedName: decision.iedName }),
-				})
-				continue
-			}
-			if (action === 'reduce') {
-				const reduction = reduceBinding({ record, family })
-				edits.push({ ref: ref as Scl.Ref<Scl.ElementsOf>, attributes: reduction.cleared })
-				warnings.push({
-					code: 'input-unbound',
-					source: ref as Scl.Ref<'ExtRef' | 'ExtCtrl'>,
-					...(decision.iedName === undefined ? {} : { iedName: decision.iedName }),
-					attributes: Object.keys(reduction.cleared),
-				})
-				if (reduction.missing.length > 0) {
-					warnings.push({
-						code: 'input-incomplete',
-						source: ref as Scl.Ref<'ExtRef'>,
-						missing: reduction.missing,
-					})
-				}
-			}
-			continue
-		}
-		const named = ref as Scl.Ref<'IEDName' | 'ClientLN' | 'Association' | 'KDC'>
-		if (action === 'remove') {
-			leaveOut.add(record.id)
-			warnings.push({ code: 'ied-reference-left-out', source: named, iedName })
-		} else {
-			warnings.push({ code: 'ied-reference-dangling', source: named, iedName })
-		}
-	}
+	const contributions = decisions.map(contributionOf)
+	const leaveOut = new Set(contributions.flatMap((contribution) => contribution.leaveOut))
 	const emptied = rootRecords.flatMap(({ records }) => emptiedWrappers({ records, leaveOut }))
 	return {
 		references: decisions.map(withoutRecord),
 		leaveOut: new Set([...leaveOut, ...emptied]),
-		edits,
-		warnings,
+		edits: contributions.flatMap((contribution) => contribution.edits),
+		warnings: contributions.flatMap((contribution) => contribution.warnings),
 	}
+}
+
+/** What one decision adds to the plan: by its family, what its holder loses, the edits it makes, what it says. */
+function contributionOf(decision: Decision & { reference?: string }): PlanContribution {
+	const { record, family } = decision
+	// an input or output naming its source by uuid only has no names to keep: it is reduced instead
+	const action =
+		decision.action === 'keep-names' && decision.iedName === undefined ? 'reduce' : decision.action
+	if (action === 'keep') return { leaveOut: [], edits: [], warnings: [] }
+	if (family === 'supervision') {
+		return {
+			leaveOut: [],
+			edits: [],
+			warnings: [
+				{
+					code: 'supervision-source-absent',
+					source: { tagName: 'LN', id: record.id },
+					reference: decision.reference ?? '',
+				},
+			],
+		}
+	}
+	if (family === 'input' || family === 'output') {
+		return bindingContribution({ decision, family, action })
+	}
+	return namedContribution({ decision, action })
+}
+
+/**
+ * An input or output naming what the file does not hold: left out (an input without internal address reduced, or
+ * removed), written with its signal names only (`keep-names`), written as it is and listed (`keep-listed`), or written
+ * without its source (`reduce`).
+ */
+function bindingContribution(params: {
+	decision: Decision
+	family: 'input' | 'output'
+	action: ReferenceAction
+}): PlanContribution {
+	const { decision, family, action } = params
+	const { record } = decision
+	const ref = { tagName: record.tagName, id: record.id } as Scl.Ref<'ExtRef' | 'ExtCtrl'>
+	const named = decision.iedName === undefined ? {} : { iedName: decision.iedName }
+	const hasInternalAddress = Boolean(
+		readAttribute({ record, name: INTERNAL_ADDRESS, defaults: 'none' }),
+	)
+	if (action === 'remove' || (action === 'reduce' && family === 'input' && !hasInternalAddress)) {
+		return {
+			leaveOut: [record.id],
+			edits: [],
+			warnings: [{ code: 'input-removed', source: ref as Scl.Ref<'ExtRef'>, ...named }],
+		}
+	}
+	if (action === 'keep-names') {
+		return {
+			leaveOut: [],
+			edits: [{ ref, attributes: clearedSourceReferences({ record, family }) }],
+			warnings: [{ code: 'external-input', source: ref, ...named }],
+		}
+	}
+	if (action === 'keep-listed') {
+		return {
+			leaveOut: [],
+			edits: [],
+			warnings: [{ code: 'input-bound-outside', source: ref, ...named }],
+		}
+	}
+	const reduction = reduceBinding({ record, family })
+	return {
+		leaveOut: [],
+		edits: [{ ref, attributes: reduction.cleared }],
+		warnings: [
+			{ code: 'input-unbound', source: ref, ...named, attributes: Object.keys(reduction.cleared) },
+			...(reduction.missing.length > 0
+				? [
+						{
+							code: 'input-incomplete' as const,
+							source: ref as Scl.Ref<'ExtRef'>,
+							missing: reduction.missing,
+						},
+					]
+				: []),
+		],
+	}
+}
+
+/** A receiver, report client, association or key distribution entry naming an IED: left out and said, or kept and said. */
+function namedContribution(params: {
+	decision: Decision
+	action: ReferenceAction
+}): PlanContribution {
+	const { decision, action } = params
+	const { record } = decision
+	const source = { tagName: record.tagName, id: record.id } as Scl.Ref<
+		'IEDName' | 'ClientLN' | 'Association' | 'KDC'
+	>
+	const iedName = decision.iedName ?? ''
+	return action === 'remove'
+		? {
+				leaveOut: [record.id],
+				edits: [],
+				warnings: [
+					{
+						code: 'ied-reference-left-out',
+						source: source as Scl.Ref<'IEDName' | 'ClientLN'>,
+						iedName,
+					},
+				],
+			}
+		: { leaveOut: [], edits: [], warnings: [{ code: 'ied-reference-dangling', source, iedName }] }
+}
+
+/**
+ * What an input or output naming an IED the file does not hold loses, those it holds cleared: the uuids it names its
+ * source by and, for an input, the control block it names; its signal names stay.
+ */
+function clearedSourceReferences(params: ClearedSourceReferencesParams): Record<string, undefined> {
+	const { record, family } = params
+	const names =
+		family === 'input'
+			? [...INPUT_UUID_ATTRIBUTES, ...INPUT_CONTROL_BLOCK_NAME_ATTRIBUTES]
+			: OUTPUT_UUID_ATTRIBUTES
+	return Object.fromEntries(
+		names.flatMap(function heldUuid(name) {
+			return readAttribute({ record, name, defaults: 'none' }) ? [[name, undefined]] : []
+		}),
+	)
 }
 
 /** An input or output written without its source: the attributes it holds of that source cleared, what it then lacks. */

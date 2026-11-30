@@ -12,6 +12,7 @@ export type {
 	GroupDecision,
 	KeptAttributeChange,
 	KeptAttributeReason,
+	OutsideReference,
 	RemovalSideEffect,
 	TextChange,
 	OrderChange,
@@ -21,3 +22,4 @@ export type {
 	ReportTargetField,
 	ReportWarning,
 } from './diff.types'
+export type { DecisionPolicy } from './decision-policy.types'
