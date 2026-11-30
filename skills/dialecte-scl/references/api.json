@@ -1102,7 +1102,7 @@
 				"end a GOOSE/SV/report subscription",
 				"remove subscriptions and unused publisher data"
 			],
-			"declaredAt": "src/v2019C1/extensions/dataflow/transaction/unsubscribe.ts:36"
+			"declaredAt": "src/v2019C1/extensions/dataflow/transaction/unsubscribe.ts:39"
 		},
 		{
 			"path": "tx.dataModel.importTypes",

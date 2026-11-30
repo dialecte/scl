@@ -1,4 +1,5 @@
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="our-project"/>
 	<IED name="P-fixed" dev:db-id="ied-fixed">
 		<Services><ConfDataSet max="1" modify="true"/><GSESettings cbName="Fix" datSet="Conf"/></Services>
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
@@ -10,7 +11,7 @@
 		</LDevice></Server></AccessPoint>
 	</IED>
 	<IED name="P-blocked" dev:db-id="ied-blocked">
-		<Services><ConfDataSet max="1" modify="false"/><GSESettings cbName="Conf" datSet="Conf"/></Services>
+		<Services><ConfDataSet max="1" modify="false"/><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
 			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
 				<DataSet name="DS-blocked" dev:db-id="ds-blocked"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-blocked"/></DataSet>
@@ -30,7 +31,7 @@
 		</LDevice></Server></AccessPoint>
 	</IED>
 	<IED name="P-sv" dev:db-id="ied-sv">
-		<Services><ConfDataSet max="1" modify="true"/><SMVSettings cbName="Conf" datSet="Conf"/></Services>
+		<Services><ConfDataSet max="1" modify="true"/><SMVSettings cbName="Conf" datSet="Conf" svID="Conf" optFields="Conf" smpRate="Conf" nofASDU="Conf"/></Services>
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
 			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
 				<DataSet name="DS-sv" dev:db-id="ds-sv"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-sv"/></DataSet>
@@ -40,7 +41,7 @@
 		</LDevice></Server></AccessPoint>
 	</IED>
 	<IED name="P-report" dev:db-id="ied-report">
-		<Services><ConfDataSet max="1" modify="true"/><ReportSettings cbName="Conf" datSet="Conf"/></Services>
+		<Services><ConfDataSet max="1" modify="true"/><ReportSettings cbName="Conf" datSet="Conf" rptID="Conf" optFields="Conf" bufTime="Conf" trgOps="Conf" intgPd="Conf"/></Services>
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
 			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
 				<DataSet name="DS-report" dev:db-id="ds-report"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-report"/></DataSet>

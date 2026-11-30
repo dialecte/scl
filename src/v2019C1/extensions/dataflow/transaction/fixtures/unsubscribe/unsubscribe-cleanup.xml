@@ -11,7 +11,7 @@
 	<IED name="P" dev:db-id="ied-p">
 		<Services>
 			<ConfDataSet max="4" maxAttributes="8" modify="true"/>
-			<GSESettings cbName="Conf" datSet="Conf"/>
+			<GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/>
 		</Services>
 		<AccessPoint name="AP1"><Server><Authentication/>
 			<LDevice inst="LD0">

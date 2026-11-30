@@ -1,0 +1,37 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="our-project"/>
+	<IED name="P-other-project" engRight="dataflow" owner="their-project" dev:db-id="ied-other-project">
+		<Services><ConfDataSet max="1" modify="true"/><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+				<DataSet name="DS-other-project" dev:db-id="ds-other-project"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-other-project"/></DataSet>
+				<GSEControl name="g-other-project" appID="other-project" confRev="1" datSet="DS-other-project" dev:db-id="cb-other-project"><IEDName apRef="AP1" dev:db-id="registration-other-project">S</IEDName></GSEControl>
+			</LN0>
+			<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/>
+		</LDevice></Server></AccessPoint>
+	</IED>
+	<IED name="P-own-dataflow" engRight="dataflow" owner="our-project" dev:db-id="ied-own-dataflow">
+		<Services><ConfDataSet max="1" modify="true"/><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+				<DataSet name="DS-own-dataflow" dev:db-id="ds-own-dataflow"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-own-dataflow"/></DataSet>
+				<GSEControl name="g-own-dataflow" appID="own-dataflow" confRev="1" datSet="DS-own-dataflow" dev:db-id="cb-own-dataflow"><IEDName apRef="AP1" dev:db-id="registration-own-dataflow">S</IEDName></GSEControl>
+			</LN0>
+			<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/>
+		</LDevice></Server></AccessPoint>
+	</IED>
+	<IED name="S" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+		<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
+		<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T"><Inputs>
+			<ExtRef intAddr="other-project" iedName="P-other-project" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-other-project" dev:db-id="ext-other-project"/>
+			<ExtRef intAddr="own-dataflow" iedName="P-own-dataflow" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-own-dataflow" dev:db-id="ext-own-dataflow"/>
+		</Inputs></LN>
+	</LDevice></Server></AccessPoint></IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="PTOC_T" lnClass="PTOC"><DO name="Op" type="ACT_T"/></LNodeType>
+		<LNodeType id="GGIO_T" lnClass="GGIO"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="ACT_T" cdc="ACT"><DA name="general" fc="ST" bType="BOOLEAN"/></DOType>
+	</DataTypeTemplates>
+</SCL>
