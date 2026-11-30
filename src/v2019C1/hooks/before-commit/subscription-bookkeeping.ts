@@ -75,6 +75,7 @@ async function bookkeepSubscriptions({
 		deleted,
 		within: [],
 		cleared: [],
+		fixedKept: [],
 	}
 	const deletions =
 		deleted.length === 0

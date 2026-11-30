@@ -68,6 +68,10 @@ describe('subscription bookkeeping respects the subscriber engineering right', (
 		testCases: {
 			'a publisher control block deleted with a fix subscriber -> the supervision value stays': {
 				sourceXml: fixedSubscriberXml,
+				allowInvalidOutput: {
+					reason: 'the fixed subscriber keeps its input reference to the deleted control block',
+					violations: [{ check: 'references', code: 'dangling' }],
+				},
 				expectedQueries: [
 					'//default:IED[@name="S"][@engRight="fix"]//default:DAI[@name="setSrcRef"]/default:Val[.="PLD0/LLN0.gcb"]',
 				],
@@ -77,6 +81,8 @@ describe('subscription bookkeeping respects the subscriber engineering right', (
 		act: async ({ source }) => {
 			await source.transaction(async function deletePublisher(tx) {
 				await tx.delete({ tagName: 'GSEControl', id: 'gcb' })
+				const preview = await tx.cleanUp.commitPrune()
+				expect(preview.fixedKept.map(({ record }) => record.id)).not.toContain('supervision-value')
 			})
 			return { assertOn: 'source' }
 		},

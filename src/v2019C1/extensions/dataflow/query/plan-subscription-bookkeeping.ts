@@ -173,7 +173,7 @@ function withSupervision(params: {
 			return bookkeeping
 		return {
 			...bookkeeping,
-			kept: [...bookkeeping.kept, { element: supervision.val, why: 'eng-right-fix' }],
+			kept: [...bookkeeping.kept, { element: supervision.val, why: FIXED_IED_REASON }],
 		}
 	}
 	return {
