@@ -8,9 +8,11 @@ export type CleanupServiceTag = (typeof CLEANUP_SERVICE_TAGS)[number]
 
 export type DataCleanupCapabilityParams = {
 	node: IedNode<'FCDA'> | IedNode<'DataSet'> | ControlBlockNode
-	unusedData: Pick<UnusedDataSection, 'services' | 'projectId'>
+	unusedData: CleanupCapabilities
 	/** Control blocks that still name the data set. */
 	senders?: readonly ControlBlockNode[]
 }
+
+export type CleanupCapabilities = Pick<UnusedDataSection, 'services'>
 
 export type DataCleanupCapability = 'modifiable' | Exclude<KeptCleanupReason, 'used'>

@@ -265,11 +265,14 @@ transaction:
   `Services`, each value with its schema default:
   - **Data sets** (`ConfDataSet`): without it, existing data sets may change; `modify` reads `true` when absent; a data
     set holding more entries than `maxAttributes` stays (`not-modifiable`).
-  - **Control blocks** (`GSESettings`, `SMVSettings`, `ReportSettings`): a block goes only when no value of its
-    settings is `Fix`; an absent value reads `Fix`, so the block stays (`fixed`). A `datSet` reading `Fix` also keeps
-    the data set and its entries (`fixed`). No settings element: the block and its data set stay (`not-modifiable`).
-  - **Engineering right** (`engright`): a publisher with `engRight="fix"`, or with `engRight="dataflow"` whose `owner` is
-    written and differs from the `Header` `id`, keeps its entries, data sets and control blocks.
+  - **Control blocks** (`GSESettings`, `SMVSettings`, `ReportSettings`): a block goes only when no applicable value of
+    its settings is `Fix`; an absent value reads `Fix`, so the block stays (`fixed`). `dataLabel` applies only to
+    GSSE, not GOOSE. A `datSet` reading `Fix` also keeps the data set and its entries (`fixed`). No settings element:
+    the block and its data set stay (`not-modifiable`).
+  - **Report and sampled-value modes** (`ConfReportControl`, `SMVsc`): when a single buffer or delivery mode is
+    specified and cannot be configured, a block of the other type stays (`not-modifiable`).
+  - **Engineering right**: a publisher with `engRight="fix"` or `engRight="dataflow"` keeps its entries, data sets and
+    control blocks, regardless of owner. Their reasons are `eng-right-fix` and `eng-right-dataflow`, respectively.
 
   A still-used element stays as `used`. Every kept element is listed in `kept`. Deleting a GOOSE or sampled-value block
   also removes its communication entry through the normal delete cascade.

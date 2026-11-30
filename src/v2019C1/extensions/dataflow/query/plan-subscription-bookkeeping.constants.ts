@@ -1,15 +1,15 @@
+import {
+	DATAFLOW_IED_REASON,
+	FIXED_IED_REASON,
+} from '@/v2019C1/hooks/shared/fixed-ied-writes.constants'
+
 /** Why a registration of an ended subscription is kept. */
 export const KEPT_REGISTRATION_REASONS = [
 	'indexed-position',
 	'buffered-preconfigured',
-	'eng-right-fix',
+	FIXED_IED_REASON,
+	DATAFLOW_IED_REASON,
 ] as const
-
-/** The engineering right of an IED received to add data flow to it. */
-export const DATAFLOW_ENGINEERING_RIGHT = 'dataflow'
-
-/** The attribute of an IED naming its owner project by its Header id; absent, the project of the file holding it. */
-export const OWNER_ATTRIBUTE = 'owner'
 
 /** The attribute of a report control block telling it is buffered. */
 export const BUFFERED_ATTRIBUTE = 'buffered'

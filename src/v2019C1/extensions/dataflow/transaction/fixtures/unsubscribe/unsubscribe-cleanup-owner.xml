@@ -20,11 +20,22 @@
 			<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/>
 		</LDevice></Server></AccessPoint>
 	</IED>
+	<IED name="P-no-owner" engRight="dataflow" dev:db-id="ied-no-owner">
+		<Services><ConfDataSet max="1" modify="true"/><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+				<DataSet name="DS-no-owner" dev:db-id="ds-no-owner"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-no-owner"/></DataSet>
+				<GSEControl name="g-no-owner" appID="no-owner" confRev="1" datSet="DS-no-owner" dev:db-id="cb-no-owner"><IEDName apRef="AP1" dev:db-id="registration-no-owner">S</IEDName></GSEControl>
+			</LN0>
+			<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/>
+		</LDevice></Server></AccessPoint>
+	</IED>
 	<IED name="S" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
 		<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
 		<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T"><Inputs>
 			<ExtRef intAddr="other-project" iedName="P-other-project" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-other-project" dev:db-id="ext-other-project"/>
 			<ExtRef intAddr="own-dataflow" iedName="P-own-dataflow" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-own-dataflow" dev:db-id="ext-own-dataflow"/>
+			<ExtRef intAddr="no-owner" iedName="P-no-owner" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-no-owner" dev:db-id="ext-no-owner"/>
 		</Inputs></LN>
 	</LDevice></Server></AccessPoint></IED>
 	<DataTypeTemplates>

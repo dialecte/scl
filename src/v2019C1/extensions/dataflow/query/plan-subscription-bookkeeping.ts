@@ -18,6 +18,7 @@ import { TUPLE_REFERENCE_PAIRS } from '@/v2019C1/constants/reference-pairs'
 import { iedNameOf } from '@/v2019C1/extensions/reference/query/ied-tuple/ied-name-of'
 import { readAttribute } from '@/v2019C1/helpers'
 import { SUBSCRIBER_DEVICE_PART_ATTRIBUTES_BY_TAG } from '@/v2019C1/hooks/before-delete/orphaned-refs.constants'
+import { FIXED_IED_REASON } from '@/v2019C1/hooks/shared/fixed-ied-writes.constants'
 
 import type { DataflowContext } from './dataflow-context.types'
 import type { ControlBlockNode, IedNode, IedSection } from './ied-section.types'
@@ -69,7 +70,7 @@ export async function planSubscriptionBookkeeping(
 			const named = await registrationsNaming({ context, controlBlock, subscribers })
 			for (const registration of named) {
 				if (publisherFixed)
-					bookkeeping.kept.push({ element: registration.ref, why: 'eng-right-fix' })
+					bookkeeping.kept.push({ element: registration.ref, why: FIXED_IED_REASON })
 				else removing.set(registration.record.id, controlBlock)
 			}
 			const supervision = supervisionIndex.supervisionOf({ controlBlock, subscriber })
@@ -101,14 +102,14 @@ export async function planSubscriptionBookkeeping(
 			// a client is a logical node: none of its ExtRefs left, it goes as at zero, never cleared to its IED
 			if (registration.record.tagName === CLIENT_LN_TAG) {
 				if (publisherFixed)
-					bookkeeping.kept.push({ element: registration.ref, why: 'eng-right-fix' })
+					bookkeeping.kept.push({ element: registration.ref, why: FIXED_IED_REASON })
 				else removing.set(registration.record.id, controlBlock)
 				continue
 			}
 			const attributes = SUBSCRIBER_DEVICE_PART_ATTRIBUTES_BY_TAG.get(registration.record.tagName)
 			if (!attributes) continue
 			if (publisherFixed) {
-				bookkeeping.kept.push({ element: registration.ref, why: 'eng-right-fix' })
+				bookkeeping.kept.push({ element: registration.ref, why: FIXED_IED_REASON })
 			} else if (clearsOne) {
 				bookkeeping.registrations.push({ element: registration.ref, effect: 'cleared', attributes })
 				clearsOne = false

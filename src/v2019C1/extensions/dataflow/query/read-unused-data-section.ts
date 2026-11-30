@@ -4,7 +4,6 @@ import { iedNodeOf } from './ied-section'
 import { nativeSectionNodesOf } from './section-nodes'
 
 import { collectWithAncestry } from '@/v2019C1/extensions/reference/query/find/collect-with-ancestry'
-import { readAttribute } from '@/v2019C1/helpers'
 
 import type { CleanupServiceTag } from './data-cleanup-capability.types'
 import type { IedNode } from './ied-section.types'
@@ -26,7 +25,5 @@ export async function readUnusedDataSection(query: Core.Query<Config>): Promise<
 		if (CLEANUP_SERVICE_TAG_SET.has(node.record.tagName))
 			services.push(node as IedNode<CleanupServiceTag>)
 	}
-	const header = collected.records.find((record) => record.tagName === 'Header')
-	const projectId = header && readAttribute({ record: header, name: 'id', defaults: 'none' })
-	return { dataSets, fcdas, services, projectId: projectId || undefined }
+	return { dataSets, fcdas, services }
 }

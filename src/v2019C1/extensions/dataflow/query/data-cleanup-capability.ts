@@ -4,17 +4,21 @@ import {
 	SETTINGS_TAG_BY_CONTROL_BLOCK,
 } from '../constants/data-cleanup.constants'
 import { isFixed } from './plan-subscription-bookkeeping'
+import { BOOLEAN_TRUE_VALUES } from './plan-subscription-bookkeeping.constants'
+
 import {
-	BOOLEAN_TRUE_VALUES,
 	DATAFLOW_ENGINEERING_RIGHT,
 	ENGINEERING_RIGHT_ATTRIBUTE,
-	OWNER_ATTRIBUTE,
-} from './plan-subscription-bookkeeping.constants'
-
+} from '@/v2019C1/constants/attribute-names.constants'
 import { CONF_REV_CONTROL_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.constants'
 import { readAttribute, readAttributes } from '@/v2019C1/helpers'
+import {
+	DATAFLOW_IED_REASON,
+	FIXED_IED_REASON,
+} from '@/v2019C1/hooks/shared/fixed-ied-writes.constants'
 
 import type {
+	CleanupCapabilities,
 	CleanupServiceTag,
 	DataCleanupCapability,
 	DataCleanupCapabilityParams,
@@ -23,14 +27,11 @@ import type { ControlBlockNode, IedNode } from './ied-section.types'
 import type { UnusedDataSection } from './unused-data-section.types'
 import type { AnyRawRecord } from '@dialecte/core'
 
-type CleanupCapabilities = DataCleanupCapabilityParams['unusedData']
-
 /** Whether an IED's capabilities and engineering right allow cleanup of a data set entry, data set or control block. */
 export function dataCleanupCapability(params: DataCleanupCapabilityParams): DataCleanupCapability {
 	const { node, unusedData } = params
-	if (isFixed({ ancestry: node.ancestry })) return 'engright'
-	if (isReceivedForDataflow({ ancestry: node.ancestry, projectId: unusedData.projectId }))
-		return 'engright'
+	if (isFixed({ ancestry: node.ancestry })) return FIXED_IED_REASON
+	if (isReceivedForDataflow({ ancestry: node.ancestry })) return DATAFLOW_IED_REASON
 	if (isControlBlockNode(node)) return controlBlockCapability({ node, unusedData })
 	const capability = dataSetCapability({ node, unusedData })
 	if (capability !== 'modifiable' || node.ref.tagName === 'FCDA') return capability
@@ -45,19 +46,13 @@ function isControlBlockNode(node: DataCleanupCapabilityParams['node']): node is 
 	return CONF_REV_CONTROL_TAGS.has(node.ref.tagName)
 }
 
-/** Whether the IED was received from another project with the right to add data flow to it: nothing of it is removed. */
-function isReceivedForDataflow(params: {
-	ancestry: readonly AnyRawRecord[]
-	projectId: string | undefined
-}): boolean {
+/** Whether the IED has the dataflow right: its publisher data is kept. */
+function isReceivedForDataflow(params: { ancestry: readonly AnyRawRecord[] }): boolean {
 	const ied = params.ancestry.find((record) => record.tagName === 'IED')
-	if (!ied) return false
-	if (
-		readAttribute({ record: ied, name: ENGINEERING_RIGHT_ATTRIBUTE }) !== DATAFLOW_ENGINEERING_RIGHT
+	return (
+		ied !== undefined &&
+		readAttribute({ record: ied, name: ENGINEERING_RIGHT_ATTRIBUTE }) === DATAFLOW_ENGINEERING_RIGHT
 	)
-		return false
-	const owner = readAttribute({ record: ied, name: OWNER_ATTRIBUTE, defaults: 'none' })
-	return owner !== '' && owner !== params.projectId
 }
 
 /**
@@ -98,9 +93,54 @@ function controlBlockCapability(params: {
 		tagName: SETTINGS_TAG_BY_CONTROL_BLOCK[params.node.ref.tagName],
 	})
 	if (!service) return 'not-modifiable'
-	return Object.values(readAttributes({ record: service.record })).includes(FIXED_SETTING)
-		? 'fixed'
-		: 'modifiable'
+	const ignoreDataLabel =
+		params.node.record.tagName === 'GSEControl' &&
+		readAttribute({ record: params.node.record, name: 'type' }) !== 'GSSE'
+	const fixed = Object.entries(readAttributes({ record: service.record })).some(
+		([name, value]) => value === FIXED_SETTING && !(ignoreDataLabel && name === 'dataLabel'),
+	)
+	if (fixed) return 'fixed'
+
+	if (params.node.record.tagName === 'ReportControl') {
+		const report = serviceOf({
+			node: params.node,
+			services: params.unusedData.services,
+			tagName: 'ConfReportControl',
+		})
+		if (report?.record.tagName === 'ConfReportControl') {
+			const { bufMode, bufConf } = readAttributes({ record: report.record })
+			const buffered = BOOLEAN_TRUE_VALUES.has(
+				readAttribute({ record: params.node.record, name: 'buffered' }),
+			)
+			if (
+				bufMode !== 'both' &&
+				!BOOLEAN_TRUE_VALUES.has(bufConf) &&
+				(bufMode === 'buffered') !== buffered
+			)
+				return 'not-modifiable'
+		}
+	}
+
+	if (params.node.record.tagName === 'SampledValueControl') {
+		const sampled = serviceOf({
+			node: params.node,
+			services: params.unusedData.services,
+			tagName: 'SMVsc',
+		})
+		if (sampled?.record.tagName === 'SMVsc') {
+			const { delivery, deliveryConf } = readAttributes({ record: sampled.record })
+			const multicast = BOOLEAN_TRUE_VALUES.has(
+				readAttribute({ record: params.node.record, name: 'multicast' }),
+			)
+			if (
+				delivery !== 'both' &&
+				!BOOLEAN_TRUE_VALUES.has(deliveryConf) &&
+				(delivery === 'multicast') !== multicast
+			)
+				return 'not-modifiable'
+		}
+	}
+	return 'modifiable'
 }
 
 /** A data set may change only when no control block naming it has its `datSet` setting, by default, `Fix`. */
