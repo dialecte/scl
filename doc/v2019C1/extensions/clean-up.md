@@ -82,7 +82,7 @@ if (preview && preview.containers.length > 0 && !(await confirmed(preview))) pre
 else await prepared.commit()
 ```
 
-`tx.cleanUp.commitPrune(options?: { collect?: boolean })` returns `{ stagedCount, containers, types, moves, released, refusals, normalised }`:
+`tx.cleanUp.commitPrune(options?: { collect?: boolean })` returns `{ stagedCount, containers, types, moves, released, refusals, normalised, fixedKept }`:
 
 - `containers`: each container the commit removes, in document order:
   - `element`, `identity` (`name`, `uuid`, `type` where its tag has them), `parent` (with its `name`);
@@ -99,6 +99,11 @@ else await prepared.commit()
     keeps its own content with the names of what went cleared from it (`cleared`); a record such a reference held
     goes with it and is not listed on its own. A data set's control blocks lose their `datSet` (`cleared`) and the
     commit raises their revision (`revised`; a block the transaction already raised is not raised again).
+- `fixedKept`: what the commit leaves as it is inside an IED with the `fix` engineering right (such an IED is never
+  written), each `{ ied: { tagName, id, name }, record: { tagName, id }, status, step }`: a write a step of the commit
+  would make there, taken back (`step` is that step: `objectReferenceValues`, `tupleNames`, ...), then each reference a
+  rename of the transaction left there (`step: 'renames'`). A write of the transaction itself inside such an IED is
+  refused (`IED_FIXED_WRITTEN`), listed in `refusals` with `{ collect: true }`.
 - `types`: each data type the commit removes as unused, with the records it holds. A `DataTypeTemplates` they leave
   empty is listed under `containers`, holding none of them.
 - `moves`: each element the commit's moves remove, with its `identity`, the `effect` (`deleted`, or `cleared` of the

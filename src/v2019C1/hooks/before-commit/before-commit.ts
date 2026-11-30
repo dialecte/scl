@@ -52,6 +52,11 @@ export async function planCommit(params: {
 		const writes = step.readsEarlier ? writesOf({ staged }) : NO_WRITES
 		const result = await step.run({ plan, writes })
 		staged.set(step.name, result.operations)
+		// what an earlier step staged and a later one takes back is left out of the commit
+		for (const [name, ids] of result.withdrawn ?? []) {
+			const kept = (staged.get(name) ?? []).filter((operation) => !ids.has(recordOf(operation).id))
+			staged.set(name, kept)
+		}
 		state = { ...state, ...result.state }
 		refusals.push(...(result.refusals ?? []))
 	}
@@ -64,7 +69,12 @@ export async function planCommit(params: {
 		normalised: [...(state.normalised ?? [])],
 		refusals,
 		carried: state.movePlaces?.movedBy.size ?? 0,
+		fixedKept: [...(state.fixedKept ?? [])],
 	}
+}
+
+function recordOf(operation: Scl.Operation): Scl.RawRecord<Scl.ElementsOf> {
+	return operation.status === 'deleted' ? operation.oldRecord : operation.newRecord
 }
 
 /** What the steps run so far wrote: the record each left, by id, the last one written winning, and the ids deleted. */

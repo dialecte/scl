@@ -1,0 +1,4 @@
+### Added
+
+- **The commit refuses a write inside an IED with the fix engineering right.** A transaction that creates, updates or deletes a record inside an IED whose `engRight` is `fix` before and after it is refused at the commit with `IED_FIXED_WRITTEN` (`SCL4005`, `meta: { ied, record, status }`), nothing written; `tx.cleanUp.commitPrune({ collect: true })` lists every such record in `refusals`. Taking an IED out of the fix right, putting it in, and deleting it whole commit as before.
+- **What the commit's own steps would write inside a fix IED is left out and listed.** `tx.cleanUp.commitPrune()` returns `fixedKept`: each write a step would make there (object reference values following a rename, the names given to a reference naming a created target, ...) with its `step`, and each reference a rename left there (`step: 'renames'`).

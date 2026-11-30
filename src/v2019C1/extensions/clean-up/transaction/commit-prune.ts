@@ -7,6 +7,7 @@ import { buildPathFromAncestry } from '@/v2019C1/extensions/reference/query/buil
 import { compareDocumentOrder } from '@/v2019C1/extensions/reference/query/find/compare-document-order'
 import { readAttribute } from '@/v2019C1/helpers'
 import { planCommit } from '@/v2019C1/hooks/before-commit/before-commit'
+import { readRenameKept } from '@/v2019C1/hooks/before-commit/fixed-ieds'
 import { identityOf } from '@/v2019C1/hooks/shared/element-identity'
 
 import type {
@@ -54,6 +55,7 @@ export async function commitPrune(
 		released: planned.released,
 		refusals: planned.refusals,
 		normalised: planned.normalised,
+		fixedKept: [...planned.fixedKept, ...(await readRenameKept(tx, { operations }))],
 	}
 }
 

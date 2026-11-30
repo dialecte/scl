@@ -1,5 +1,6 @@
 import type { Scl } from '@/v2019C1/config'
 import type { CommitRefusal } from '@/v2019C1/hooks/before-commit/commit-plan.types'
+import type { FixedKeptWrite } from '@/v2019C1/hooks/before-commit/fixed-ieds.types'
 import type { MoveRemoval } from '@/v2019C1/hooks/before-commit/moves.types'
 import type {
 	PrunedEffect,
@@ -61,6 +62,11 @@ export type CommitPrune = {
 	refusals: CommitRefusal[]
 	/** Each behaviour variable the commit writes without the `lnodeUuid` that only repeated the LNode of its input or output. */
 	normalised: NormalisedReferenceGroups[]
+	/**
+	 * What the commit leaves as it is inside an IED with the `fix` engineering right: each write a step of the commit would
+	 * make there (`step`), and each reference a rename of the transaction left there (`step: 'renames'`).
+	 */
+	fixedKept: FixedKeptWrite[]
 }
 
 /** How the preview reads a transaction the commit refuses. */
