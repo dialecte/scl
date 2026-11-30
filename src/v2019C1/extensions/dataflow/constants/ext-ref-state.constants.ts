@@ -2,6 +2,12 @@ import { EXT_REF_CONTROL_BLOCK_PAIR } from './control-blocks.constants'
 
 import { invariant } from '@dialecte/core/utils'
 
+import {
+	DATA_ATTRIBUTE_ATTRIBUTE,
+	DATA_OBJECT_ATTRIBUTE,
+	EXPECTED_SERVICE_ATTRIBUTE,
+	INTERNAL_ADDRESS_ATTRIBUTE,
+} from '@/v2019C1/constants/attribute-names.constants'
 import { TUPLE_REFERENCE_PAIRS } from '@/v2019C1/constants/reference-pairs'
 import { TUPLE_ROLES } from '@/v2019C1/extensions/reference/query/ied-tuple/ied-tuple.constants'
 import { isLogicalNodePair } from '@/v2019C1/extensions/reference/query/ied-tuple/is-logical-node-pair'
@@ -33,27 +39,13 @@ function logicalNodePairOf(pairs: readonly TupleReferencePair[]): LogicalNodeTup
 }
 
 /**
- * The data a signal names: it is not a role of the tuple (it names data, not an element), so these
- * are the signal attributes written here.
- */
-const DATA_OBJECT_ATTRIBUTE = 'doName' satisfies Scl.AttributesOf<'ExtRef'> &
-	Scl.AttributesOf<'ExtCtrl'>
-const DATA_ATTRIBUTE_ATTRIBUTE = 'daName' satisfies Scl.AttributesOf<'ExtRef'>
-
-/**
- * The attribute naming where an ExtRef / ExtCtrl lands in the receiving device. It is not a
- * reference attribute, so it is the other attribute written here.
- */
-export const INTERNAL_ADDRESS_ATTRIBUTE = 'intAddr' satisfies Scl.AttributesOf<'ExtRef'> &
-	Scl.AttributesOf<'ExtCtrl'>
-
-/**
  * How an ExtRef names its signal: its logical node by uuid, or by its IED, logical device and logical
  * node class (the prefix and the instance may be left out), and its data object. `written` adds the
  * left-out parts and the data attribute: every attribute a later-binding ExtRef leaves out.
  */
 export const EXT_REF_SIGNAL: SignalAttributes = signalOf({
 	pair: EXT_REF_LOGICAL_NODE_PAIR,
+	// the data a signal names is no role of the tuple (it names data, not an element): these are written beside it
 	dataAttributes: [DATA_OBJECT_ATTRIBUTE, DATA_ATTRIBUTE_ATTRIBUTE],
 })
 
@@ -90,9 +82,6 @@ export const EXT_REF_CONTROL_BLOCK: ControlBlockAttributes = {
  */
 const EXPECTED_DATA_OBJECT_ATTRIBUTE = 'pDO' satisfies Scl.AttributesOf<'ExtRef'> &
 	Scl.AttributesOf<'ExtCtrl'>
-
-/** The service an ExtRef expects, set beside its expected data object; not a reference attribute either. */
-const EXPECTED_SERVICE_ATTRIBUTE = 'pServT' satisfies Scl.AttributesOf<'ExtRef'>
 
 /**
  * The later-binding shape of an ExtRef: the internal address and the expected data object, none of

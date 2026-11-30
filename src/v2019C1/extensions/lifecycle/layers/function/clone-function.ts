@@ -1,9 +1,9 @@
-import { contribute } from '@/v2019C1/extensions/lifecycle/engine/contribute'
+import { contributeIntoMapped } from './contribute-into-mapped'
+
 import {
 	leaveOutOfScope,
 	resolveContributionScope,
 } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope'
-import { assertMappingDecided } from '@/v2019C1/extensions/lifecycle/mapping'
 import { sortInDocumentOrder } from '@/v2019C1/extensions/lifecycle/source-root/document-order'
 import {
 	deep as deepExtract,
@@ -19,7 +19,6 @@ import type {
 import type { Config, Scl } from '@/v2019C1/config'
 import type { KeepNameTypesFrom } from '@/v2019C1/extensions/data-model/transaction'
 import type { SourceFunctionRef } from '@/v2019C1/extensions/lifecycle/contract.types'
-import type { ResolvedMapping } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { ResolvedReference } from '@/v2019C1/extensions/reference'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 import type * as Core from '@dialecte/core'
@@ -104,22 +103,21 @@ export async function cloneFunctionCategories(
 	for (const categoryId of categoryIds) {
 		const categoryRef = { tagName: 'FunctionCategory' as const, id: categoryId }
 
-		const existing =
-			placedCategories.get(categoryId) ??
-			findMappedCategory({ categoryRef, resolved: params.categoryMappings.get(categoryId) })
-		if (existing) {
-			// Do NOT skip - that would drop this function's classification.
-			const contributed = await contribute(tx, {
-				sourceQuery,
-				source: categoryRef,
-				target: existing,
-				scope,
-				matchKey: params.matchKey ?? 'templateUuid',
-				sourceIsProject: params.sourceIsProject,
-			})
+		// mapped onto a category the project holds, or placed already: Do NOT skip - that would drop this function's
+		// classification
+		const contributed = await contributeIntoMapped(tx, {
+			sourceQuery,
+			source: categoryRef,
+			resolved: params.categoryMappings.get(categoryId),
+			target: placedCategories.get(categoryId),
+			scope,
+			matchKey: params.matchKey ?? 'templateUuid',
+			sourceIsProject: params.sourceIsProject,
+		})
+		if (contributed) {
 			cloneMappings.push(...contributed.cloneMappings)
 			redirectMappings.push(...contributed.redirectMappings)
-			placedCategories.set(categoryId, existing)
+			placedCategories.set(categoryId, contributed.target)
 			continue
 		}
 
@@ -184,19 +182,4 @@ async function findRefsForFunctionTree(
 	}
 
 	return results
-}
-
-/**
- * The category of the target a source category is mapped onto, as resolved before anything was written — none when it
- * is to be created. Nothing is decided for it: refused, nothing is written until the consumer chose.
- */
-function findMappedCategory(params: {
-	categoryRef: Scl.Ref<'FunctionCategory'> & { id: string }
-	resolved: ResolvedMapping | undefined
-}): Scl.Ref<'FunctionCategory'> | undefined {
-	const { categoryRef, resolved } = params
-	if (!resolved) return undefined
-	assertMappingDecided({ sourceRef: categoryRef, resolved })
-	const { existing } = resolved
-	return existing ? { tagName: 'FunctionCategory', id: existing.id } : undefined
 }

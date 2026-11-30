@@ -14,11 +14,5 @@ export const EXPECTED_FROM_BINDING = [
 	bound: Scl.AttributesOf<'ExtRef'>
 }[]
 
-/** The expected service, written again as the service type of an input in later-binding form. */
-export const EXPECTED_SERVICE = 'pServT' satisfies Scl.AttributesOf<'ExtRef'>
-
-/** The service type of an input, which an ISD's input carries equal to its expected service. */
-export const SERVICE_TYPE = 'serviceType' satisfies Scl.AttributesOf<'ExtRef'>
-
 /** The description of an input: with its internal address and expected data, what a later binding needs. */
 export const INPUT_DESCRIPTION = 'desc' satisfies Scl.AttributesOf<'ExtRef'>

@@ -30,6 +30,7 @@ export async function readLinkedSections(
 		decisionMappings: params.decisionMappings,
 		matchKey,
 		landings: params.landings,
+		copy: params.copy,
 	})
 	const removals = instancePrimaryRef
 		? await resolveSatelliteRemovals(query, {

@@ -1,3 +1,5 @@
+import { recordOfOperation } from '@/v2019C1/hooks/shared/operation-record'
+
 import type { IdentifiedRef, LeftChild } from './left-children.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
@@ -26,7 +28,7 @@ export async function findLeftChildren(params: {
 		{ record: IdentifiedRef; children: Map<string, IdentifiedRef> }
 	>()
 	for (const operation of operations) {
-		const record = recordOf(operation)
+		const record = recordOfOperation({ operation })
 		if (!deletedIds.has(record.id)) continue
 		const candidate = candidates.get(record.id) ?? { record: toRef(record), children: new Map() }
 		candidates.set(record.id, candidate)
@@ -61,7 +63,8 @@ export async function findLeftChildren(params: {
 /** The last operation written for each record id, in the order the operations are given. */
 function lastOperationById(operations: ReadonlyArray<Scl.Operation>): Map<string, Scl.Operation> {
 	const lastOperations = new Map<string, Scl.Operation>()
-	for (const operation of operations) lastOperations.set(recordOf(operation).id, operation)
+	for (const operation of operations)
+		lastOperations.set(recordOfOperation({ operation }).id, operation)
 	return lastOperations
 }
 
@@ -69,10 +72,6 @@ function lastOperationById(operations: ReadonlyArray<Scl.Operation>): Map<string
 function staysUnder(params: { operation: Scl.Operation; parentId: string }): boolean {
 	const { operation, parentId } = params
 	return operation.status !== 'deleted' && operation.newRecord.parent?.id === parentId
-}
-
-function recordOf(operation: Scl.Operation): Scl.RawRecord<Scl.ElementsOf> {
-	return operation.status === 'deleted' ? operation.oldRecord : operation.newRecord
 }
 
 function toRef(ref: { tagName: string; id: string }): IdentifiedRef {

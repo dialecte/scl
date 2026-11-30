@@ -144,7 +144,7 @@ the same report and the same apply: its instances follow the IED's, decided grou
   writes nothing.
 
 **A change to another IED waits for a decision.** What accepting a group would change in another IED is listed in
-`report.otherIedImpacts` before the decision (`{ ied, element, effect: 'deleted' | 'cleared' | 'renamed', groupId }`,
+`report.otherIedImpacts` before the decision (`{ ied, element, effect: 'deleted' | 'cleared' | 'renamed', groupId, kept? }`,
 type `OtherIedImpact`), once per group bringing it:
 
 - `deleted`: an input of it naming what the update removes, holding no internal address;
@@ -157,6 +157,12 @@ type `OtherIedImpact`), once per group bringing it:
   (`SourceRef`, `ControlRef`, ...) naming it, or what it holds, by a full path is listed under the IED its `LNode` is
   bound to, else the one it is specified on (`LNodeSpecNaming`); one of the updated IED's own specification is not
   another IED's, and is not listed.
+
+An IED with the `fix` engineering right (another project's, or checked out) is never written: what the update would
+change there is listed with `kept: 'eng-right-fix'`, left as it is whatever the decisions, and makes no group wait; its
+references keep naming what the update removes, retypes or renames. The removal's `sideEffects` list it the same way.
+Each cascade reads the fix right as the transaction stands when it runs: a write made before the transaction changes
+an IED's `engRight` follows the right as it was then.
 
 The group bringing it waits for a decision (`requiresDecision: 'changes-another-ied'`, a reference to deleted data
 keeping `names-deleted-data`), suggested `skip`, and the report needs decisions. Accepted, the change is written with
@@ -311,6 +317,20 @@ query and `anchor` the parent the consumer picked: `report` lists the copy as a 
   **every** function it composes, its `FunctionRef`s naming the copies; a role (`AllocationRole`) or a category it
   shares is reused, given one reference to each copy; a variable or a behaviour applying to what it copies is copied
   with it, named apart. A reference to a level of the topology still names that level.
+- **Categories and roles of a copied function**: a copied `Function` (`verb: 'fsd'`) joins every category classifying
+  it and every role (`AllocationRole`) allocating it or one of its subfunctions: each gains one reference per reference
+  it holds naming what the copy copies, naming the copy; no category or role is created, none duplicated, and what it
+  named before stays as it was (nothing is told left behind). The report lists each as a `kind: 'shared'` row, the
+  references it gains with the function's group. A choice creating a role in place of one of them (`{ create }`) is
+  refused by `report` and `apply` with `OPTION_NOT_AVAILABLE` (`meta: { option: 'mappings', value: 'create',
+  sourceId }`). A copied `Application` (`verb: 'asd'`) joins the roles it refers to
+  (`AllocationRoleRef`), not a role that only allocates one of the functions it composes.
+- **A shared row is the copy's own where it lands inside**: a category or a role outside what the copy copies, held by
+  a level (Substation, VoltageLevel, Bay) that is or holds every parent the copy lands under — the anchor, and each
+  function's landing when its level has a row —, is the copy's own: its row is `locked`, on that element, one
+  candidate, and a choice made for it is refused (`MAPPING_CHOICE_LOCKED`) by `report` and `apply` alike. Landing
+  outside that level, the row is a choice pre-selected on that element (`reason: 'lineage'`), the other elements of the
+  tag offered: a choice is followed, the copy joining the element chosen.
 - **Where the functions land — one row per source level**: functions sitting on one level of the topology land under
   the anchor, with no row. Sitting on several (an application whose functions are in two bays), the report lists one
   `kind: 'level'` mapping per level they sit on, top-down: a copy's row says where the **content** of that level lands
@@ -617,7 +637,7 @@ type ReportMapping = {
 	parentPath?: string // for an element to create: the path of the element it is created under
 	reason: MappingReason // 'decision' | 'lineage' | 'name' | 'anchor' | 'only' | 'none'
 	ambiguous: boolean // something qualified and nothing was picked
-	locked: boolean // the instance being updated already carries this mapping: shown, not changeable
+	locked: boolean // the instance being updated already carries this mapping, or a copy landing inside the level holding the element reuses it: shown, not changeable
 	candidates: MappingCandidate[]
 	dependsOn?: string // the mapping this one follows from (the level above)
 	appliedRef?: AnyRefOrRecord // filled by `apply`: the element it became, or was mapped onto
@@ -960,7 +980,7 @@ await doc.transaction(async (tx) => {
 
 ### Presentation scope
 
-`presentationScope(target)` is a small, layer-derived descriptor a UI can use to render the merge as a **structural tree**: where to root it, which top-level SCL sections are irrelevant to the layer, and which to include alongside the rooted subtree. For `fsd` / `asd` / `ssd` it roots at `Substation`, includes `DataTypeTemplates` (a sibling of `Substation` that the layer references), and omits `Communication` and `IED`. For `ied` it roots at `SCL`, omitting and including nothing: an IED reaches its data types, its communication and the functions its logical nodes implement.
+`presentationScope(target)` is a small, layer-derived descriptor a UI can use to render the merge as a **structural tree**: where to root it, which top-level SCL sections are irrelevant to the layer, and which to include alongside the rooted subtree. For `fsd` / `asd` it roots at `Substation`, includes `DataTypeTemplates` (a sibling of `Substation` that the layer references), and omits `Communication` and `IED`. For `ssd` it roots at `Substation` too and includes `DataTypeTemplates`, `IED` and `Communication` beside it, omitting nothing: a substation template may carry the IEDs its LNodes are bound to, with their communication. For `ied` it roots at `SCL`, omitting and including nothing: an IED reaches its data types, its communication and the functions its logical nodes implement.
 
 ```ts
 import { presentationScope } from '@dialecte/scl/v2019C1'
@@ -997,9 +1017,9 @@ It returns `{ applications, functions }`, each root an `AppliedInstance` (`{ ref
 
 ## `tx.lifecycle.update.ssd`
 
-`ssd({ sourceQuery, scopeRef?, targetParent, scenario, baseQuery?, report, decisions, keepNameTypesFrom })` reconciles a project against a (possibly newer) SSD — the topology layer, cascading down to `asd`/`fsd`:
+`ssd({ sourceQuery, scopeRef?, targetParent, scenario, baseQuery?, report, decisions, keepNameTypesFrom, collisions?, inputProposals?, fileType? })` reconciles a project against a (possibly newer) SSD — the topology layer, cascading down to `asd`/`fsd`:
 
-- **first-time** — the project holds no instance of the scope yet — no level the scope was placed on, and no instance of a scope primary (any `Application` or standalone `Function` under the scope) — or `scenario: 'instantiate'` — delegates whole to [`instantiate.ssd`](./instantiate#ssd), so the source is recorded **once** at document level, exactly like the direct verb (not scattered per primary);
+- **first-time** — the project holds no instance of the scope yet — no level the scope was placed on, and no instance of a scope primary (any `Application` or standalone `Function` under the scope) — or `scenario: 'instantiate'` — delegates whole to [`instantiate.ssd`](./instantiate#ssd), so the source is recorded **once** at document level, exactly like the direct verb (not scattered per primary), with the type of file the report read (`fileType`, an SSD or an SCD; default `SSD`). Given a report, the IEDs it carries that the decisions accept are placed with the scope ([placing the carried IEDs](./instantiate#ssd)), named as `collisions` says, their inputs from IEDs not carried bound as `inputProposals` chooses;
 - **reconcile** — an instance exists:
   1. **topology frame** — reconcile the scope's **own** structural content (`Substation`/`VoltageLevel`/`Bay` attributes, `BayType`, equipment) via `reconcileTopologyFrame`, matched to the instance by its stamped `templateUuid` lineage — rename-robust, so a renamed Bay still matches. The fn/app tags are a **boundary** here, excluded from this pass and left to the cascade below;
   2. **application cascade** — each `Application` under the scope, via [`update.asd`](#tx-lifecycle-update-asd) (which itself cascades to its composed Functions);
@@ -1007,7 +1027,7 @@ It returns `{ applications, functions }`, each root an `AppliedInstance` (`{ ref
 
 A part added by the newer SSD is instantiated; an existing one is reconciled — never blindly re-added. An application or a function on a level of the unit that the newer SSD **dropped** is removed — the update replaces the unit's applications with the newer ones: the report lists each removal as a group of its own, scoped to the level's instance. A function's removal depends on the removal of the dropped applications composing it. Only what sits on the unit's own levels counts: a level placed there by another template (a bay-typical in a voltage level) or a level of the project the unit was mapped onto keeps what it holds. A level of the instance the newer SSD does not hold — one it dropped, or one another template placed there — is listed as the project's own (`target-only`), kept unless its removal is accepted. A function another application of the project still composes is kept and not listed, as is an element recording a file of its own (an ASD or FSD placed there on its own). In a fork, the previous revision decides (`baseQuery`): without it they are listed as the project's own and kept. An SSD with no application or function (levels and equipment only) is updated like any: the level it was placed on is its instance.
 
-It returns `{ applications, functions }`, each root an `AppliedInstance` (`{ ref, placement }`): given decisions, the roots it wrote, as `apply` returns them; without, every root it placed or matched (see [Apply result](#apply-result)).
+It returns `{ applications, functions, ieds }` (`ieds`: the carried IEDs a first placement placed), each root an `AppliedInstance` (`{ ref, placement }`): given decisions, the roots it wrote, as `apply` returns them; without, every root it placed or matched (see [Apply result](#apply-result)).
 
 The read-only counterpart is `doc.query.lifecycle.report({ verb: 'ssd', sourceQuery, ref, anchor: targetParent })`, assembled the same way: the topology frame's own diff plus the union of the per-primary `reportAsd`/`reportFsd` reports, merged into one `DiffReport` so the groups of `report.instances` cover the whole scope and the fast/full classification holds across it.
 

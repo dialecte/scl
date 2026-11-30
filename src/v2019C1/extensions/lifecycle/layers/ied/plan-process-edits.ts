@@ -1,4 +1,4 @@
-import { MAPPING_DOCUMENTATION_TAGS, SPECIFICATION_LINK_TAGS } from './ied-process.constants'
+import { SPECIFICATION_LINK_TAGS } from './ied-process.constants'
 import { internalFlowEdit } from './internal-flow-edit'
 import { linkTarget } from './link-target'
 
@@ -9,6 +9,7 @@ import {
 	SPECIFIED_NAMING_ATTRIBUTES,
 	UUID_REFERENCE_PAIRS,
 } from '@/v2019C1/constants'
+import { MAPPED_DATA_TAGS } from '@/v2019C1/constants/element-tags.constants'
 import { cutPairLink } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/process-link-cut'
 import { readAttribute, readAttributes } from '@/v2019C1/helpers'
 
@@ -128,16 +129,14 @@ function cutTarget(params: {
 }
 
 function isMappingDocumentation(tagName: string): boolean {
-	return (MAPPING_DOCUMENTATION_TAGS as readonly string[]).includes(tagName)
+	return (MAPPED_DATA_TAGS as readonly string[]).includes(tagName)
 }
 
 /** A data specification's mapping attributes, removed. */
 function mappingRemoval(record: AnyRawRecord): Record<string, undefined> {
 	if (!isMappingDocumentation(record.tagName)) return {}
 	const removal: Record<string, undefined> = {}
-	for (const pair of UUID_REFERENCE_PAIRS[
-		record.tagName as (typeof MAPPING_DOCUMENTATION_TAGS)[number]
-	]) {
+	for (const pair of UUID_REFERENCE_PAIRS[record.tagName as (typeof MAPPED_DATA_TAGS)[number]]) {
 		for (const name of [pair.attribute.uuid, pair.attribute.path]) {
 			if (readAttribute({ record, name, defaults: 'none', fullObject: true }))
 				removal[name] = undefined

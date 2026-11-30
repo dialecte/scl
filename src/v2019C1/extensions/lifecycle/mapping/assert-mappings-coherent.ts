@@ -25,7 +25,7 @@ export function assertMappingsCoherent(params: {
 
 		invariant(!mapping.locked, {
 			key: SCL_ERRORS.MAPPING_CHOICE_LOCKED,
-			detail: `mapping choice for "${sourceId}": the instance already carries the mapping of this <${tagName}>`,
+			detail: `mapping choice for "${sourceId}": the mapping of this <${tagName}> is fixed - the instance already carries the mapping of this element, or the copy lands inside the level holding it`,
 			meta: { sourceId, tagName },
 		})
 

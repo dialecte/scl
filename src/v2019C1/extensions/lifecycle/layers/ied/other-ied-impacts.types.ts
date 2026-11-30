@@ -46,3 +46,6 @@ export type OwningIedsParams = {
 	records: readonly AnyRawRecord[]
 	updated: string
 }
+
+/** The IED a record of another IED sits in, or names through its LNode: its name, and whether it holds the fix right. */
+export type OwningIed = { name: string; fixed: boolean }

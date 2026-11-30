@@ -53,6 +53,7 @@ export async function deep(
 		retagRoot,
 		leaveOut,
 		asTemplate,
+		attributes,
 	} = params
 
 	const mergeTarget = await resolveExistingPrivateMergeTarget(tx, {
@@ -90,6 +91,7 @@ export async function deep(
 			retagRoot,
 			leaveOut,
 			asTemplate,
+			attributes,
 		})
 		if (!clone) {
 			throwDialecteError('ELEMENT_NOT_FOUND', {

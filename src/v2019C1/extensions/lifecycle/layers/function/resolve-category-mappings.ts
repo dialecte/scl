@@ -13,7 +13,7 @@ export async function resolveCategoryMappings(
 	query: MappingReader,
 	params: ResolveCategoryMappingsParams,
 ): Promise<ResolvedMappings> {
-	const { sourceQuery, decisionMappings, matchKey, landings } = params
+	const { sourceQuery, decisionMappings, matchKey, landings, copy } = params
 	const policy = findMappingPolicy('FunctionCategory')
 	const categoryMappings = new Map<string, ResolvedMapping>()
 	if (!policy) return categoryMappings
@@ -27,6 +27,7 @@ export async function resolveCategoryMappings(
 			decision: decisionMappings?.get(category.id),
 			matchKey,
 			landings,
+			copy,
 		})
 		categoryMappings.set(category.id, mapping)
 	}

@@ -1,29 +1,26 @@
 import { cloneProcessSection, settleProcessSection } from './process-section'
 
-import { placeUniquely } from '@/v2019C1/extensions/lifecycle/constraints'
 import { finalizeClonedIdentity } from '@/v2019C1/extensions/lifecycle/cross-cutting/finalize-cloned-identity'
-import { REAL_DEVICE_FILE_TYPES } from '@/v2019C1/extensions/lifecycle/ied/classify-ieds.constants'
 import { assertIedPlacementOffered } from '@/v2019C1/extensions/lifecycle/layers/ied/assert-ied-placement'
+import { followCarriedNames } from '@/v2019C1/extensions/lifecycle/layers/ied/follow-carried-names'
 import {
-	assertPlacedIedName,
-	readPlacedIedName,
+	claimPlacedIedNames,
 	resolveIedCollisions,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
-import { isIsdInstance } from '@/v2019C1/extensions/lifecycle/layers/ied/is-isd-instance'
-import {
-	bindConnections,
-	nameConnections,
-} from '@/v2019C1/extensions/lifecycle/layers/ied/name-connections'
-import { fillOriginalEdition } from '@/v2019C1/extensions/lifecycle/layers/ied/original-edition'
-import { placeIedCommunication } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
+import { cloneCarriedIedPlacement } from '@/v2019C1/extensions/lifecycle/layers/ied/place-carried-ieds'
+import { settlePlacedIed } from '@/v2019C1/extensions/lifecycle/layers/ied/settle-placed-ied'
 import { resolveSsdScope } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
-import { deep } from '@/v2019C1/extensions/lifecycle/transplant/transaction'
-import { writeProvenance } from '@/v2019C1/extensions/reference/transaction'
 
-import type { CloneSpecificationParams, IedParams, IedResult, SettleIedParams } from './ied.types'
+import type {
+	CloneSpecificationParams,
+	IedParams,
+	IedResult,
+	SettleOwnIedParams,
+} from './ied.types'
 import type { ClonedProcessSection } from './process-section.types'
 import type { Config } from '@/v2019C1/config'
+import type { PlacedIedClaim } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -81,104 +78,79 @@ export async function placeIed(
 	tx: Core.Transaction<Config>,
 	params: IedParams,
 ): Promise<IedResult> {
-	const { sourceQuery, iedRef, anchor, overrides, keepNameTypesFrom } = params
+	const { iedRef, anchor } = params
 	const scenario = params.scenario ?? 'instantiate'
 	const policy = scenarioPolicy({ scenario })
-	// a name the project holds is refused before anything is written when the placement asks for one
-	await assertPlacedNameAllowed(tx, { ...params, policy })
+	// the name it is written under, claimed before anything is written: refused when the placement asks
+	const claim = await claimPlacedName(tx, { ...params, policy })
 
-	const { record, cloneMappings: iedMappings } = await deep(tx, {
-		sourceQuery,
-		ref: iedRef,
-		targetParent: anchor,
-		withTypes: { keepNameFrom: keepNameTypesFrom },
+	// cloned under that name with its connections and type closure: no rename of it is staged
+	const cloned = await cloneCarriedIedPlacement(tx, {
+		...params,
+		ieds: [{ iedRef, sourceName: claim.sourceName, name: claim.proposal }],
+		policy,
 	})
-	// its access points' connections, under the project's subnetworks
-	const communication = await placeIedCommunication(tx, {
-		sourceQuery,
-		iedRef,
-		anchor,
-		matchKey: policy.matchKey,
-		placeholderLineages: params.placeholderLineages,
-	})
+	const [own] = cloned.placed
 	// the specification the file carries beside its IED, placed with it
 	const specification = await cloneSpecification(tx, { ...params, policy })
-	const cloneMappings = [
-		...iedMappings,
-		...communication.cloneMappings,
-		...(specification?.cloneMappings ?? []),
-	]
+	const cloneMappings = [...cloned.cloneMappings, ...(specification?.cloneMappings ?? [])]
 	// one identity pass over all it placed: an LNode of the specification names the logical node placed with it
 	await finalizeClonedIdentity(tx, {
 		cloneMappings,
 		mode: policy.placementIdentity,
-		redirectMappings: [
-			...communication.redirectMappings,
-			...(specification?.redirectMappings ?? []),
-		],
+		redirectMappings: [...cloned.redirectMappings, ...(specification?.redirectMappings ?? [])],
 	})
 	if (specification) {
 		await settleProcessSection(tx, {
-			sourceQuery,
+			...params,
 			cloned: specification,
 			targetParent: anchor,
 			policy,
-			overrides,
-			decisionMappings: params.decisionMappings,
 			cloneMappings,
 		})
 	}
-
-	const placed = { tagName: 'IED', id: record.id } as const
-	await settleIed(tx, { ...params, policy, placed, connections: communication.cloneMappings })
-	return { iedRef: placed, cloneMappings }
+	await settleOwnIed(tx, { ...params, policy, own, cloneMappings })
+	return { iedRef: own.placed, cloneMappings }
 }
 
 /**
- * Refuse, before anything is written, a name the IED cannot be placed under: one the consumer chose that is no IED name,
- * and, when the placement refuses a taken name (`collisions`), `TEMPLATE` or a name the project holds.
+ * The IED placed, its identity final (`settlePlacedIed`), then what it holds naming it by its name (an object reference
+ * value of its own devices) following the name it took (`followCarriedNames`).
  */
-async function assertPlacedNameAllowed(
+async function settleOwnIed(
+	tx: Core.Transaction<Config>,
+	params: SettleOwnIedParams,
+): Promise<void> {
+	const { sourceQuery, own, cloneMappings } = params
+	await settlePlacedIed(tx, {
+		...params,
+		placed: own.placed,
+		sourceName: own.sourceName,
+		connections: own.connections,
+	})
+	await followCarriedNames(tx, { sourceQuery, placed: [own], cloneMappings })
+}
+
+/**
+ * The name the IED is placed under (see `claimPlacedIedNames`): the one the consumer chose, else the source IED's; a
+ * name another IED of the project holds numbered, or refused before anything is written when `collisions` asks it, as
+ * the type name `TEMPLATE`; a chosen name that is no IED name refused whatever `collisions`.
+ */
+async function claimPlacedName(
 	tx: Core.Transaction<Config>,
 	params: CloneSpecificationParams,
-): Promise<void> {
+): Promise<PlacedIedClaim> {
 	const { sourceQuery, iedRef, anchor, overrides, policy } = params
-	const collisions = resolveIedCollisions({
-		collisions: params.collisions,
-		placementIdentity: policy.placementIdentity,
+	const [claim] = await claimPlacedIedNames(tx, {
+		sourceQuery,
+		anchor,
+		ieds: [{ iedRef, chosen: overrides?.get(iedRef.id)?.name }],
+		collisions: resolveIedCollisions({
+			collisions: params.collisions,
+			placementIdentity: policy.placementIdentity,
+		}),
 	})
-	const chosen = overrides?.get(iedRef.id)?.name
-	const name = await readPlacedIedName({ sourceQuery, iedRef, chosen })
-	await assertPlacedIedName(tx, { anchor, name, chosen: Boolean(chosen), collisions })
-}
-
-/**
- * The IED placed, its identity final: its connections bound to its access points, its name made unique where it sits,
- * the connections naming it, the file it came from recorded.
- */
-async function settleIed(tx: Core.Transaction<Config>, params: SettleIedParams): Promise<void> {
-	const { sourceQuery, iedRef, anchor, fileType, overrides, policy, placed, connections } = params
-	// a connection the source names by names only is given its access point's uuid before the IED is numbered: it then
-	// belongs to the IED placed and follows its name, never to another IED of its name
-	await bindConnections(tx, { ied: placed, cloneMappings: connections })
-	if (policy.bumpsCollisions) {
-		await placeUniquely(tx, {
-			ref: placed,
-			parentRef: anchor,
-			overrides: overrides?.get(iedRef.id),
-		})
-	}
-	// a connection names the IED by its name: one naming it by names only cannot follow it, it is written here
-	await nameConnections(tx, { ied: placed, cloneMappings: connections })
-	// a device file's IED keeps the edition it was generated in
-	await fillOriginalEdition(tx, { sourceQuery, placed, fileType })
-	// an ISD instance, placed as a fork, records the ISD too: it is how its IED came into the project
-	const iedName = await sourceQuery.getAttribute(iedRef, { name: 'name' })
-	const isdInstance = isIsdInstance({ fileType, iedName })
-	// a device file (an ICD, an IID) is recorded whatever the identity placed with: it tells a real device
-	if (policy.writesProvenance || isdInstance || REAL_DEVICE_FILE_TYPES.has(fileType)) {
-		await writeProvenance(tx, { sourceQuery, target: { anchor: 'ied', root: placed, fileType } })
-	}
+	return claim
 }
 
 /**

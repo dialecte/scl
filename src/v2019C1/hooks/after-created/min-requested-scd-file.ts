@@ -32,8 +32,22 @@ export async function reconcileMinRequestedScdFileOnCreate<GenericElement extend
 	}
 
 	// @stopgap Edit-time stamping, see syncMinRequestedScdFileOnUpdate. The two merges above stay.
-	const iedRefs = await resolveAffectedIeds(query, { record })
+	const iedRefs = await iedsStampedOnCreate(query, { record })
 	return syncMinRequestedScdFiles(query, { iedRefs })
+}
+
+/**
+ * The IEDs a created record stamps with the current SCD ({@link reconcileMinRequestedScdFileOnCreate}): the IEDs of a
+ * created trigger; none for a `MinRequestedSCDFiles` or `MinRequestedSCDFile` itself, merged instead.
+ */
+export async function iedsStampedOnCreate(
+	query: Core.Query<Config>,
+	params: { record: Scl.RawRecord<Scl.ElementsOf> },
+): Promise<Scl.Ref<'IED'>[]> {
+	const { record } = params
+	if (record.tagName === 'MinRequestedSCDFiles' || record.tagName === 'MinRequestedSCDFile')
+		return []
+	return resolveAffectedIeds(query, { record })
 }
 
 async function absorbExistingWrappers(

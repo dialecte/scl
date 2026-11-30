@@ -1,3 +1,4 @@
+import { ACCESS_POINT_TAG, LOGICAL_DEVICE_TAG } from '@/v2019C1/constants/element-tags.constants'
 import {
 	BARE_TUPLE_REFERRER_TAGS,
 	CONTENT_HOLDING_TUPLE_REFERRER_TAGS,
@@ -23,19 +24,13 @@ export const DELETED_TUPLE_REFERRER_TAGS: ReadonlySet<string> = new Set([
 	...CONTENT_HOLDING_TUPLE_REFERRER_TAGS,
 ])
 
-/** The target of a subscriber naming a whole IED's access point: its going ends the subscription. */
-export const SUBSCRIBED_ACCESS_POINT_TAG = 'AccessPoint'
-
-/** The target of a subscriber naming a logical device of an IED. */
-export const SUBSCRIBED_DEVICE_TAG = 'LDevice'
-
 /**
  * Per subscriber that may name a part of an IED below its access point (an `IEDName` naming a logical device or a
  * logical node): the attributes naming a logical device and what is in it, those it does not share with the access
  * point. Cleared when the device goes, the subscription of the IED kept.
  */
 export const SUBSCRIBER_DEVICE_PART_ATTRIBUTES_BY_TAG: ReadonlyMap<string, readonly string[]> =
-	subscriberParts({ wider: [SUBSCRIBED_ACCESS_POINT_TAG] })
+	subscriberParts({ wider: [ACCESS_POINT_TAG] })
 
 /**
  * Per subscriber that may name a logical node of an IED: the attributes naming the logical node only, those it does
@@ -43,7 +38,7 @@ export const SUBSCRIBER_DEVICE_PART_ATTRIBUTES_BY_TAG: ReadonlyMap<string, reado
  * subscription of the device kept.
  */
 export const SUBSCRIBER_NODE_PART_ATTRIBUTES_BY_TAG: ReadonlyMap<string, readonly string[]> =
-	subscriberParts({ wider: [SUBSCRIBED_ACCESS_POINT_TAG, SUBSCRIBED_DEVICE_TAG] })
+	subscriberParts({ wider: [ACCESS_POINT_TAG, LOGICAL_DEVICE_TAG] })
 
 /**
  * Per deleted tuple referrer naming an access point and parts below it: the attributes of the parts below the `wider`
@@ -57,7 +52,7 @@ function subscriberParts(params: { wider: readonly string[] }): Map<string, read
 				(reference) => reference.form === 'tuple',
 			)
 			const ofAccessPoint = references.filter((reference) =>
-				reference.target.includes(SUBSCRIBED_ACCESS_POINT_TAG),
+				reference.target.includes(ACCESS_POINT_TAG),
 			)
 			const ofParts = references.filter((reference) => !namesWider({ reference, wider }))
 			if (ofAccessPoint.length === 0 || ofParts.length === 0) return []

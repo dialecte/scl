@@ -8,6 +8,7 @@ import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type { CommitRefusal } from '@/v2019C1/hooks/before-commit/commit-plan.types'
+import type { FixedIedReason } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type { AnyRawRecord } from '@dialecte/core'
 import type { AnyRefOrRecord, AnyTreeRecord } from '@dialecte/core'
 
@@ -325,12 +326,21 @@ export type OtherIedImpact = {
 	element: { tagName: string; id: string }
 	effect: 'deleted' | 'cleared' | 'renamed'
 	groupId: string
+	/**
+	 * Present when the element sits in an IED with the `fix` engineering right: never written, it is left as it is
+	 * whatever the decision, and makes no group wait for one.
+	 */
+	kept?: FixedIedReason
 }
 
-/** A reference outside what a group removes that the removal deletes or clears: see `DecisionGroup.sideEffects`. */
+/**
+ * A reference outside what a group removes that the removal deletes or clears: see `DecisionGroup.sideEffects`. With
+ * `kept`, it sits in an IED with the `fix` engineering right and the removal leaves it as it is.
+ */
 export type RemovalSideEffect = {
 	element: { tagName: string; id: string }
 	effect: 'deleted' | 'cleared'
+	kept?: FixedIedReason
 }
 
 /**
@@ -384,6 +394,22 @@ export type ReportInstance = {
 	 * project. Absent when there is none.
 	 */
 	referencesNotPlaced?: ReferenceOutsideScope[]
+	/**
+	 * On a first placement of an IED a substation template carries, the inputs of the IED from an IED the placement does
+	 * not carry whose names name an element of the project: each with the elements it may be bound to. Offered, never bound:
+	 * the consumer chooses (`Resolution.inputProposals`). An input naming nothing in the project is not listed; absent
+	 * when there is none.
+	 */
+	inputProposals?: InputProposal[]
+}
+
+/**
+ * An input of a carried IED (`input`, the template's `ExtRef`) naming an IED the placement does not carry, and the
+ * elements of the project its names name (`candidates`), in the order its pairs are read: undecided.
+ */
+export type InputProposal = {
+	input: AnyRefOrRecord
+	candidates: AnyRefOrRecord[]
 }
 
 /** An element a report names: its tag and record id. */

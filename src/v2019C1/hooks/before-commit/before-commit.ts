@@ -1,6 +1,8 @@
 import { NO_WRITES } from './before-commit.constants'
 import { COMMIT_STEPS } from './commit-steps.constants'
 
+import { recordOfOperation } from '@/v2019C1/hooks/shared/operation-record'
+
 import type {
 	CommitPlan,
 	CommitRefusal,
@@ -18,7 +20,8 @@ import type * as Core from '@dialecte/core'
  * names and agreement of the references, what the transaction's moves change around them (paths, references out of
  * reach, terminals across substations, wrappers), the LNodes of a deleted logical node released, the unused types and
  * the containers left holding nothing pruned - whatever wrote: a delete, an apply, an extract, a move. A record deleted
- * with a child left in the store refuses the commit.
+ * with a child left in the store refuses the commit. Last, an IED with the `fix` engineering right is guarded: a write
+ * of the transaction inside one refuses the commit (`IED_FIXED_WRITTEN`), a write a step staged there is taken back.
  */
 export async function beforeCommit(params: {
 	operations: ReadonlyArray<Scl.Operation>
@@ -33,8 +36,9 @@ export async function beforeCommit(params: {
  * before it wrote when it reads them, and adding to the state what a later step reads: what they stage, in order, and
  * the containers the prune removes. Writes nothing itself.
  *
- * With `collect`, the moves the commit does not follow (`MOVE_NOT_FOLLOWED`) and the incoherent uuid references
- * (`REFERENCE_INCOHERENT`) are listed in `refusals`, in the order the commit judges them, instead of throwing the first;
+ * With `collect`, the moves the commit does not follow (`MOVE_NOT_FOLLOWED`), the incoherent uuid references
+ * (`REFERENCE_INCOHERENT`) and the writes inside a fix IED (`IED_FIXED_WRITTEN`) are listed in `refusals`, in the order
+ * the commit judges them, instead of throwing the first;
  * every other refusal still throws. The rest of the plan then reads the commit as if the refused moves and references
  * were accepted. Without it (the commit), `refusals` is empty: the first throws.
  */
@@ -52,6 +56,15 @@ export async function planCommit(params: {
 		const writes = step.readsEarlier ? writesOf({ staged }) : NO_WRITES
 		const result = await step.run({ plan, writes })
 		staged.set(step.name, result.operations)
+		// what an earlier step staged and a later one takes back is left out of the commit. A step reading earlier writes
+		// may have read one taken back later: safe, since what is taken back are writes inside a fix IED, on which no later
+		// step builds a write outside it
+		for (const [name, ids] of result.withdrawn ?? []) {
+			const kept = (staged.get(name) ?? []).filter(
+				(operation) => !ids.has(recordOfOperation({ operation }).id),
+			)
+			staged.set(name, kept)
+		}
 		state = { ...state, ...result.state }
 		refusals.push(...(result.refusals ?? []))
 	}
@@ -64,6 +77,7 @@ export async function planCommit(params: {
 		normalised: [...(state.normalised ?? [])],
 		refusals,
 		carried: state.movePlaces?.movedBy.size ?? 0,
+		fixedKept: [...(state.fixedKept ?? [])],
 	}
 }
 

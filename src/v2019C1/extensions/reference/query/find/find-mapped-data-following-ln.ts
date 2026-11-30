@@ -2,12 +2,9 @@ import { findNativeLnByPath } from '../resolve/find-native-ln-by-path'
 import { findNativeLnByUuid } from '../resolve/find-native-ln-by-uuid'
 import { resolveMappedDataFrom } from '../resolve/resolve-mapped-data-from'
 import { resolveMappedLNodes } from '../resolve/resolve-mapped-lnodes'
-import {
-	DATA_PARENT_TAGS,
-	LNODE_TAGS,
-	SUBTREE_COLLECT,
-} from './find-mapped-data-following-ln.constants'
+import { LNODE_TAGS, SUBTREE_COLLECT } from './find-mapped-data-following-ln.constants'
 
+import { MAPPED_DATA_PARENT_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import { MAPPED_NAME_REFS } from '@/v2019C1/extensions/reference/constants'
 import { readAttributes } from '@/v2019C1/helpers'
 
@@ -185,7 +182,7 @@ function createRecordSource(params: RecordSourceParams): MappedDataSource<DataRe
 			const record = records.get(reference.id)
 			if (!attributeNames || !record) return undefined
 			const attributes: Record<string, string | undefined> = readAttributes({ record })
-			const parent = findNearestRead({ records, record, tagNames: DATA_PARENT_TAGS })
+			const parent = findNearestRead({ records, record, tagNames: MAPPED_DATA_PARENT_TAG_SET })
 			return {
 				name: attributes.name,
 				ix: attributes.ix,

@@ -4,13 +4,13 @@ import {
 	CONTROL_BLOCK_SEED_TAGS,
 	CUT_INSIDE_TAGS,
 	KEPT_UNDER_INTERFACE,
-	LOGICAL_NODE_SEED_TAGS,
 	SENDER_UUID_ATTRIBUTES,
 } from './closure.constants'
 import { UUID_TARGET_TAGS } from './reference-closure.constants'
 
 import { invariant } from '@dialecte/core/utils'
 
+import { LOGICAL_NODE_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import { TUPLE_REFERENCE_PAIRS } from '@/v2019C1/constants/reference-pairs'
 import { LNODE_TYPE_ATTRIBUTE } from '@/v2019C1/extensions/data-model/query/data-types.constants'
 import { readDataTypes } from '@/v2019C1/extensions/dataflow/query/read-data-types'
@@ -156,7 +156,7 @@ function interfaceClosures(params: {
 	const { index, seeds } = params
 	return seeds.flatMap(function interfaceClosure(seed) {
 		if (seed.depth !== 'interface') return []
-		if (LOGICAL_NODE_SEED_TAGS.has(seed.ref.tagName)) {
+		if (LOGICAL_NODE_TAG_SET.has(seed.ref.tagName)) {
 			return [{ kept: logicalNodeClosure({ index, logicalNodeId: seed.ref.id }), unresolved: [] }]
 		}
 		return [controlBlockClosure({ index, controlBlockId: seed.ref.id })]
@@ -187,7 +187,7 @@ function blocksNamingIed(params: {
 
 /** The interface seed of a control block or a logical node. */
 function seedOf(record: Core.AnyRawRecord): ClosureSeed {
-	if (LOGICAL_NODE_SEED_TAGS.has(record.tagName)) {
+	if (LOGICAL_NODE_TAG_SET.has(record.tagName)) {
 		return { ref: { tagName: record.tagName as 'LN' | 'LN0', id: record.id }, depth: 'interface' }
 	}
 	return {
@@ -278,7 +278,7 @@ function assertSeed(params: { index: ClosureModelIndex; seed: ClosureSeed }): vo
 		seed.depth === 'whole'
 			? record?.tagName === 'IED'
 			: CONTROL_BLOCK_SEED_TAGS.has(record?.tagName ?? '') ||
-				LOGICAL_NODE_SEED_TAGS.has(record?.tagName ?? '')
+				LOGICAL_NODE_TAG_SET.has(record?.tagName ?? '')
 	invariant(named && record?.tagName === seed.ref.tagName, {
 		key: 'ASSERTION_FAILED',
 		detail: `planClosure: a ${seed.depth} seed names ${seed.depth === 'whole' ? 'an IED' : 'a control block or a logical node'} of the model`,
@@ -556,7 +556,7 @@ export function planSenderSeeds(params: {
 			(record): record is Core.AnyRawRecord => record !== undefined,
 		)
 		const controlBlock = found.find((record) => CONTROL_BLOCK_SEED_TAGS.has(record.tagName))
-		const logicalNode = found.find((record) => LOGICAL_NODE_SEED_TAGS.has(record.tagName))
+		const logicalNode = found.find((record) => LOGICAL_NODE_TAG_SET.has(record.tagName))
 		return [controlBlock, logicalNode].filter(
 			(record): record is Core.AnyRawRecord =>
 				record !== undefined && iedIdOf({ index, recordId: record.id }) !== iedRef.id,

@@ -2,6 +2,7 @@ import type { ContributionScope } from './contribution-scope.types'
 import type { PlaceholderLineages } from './placeholder-lineages.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
+import type { WrittenAttributes } from '@/v2019C1/extensions/lifecycle/transplant/transaction/primitives/clone-tree.types'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 import type * as Core from '@dialecte/core'
 
@@ -30,6 +31,8 @@ export type ContributionParams = {
 	 * the rest is the container's own (a subnetwork's settings on an IED update).
 	 */
 	contributedChildren?: ReadonlyMap<string, ReadonlySet<string>>
+	/** Per source record id, the attributes an added element is written with over the source's: the names a copy takes. */
+	writtenAttributes?: WrittenAttributes
 	/** The source is the project itself (a copy): a reference naming an element the copy is made from is a new one. */
 	sourceIsProject?: boolean
 }

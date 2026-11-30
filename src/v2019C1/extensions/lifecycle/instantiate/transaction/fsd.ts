@@ -5,6 +5,7 @@ import { throwDialecteError } from '@dialecte/core'
 
 import { placeUniquely } from '@/v2019C1/extensions/lifecycle/constraints'
 import {
+	copyMappingScope,
 	planCopyUnbinds,
 	readCopyTrees,
 	planCopyReferences,
@@ -20,6 +21,7 @@ import { finalizeClonedIdentity } from '@/v2019C1/extensions/lifecycle/cross-cut
 import { resolveContributionScope } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope'
 import {
 	cloneFunctionCategories,
+	joinFunctionRoles,
 	placedFunctionTag,
 	resolveCategoryMappings,
 } from '@/v2019C1/extensions/lifecycle/layers/function'
@@ -89,11 +91,16 @@ export async function placeFunction(
 	// where its level lands
 	const structure = await resolveTargetStructure(tx, targetParent)
 	const landings = await landLevelsByTag(sourceQuery, { structure })
+	// a copy inside one document reuses as its own a category or role held by a level it lands inside
+	const copy = sourceIsProject
+		? copyMappingScope({ rootIds: [functionRef.id ?? ''], anchor: targetParent })
+		: undefined
 	const categoryMappings = await resolveCategoryMappings(tx, {
 		sourceQuery,
 		decisionMappings: params.decisionMappings,
 		matchKey: policy.matchKey,
 		landings,
+		copy,
 	})
 
 	// A function placed under a (Sub)Function is, per schema, a SubFunction.
@@ -141,10 +148,22 @@ export async function placeFunction(
 		},
 	)
 
+	// what the references of its satellites may name: the function placed
+	const scope = await resolveContributionScope(sourceQuery, { roots: [functionRef] })
+	// a copy joins the roles the original is allocated to, one reference naming it added to each
+	const roles = copy
+		? await joinFunctionRoles(tx, {
+				sourceQuery,
+				functionRef,
+				scope,
+				matchKey: policy.matchKey,
+				decisionMappings: params.decisionMappings,
+				copy,
+			})
+		: { cloneMappings: [], redirectMappings: [] }
+
 	// external cross-cutting satellites (Variable / BehaviorDescription) that apply
 	// to any element in the function subtree also travel with it, one of each per instance
-	// what their references may name: the function placed
-	const scope = await resolveContributionScope(sourceQuery, { roots: [functionRef] })
 	const applied = await cloneAppliedSatellites(tx, {
 		sourceQuery,
 		primaryRef: functionRef,
@@ -159,6 +178,7 @@ export async function placeFunction(
 		...landing.cloneMappings,
 		...functionMappings,
 		...categoryCloneMappings,
+		...roles.cloneMappings,
 		...applied.cloneMappings,
 	]
 
@@ -167,7 +187,12 @@ export async function placeFunction(
 	await finalizeClonedIdentity(tx, {
 		cloneMappings: allMappings,
 		mode: policy.placementIdentity,
-		redirectMappings: [...landing.redirectMappings, ...redirectMappings, ...landed.redirects],
+		redirectMappings: [
+			...landing.redirectMappings,
+			...redirectMappings,
+			...roles.redirectMappings,
+			...landed.redirects,
+		],
 	})
 	// a copy releases its LNodes from the IED that does not travel with it, as its report lists
 	if (sourceIsProject) {

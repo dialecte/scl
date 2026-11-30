@@ -150,7 +150,8 @@ const releasedBreaker =
 
 describe('lifecycle — what an apply writes bound to a logical node the project lacks', () => {
 	const testCases: SclTest.TestCases<TestCase> = {
-		'bay typical whose LNode is bound to its device, project without it -> placed assigned to no IED':
+		// the template carries P1, the device its bay's LNode is bound to: the placement places it with the bay
+		'bay typical whose LNode is bound to its device, project without it -> the device carried and placed, the LNode bound to its copy':
 			{
 				sourceXml: templateXml({ functionContent: boundBreaker }),
 				targetXml: projectXml(),
@@ -158,10 +159,10 @@ describe('lifecycle — what an apply writes bound to a logical node the project
 				ref: baySource,
 				anchor: projectVoltageLevel,
 				expectedQueries: [
-					`//default:Bay[@name="Q01"]${releasedBreaker}`,
-					`//default:Bay[@name="Q01"]${releasedBreaker}/default:Private/v2019C1:LNodeSpecNaming[@sLnClass="XCBR"][@sLnInst="1"]`,
+					'/default:SCL/default:IED[@name="P1"][@templateUuid]',
+					`//default:Bay[@name="Q01"]//default:Function[@name="F1"]/default:LNode[@iedName="P1"][@lnClass="XCBR"][@lnInst="2"][@lnUuid=/default:SCL/default:IED[@name="P1"]//default:LN[@lnClass="XCBR"]/@uuid]`,
 				],
-				unexpectedQueries: ['//default:LNode[@iedName="P1"]', '//default:LNode[@lnUuid]'],
+				unexpectedQueries: ['//default:LNode[@iedName="None"]'],
 			},
 
 		'function whose LNode is bound to its device, project without it -> placed assigned to no IED':

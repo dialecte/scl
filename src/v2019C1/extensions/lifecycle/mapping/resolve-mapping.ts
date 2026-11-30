@@ -1,6 +1,7 @@
 import { isTopologyLevel, readAttribute } from '@/v2019C1/helpers'
 
 import type {
+	CopyMappingScope,
 	MappingPolicy,
 	MappingReader,
 	ResolveMappingParams,
@@ -32,6 +33,12 @@ export async function resolveMapping(
 ): Promise<ResolvedMapping> {
 	const { sourceQuery, sourceRef, policy, decision } = params
 	const matchKey = params.matchKey ?? 'templateUuid'
+
+	// a copy landing inside the level holding the element reuses the element itself: the copy's own, before any choice
+	const own = params.copy
+		? await resolveOwnInScope(reader, { sourceRef, copy: params.copy })
+		: undefined
+	if (own) return own
 
 	const sourceUuid = await sourceQuery.any.getAttribute(sourceRef, { name: 'uuid' })
 
@@ -95,6 +102,70 @@ export async function resolveMapping(
 		return createdMapping({ reason: 'lineage', ambiguous: true, undecided: true })
 	}
 	return createdMapping({ reason: 'none', ambiguous: false, undecided: false })
+}
+
+/**
+ * The element a copy inside one document reuses as its own: the source element itself, when it sits outside every
+ * copied root and the level holding it (its nearest Substation, VoltageLevel or Bay) is, or holds, every parent the
+ * copy lands under. Elsewhere none: where it lands is the consumer's choice. Two reads, one when the copy lands on that
+ * level itself.
+ */
+async function resolveOwnInScope(
+	reader: MappingReader,
+	params: { sourceRef: Scl.Ref<Scl.ElementsOf>; copy: CopyMappingScope },
+): Promise<ResolvedMapping | undefined> {
+	const { sourceRef, copy } = params
+	const element = await reader.any.getRecord(sourceRef)
+	if (!element) return undefined
+	const inScope = await isHeldAroundLandings(reader, { element, copy })
+	if (!inScope) return undefined
+	return {
+		existing: element,
+		reason: 'lineage',
+		ambiguous: false,
+		locked: true,
+		projectOwned: false,
+		undecided: false,
+	}
+}
+
+/** Whether an element sits outside every copied root, in a level that is, or holds, every parent the copy lands under. */
+async function isHeldAroundLandings(
+	reader: MappingReader,
+	params: { element: AnyTrackedRecord; copy: CopyMappingScope },
+): Promise<boolean> {
+	const { element, copy } = params
+	const ancestors = await reader.any.findAncestors(element)
+	// inside what the copy copies, it is copied with it
+	if (ancestors.some((ancestor) => copy.rootIds.has(ancestor.id))) return false
+	const holdingLevel = ancestors.find((ancestor) => isTopologyLevel(ancestor.tagName))
+	if (!holdingLevel || copy.landingIds.length === 0) return false
+
+	const below = copy.landingIds.filter((landingId) => landingId !== holdingLevel.id)
+	if (below.length === 0) return true
+	if (copy.landings) {
+		const chains = await readLandingChains(reader, { landings: copy.landings })
+		return chains.every((chain) => chain.has(holdingLevel.id))
+	}
+	const descendants = await reader.any.findDescendants(holdingLevel)
+	const descendantIds = new Set(Object.values(descendants).flat().map(idOf))
+	return below.every((landingId) => descendantIds.has(landingId))
+}
+
+/** Each parent a copy lands under, as itself and the ids of every element holding it. One read per level. */
+async function readLandingChains(
+	reader: MappingReader,
+	params: { landings: readonly Scl.Ref<Scl.ElementsOf>[] },
+): Promise<ReadonlySet<string>[]> {
+	const { landings } = params
+	const ancestries = await reader.any.findAncestorsOfEach(landings)
+	return landings.map(function chainOf(landing, index) {
+		return new Set([landing.id ?? '', ...(ancestries[index] ?? []).map(idOf)])
+	})
+}
+
+function idOf(record: { id: string }): string {
+	return record.id
 }
 
 /**

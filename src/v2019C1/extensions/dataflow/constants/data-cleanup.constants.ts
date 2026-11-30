@@ -1,5 +1,9 @@
 import { TUPLE_REFERENCE_PAIRS } from '@/v2019C1/constants/reference-pairs'
 import { TUPLE_ROLES } from '@/v2019C1/extensions/reference/query/ied-tuple/ied-tuple.constants'
+import {
+	DATAFLOW_IED_REASON,
+	FIXED_IED_REASON,
+} from '@/v2019C1/hooks/shared/fixed-ied-writes.constants'
 
 import type { Scl } from '@/v2019C1/config'
 import type { TupleReferencePair, TupleRole } from '@/v2019C1/constants/reference-pairs.types'
@@ -19,6 +23,8 @@ export const DATA_SET_SERVICE_TAG = 'ConfDataSet'
 export const CLEANUP_SERVICE_TAGS = [
 	DATA_SET_SERVICE_TAG,
 	...Object.values(SETTINGS_TAG_BY_CONTROL_BLOCK),
+	'ConfReportControl',
+	'SMVsc',
 ] as const
 
 /** {@link CLEANUP_SERVICE_TAGS} as a set, for a lookup by any tag name. */
@@ -28,7 +34,13 @@ export const CLEANUP_SERVICE_TAG_SET: ReadonlySet<string> = new Set(CLEANUP_SERV
 export const FIXED_SETTING = 'Fix'
 
 /** Why an element the unused-data cleanup would remove is kept. */
-export const KEPT_CLEANUP_REASONS = ['fixed', 'not-modifiable', 'engright', 'used'] as const
+export const KEPT_CLEANUP_REASONS = [
+	'fixed',
+	'not-modifiable',
+	FIXED_IED_REASON,
+	DATAFLOW_IED_REASON,
+	'used',
+] as const
 
 /** The tuple reference through which a data-set entry names the logical node of its data. */
 export const FCDA_LOGICAL_NODE_PAIR: TupleReferencePair = TUPLE_REFERENCE_PAIRS.FCDA[0]

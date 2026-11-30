@@ -1,4 +1,5 @@
 import { runUnsubscribeCases } from './__tests__/unsubscribe-cases'
+import unsubscribeCleanupControlTypes from './fixtures/unsubscribe/unsubscribe-cleanup-control-types.xml?raw'
 import unsubscribeCleanupDataSetServices from './fixtures/unsubscribe/unsubscribe-cleanup-data-set-services.xml?raw'
 import unsubscribeCleanupOwner from './fixtures/unsubscribe/unsubscribe-cleanup-owner.xml?raw'
 import unsubscribeCleanupRights from './fixtures/unsubscribe/unsubscribe-cleanup-rights.xml?raw'
@@ -90,9 +91,9 @@ describe('unsubscribe - unused-data cleanup capabilities', () => {
 				unbound: ['ext-right'],
 				kept: [
 					{ element: 'registration-right', why: 'eng-right-fix' },
-					{ element: 'fcda-right', why: 'engright' },
-					{ element: 'ds-right', why: 'engright' },
-					{ element: 'cb-right', why: 'engright' },
+					{ element: 'fcda-right', why: 'eng-right-fix' },
+					{ element: 'ds-right', why: 'eng-right-fix' },
+					{ element: 'cb-right', why: 'eng-right-fix' },
 				],
 			},
 		},
@@ -208,16 +209,16 @@ describe('unsubscribe - unused-data cleanup capabilities', () => {
 					unbound: ['ext-other-project'],
 					registrations: [{ element: 'registration-other-project', effect: 'deleted' }],
 					kept: [
-						{ element: 'fcda-other-project', why: 'engright' },
-						{ element: 'ds-other-project', why: 'engright' },
-						{ element: 'cb-other-project', why: 'engright' },
+						{ element: 'fcda-other-project', why: 'eng-right-dataflow' },
+						{ element: 'ds-other-project', why: 'eng-right-dataflow' },
+						{ element: 'cb-other-project', why: 'eng-right-dataflow' },
 					],
 				},
 				expectedQueries: [
 					'//default:GSEControl[@name="g-other-project"][@datSet="DS-other-project"]',
 				],
 			},
-		'publisher with dataflow right owned by this project → its unused entry, data set and control block go':
+		'publisher with dataflow right owned by this project → its entry, data set and control block stay':
 			{
 				sourceXml: unsubscribeCleanupOwner,
 				extRefs: ['ext-own-dataflow'],
@@ -225,11 +226,100 @@ describe('unsubscribe - unused-data cleanup capabilities', () => {
 				result: {
 					unbound: ['ext-own-dataflow'],
 					registrations: [{ element: 'registration-own-dataflow', effect: 'deleted' }],
-					fcdas: ['fcda-own-dataflow'],
-					dataSets: ['ds-own-dataflow'],
-					controlBlocks: ['cb-own-dataflow'],
+					kept: [
+						{ element: 'fcda-own-dataflow', why: 'eng-right-dataflow' },
+						{ element: 'ds-own-dataflow', why: 'eng-right-dataflow' },
+						{ element: 'cb-own-dataflow', why: 'eng-right-dataflow' },
+					],
 				},
 			},
+		'publisher with dataflow right and no owner → its entry, data set and control block stay': {
+			sourceXml: unsubscribeCleanupOwner,
+			extRefs: ['ext-no-owner'],
+			cleanup: 'unused-data',
+			result: {
+				unbound: ['ext-no-owner'],
+				registrations: [{ element: 'registration-no-owner', effect: 'deleted' }],
+				kept: [
+					{ element: 'fcda-no-owner', why: 'eng-right-dataflow' },
+					{ element: 'ds-no-owner', why: 'eng-right-dataflow' },
+					{ element: 'cb-no-owner', why: 'eng-right-dataflow' },
+				],
+			},
+			expectedQueries: ['//default:GSEControl[@name="g-no-owner"][@datSet="DS-no-owner"]'],
+		},
+		'dataLabel absent → GOOSE goes but GSSE stays fixed': {
+			sourceXml: unsubscribeCleanupControlTypes,
+			extRefs: ['ext-goose', 'ext-gsse'],
+			cleanup: 'unused-data',
+			result: {
+				unbound: ['ext-goose', 'ext-gsse'],
+				kept: [{ element: 'cb-gsse', why: 'fixed' }],
+				fcdas: ['fcda-goose', 'fcda-gsse'],
+				dataSets: ['ds-goose', 'ds-gsse'],
+				controlBlocks: ['cb-goose'],
+				confRevs: [{ controlBlock: 'cb-gsse', from: '1', to: '10001' }],
+			},
+			expectedQueries: ['//default:GSEControl[@name="g-gsse"][not(@datSet)]'],
+			unexpectedQueries: ['//default:GSEControl[@name="g-goose"]'],
+		},
+		'dataLabel explicitly Fix on GOOSE → the unused block goes': {
+			sourceXml: unsubscribeCleanupControlTypes,
+			extRefs: ['ext-goose-explicit'],
+			cleanup: 'unused-data',
+			result: {
+				unbound: ['ext-goose-explicit'],
+				fcdas: ['fcda-goose-explicit'],
+				dataSets: ['ds-goose-explicit'],
+				controlBlocks: ['cb-goose-explicit'],
+			},
+			unexpectedQueries: ['//default:GSEControl[@name="g-goose-explicit"]'],
+		},
+		'fixed report buffer mode → the other buffer type stays while the matching type goes': {
+			sourceXml: unsubscribeCleanupControlTypes,
+			extRefs: ['ext-report-other', 'ext-report-matching'],
+			cleanup: 'unused-data',
+			result: {
+				unbound: ['ext-report-other', 'ext-report-matching'],
+				kept: [{ element: 'cb-report-other', why: 'not-modifiable' }],
+				fcdas: ['fcda-report-other', 'fcda-report-matching'],
+				dataSets: ['ds-report-other', 'ds-report-matching'],
+				controlBlocks: ['cb-report-matching'],
+				confRevs: [{ controlBlock: 'cb-report-other', from: '1', to: '10001' }],
+			},
+			expectedQueries: ['//default:ReportControl[@name="report-other"][not(@datSet)]'],
+			unexpectedQueries: ['//default:ReportControl[@name="report-matching"]'],
+		},
+		'fixed sampled-value delivery → the other delivery type stays while the matching type goes': {
+			sourceXml: unsubscribeCleanupControlTypes,
+			extRefs: ['ext-sv-other', 'ext-sv-matching'],
+			cleanup: 'unused-data',
+			result: {
+				unbound: ['ext-sv-other', 'ext-sv-matching'],
+				kept: [{ element: 'cb-sv-other', why: 'not-modifiable' }],
+				fcdas: ['fcda-sv-other', 'fcda-sv-matching'],
+				dataSets: ['ds-sv-other', 'ds-sv-matching'],
+				controlBlocks: ['cb-sv-matching'],
+				confRevs: [{ controlBlock: 'cb-sv-other', from: '1', to: '10001' }],
+			},
+			expectedQueries: ['//default:SampledValueControl[@name="sv-other"][not(@datSet)]'],
+			unexpectedQueries: ['//default:SampledValueControl[@name="sv-matching"]'],
+		},
+		'configurable delivery and buffer modes or both by default → unused blocks go': {
+			sourceXml: unsubscribeCleanupControlTypes,
+			extRefs: ['ext-report-configurable', 'ext-sv-configurable', 'ext-report-both'],
+			cleanup: 'unused-data',
+			result: {
+				unbound: ['ext-report-configurable', 'ext-sv-configurable', 'ext-report-both'],
+				fcdas: ['fcda-report-configurable', 'fcda-sv-configurable', 'fcda-report-both'],
+				dataSets: ['ds-report-configurable', 'ds-sv-configurable', 'ds-report-both'],
+				controlBlocks: ['cb-report-configurable', 'cb-sv-configurable', 'cb-report-both'],
+			},
+			unexpectedQueries: [
+				'//default:ReportControl[@name="report-configurable" or @name="report-both"]',
+				'//default:SampledValueControl[@name="sv-configurable"]',
+			],
+		},
 	}
 
 	runUnsubscribeCases({ testCases })

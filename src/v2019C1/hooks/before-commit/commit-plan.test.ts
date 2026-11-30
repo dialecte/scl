@@ -35,6 +35,7 @@ describe('planCommit - the commit runs its steps in one order', () => {
 			'tupleNames true',
 			'tupleReferences true',
 			'pathReferences true',
+			'objectReferenceValues true',
 			'moves true',
 			'releasedLNodes true',
 			'repeatedLNodeUuids true',
@@ -44,6 +45,7 @@ describe('planCommit - the commit runs its steps in one order', () => {
 			'unusedTypes true',
 			'emptiedTypeContainers true',
 			'noChildLeftBehind true',
+			'fixedIeds true',
 		])
 	})
 })

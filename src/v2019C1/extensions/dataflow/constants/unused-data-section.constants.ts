@@ -9,7 +9,6 @@ const SERVICES_SELECT = Object.fromEntries(
 ) as Record<CleanupServiceTag, true> satisfies TreeSelect<Config, 'Services'>
 
 export const UNUSED_DATA_SECTION_SELECT = {
-	Header: true,
 	IED: {
 		Services: SERVICES_SELECT,
 		AccessPoint: {

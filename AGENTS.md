@@ -35,7 +35,8 @@ pass.
 1. Never `any`: use this dialecte's hydrated types, or core's `AnyDialecteConfig`, `AnyRawRecord`, `AnyApiRecord`.
 2. Always narrow types.
 3. Types in `*.types.ts`, constants in `*.constants.ts`; named functions; object parameters; no `await` inside
-   an argument (`npx dialecte rules <files>` checks these).
+   an argument (`npx dialecte rules <files>` checks these). Before adding a constant, git grep its value; import the
+   existing one.
 4. Immutable operations: records are values, never mutated; return new values.
 5. Files grouped by concern, not by technical layer.
 6. Types compile away: no runtime cost for typing.

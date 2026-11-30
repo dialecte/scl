@@ -19,7 +19,7 @@ export async function resolveRoleMappings(
 	query: MappingReader,
 	params: ResolveRoleMappingsParams,
 ): Promise<RoleMappings> {
-	const { sourceQuery, applicationRefs, decisionMappings, matchKey, landings } = params
+	const { sourceQuery, applicationRefs, decisionMappings, matchKey, landings, copy } = params
 	const policy = findMappingPolicy('AllocationRole')
 	if (!policy) return new Map()
 
@@ -46,6 +46,7 @@ export async function resolveRoleMappings(
 			decision: decisionMappings?.get(sourceRole.id),
 			matchKey,
 			landings,
+			copy,
 		})
 		resolvedByUuid.set(sourceUuid, { sourceRef, sourceUuid, mapping })
 	}

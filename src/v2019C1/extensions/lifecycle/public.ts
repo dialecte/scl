@@ -23,6 +23,7 @@ export type {
 	ReportTargetField,
 	ReportWarning,
 } from './engine/public'
+export type { InputProposal } from './engine/diff.types'
 
 export type {
 	AttributeEditability,
@@ -37,6 +38,7 @@ export type {
 	AfterApplyHook,
 	BoundLogicalNodeTypes,
 	IedCollisions,
+	InputProposals,
 	ReferencesByName,
 	SharedFunctions,
 	LifecycleApplyParams,
@@ -79,7 +81,7 @@ export type {
 	ReportMapping,
 } from './mapping'
 
-export { presentationScope } from './report/public'
+export { presentationScope, SSD_TEMPLATE_FILE_TYPES } from './report/public'
 export type { PresentationScope } from './report/public'
 
 export type {

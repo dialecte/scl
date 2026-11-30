@@ -30,7 +30,7 @@ import { asd as updateAsd } from '@/v2019C1/extensions/lifecycle/update/transact
 import { fsd as updateFsd } from '@/v2019C1/extensions/lifecycle/update/transaction/fsd'
 import { ssd as updateSsd } from '@/v2019C1/extensions/lifecycle/update/transaction/ssd'
 
-import type { AppliedInstances, ApplyResult } from './apply.types'
+import type { AppliedInstances, ApplyResult, ApplySsdParams, RunVerbParams } from './apply.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type {
 	AfterApplyHook,
@@ -41,9 +41,7 @@ import type {
 	ApplyProgressPhaseKey,
 	EnterPhase,
 } from '@/v2019C1/extensions/lifecycle/cross-cutting/progress-phases.types'
-import type { DecisionMap, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
-import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
-import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
+import type { DecisionMap } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -218,6 +216,31 @@ async function runAfterApply(
 	await recheckAfterApply(tx, { from })
 }
 
+/** The ssd arm of {@link runVerb}: `update.ssd` with what the report and the resolution say, the carried IEDs included. */
+async function applySsd(
+	tx: Core.Transaction<Config>,
+	params: ApplySsdParams,
+): Promise<AppliedInstances> {
+	const { target, report, decisions, removalBase, placeholderLineages } = params
+	const { applications, functions, ieds } = await updateSsd(tx, {
+		sourceQuery: target.sourceQuery,
+		scopeRef: target.ref,
+		targetParent: target.anchor,
+		scenario: target.scenario,
+		removalBase,
+		placeholderLineages,
+		targetInstance: target.targetInstance,
+		report,
+		decisions,
+		keepNameTypesFrom: target.resolution?.keepNameTypesFrom,
+		decisionMappings: target.resolution?.mappings,
+		collisions: target.collisions,
+		inputProposals: target.resolution?.inputProposals,
+		fileType: report.target?.fileType,
+	})
+	return { verb: 'ssd', applications, functions, ieds }
+}
+
 /** The empty instance set for a verb (the not-decided-yet track writes nothing). */
 function emptyInstances(verb: LifecycleTarget['verb']): AppliedInstances {
 	switch (verb) {
@@ -226,7 +249,7 @@ function emptyInstances(verb: LifecycleTarget['verb']): AppliedInstances {
 		case 'asd':
 			return { verb: 'asd', applications: [], functions: [] }
 		case 'ssd':
-			return { verb: 'ssd', applications: [], functions: [] }
+			return { verb: 'ssd', applications: [], functions: [], ieds: [] }
 		case 'ied':
 			return { verb: 'ied', ieds: [] }
 	}
@@ -238,13 +261,7 @@ function emptyInstances(verb: LifecycleTarget['verb']): AppliedInstances {
  */
 async function runVerb(
 	tx: Core.Transaction<Config>,
-	params: {
-		target: LifecycleApplyParams
-		report: DiffReport
-		decisions: DecisionMap
-		removalBase: RemovalBase
-		placeholderLineages: PlaceholderLineages
-	},
+	params: RunVerbParams,
 ): Promise<AppliedInstances> {
 	const { target, report, decisions, removalBase, placeholderLineages } = params
 	// as the report places it: on the levels its template says, or under the anchor itself (a copy)
@@ -268,22 +285,8 @@ async function runVerb(
 			})
 			return { verb: 'fsd', functions }
 		}
-		case 'ssd': {
-			const { applications, functions } = await updateSsd(tx, {
-				sourceQuery: target.sourceQuery,
-				scopeRef: target.ref,
-				targetParent: target.anchor,
-				scenario: target.scenario,
-				removalBase,
-				placeholderLineages,
-				targetInstance: target.targetInstance,
-				report,
-				decisions,
-				keepNameTypesFrom: target.resolution?.keepNameTypesFrom,
-				decisionMappings: target.resolution?.mappings,
-			})
-			return { verb: 'ssd', applications, functions }
-		}
+		case 'ssd':
+			return applySsd(tx, { ...params, target })
 		case 'asd': {
 			const { applications, functions } = await updateAsd(tx, {
 				sourceQuery: target.sourceQuery,
