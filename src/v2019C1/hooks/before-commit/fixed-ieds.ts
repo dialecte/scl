@@ -4,6 +4,7 @@ import {
 	MIN_REQUESTED_SCD_CONNECTED_AP_TRIGGER_TAGS,
 	MIN_REQUESTED_SCD_SUBNETWORK_TRIGGER_TAGS,
 } from '@/v2019C1/constants'
+import { SCL_ERRORS } from '@/v2019C1/errors'
 import { isFixed } from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping'
 import { iedsStampedOnCreate } from '@/v2019C1/hooks/after-created/min-requested-scd-file'
 import { iedsStampedOnUpdate } from '@/v2019C1/hooks/after-updated/min-requested-scd-file'
@@ -58,7 +59,7 @@ export async function fixedIeds({ plan }: CommitStepParams): Promise<CommitStepR
 
 	const refusals: CommitRefusal[] = []
 	const refusedIds = new Set<string>()
-	const fixedKept: FixedKeptWrite[] = []
+	const fixedKept = new Map<string, FixedKeptWrite>()
 	const withdrawn = new Map<CommitStepName, Set<string>>()
 	for (const { operation, step } of written) {
 		const record = recordOfOperation({ operation })
@@ -67,7 +68,10 @@ export async function fixedIeds({ plan }: CommitStepParams): Promise<CommitStepR
 		const element = { tagName: record.tagName, id: record.id }
 		// a step's write inside the IED is taken back whole, its parents' children lists with it
 		if (step) {
-			fixedKept.push({ ied, record: element, status: operation.status, step })
+			// a record a step writes twice is listed once
+			const key = `${step}|${record.id}`
+			if (!fixedKept.has(key))
+				fixedKept.set(key, { ied, record: element, status: operation.status, step })
 			withdrawn.set(step, (withdrawn.get(step) ?? new Set()).add(record.id))
 			continue
 		}
@@ -77,14 +81,14 @@ export async function fixedIeds({ plan }: CommitStepParams): Promise<CommitStepR
 		refusedIds.add(record.id)
 		const refusal: CommitRefusal = {
 			key: 'IED_FIXED_WRITTEN',
-			code: 'SCL4005',
+			code: SCL_ERRORS.IED_FIXED_WRITTEN.code,
 			meta: { ied, record: element, status: operation.status },
 			detail: `the transaction writes ${record.tagName} "${record.id}" (${operation.status}) inside the IED ${ied.name ?? ied.id}, whose engineering right is fix`,
 		}
 		if (!collect) return refuseWith({ refusal })
 		refusals.push(refusal)
 	}
-	return { operations: [], state: { fixedKept }, refusals, withdrawn }
+	return { operations: [], state: { fixedKept: [...fixedKept.values()] }, refusals, withdrawn }
 }
 
 /**
@@ -123,6 +127,9 @@ export async function readRenameKept(
 	query: Core.Query<Config>,
 	params: { operations: ReadonlyArray<Scl.Operation> },
 ): Promise<FixedKeptWrite[]> {
+	// no fix IED, no reference left in one
+	const fixedIeds = await readFixedIeds(query)
+	if (fixedIeds.size === 0) return []
 	const changed = new Map<
 		string,
 		{ oldRecord: Scl.RawRecord<Scl.ElementsOf>; newRecord: Scl.RawRecord<Scl.ElementsOf> }
@@ -166,7 +173,6 @@ export async function readStampKept(
 	})
 	const iedRefs = new Map<string, Scl.Ref<'IED'>>()
 	for (const operation of communicationEdits) {
-		// dialecte-allow query-in-loop: a preview reads each communication edit's IEDs as its hook did
 		const stamped = await iedsStampedBy(query, { operation })
 		for (const ref of stamped) iedRefs.set(ref.id, ref)
 	}
