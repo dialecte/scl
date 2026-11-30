@@ -327,6 +327,10 @@ function describeRefusal(params: {
 		const { moved, parent } = refusal.meta
 		return `${refusal.key} ${refusal.code} ${moved.tagName} ${moved.id} under ${parent.tagName} ${parent.id}`
 	}
+	if (refusal.key === 'IED_FIXED_WRITTEN') {
+		const { ied, record, status } = refusal.meta
+		return `${refusal.key} ${refusal.code} ${record.tagName} ${record.id} ${status} in IED ${ied.id}`
+	}
 	const { reference, uuidAttribute, reason } = refusal.meta
 	const label = Object.entries(labels).find(([, id]) => id === reference.id)?.[0]
 	const id = label ? `<${label}>` : reference.id

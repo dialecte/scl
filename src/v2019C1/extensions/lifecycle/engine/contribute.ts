@@ -40,6 +40,7 @@ export async function contribute(
 		instanceRootRef: target,
 		contributeOnly: true,
 		contributedChildren: params.contributedChildren,
+		writtenAttributes: params.writtenAttributes,
 		matchKey: params.matchKey,
 		// a container of a child's name is the project's own and is contributed to: nothing added is numbered
 		bumpsCollisions: false,
@@ -92,5 +93,10 @@ export async function describeContribution(
 		placeholderLineages: params.placeholderLineages,
 		sourceIsProject: params.sourceIsProject,
 	})
-	return withReferencesNotPlaced({ told: contribution, referencesNotPlaced })
+	// a copy contributing into the source element itself leaves every reference of it where it is: none to tell of
+	const intoItself = params.sourceIsProject === true && source.id === target.id
+	return withReferencesNotPlaced({
+		told: contribution,
+		referencesNotPlaced: intoItself ? [] : referencesNotPlaced,
+	})
 }

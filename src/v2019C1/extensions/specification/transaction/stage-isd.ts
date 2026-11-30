@@ -6,6 +6,7 @@ import { STAGE_FILE, STAGE_VERB } from './stage-isd.constants'
 import { throwDialecteError } from '@dialecte/core'
 
 import { UNALLOCATED_IED_NAME } from '@/v2019C1/constants'
+import { LOGICAL_NODE_TAGS } from '@/v2019C1/constants/element-tags.constants'
 import { SCL_ERRORS } from '@/v2019C1/errors'
 import { releaseLNodeBindings } from '@/v2019C1/extensions/data-model/transaction/release-lnode-binding'
 import { readProcessSection } from '@/v2019C1/extensions/dataflow/query/process-section'
@@ -18,7 +19,6 @@ import { cloneIedProcess } from '@/v2019C1/extensions/lifecycle/layers/ied/clone
 import { TEMPLATE_ISD_IED_NAME } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-placement.constants'
 import { indexProcessSection } from '@/v2019C1/extensions/lifecycle/layers/ied/index-process-section'
 import { planProcessFrames } from '@/v2019C1/extensions/lifecycle/layers/ied/plan-process-frames'
-import { deep } from '@/v2019C1/extensions/lifecycle/transplant/transaction/deep'
 import { readAttributes } from '@/v2019C1/helpers'
 
 import type { StageIsdParams, StageIsdResult, StageRefusalReason } from './stage-isd.types'
@@ -191,7 +191,7 @@ async function shellLnNamingNoType(params: {
 	shell: StageIsdParams['shell']
 }): Promise<{ ln: Scl.Ref<'LN' | 'LN0'>; lnType: string } | undefined> {
 	const { shell } = params
-	const held = await shell.query.findDescendants(shell.ied, { collect: ['LN0', 'LN'] })
+	const held = await shell.query.findDescendants(shell.ied, { collect: [...LOGICAL_NODE_TAGS] })
 	const typeIds = await lnodeTypeIdsOf({ query: shell.query })
 	const frames = [
 		...(held.LN0 ?? []),

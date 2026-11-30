@@ -2,10 +2,11 @@ import {
 	EXT_REF_CONTROL_BLOCK,
 	EXT_REF_LATER_BINDING,
 	EXT_REF_SIGNAL,
-	INTERNAL_ADDRESS_ATTRIBUTE,
 } from '../constants/ext-ref-state.constants'
 import { isLaterBinding } from './is-later-binding'
 import { namesSignal } from './names-signal'
+
+import { INTERNAL_ADDRESS_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 
 import type { ExtRefState } from '../dataflow.types'
 

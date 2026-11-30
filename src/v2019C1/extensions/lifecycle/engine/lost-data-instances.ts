@@ -1,8 +1,6 @@
-import {
-	DATA_REFERRER_LOGICAL_NODE_TAGS,
-	MEMBER_KIND_BY_TAG,
-} from './lost-data-instances.constants'
+import { MEMBER_KIND_BY_TAG } from './lost-data-instances.constants'
 
+import { LOGICAL_NODE_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import { LNODE_TYPE_ATTRIBUTE } from '@/v2019C1/extensions/data-model/query/data-types.constants'
 import { VALUE_TAGS } from '@/v2019C1/extensions/data-model/query/read-value-types.constants'
 import { readAttribute } from '@/v2019C1/helpers'
@@ -27,7 +25,7 @@ export function readLostDataInstances(params: {
 	const { sourceTree, instanceTree, matchKey, types } = params
 	const templateTypes = new Map(
 		flatten(sourceTree).flatMap((node): [string, string][] => {
-			if (!DATA_REFERRER_LOGICAL_NODE_TAGS.has(node.tagName)) return []
+			if (!LOGICAL_NODE_TAG_SET.has(node.tagName)) return []
 			const uuid = readAttribute({ record: node, name: 'uuid', defaults: 'none' })
 			const lnType = readAttribute({ record: node, name: LNODE_TYPE_ATTRIBUTE, defaults: 'none' })
 			return uuid && lnType ? [[uuid, lnType]] : []
@@ -35,7 +33,7 @@ export function readLostDataInstances(params: {
 	)
 	return new Set(
 		flatten(instanceTree).flatMap((node) => {
-			if (!DATA_REFERRER_LOGICAL_NODE_TAGS.has(node.tagName)) return []
+			if (!LOGICAL_NODE_TAG_SET.has(node.tagName)) return []
 			const lineage = readAttribute({ record: node, name: matchKey, defaults: 'none' })
 			const typeId = lineage ? templateTypes.get(lineage) : undefined
 			if (!typeId || !types.membersById.has(typeId)) return []

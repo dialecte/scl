@@ -1,5 +1,5 @@
 import type { Config } from '@/v2019C1/config'
-import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
+import type { CopyMappingScope, DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 import type * as Core from '@dialecte/core'
@@ -12,4 +12,6 @@ export type ResolveCategoryMappingsParams = {
 	matchKey?: MatchKey
 	/** Where the levels of the template land on elements the project holds: a category is found by name only there. */
 	landings: readonly RedirectMapping[]
+	/** A copy inside the document it reads: see `ResolveMappingParams.copy`. */
+	copy?: CopyMappingScope
 }

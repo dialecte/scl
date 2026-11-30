@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The named bay Q01 binds nothing; the voltage level E1 above it holds its own LNode, bound to the PTOC 1 of the IED X
+     (by lnUuid). Placing Q01 writes no LNode bound to X. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="source-root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+    <Substation name="S9" dev:db-id="source-substation">
+        <VoltageLevel name="E1" dev:db-id="source-voltage-level">
+            <LNode iedName="X" ldInst="LD1" prefix="" lnClass="PTOC" lnInst="1" lnType="PTOC_T" lnUuid="70000000-0000-4000-8000-000000000011" uuid="70000000-0000-4000-8000-000000000002" dev:db-id="level-lnode"/>
+            <Bay name="Q01" uuid="70000000-0000-4000-8000-000000000001" dev:db-id="source-bay"/>
+        </VoltageLevel>
+    </Substation>
+    <IED name="X" uuid="70000000-0000-4000-8000-000000000020" dev:db-id="ied-x">
+        <AccessPoint name="AP1" uuid="70000000-0000-4000-8000-000000000021" dev:db-id="x-access-point">
+            <Server dev:db-id="x-server">
+                <Authentication dev:db-id="x-authentication"/>
+                <LDevice inst="LD1" uuid="70000000-0000-4000-8000-000000000022" dev:db-id="x-device">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="70000000-0000-4000-8000-000000000023" dev:db-id="x-lln0"/>
+                    <LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" uuid="70000000-0000-4000-8000-000000000011" dev:db-id="x-ptoc"/>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <DataTypeTemplates dev:db-id="source-types">
+        <LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lln0-type">
+            <DO name="Beh" type="ENS_T" dev:db-id="lln0-beh"/>
+        </LNodeType>
+        <LNodeType id="PTOC_T" lnClass="PTOC" dev:db-id="ptoc-type">
+            <DO name="Beh" type="ENS_T" dev:db-id="ptoc-beh"/>
+        </LNodeType>
+        <DOType id="ENS_T" cdc="ENS" dev:db-id="ens-type">
+            <DA name="stVal" bType="INT32" fc="ST" dev:db-id="ens-stval"/>
+        </DOType>
+    </DataTypeTemplates>
+</SCL>

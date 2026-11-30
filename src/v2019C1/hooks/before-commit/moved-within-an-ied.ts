@@ -1,23 +1,25 @@
 import { chainOf } from './moved-roots'
 import {
-	ACCESS_POINT_TAG,
 	ADDRESS_NAMING_BY_TAG,
 	ADDRESS_TAGS_BY_CONTROL_BLOCK,
 	CONNECTED_ACCESS_POINT_TAG,
 	CONNECTION_NAMING,
 	DEVICE_INST_ATTRIBUTE,
 	FOLLOWED_WITHIN_IED_TAGS,
-	IED_TAG,
 	LOG_CONTROL_TAG,
 	LOG_DEVICE_ATTRIBUTE,
-	LOGICAL_DEVICE_TAG,
-	NAME_ATTRIBUTE,
 	UUID_ATTRIBUTE,
 } from './moves.constants'
 
 import { toRef } from '@dialecte/core/helpers'
 
 import { TUPLE_REFERENCE_PAIRS } from '@/v2019C1/constants'
+import { NAME_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
+import {
+	ACCESS_POINT_TAG,
+	IED_TAG,
+	LOGICAL_DEVICE_TAG,
+} from '@/v2019C1/constants/element-tags.constants'
 import { CHILDREN } from '@/v2019C1/definition/constants.generated'
 import { TUPLE_TARGET_KINDS } from '@/v2019C1/extensions/reference/query/ied-tuple/ied-tuple.constants'
 import { ownIedName } from '@/v2019C1/extensions/reference/query/ied-tuple/own-ied-name'

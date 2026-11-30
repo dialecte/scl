@@ -79,7 +79,21 @@ describe('update.asd called directly - what it writes bound to a logical node th
 	runSclTestCases.withExport<TestCase>({ testCases, act })
 })
 
-describe('update.ssd called directly - what it writes bound to a logical node the project lacks is released', () => {
+const carriedTestCases: SclTest.TestCases<TestCase> = {
+	// the template carries P1, the device its function's LNode is bound to: the placement places it with the bay
+	'template LNode bound to its device, project without it -> the device carried and placed, the LNode bound to its copy':
+		{
+			sourceXml: FIXTURES['./fixtures/template-bound-to-its-device.xml'],
+			targetXml: projectWithoutTheDevice,
+			expectedQueries: [
+				'/default:SCL/default:IED[@name="P1"][@templateUuid]',
+				'//default:Function[@name="F1"]/default:LNode[@iedName="P1"][@lnUuid=/default:SCL/default:IED[@name="P1"]//default:LN/@uuid]',
+			],
+			unexpectedQueries: ['//default:Function[@name="F1"]/default:LNode[@iedName="None"]'],
+		},
+}
+
+describe('update.ssd called directly - the device a bay template carries is placed with it', () => {
 	async function act({ source, target }: SclTest.ActParams<TestCase>): Promise<SclTest.ActResult> {
 		if (!target) throw new Error('target required')
 		await target.transaction(async function updateSubstation(tx) {
@@ -92,5 +106,5 @@ describe('update.ssd called directly - what it writes bound to a logical node th
 		return { assertOn: 'target' }
 	}
 
-	runSclTestCases.withExport<TestCase>({ testCases, act })
+	runSclTestCases.withExport<TestCase>({ testCases: carriedTestCases, act })
 })

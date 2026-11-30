@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A bay template Q01 carrying the specification IEDs S1 and P1, each bound from the bay (by lnUuid). P1's input
+     input-names-only names S1 by its names only: the logical device LD9 it names is none of S1's, so it names no element
+     and holds no uuid. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="source-root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+    <Substation name="TEMPLATE" dev:db-id="source-substation">
+        <VoltageLevel name="TEMPLATE" dev:db-id="source-voltage-level">
+            <Bay name="Q01" uuid="b1000000-0000-4000-8000-000000000001" dev:db-id="source-bay">
+                <LNode iedName="S1" ldInst="LD1" prefix="" lnClass="PTOC" lnInst="1" lnType="PTOC_T" lnUuid="b1000000-0000-4000-8000-000000000011" uuid="b1000000-0000-4000-8000-000000000002" dev:db-id="s1-lnode"/>
+                <LNode iedName="P1" ldInst="LD1" prefix="" lnClass="PTOC" lnInst="1" lnType="PTOC_T" lnUuid="b1000000-0000-4000-8000-000000000031" uuid="b1000000-0000-4000-8000-000000000003" dev:db-id="p1-lnode"/>
+            </Bay>
+        </VoltageLevel>
+    </Substation>
+    <IED name="S1" uuid="b1000000-0000-4000-8000-000000000010" dev:db-id="s1-ied">
+        <AccessPoint name="AP1" uuid="b1000000-0000-4000-8000-000000000012" dev:db-id="s1-access-point">
+            <Server dev:db-id="s1-server">
+                <Authentication dev:db-id="s1-authentication"/>
+                <LDevice inst="LD1" uuid="b1000000-0000-4000-8000-000000000013" dev:db-id="s1-device">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="b1000000-0000-4000-8000-000000000014" dev:db-id="s1-lln0"/>
+                    <LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" uuid="b1000000-0000-4000-8000-000000000011" dev:db-id="s1-ptoc"/>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <IED name="P1" uuid="b1000000-0000-4000-8000-000000000030" dev:db-id="p1-ied">
+        <AccessPoint name="AP1" uuid="b1000000-0000-4000-8000-000000000032" dev:db-id="p1-access-point">
+            <Server dev:db-id="p1-server">
+                <Authentication dev:db-id="p1-authentication"/>
+                <LDevice inst="LD1" uuid="b1000000-0000-4000-8000-000000000033" dev:db-id="p1-device">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="b1000000-0000-4000-8000-000000000034" dev:db-id="p1-lln0">
+                        <Inputs dev:db-id="p1-inputs">
+                            <ExtRef iedName="S1" ldInst="LD9" prefix="" lnClass="PTOC" lnInst="1" doName="Beh" daName="stVal" dev:db-id="input-names-only"/>
+                        </Inputs>
+                    </LN0>
+                    <LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" uuid="b1000000-0000-4000-8000-000000000031" dev:db-id="p1-ptoc"/>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <DataTypeTemplates dev:db-id="source-types">
+        <LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lln0-type"><DO name="Beh" type="ENS_T" dev:db-id="lln0-beh"/></LNodeType>
+        <LNodeType id="PTOC_T" lnClass="PTOC" dev:db-id="ptoc-type"><DO name="Beh" type="ENS_T" dev:db-id="ptoc-beh"/></LNodeType>
+        <DOType id="ENS_T" cdc="ENS" dev:db-id="ens-type"><DA name="stVal" bType="INT32" fc="ST" dev:db-id="ens-stval"/></DOType>
+    </DataTypeTemplates>
+</SCL>

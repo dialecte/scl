@@ -1,5 +1,8 @@
 import type { Scl } from '@/v2019C1/config'
-import type { DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type { LifecycleApplyParams } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { DecisionMap, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
+import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 
 /** How an apply wrote an instance: `placed` for the first time, or `reconciled` (matched, then updated). */
 export type AppliedPlacement = 'placed' | 'reconciled'
@@ -33,6 +36,8 @@ export type AppliedInstances =
 			verb: 'ssd'
 			applications: AppliedInstance<'Application'>[]
 			functions: AppliedInstance<'Function' | 'SubFunction'>[]
+			/** The IEDs the template carries, placed with a first placement. */
+			ieds: AppliedInstance<'IED'>[]
 	  }
 	| { verb: 'ied'; ieds: AppliedInstance<'IED'>[] }
 
@@ -44,4 +49,18 @@ export type AppliedInstances =
 export type ApplyResult = {
 	report: DiffReport
 	instances: AppliedInstances
+}
+
+/** What the verb an apply delegates to is given: the target, the report and decisions, what was read once for it. */
+export type RunVerbParams = {
+	target: LifecycleApplyParams
+	report: DiffReport
+	decisions: DecisionMap
+	removalBase: RemovalBase
+	placeholderLineages: PlaceholderLineages
+}
+
+/** The ssd arm of the apply: a target naming a substation template. */
+export type ApplySsdParams = RunVerbParams & {
+	target: Extract<LifecycleApplyParams, { verb: 'ssd' }>
 }

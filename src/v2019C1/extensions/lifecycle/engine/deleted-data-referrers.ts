@@ -10,6 +10,8 @@ import { FUNCTIONAL_CONSTRAINT_ATTRIBUTE } from '@/v2019C1/extensions/data-model
 import { CONF_REV_CONTROL_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 import { confRevRaisesOf } from '@/v2019C1/hooks/shared/data-set-entry'
+import { fixedIedOf, readFixedIeds } from '@/v2019C1/hooks/shared/fixed-ied-writes'
+import { FIXED_IED_REASON } from '@/v2019C1/hooks/shared/fixed-ied-writes.constants'
 import { inputSourceEffect } from '@/v2019C1/hooks/shared/input-source'
 
 import type { AcceptedIds } from './decide.types'
@@ -35,6 +37,7 @@ import type { AnyRawRecord, AnyRef, AnyTreeRecord } from '@dialecte/core'
  * - a control block the update removes: the input keeps its data, the control block it names is cleared;
  * - a logical node whose type the update changes, at a data object or attribute the template's type no longer holds:
  *   its entry goes, its input is unbound.
+ * A reference inside an IED with the `fix` engineering right is marked `kept`: never written, no decision of its own.
  * The report's diff and the apply's reconcile both read it, so the report lists what the apply writes. The template's
  * types are read once, and the references once per tag, only when the update deletes anything.
  */
@@ -65,7 +68,7 @@ export async function findDeletedDataReferrers(
 		tagName: DATA_REFERRER_TAGS.input,
 		reads: params.reads,
 	})
-	return [...entries, ...inputs].flatMap((record) => {
+	const named = [...entries, ...inputs].flatMap((record) => {
 		if (targets.removedIds.has(record.id)) return []
 		const naming = deletedDataNamedBy({ record: record as AnyRawRecord, targets, types })
 		if (!naming) return []
@@ -75,6 +78,16 @@ export async function findDeletedDataReferrers(
 				: { effect: 'deleted' }
 		return [{ referrer: record as AnyRawRecord, effect, ...naming }]
 	})
+	// a reference inside an IED with the fix engineering right is never written: marked kept, no decision of its own,
+	// listed on the deleting group's side effects
+	const fixedIeds = named.length > 0 ? await readFixedIeds(query) : new Map()
+	const fixed = await fixedIedOf(query, {
+		records: named.map(({ referrer }) => referrer as Scl.RawRecord<Scl.ElementsOf>),
+		fixedIeds,
+	})
+	return named.map((item) =>
+		fixed.has(item.referrer.id) ? { ...item, kept: FIXED_IED_REASON } : item,
+	)
 }
 
 /** The references of a tag, read once per update when its diffs share their reads. */
@@ -303,8 +316,9 @@ export async function writeDeletedDataReferrers(
 	params: { referrers: readonly DeletedDataReferrer[]; accepted: AcceptedIds | undefined },
 ): Promise<{ cleared: ReadonlySet<string>; confRevBumps: ConfRevBump[] }> {
 	const { referrers, accepted } = params
+	// a reference inside a fix IED is never written, whatever the decisions
 	const written = referrers.filter(
-		({ referrer }) => !accepted || accepted.instanceIds.has(referrer.id),
+		({ referrer, kept }) => !kept && (!accepted || accepted.instanceIds.has(referrer.id)),
 	)
 	const confRevBumps = await readEntryRaises(tx, {
 		entries: written.flatMap(({ referrer }) =>

@@ -1,4 +1,5 @@
 import type { BoundLNodes } from './bound-logical-nodes.types'
+import type { FixedKeptWrite } from './fixed-ieds.types'
 import type { MovePlaces, MovedRef } from './moved-roots.types'
 import type { MoveRemoval } from './moves.types'
 import type { PrunedContainer } from './prune-emptied-containers.types'
@@ -6,6 +7,7 @@ import type { ReleasedLNodeBinding } from './release-deleted-logical-nodes.types
 import type { UuidReferenceRefusalReason } from './uuid-references.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { SCL_ERRORS } from '@/v2019C1/errors'
+import type { FixedIed } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type { NormalisedReferenceGroups } from '@/v2019C1/hooks/shared/stray-lnode-uuid.types'
 import type * as Core from '@dialecte/core'
 
@@ -16,6 +18,7 @@ export type CommitStepName =
 	| 'tupleNames'
 	| 'tupleReferences'
 	| 'pathReferences'
+	| 'objectReferenceValues'
 	| 'moves'
 	| 'releasedLNodes'
 	| 'repeatedLNodeUuids'
@@ -24,6 +27,7 @@ export type CommitStepName =
 	| 'unusedTypes'
 	| 'emptiedTypeContainers'
 	| 'noChildLeftBehind'
+	| 'fixedIeds'
 
 /** What a step adds to the commit's state for the steps after it. */
 export type CommitState = {
@@ -41,6 +45,8 @@ export type CommitState = {
 	released?: readonly ReleasedLNodeBinding[]
 	/** The behaviour variables the commit wrote without the `lnodeUuid` that only repeated the LNode of their input or output. */
 	normalised?: readonly NormalisedReferenceGroups[]
+	/** The writes of the steps inside an IED with the `fix` engineering right, taken back by the last step. */
+	fixedKept?: readonly FixedKeptWrite[]
 }
 
 /** What the commit's steps read as they run, in order: a step may add to `state` what a later step reads. */
@@ -63,6 +69,8 @@ export type CommitStepResult = {
 	state?: CommitState
 	/** What the step refuses, listed in collect mode (`CommitPlan.collect`). */
 	refusals?: readonly CommitRefusal[]
+	/** The records whose writes, staged by an earlier step, the commit takes back, by that step. */
+	withdrawn?: ReadonlyMap<CommitStepName, ReadonlySet<string>>
 }
 
 /** The writes of the steps before a step: the record each left (a delete left out), and the ids they deleted. */
@@ -98,6 +106,8 @@ export type PlannedCommit = {
 	refusals: CommitRefusal[]
 	/** The records the transaction's moves carry, each moved element included, from the move step's one read. */
 	carried: number
+	/** The writes of the commit's steps inside an IED with the `fix` engineering right, left out, in run order. */
+	fixedKept: FixedKeptWrite[]
 }
 
 /** An element a refusal of the commit names: its tag and record id. */
@@ -106,13 +116,24 @@ export type CommitRefusalElement = { tagName: string; id: string }
 /**
  * A refusal of the commit as data, with the key, code, meta and detail the commit throws it with: a move it does not
  * follow (`MOVE_NOT_FOLLOWED`, SCL4003), or a uuid reference the transaction writes that cannot be named coherently
- * (`REFERENCE_INCOHERENT`, SCL4004). Only these two are collected; every other refusal of the commit still throws.
+ * (`REFERENCE_INCOHERENT`, SCL4004), or a write inside an IED with the `fix` engineering right (`IED_FIXED_WRITTEN`,
+ * SCL4005). Only these are collected; every other refusal of the commit still throws.
  */
 export type CommitRefusal =
 	| {
 			key: 'MOVE_NOT_FOLLOWED'
 			code: (typeof SCL_ERRORS)['MOVE_NOT_FOLLOWED']['code']
 			meta: { moved: CommitRefusalElement; parent: CommitRefusalElement }
+			detail: string
+	  }
+	| {
+			key: 'IED_FIXED_WRITTEN'
+			code: (typeof SCL_ERRORS)['IED_FIXED_WRITTEN']['code']
+			meta: {
+				ied: FixedIed
+				record: CommitRefusalElement
+				status: Scl.Operation['status']
+			}
 			detail: string
 	  }
 	| {

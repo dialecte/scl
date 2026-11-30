@@ -10,6 +10,7 @@ export { resolveMapping } from './resolve-mapping'
 export { resolveSatelliteMappings, toRedirectMappings } from './resolve-satellite-mappings'
 export { resolveSatelliteRemovals } from './resolve-satellite-removals'
 export type {
+	CopyMappingScope,
 	DecisionMapping,
 	DecisionMappings,
 	MappingCandidate,

@@ -5,8 +5,11 @@ import {
 	foldEntryOperations,
 } from './entry-operations'
 
+import { splitFixedIedWrites } from '@/v2019C1/hooks/shared/fixed-ied-writes'
+
 import type { ScdFileReference } from './min-requested-scd-file.types'
 import type { Scl, Config } from '@/v2019C1/config'
+import type { SplitFixedIedWrites } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -14,17 +17,31 @@ import type * as Core from '@dialecte/core'
  * the `Header` uuid is created or brought up to the Header version and revision. Entries of other
  * projects are left untouched; duplicate entries of the current project are folded into one.
  *
- * Without a `Header` uuid there is no SCD to reference, so nothing is written.
+ * Without a `Header` uuid there is no SCD to reference, so nothing is written. An IED with the `fix` engineering right
+ * is never written: it is left out ({@link planMinRequestedScdFiles} returns it in `kept`; a hook has no list to give it
+ * to).
  */
 export async function syncMinRequestedScdFiles(
 	query: Core.Query<Config>,
 	params: { iedRefs: Scl.Ref<'IED'>[] },
 ): Promise<Scl.Operation[]> {
+	const { operations } = await planMinRequestedScdFiles(query, params)
+	return operations
+}
+
+/**
+ * What {@link syncMinRequestedScdFiles} writes, and what it leaves out of an IED with the `fix` engineering right, in
+ * `kept` (no caller lists it yet: the hooks drop it).
+ */
+export async function planMinRequestedScdFiles(
+	query: Core.Query<Config>,
+	params: { iedRefs: Scl.Ref<'IED'>[] },
+): Promise<SplitFixedIedWrites> {
 	const { iedRefs } = params
-	if (iedRefs.length === 0) return []
+	if (iedRefs.length === 0) return { operations: [], kept: [] }
 
 	const scdFile = await readCurrentScdFile(query)
-	if (!scdFile) return []
+	if (!scdFile) return { operations: [], kept: [] }
 
 	const operations: Scl.Operation[] = []
 	const syncedIedIds = new Set<string>()
@@ -35,7 +52,7 @@ export async function syncMinRequestedScdFiles(
 		const iedOperations = await syncIed(query, { iedRef, scdFile })
 		operations.push(...iedOperations)
 	}
-	return operations
+	return await splitFixedIedWrites(query, { operations })
 }
 
 async function readCurrentScdFile(query: Core.Query<Config>): Promise<ScdFileReference | null> {

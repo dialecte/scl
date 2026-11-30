@@ -44,7 +44,10 @@ export type ResolvedMapping = {
 	 * tells whether it does.
 	 */
 	ambiguous: boolean
-	/** The instance being updated already carries this mapping: it is not the consumer's to change. */
+	/**
+	 * Not the consumer's to change: the instance being updated already carries this mapping, or a copy landing inside the
+	 * level holding the element reuses it (`ResolveMappingParams.copy`).
+	 */
 	locked: boolean
 	/**
 	 * The element mapped onto is the project's own (it does not carry the source element's lineage):
@@ -75,6 +78,24 @@ export type ResolveMappingParams = {
 	 * is looked for only in the element its own level lands on. Its level created, none is found by name.
 	 */
 	landings: readonly RedirectMapping[]
+	/** A copy inside the document it reads: see {@link CopyMappingScope}. */
+	copy?: CopyMappingScope
+}
+
+/**
+ * Where a copy inside one document lands, for the shared elements it reuses: an element outside what it copies, held by
+ * a level every landing sits in (or is), is the copy's own, not the consumer's to change.
+ */
+export type CopyMappingScope = {
+	/** The record ids of the copied roots: a shared element inside one is copied with it, never reused. */
+	rootIds: ReadonlySet<string>
+	/** The record ids of the parents the copied roots land under. */
+	landingIds: readonly string[]
+	/**
+	 * The same parents, as refs, when the copy knows them: what holds them is then read from their ancestors, not from
+	 * all a holding level holds.
+	 */
+	landings?: readonly Scl.Ref<Scl.ElementsOf>[]
 }
 
 export type ResolveSatelliteMappingsParams = {
@@ -88,6 +109,8 @@ export type ResolveSatelliteMappingsParams = {
 	matchKey?: MatchKey
 	/** Where the levels of the template land on elements the project holds: see `ResolveMappingParams.landings`. */
 	landings: readonly RedirectMapping[]
+	/** A copy inside the document it reads: see `ResolveMappingParams.copy`. */
+	copy?: CopyMappingScope
 }
 
 export type ResolveSatelliteRemovalsParams = {
@@ -227,7 +250,10 @@ export type ReportMapping = {
 	 * undecided until the consumer chose.
 	 */
 	ambiguous: boolean
-	/** The instance being updated already carries this mapping: shown, not the consumer's to change. */
+	/**
+	 * Shown, not the consumer's to change: the instance being updated already carries this mapping, or a copy landing
+	 * inside the level holding the element reuses it.
+	 */
 	locked: boolean
 	/**
 	 * Every project element this source element could be mapped onto — for a locked mapping, the one

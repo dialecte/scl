@@ -17,6 +17,7 @@ import { resolvePlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engin
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { assertTakeOversOffered } from '@/v2019C1/extensions/lifecycle/engine/value-ownership'
 import { compareFileIdentity } from '@/v2019C1/extensions/lifecycle/file-identity'
+import { assertInputProposalsOffered } from '@/v2019C1/extensions/lifecycle/layers/ied/input-proposals'
 import { readOtherIedImpacts } from '@/v2019C1/extensions/lifecycle/layers/ied/other-ied-impacts'
 import { assertMappingsCoherent, createReportPass } from '@/v2019C1/extensions/lifecycle/mapping'
 import {
@@ -100,6 +101,11 @@ export async function report(
 	})
 	// a value the consumer takes over is one the report keeps: refuse a take-over naming anything else
 	assertTakeOversOffered({ instances: report.instances, takeOver: target.resolution?.takeOver })
+	// an input the consumer binds is one the report proposes, to an element it offers for it
+	assertInputProposalsOffered({
+		instances: report.instances,
+		inputProposals: target.resolution?.inputProposals,
+	})
 	// what the report is made for: apply refuses it for another target
 	report.target = reportTarget
 	// what a verb told of on its own, then what the report's nodes tell
@@ -187,7 +193,17 @@ async function reportVerb(
 		reportTarget: ReportTarget
 	},
 ): Promise<DiffReport> {
-	const { target, pass, removalBase, placeholderLineages, diffPolicy } = params
+	const { target } = params
+	// what every verb's report reads alike
+	const shared = {
+		pass: params.pass,
+		sourceQuery: target.sourceQuery,
+		scenario: target.scenario,
+		decisionMappings: target.resolution?.mappings,
+		diffPolicy: params.diffPolicy,
+		placeholderLineages: params.placeholderLineages,
+		removalBase: params.removalBase,
+	}
 	// started above the level a function or an application was made for, it lands on the level its template says; a
 	// copy lands under the anchor itself
 	const resolvePlacement =
@@ -195,59 +211,37 @@ async function reportVerb(
 	switch (target.verb) {
 		case 'fsd':
 			return reportFsd(query, {
-				pass,
-				sourceQuery: target.sourceQuery,
+				...shared,
 				functionRef: target.ref,
 				targetParent: target.anchor,
-				scenario: target.scenario,
 				targetInstance: target.targetInstance,
-				decisionMappings: target.resolution?.mappings,
-				diffPolicy,
-				placeholderLineages,
 				resolvePlacement,
-				removalBase,
 			})
 		case 'ssd':
 			return reportSsd(query, {
-				pass,
-				sourceQuery: target.sourceQuery,
+				...shared,
 				scopeRef: target.ref,
 				targetParent: target.anchor,
-				scenario: target.scenario,
 				targetInstance: target.targetInstance,
-				decisionMappings: target.resolution?.mappings,
-				diffPolicy,
-				placeholderLineages,
-				removalBase,
+				carriesIeds: true,
+				collisions: target.collisions,
 			})
 		case 'asd':
 			return reportAsd(query, {
-				pass,
-				sourceQuery: target.sourceQuery,
+				...shared,
 				applicationRef: target.ref,
-				scenario: target.scenario,
 				targetInstance: target.targetInstance,
-				decisionMappings: target.resolution?.mappings,
-				diffPolicy,
-				placeholderLineages,
 				anchor: target.anchor,
 				resolvePlacement,
 				sharedFunctions: target.resolution?.sharedFunctions,
-				removalBase,
 			})
 		case 'ied':
 			return reportIed(query, {
-				sourceQuery: target.sourceQuery,
+				...shared,
 				iedRef: target.ref,
 				anchor: target.anchor,
-				scenario: target.scenario,
 				fileType: params.reportTarget.fileType,
-				diffPolicy,
-				placeholderLineages,
-				decisionMappings: target.resolution?.mappings,
-				pass,
 				targetInstance: target.targetInstance,
-				removalBase,
 				collisions: target.collisions,
 			})
 	}
