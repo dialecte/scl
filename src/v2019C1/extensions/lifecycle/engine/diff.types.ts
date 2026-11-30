@@ -8,6 +8,7 @@ import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type { CommitRefusal } from '@/v2019C1/hooks/before-commit/commit-plan.types'
+import type { FixedIedReason } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type { AnyRawRecord } from '@dialecte/core'
 import type { AnyRefOrRecord, AnyTreeRecord } from '@dialecte/core'
 
@@ -325,12 +326,21 @@ export type OtherIedImpact = {
 	element: { tagName: string; id: string }
 	effect: 'deleted' | 'cleared' | 'renamed'
 	groupId: string
+	/**
+	 * Present when the element sits in an IED with the `fix` engineering right: never written, it is left as it is
+	 * whatever the decision, and makes no group wait for one.
+	 */
+	kept?: FixedIedReason
 }
 
-/** A reference outside what a group removes that the removal deletes or clears: see `DecisionGroup.sideEffects`. */
+/**
+ * A reference outside what a group removes that the removal deletes or clears: see `DecisionGroup.sideEffects`. With
+ * `kept`, it sits in an IED with the `fix` engineering right and the removal leaves it as it is.
+ */
 export type RemovalSideEffect = {
 	element: { tagName: string; id: string }
 	effect: 'deleted' | 'cleared'
+	kept?: FixedIedReason
 }
 
 /**

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- IED7 sends its breaker position by GOOSE (data set DS: stVal, named by uuid); IED8 (full right) and IED9
+     (engRight fix, another project's) each subscribe to the position (ExtRef), control the breaker (ExtCtrl) and take
+     their keys from IED7's AP1 (KDC), each by uuid; IED8 also subscribes to IED9's trip PTRC1.Tr.general by uuid -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" release="5" revision="C" version="2007" dev:db-id="project">
+    <IED name="IED7" uuid="ied7" dev:db-id="ied7">
+        <AccessPoint name="AP1" uuid="ap7" dev:db-id="ap7">
+            <Server dev:db-id="srv7">
+                <Authentication dev:db-id="auth7"/>
+                <LDevice inst="LD1" uuid="ld7" dev:db-id="ld7">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="ln07" dev:db-id="ln07">
+                        <DataSet name="DS" dev:db-id="ds7">
+                            <FCDA ldInst="LD1" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST" lnUuid="xcbr7" dev:db-id="fst7"/>
+                        </DataSet>
+                        <GSEControl name="GC" appID="GC" datSet="DS" confRev="1" uuid="gc7" dev:db-id="gc7"/>
+                    </LN0>
+                    <LN lnClass="XCBR" inst="1" lnType="XCBR_T" uuid="xcbr7" dev:db-id="xcbr7"/>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+        <AccessPoint name="AP2" uuid="ap7b" dev:db-id="ap7b">
+            <ServerAt apName="AP1" apUuid="ap7" dev:db-id="sat7"/>
+        </AccessPoint>
+    </IED>
+    <IED name="IED8" uuid="ied8" dev:db-id="ied8">
+        <AccessPoint name="AP1" uuid="ap8" dev:db-id="ap8">
+            <Server dev:db-id="srv8">
+                <Authentication dev:db-id="auth8"/>
+                <LDevice inst="LD1" uuid="ld8" dev:db-id="ld8">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="ln08" dev:db-id="ln08">
+                        <Inputs dev:db-id="in8">
+                            <ExtRef iedName="IED7" ldInst="LD1" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" lnUuid="xcbr7" serviceType="GOOSE" srcLDInst="LD1" srcLNClass="LLN0" srcCBName="GC" srcCBUuid="gc7" intAddr="posStVal" desc="breaker position" dev:db-id="ext8"/>
+                            <ExtRef iedName="IED9" ldInst="LD1" lnClass="PTRC" lnInst="1" doName="Tr" daName="general" lnUuid="ptrc9" intAddr="tripIn" desc="trip" dev:db-id="ext8trip"/>
+                        </Inputs>
+                    </LN0>
+                    <LN lnClass="CSWI" inst="1" lnType="CSWI_T" uuid="cswi8" dev:db-id="cswi8">
+                        <Outputs dev:db-id="out8">
+                            <ExtCtrl iedName="IED7" ldInst="LD1" lnClass="XCBR" lnInst="1" doName="Pos" lnUuid="xcbr7" intAddr="posOper" desc="breaker control" dev:db-id="ctl8"/>
+                        </Outputs>
+                    </LN>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+        <KDC iedName="IED7" apName="AP1" apUuid="ap7" dev:db-id="kdc8"/>
+    </IED>
+    <IED name="IED9" uuid="ied9" engRight="fix" owner="OTHER" dev:db-id="ied9">
+        <AccessPoint name="AP1" uuid="ap9" dev:db-id="ap9">
+            <Server dev:db-id="srv9">
+                <Authentication dev:db-id="auth9"/>
+                <LDevice inst="LD1" uuid="ld9" dev:db-id="ld9">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="ln09" dev:db-id="ln09">
+                        <Inputs dev:db-id="in9">
+                            <ExtRef iedName="IED7" ldInst="LD1" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" lnUuid="xcbr7" serviceType="GOOSE" srcLDInst="LD1" srcLNClass="LLN0" srcCBName="GC" srcCBUuid="gc7" intAddr="posStVal" desc="breaker position" dev:db-id="ext9"/>
+                        </Inputs>
+                    </LN0>
+                    <LN lnClass="PTRC" inst="1" lnType="PTRC_T" uuid="ptrc9" dev:db-id="ptrc9"/>
+                    <LN lnClass="CSWI" inst="1" lnType="CSWI_T" uuid="cswi9" dev:db-id="cswi9">
+                        <Outputs dev:db-id="out9">
+                            <ExtCtrl iedName="IED7" ldInst="LD1" lnClass="XCBR" lnInst="1" doName="Pos" lnUuid="xcbr7" intAddr="posOper" desc="breaker control" dev:db-id="ctl9"/>
+                        </Outputs>
+                    </LN>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+        <KDC iedName="IED7" apName="AP1" apUuid="ap7" dev:db-id="kdc9"/>
+    </IED>
+    <DataTypeTemplates dev:db-id="dtt">
+        <LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lnt0"/>
+        <LNodeType id="XCBR_T" lnClass="XCBR" dev:db-id="lnt1"><DO name="Pos" type="DPC_T" dev:db-id="do-pos"/></LNodeType>
+        <LNodeType id="PTRC_T" lnClass="PTRC" dev:db-id="lnt3"/>
+        <LNodeType id="CSWI_T" lnClass="CSWI" dev:db-id="lnt2"><DO name="Pos" type="DPC_T" dev:db-id="do-pos2"/></LNodeType>
+        <DOType id="DPC_T" cdc="DPC" dev:db-id="dot">
+            <DA name="stVal" fc="ST" bType="Dbpos" dev:db-id="da-st"/>
+            <DA name="q" fc="ST" bType="Quality" dev:db-id="da-q"/>
+        </DOType>
+    </DataTypeTemplates>
+</SCL>

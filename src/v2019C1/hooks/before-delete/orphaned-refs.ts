@@ -9,17 +9,20 @@ import { isEmptiedContainer } from '@/v2019C1/helpers/pruned-when-empty'
 import { PRUNED_WHEN_EMPTY_TAGS } from '@/v2019C1/helpers/pruned-when-empty.constants'
 import { confRevRaisesOf, dataSetRemovalsOf } from '@/v2019C1/hooks/shared/data-set-entry'
 import { DATA_SET_SENDER_TAGS } from '@/v2019C1/hooks/shared/data-set-entry.constants'
+import { fixedIedOf, readFixedIeds } from '@/v2019C1/hooks/shared/fixed-ied-writes'
 import { inTagReadOrder } from '@/v2019C1/hooks/shared/in-tag-read-order'
 import { updatedOperation, withAttributeValues } from '@/v2019C1/hooks/shared/record-ops'
 
 import type {
 	DeleteCascade,
 	DeletedSubtree,
+	FixedIedRef,
 	OrphanedRef,
 	RefPairs,
 	UuidReferrers,
 } from './orphaned-refs.types'
 import type { Scl, Config } from '@/v2019C1/config'
+import type { FixedIeds } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord } from '@dialecte/core'
 
@@ -58,8 +61,10 @@ export async function cleanOrphanedRefs<GenericElement extends Scl.ElementsOf>(p
  * (`findOrphanedRefs`), deleted or cleared; with `emptiesContainers`, the containers a deleted reference leaves holding
  * nothing that have no reason to stay ({@link collectEmptiedAbove}); then what refers to what was deleted, in turn.
  * A deleted reference takes what it holds with it (`within`, read level by level, {@link readSubtreeRecords}); only
- * what a delete takes by itself is in `deleted`. The delete hook stages it, the commit pass stages it for the
- * containers it removes, a report lists it.
+ * what a delete takes by itself is in `deleted`. A reference inside an IED with the `fix` engineering right is never
+ * written: it is left as it is, listed in `fixedKept` with what the delete would have done to it, and does not count as
+ * gone (the fix IEDs read once, then the references of each round a level at a time). The delete hook stages it, the
+ * commit pass stages it for the containers it removes, a report lists it.
  */
 export async function collectDeleteCascade(
 	query: Core.Query<Config>,
@@ -88,6 +93,9 @@ export async function collectDeleteCascade(
 		for (const record of rootSubtree) if (!rootIds.has(record.id)) within.set(record.id, record)
 	}
 	const cleared = new Map<string, OrphanedRef>()
+	// the fix IEDs read once, and only when a round finds references
+	let fixedIeds: FixedIeds | undefined
+	const fixedKept = new Map<string, FixedIedRef>()
 	const causeById = new Map<string, string>()
 	/** The record of the roots' subtrees a record goes with: the cause walked back through the earlier rounds. */
 	function recordCause(id: string, causeId: string | undefined): void {
@@ -99,9 +107,23 @@ export async function collectDeleteCascade(
 		// what goes in this round is named by references in turn: a relation a deleted equipment took has its own
 		const references: Scl.TrackedRecord<Scl.ElementsOf>[] = []
 		const containers: Scl.TrackedRecord<Scl.ElementsOf>[] = []
-		for (const orphaned of await findOrphanedRefsInSubtrees({ subtree: roundSubtree, query })) {
+		const orphans = (await findOrphanedRefsInSubtrees({ subtree: roundSubtree, query })).filter(
+			(orphaned) => !gone.has(orphaned.record.id),
+		)
+		if (orphans.length > 0) fixedIeds ??= await readFixedIeds(query)
+		const inFixedIed = await fixedIedOf(query, {
+			records: orphans.map((orphaned) => orphaned.record),
+			fixedIeds: fixedIeds ?? new Map(),
+		})
+		for (const orphaned of orphans) {
 			const { id } = orphaned.record
 			if (gone.has(id)) continue
+			const ied = inFixedIed.get(id)
+			if (ied) {
+				// left as it is, listed once: deleted when one of the rounds would delete it
+				if (fixedKept.get(id)?.effect !== 'deleted') fixedKept.set(id, { ...orphaned, ied })
+				continue
+			}
 			if (orphaned.effect === 'cleared') {
 				recordCause(id, orphaned.cause)
 				mergeCleared({ cleared, orphaned })
@@ -150,6 +172,7 @@ export async function collectDeleteCascade(
 		deleted: [...deleted.values()],
 		within: [...within.values()],
 		cleared: stillThere,
+		fixedKept: [...fixedKept.values()].filter((kept) => !gone.has(kept.record.id)),
 	}
 }
 
