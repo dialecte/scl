@@ -9,9 +9,12 @@ import type { LifecycleTarget } from '@/v2019C1/extensions/lifecycle/contract.ty
  * structure, so the tree roots there. `DataTypeTemplates` is a sibling of `Substation`
  * that every layer references (the types its LNodes/DOs instantiate), so it is
  * `include`d alongside the rooted subtree — the consumer snapshots it from the `SCL`
- * root and appends it. `Communication` and `IED` are out of scope of these layers;
- * rooting at `Substation` already excludes them (`omit` is belt-and-braces for a
- * consumer that roots at `SCL`).
+ * root and appends it. `Communication` and `IED` are out of scope of the function and
+ * application layers; rooting at `Substation` already excludes them (`omit` is
+ * belt-and-braces for a consumer that roots at `SCL`).
+ *
+ * A substation template (SSD) may carry the IEDs its logical nodes are bound to and their communication: they are
+ * `include`d beside the substation, as `DataTypeTemplates` is.
  *
  * An IED reaches past its own element (its data types, its communication, the functions its logical nodes
  * implement), so its merge roots at `SCL` and shows the whole document.
@@ -22,11 +25,16 @@ export function presentationScope(target: Pick<LifecycleTarget, 'verb'>): Presen
 	switch (target.verb) {
 		case 'fsd':
 		case 'asd':
-		case 'ssd':
 			return {
 				rootTag: 'Substation',
 				omit: ['Communication', 'IED'],
 				include: ['DataTypeTemplates'],
+			}
+		case 'ssd':
+			return {
+				rootTag: 'Substation',
+				omit: [],
+				include: ['DataTypeTemplates', 'IED', 'Communication'],
 			}
 		case 'ied':
 			return { rootTag: 'SCL', omit: [], include: [] }

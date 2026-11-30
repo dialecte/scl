@@ -1,11 +1,17 @@
 import type { PlacementListing } from './placement-listing.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
+import type { IedCollisions } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type { ReportInstance } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
-import type { MatchKey, NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
+import type { BoundIed } from '@/v2019C1/extensions/lifecycle/ied/bound-ieds.types'
+import type {
+	MatchKey,
+	NamesFollow,
+	ScenarioPolicy,
+} from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
 
 /** What folding the satellites of a placed frame reads: see `foldFrameSatellites`. */
@@ -25,3 +31,19 @@ export type FoldFrameSatellitesParams = {
 	leftOut: ReadonlySet<string>
 	placementListing: PlacementListing
 }
+
+/** What reporting the IEDs a substation template's scope carries reads: see `reportCarriedIeds`. */
+export type ReportCarriedIedsParams = {
+	sourceQuery: Core.Query<Config>
+	/** The IEDs the scope carries, in document order. */
+	carriedIeds: readonly BoundIed[]
+	matchKey: MatchKey
+	diffPolicy: DiffPolicy
+	placeholderLineages?: PlaceholderLineages
+	/** What the consumer asked for with a taken name, absent: the default of the identity placed with. */
+	collisions: IedCollisions | undefined
+	placementIdentity: ScenarioPolicy['placementIdentity']
+}
+
+/** What `assertNoCarriedIeds` takes: the IEDs a fork's scope is bound to. */
+export type AssertNoCarriedIedsParams = { carriedIeds: readonly BoundIed[] }

@@ -120,7 +120,7 @@
 				"which part of the document a merge review displays",
 				"root and sections of a merge view"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/report/presentation-scope.ts:21"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/report/presentation-scope.ts:24"
 		},
 		{
 			"path": "@dialecte/scl/v2019C1.readAttribute",
@@ -637,7 +637,7 @@
 				"decisions to review before a template update",
 				"what placing an IED from an ISD/ICD/IID would add"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/report/report.ts:61"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/report/report.ts:62"
 		},
 		{
 			"path": "doc.query.lifecycle.scenarioOf.fsd",

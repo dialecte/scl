@@ -3,3 +3,4 @@
 
 export { presentationScope } from './presentation-scope'
 export type { PresentationScope } from './presentation-scope.types'
+export { SSD_TEMPLATE_FILE_TYPES } from './report-target.constants'

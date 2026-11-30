@@ -18,10 +18,10 @@ import type { DecisionGroup, DiffNode } from '@/v2019C1/extensions/lifecycle/eng
 import type * as Core from '@dialecte/core'
 
 /**
- * What the specification's groups of an IED update depend on among the IED's: a group adding an LNode bound to a
- * logical node the IED's update adds depends on the group adding it, so the LNode never names a logical node the
- * project lacks (accepting it with that group skipped is refused, `assertDecisionsCoherent`). The template's added
- * nodes are read at once.
+ * What the specification's groups of an IED update depend on among the IED's, and the groups of a substation template's
+ * first placement among those of the IEDs it carries: a group adding an LNode bound to a logical node the IED's groups
+ * add depends on the group adding it, so the LNode never names a logical node the project lacks (accepting it with that
+ * group skipped is refused, `assertDecisionsCoherent`). The template's added nodes are read at once.
  */
 export async function linkSpecificationBindings(
 	sourceQuery: Core.Query<Config>,
@@ -38,21 +38,24 @@ export async function linkSpecificationBindings(
 		nodes: logicalNodes.map(({ node }) => node),
 		name: 'uuid',
 	})
+	// a logical node without a uuid is named by no binding: never keyed on an empty uuid
 	const adders = new Map(
-		logicalNodes.map(({ group }, position) => [logicalNodeUuids[position], group]),
+		logicalNodes.flatMap(({ group }, position) =>
+			logicalNodeUuids[position] ? [[logicalNodeUuids[position], group] as const] : [],
+		),
 	)
 	const bindings = await readSourceAttribute(sourceQuery, {
 		nodes: lnodes.map(({ node }) => node),
 		name: 'lnUuid',
 	})
 	for (const [position, { group }] of lnodes.entries()) {
-		const adder = adders.get(bindings[position])
+		const adder = bindings[position] ? adders.get(bindings[position]) : undefined
 		if (adder && adder !== group) addDependency({ group, dependency: adder })
 	}
 }
 
 /** The nodes of the given tags the groups add, each with the group adding it. */
-function addedOfTags(params: {
+export function addedOfTags(params: {
 	groups: readonly DecisionGroup[]
 	tags: ReadonlySet<string>
 }): AddedNode[] {

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Q01 and Q02 are one unit (Q02's breaker on Q01's node L1), binding nothing; Q03 stands alone, its own LNode bound to
+     the PTOC 1 of S2 (by lnUuid). Naming Q01 places Q01 and Q02 under the scaffolding and leaves Q03 out. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="source-root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+    <Substation name="TEMPLATE" dev:db-id="source-substation">
+        <VoltageLevel name="TEMPLATE" dev:db-id="source-voltage-level">
+            <Bay name="Q01" uuid="92000000-0000-4000-8000-000000000001" dev:db-id="source-bay">
+                <ConnectivityNode name="L1" pathName="TEMPLATE/TEMPLATE/Q01/L1" uuid="92000000-0000-4000-8000-000000000005" dev:db-id="node-1"/>
+            </Bay>
+            <Bay name="Q02" uuid="92000000-0000-4000-8000-000000000002" dev:db-id="second-bay">
+                <ConductingEquipment name="QA1" type="CBR" uuid="92000000-0000-4000-8000-000000000006" dev:db-id="equipment-2">
+                    <Terminal name="T1" connectivityNode="TEMPLATE/TEMPLATE/Q01/L1" substationName="TEMPLATE" voltageLevelName="TEMPLATE" bayName="Q01" cNodeName="L1" cNodeUuid="92000000-0000-4000-8000-000000000005" dev:db-id="terminal-2"/>
+                </ConductingEquipment>
+            </Bay>
+            <Bay name="Q03" uuid="92000000-0000-4000-8000-000000000003" dev:db-id="third-bay">
+                <LNode iedName="S2" ldInst="LD1" prefix="" lnClass="PTOC" lnInst="1" lnType="PTOC_T" lnUuid="92000000-0000-4000-8000-000000000011" uuid="92000000-0000-4000-8000-000000000004" dev:db-id="third-lnode"/>
+            </Bay>
+        </VoltageLevel>
+    </Substation>
+    <IED name="S2" uuid="92000000-0000-4000-8000-000000000020" dev:db-id="left-out-ied">
+        <AccessPoint name="AP1" uuid="92000000-0000-4000-8000-000000000021" dev:db-id="s2-access-point">
+            <Server dev:db-id="s2-server">
+                <Authentication dev:db-id="s2-authentication"/>
+                <LDevice inst="LD1" uuid="92000000-0000-4000-8000-000000000022" dev:db-id="s2-device">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="92000000-0000-4000-8000-000000000023" dev:db-id="s2-lln0"/>
+                    <LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" uuid="92000000-0000-4000-8000-000000000011" dev:db-id="s2-ptoc"/>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <DataTypeTemplates dev:db-id="source-types">
+        <LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lln0-type">
+            <DO name="Beh" type="ENS_T" dev:db-id="lln0-beh"/>
+        </LNodeType>
+        <LNodeType id="PTOC_T" lnClass="PTOC" dev:db-id="ptoc-type">
+            <DO name="Beh" type="ENS_T" dev:db-id="ptoc-beh"/>
+        </LNodeType>
+        <DOType id="ENS_T" cdc="ENS" dev:db-id="ens-type">
+            <DA name="stVal" bType="INT32" fc="ST" dev:db-id="ens-stval"/>
+        </DOType>
+    </DataTypeTemplates>
+</SCL>

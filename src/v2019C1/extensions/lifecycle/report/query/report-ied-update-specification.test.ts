@@ -2,6 +2,7 @@ import isdTemplateSupervised from '../../integration/ied/fixtures/isd-template-o
 import isdTemplateRevised from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-revised.xml?raw'
 import projectNorthTwiceSupervised from '../../integration/ied/fixtures/project-north-with-bcu1-and-bcu1-1-on-q01-each-with-a-supervision.xml?raw'
 import projectNorth from '../../integration/ied/fixtures/project-north-with-bcu1-placed-from-the-template-first-revision.xml?raw'
+import isdTemplateRevisedWithAnUnassignedLnode from './fixtures/isd-template-of-a-bay-controller-revised-with-an-unassigned-lnode.xml?raw'
 
 import { describe, expect } from 'vitest'
 
@@ -102,6 +103,48 @@ describe('query.lifecycle.report - an S-IED update, a function of its specificat
 			.map((instance) => instance.rootRef)
 		const functions = await uuidsOf({ query: target.query, elements: functionRoots })
 		expect(functions.sort()).toEqual(testCase.functions)
+	}
+
+	runSclTestCases.withoutExport({ testCases, act })
+})
+
+type DependencyCase = SclTest.BaseXmlTestCase & {
+	/** The specification group looked at, as `<tag> <change> <uuid>`. */
+	group: string
+	expected: { dependsOn: string[] }
+}
+
+// An LNode the specification gains waits for the group adding the logical node its lnUuid names; one naming none (an
+// unassigned LNode) waits for no group of the IED.
+describe('query.lifecycle.report - an S-IED update, what an LNode the specification gains waits for', () => {
+	const testCases: SclTest.TestCases<DependencyCase> = {
+		'the revision gaining an unassigned LNode beside the RREC it gains → that unassigned LNode never waits for a group of the IED':
+			{
+				// FeederProtection gains the LNode a…040 (iedName None, no lnUuid) beside a…015, bound to the RREC the IED gains
+				sourceXml: isdTemplateRevisedWithAnUnassignedLnode,
+				targetXml: projectNorth,
+				group: 'LNode added a0000000-0000-4000-8000-000000000040',
+				expected: { dependsOn: [] },
+			},
+	}
+
+	async function act({
+		project,
+		target,
+		testCase,
+	}: SclTest.ActParams<DependencyCase>): Promise<void> {
+		if (!target) throw new Error('target required')
+		const lifecycle = await updateOfBcu1({ project, target, sourceXml: testCase.sourceXml })
+		const report = await target.query.lifecycle.report(lifecycle)
+		const [, ...specification] = report.instances
+		const groups = specification.flatMap((instance) => instance.groups)
+		const listed = await describeGroups({
+			groups,
+			target: target.query,
+			source: lifecycle.sourceQuery,
+		})
+		const looked = groups[listed.indexOf(testCase.group)]
+		expect({ dependsOn: looked?.dependsOn }).toEqual(testCase.expected)
 	}
 
 	runSclTestCases.withoutExport({ testCases, act })

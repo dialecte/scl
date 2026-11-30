@@ -5,6 +5,10 @@ import { toRef } from '@dialecte/core/helpers'
 
 import { assembleReport, diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference-retargets'
+import {
+	describeCarriedIedPlacement,
+	withCompanion,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/carried-ied-placement'
 import { readFileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication'
 import { withNameClaim } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
 import { readInstanceRedirects } from '@/v2019C1/extensions/lifecycle/layers/ied/instance-redirects'
@@ -20,14 +24,12 @@ import type {
 	ReportFileCommunicationParams,
 	ReportIedParams,
 	ReportSpecificationUpdateParams,
-	WithCompanionParams,
 	WithSpecificationParams,
 } from './report-ied.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { LifecycleScenario } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type {
 	DiffReport,
-	InstanceDiff,
 	ReportInstance,
 	ReportWarning,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
@@ -84,15 +86,7 @@ async function reportIedPlacement(
 	params: ReportIedParams & { scenario: LifecycleScenario },
 ): Promise<DiffReport> {
 	const { sourceQuery, iedRef, scenario, fileType } = params
-	const iedDiff = await diff({
-		sourceQuery,
-		targetQuery: query,
-		sourceRootRef: iedRef,
-		diffPolicy: params.diffPolicy,
-		placeholderLineages: params.placeholderLineages,
-	})
-	// the IED's connections to the project's subnetworks, as the apply pours them, ride the IED's group
-	const communication = await describeIedCommunication(query, {
+	const instanceDiff = await describeCarriedIedPlacement(query, {
 		sourceQuery,
 		iedRef,
 		anchor: params.anchor,
@@ -100,7 +94,6 @@ async function reportIedPlacement(
 		diffPolicy: params.diffPolicy,
 		placeholderLineages: params.placeholderLineages,
 	})
-	const instanceDiff = withCompanion({ instanceDiff: iedDiff, iedRef, companion: communication })
 	const built = await buildReportInstance(query, {
 		instanceDiff,
 		instance: undefined,
@@ -340,25 +333,4 @@ async function reportSpecificationUpdate(
 /** The scenario the specification is placed with: a fork keeps the file's identity, any other places a new instance. */
 function specificationScenario(scenario: LifecycleScenario): LifecycleScenario {
 	return scenario === 'fork' ? 'fork' : 'instantiate'
-}
-
-/**
- * The IED's diff with what its Communication adds folded into the IED's group, when it adds anything. As for the
- * other verbs' satellites, the report's `summary` counts the IED's own tree, not its companions.
- */
-function withCompanion(params: WithCompanionParams): InstanceDiff {
-	const { instanceDiff, iedRef, companion } = params
-	if (!companion) return instanceDiff
-	// what the Communication part leaves out naming outside the placement is told of, whatever it adds
-	const referencesNotPlaced = [
-		...(instanceDiff.referencesNotPlaced ?? []),
-		...(companion.referencesNotPlaced ?? []),
-	]
-	const told = referencesNotPlaced.length > 0 ? { referencesNotPlaced } : {}
-	if (companion.summary.added === 0) return { ...instanceDiff, ...told }
-	const groups = instanceDiff.groups.map(function withCommunication(group) {
-		if (group.primary.sourceRef?.id !== iedRef.id) return group
-		return { ...group, companions: [...group.companions, companion.root] }
-	})
-	return { ...instanceDiff, groups, ...told }
 }
