@@ -139,6 +139,8 @@ On import, the names an earlier version wrote (`Trip.general` for the only `Trip
 
 A value naming an element by its uuid (`#UID...`), a value that is not imported (`valImport` false) and a text that is not an object reference stay as they are, and so do the values of a data type (`DA`, `BDA`) and of a specification (`DAS`). While another IED went by the name the renamed element's IED had, only the values of the renamed element's own IED follow (a copy not renamed yet, an IED placed beside one still named `TEMPLATE`). A clone created under its final name is no rename: a pass naming cloned IEDs moves their values with `objectReferenceValueUpdates` and its own renames.
 
+Moves are not followed: an element moved to another logical device of its IED keeps the values naming it where it was, and one moved and renamed in one transaction has its former names read under its new parent. A value by uuid that replaces only the logical device (`#UID<uuid>/Q0XCBR1.Pos`) still writes the logical node by its name after it: a rename of that logical node does not move it.
+
 ---
 
 ## buildElementPaths

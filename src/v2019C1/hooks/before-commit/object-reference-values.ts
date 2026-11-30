@@ -39,6 +39,8 @@ import type { AnyRawRecord } from '@dialecte/core'
  * While another IED goes by the name the renamed element's IED had (a copy not renamed yet, a placement beside an IED
  * still named `TEMPLATE`), only the values of that IED move: the others may as well name the other IED. A clone created
  * under its final name is no rename: whoever names it calls `objectReferenceValueUpdates` with its own renames.
+ * Moves are not followed: an element moved and renamed in one transaction has its former names read under its new
+ * parent. A value by uuid replacing only the logical device (`#UID<uuid>/Q0XCBR1.Pos`) keeps the names written after it.
  *
  * Perf: nothing is read without a rename; then one level-a-time read of the renamed elements' ancestries, one walk to the
  * logical devices of the renamed IEDs, one lookup of the IEDs holding their former names, one read of the values by

@@ -7,7 +7,8 @@
      P1's own val-p1-own names its breaker relatively. val-s1-ctrl-default names P1's CTRL by its IED name and inst
      (the form a file may carry beside an ldName). val-s1-rcb names CTRL's report block by the ldName. Of P1's block:
      val-s1-type-default is of a data attribute not imported (no valImport), val-s1-own-import imports it by its DAI,
-     val-s1-structure sits below a structure (SDI src, its member ref an ObjRef imported). -->
+     val-s1-structure sits below a structure (SDI src, its member ref an ObjRef imported). P1 also holds Q0XCBR10 and gcb10,
+     named by val-s1-xcbr10 and val-s1-gcb10 (names running on past Q0XCBR1 and gcb1); val-p1-reads-s1 names S1's LD0. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" version="2007" revision="C" release="5" dev:db-id="root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
 	<IED name="P1" dev:db-id="ied-p1">
 		<AccessPoint name="AP1">
@@ -17,10 +18,13 @@
 					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
 						<DataSet name="DS1"><FCDA ldInst="LD0" prefix="Q0" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST"/></DataSet>
 						<GSEControl name="gcb1" appID="gcb1" confRev="1" datSet="DS1" dev:db-id="gcb-p1"/>
+						<GSEControl name="gcb10" appID="gcb10" confRev="1" datSet="DS1"/>
 					</LN0>
 					<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="XCBR_T" uuid="a6000000-0000-4000-8000-000000000001" dev:db-id="ln-p1-xcbr"/>
+					<LN prefix="Q0" lnClass="XCBR" inst="10" lnType="XCBR_T"/>
 					<LN lnClass="GGIO" inst="1" lnType="GGIO_T">
 						<DOI name="InRef1"><DAI name="setSrcRef"><Val dev:db-id="val-p1-own">@LD0/Q0XCBR1.Pos.stVal</Val></DAI></DOI>
+						<DOI name="InRef2"><DAI name="setSrcRef"><Val dev:db-id="val-p1-reads-s1">S1LD0/LLN0.Beh</Val></DAI></DOI>
 					</LN>
 				</LDevice>
 				<LDevice inst="CTRL" ldName="BAY1_CTRL" dev:db-id="ld-p1-ctrl">
@@ -52,6 +56,10 @@
 						<DOI name="InRef8"><DAI name="setSrcRef"><Val dev:db-id="val-s1-type-default">P1LD0/LLN0.gcb1</Val></DAI></DOI>
 						<DOI name="InRef9"><DAI name="setSrcRef" valImport="true"><Val dev:db-id="val-s1-own-import">P1LD0/LLN0.gcb1</Val></DAI></DOI>
 						<DOI name="InRef10"><SDI name="src"><DAI name="ref"><Val dev:db-id="val-s1-structure">P1LD0/Q0XCBR1.Pos</Val></DAI></SDI></DOI>
+						<DOI name="InRef11">
+							<DAI name="setSrcRef"><Val dev:db-id="val-s1-xcbr10">P1LD0/Q0XCBR10.Pos</Val></DAI>
+							<DAI name="setSrcCB"><Val dev:db-id="val-s1-gcb10">P1LD0/LLN0.gcb10</Val></DAI>
+						</DOI>
 						<DOI name="InRef5"><DAI name="setSrcRef" valImport="false"><Val dev:db-id="val-s1-not-imported">P1LD0/Q0XCBR1.Pos</Val></DAI></DOI>
 					</LN>
 				</LDevice>
@@ -74,6 +82,7 @@
 			<DO name="InRef8" type="ORG_NOT_IMPORTED_T"/>
 			<DO name="InRef9" type="ORG_NOT_IMPORTED_T"/>
 			<DO name="InRef10" type="REF_IN_STRUCTURE_T"/>
+			<DO name="InRef11" type="ORG_T"/>
 		</LNodeType>
 		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
 		<DOType id="LPL_T" cdc="LPL"><DA name="d" fc="DC" bType="VisString255" valImport="true"/></DOType>

@@ -60,6 +60,10 @@ export function rewriteObjectReference(params: {
  * of a specification or of another basic type, a value not imported, is left as it is whatever its text. Reads nothing:
  * the caller gives the template's types (`readValueTypes`).
  *
+ * The commit's own step calls it for the renames of a transaction; it is exported for a caller naming the elements it
+ * clones itself (a names-only pass over a set of cloned IEDs, a copy), whose clones are created under their final names
+ * and are no rename the commit sees: that caller gives its own renames (from each clone's source names) and values.
+ *
  * @intent update the ObjectReference values naming renamed IEDs, logical devices, logical nodes or control blocks, over a set of values held in memory
  */
 export function objectReferenceValueUpdates(params: {
