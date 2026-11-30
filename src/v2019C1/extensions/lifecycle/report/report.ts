@@ -193,7 +193,17 @@ async function reportVerb(
 		reportTarget: ReportTarget
 	},
 ): Promise<DiffReport> {
-	const { target, pass, removalBase, placeholderLineages, diffPolicy } = params
+	const { target } = params
+	// what every verb's report reads alike
+	const shared = {
+		pass: params.pass,
+		sourceQuery: target.sourceQuery,
+		scenario: target.scenario,
+		decisionMappings: target.resolution?.mappings,
+		diffPolicy: params.diffPolicy,
+		placeholderLineages: params.placeholderLineages,
+		removalBase: params.removalBase,
+	}
 	// started above the level a function or an application was made for, it lands on the level its template says; a
 	// copy lands under the anchor itself
 	const resolvePlacement =
@@ -201,61 +211,37 @@ async function reportVerb(
 	switch (target.verb) {
 		case 'fsd':
 			return reportFsd(query, {
-				pass,
-				sourceQuery: target.sourceQuery,
+				...shared,
 				functionRef: target.ref,
 				targetParent: target.anchor,
-				scenario: target.scenario,
 				targetInstance: target.targetInstance,
-				decisionMappings: target.resolution?.mappings,
-				diffPolicy,
-				placeholderLineages,
 				resolvePlacement,
-				removalBase,
 			})
 		case 'ssd':
 			return reportSsd(query, {
-				pass,
-				sourceQuery: target.sourceQuery,
+				...shared,
 				scopeRef: target.ref,
 				targetParent: target.anchor,
-				scenario: target.scenario,
 				targetInstance: target.targetInstance,
-				decisionMappings: target.resolution?.mappings,
-				diffPolicy,
-				placeholderLineages,
-				removalBase,
 				carriesIeds: true,
 				collisions: target.collisions,
 			})
 		case 'asd':
 			return reportAsd(query, {
-				pass,
-				sourceQuery: target.sourceQuery,
+				...shared,
 				applicationRef: target.ref,
-				scenario: target.scenario,
 				targetInstance: target.targetInstance,
-				decisionMappings: target.resolution?.mappings,
-				diffPolicy,
-				placeholderLineages,
 				anchor: target.anchor,
 				resolvePlacement,
 				sharedFunctions: target.resolution?.sharedFunctions,
-				removalBase,
 			})
 		case 'ied':
 			return reportIed(query, {
-				sourceQuery: target.sourceQuery,
+				...shared,
 				iedRef: target.ref,
 				anchor: target.anchor,
-				scenario: target.scenario,
 				fileType: params.reportTarget.fileType,
-				diffPolicy,
-				placeholderLineages,
-				decisionMappings: target.resolution?.mappings,
-				pass,
 				targetInstance: target.targetInstance,
-				removalBase,
 				collisions: target.collisions,
 			})
 	}

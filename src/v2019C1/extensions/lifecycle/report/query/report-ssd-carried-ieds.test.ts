@@ -1,4 +1,6 @@
 import aBayTemplateCarryingOneSpecificationIedXml from './fixtures/a-bay-template-carrying-one-specification-ied.xml?raw'
+import aBayTemplateCarryingTwoIedsOnOneSubnetworkXml from './fixtures/a-bay-template-carrying-two-ieds-on-one-subnetwork.xml?raw'
+import aBayTemplateWithAnUnassignedLnodeBesideACarriedIedXml from './fixtures/a-bay-template-with-an-unassigned-lnode-beside-a-carried-ied.xml?raw'
 import aBayWhoseVoltageLevelAloneIsBoundToAnIedXml from './fixtures/a-bay-whose-voltage-level-alone-is-bound-to-an-ied.xml?raw'
 
 import { toDialecteError } from '@dialecte/core'
@@ -9,7 +11,7 @@ import { ALL_XMLNS_NAMESPACES, CUSTOM_RECORD_ID_ATTRIBUTE, runSclTestCases } fro
 
 import type { Scl } from '@/v2019C1/config'
 import type { IedCollisions } from '@/v2019C1/extensions/lifecycle/contract.types'
-import type { DecisionGroup } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type { DecisionGroup, DiffNode } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { SclTest } from '@/v2019C1/test'
 
 const id = CUSTOM_RECORD_ID_ATTRIBUTE
@@ -132,6 +134,14 @@ describe('query.lifecycle.report (ssd) - an LNode bound to a carried IED waits f
 			lnodeHolder: 'source-bay',
 			expected: { dependsOn: ['IED:carried-ied'] },
 		},
+		// PROT holds an unassigned LNode (no lnUuid, bound to no IED); the bay's own LNode is bound to S1
+		'an unassigned LNode beside a carried IED → its function waits for the bay only, never the IED':
+			{
+				sourceXml: aBayTemplateWithAnUnassignedLnodeBesideACarriedIedXml,
+				targetXml: projectXml,
+				lnodeHolder: 'source-function',
+				expected: { dependsOn: ['Bay:source-bay'] },
+			},
 	}
 
 	async function act({
@@ -178,6 +188,7 @@ const projectHoldingS1Xml = /* xml */ `
 // waits for one with the name numbering would write proposed, as an IED placed alone does.
 describe('query.lifecycle.report (ssd) - a carried IED whose name the project holds', () => {
 	const testCases: SclTest.TestCases<NameCase> = {
+		// the bay's LNode is bound to S1, a name the project holds
 		'the project holds S1, collisions refuse → the IED group asks for a name, S1_1 proposed, decisions needed':
 			{
 				sourceXml: aBayTemplateCarryingOneSpecificationIedXml,
@@ -190,11 +201,20 @@ describe('query.lifecycle.report (ssd) - a carried IED whose name the project ho
 					],
 				},
 			},
+		// the bay's LNode is bound to S1, a name the project holds
 		'the project holds S1, collisions default → numbered by the apply, no name asked, fast track': {
 			sourceXml: aBayTemplateCarryingOneSpecificationIedXml,
 			targetXml: projectHoldingS1Xml,
 			expected: { needsDecisions: false, carried: [{}] },
 		},
+		// the bay's LNode is bound to S1, a name the project holds
+		'the project holds S1, collisions number asked → numbered by the apply, no name asked, fast track':
+			{
+				sourceXml: aBayTemplateCarryingOneSpecificationIedXml,
+				targetXml: projectHoldingS1Xml,
+				collisions: 'number',
+				expected: { needsDecisions: false, carried: [{}] },
+			},
 	}
 
 	async function act({ source, target, testCase }: SclTest.ActParams<NameCase>): Promise<void> {
@@ -277,3 +297,71 @@ describe('query.lifecycle.report (ssd) - a fork of a template carrying IEDs', ()
 
 	runSclTestCases.withExport({ testCases, act })
 })
+
+type SharedSubnetworkCase = SclTest.BaseXmlTestCase & {
+	expected: { carried: { primary: string; communication: string[] }[] }
+}
+
+// Each carried IED lists, as a companion of its group, what its connections add to the project's communication: two
+// IEDs on one subnetwork the project lacks each list that subnetwork, with their own connection only.
+describe('query.lifecycle.report (ssd) - two carried IEDs on one subnetwork', () => {
+	const testCases: SclTest.TestCases<SharedSubnetworkCase> = {
+		// S1 and S2 are both connected on W01; the project holds no Communication
+		'two carried IEDs connected on one subnetwork, empty project → each lists the Communication with W01 and its connection':
+			{
+				sourceXml: aBayTemplateCarryingTwoIedsOnOneSubnetworkXml,
+				targetXml: projectXml,
+				expected: {
+					carried: [
+						{
+							primary: 'IED:first-ied',
+							communication: [
+								'Communication:source-communication',
+								'SubNetwork:source-sub-network',
+								'ConnectedAP:s1-connected-ap',
+							],
+						},
+						{
+							primary: 'IED:second-ied',
+							communication: [
+								'Communication:source-communication',
+								'SubNetwork:source-sub-network',
+								'ConnectedAP:s2-connected-ap',
+							],
+						},
+					],
+				},
+			},
+	}
+
+	async function act({
+		source,
+		target,
+		testCase,
+	}: SclTest.ActParams<SharedSubnetworkCase>): Promise<void> {
+		if (!target) throw new Error('target required')
+		const report = await target.query.lifecycle.report({
+			verb: 'ssd',
+			sourceQuery: source.query,
+			ref: scopeRef,
+			anchor,
+			scenario: 'instantiate',
+		})
+		const iedGroups = allGroups(report).filter((group) => group.primary.tagName === 'IED')
+		expect({
+			carried: iedGroups.map((group) => ({
+				primary: `${group.primary.tagName}:${group.primary.sourceRef?.id}`,
+				communication: group.companions
+					.filter((companion) => companion.tagName === 'Communication')
+					.flatMap(labelled),
+			})),
+		}).toEqual(testCase.expected)
+	}
+
+	runSclTestCases.withoutExport({ testCases, act })
+})
+
+/** A companion and what it holds, each as `<tag>:<template record id>`, depth first. */
+function labelled(node: DiffNode): string[] {
+	return [`${node.tagName}:${node.sourceRef?.id}`, ...node.children.flatMap(labelled)]
+}

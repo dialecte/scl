@@ -38,15 +38,18 @@ export async function linkSpecificationBindings(
 		nodes: logicalNodes.map(({ node }) => node),
 		name: 'uuid',
 	})
+	// a logical node without a uuid is named by no binding: never keyed on an empty uuid
 	const adders = new Map(
-		logicalNodes.map(({ group }, position) => [logicalNodeUuids[position], group]),
+		logicalNodes.flatMap(({ group }, position) =>
+			logicalNodeUuids[position] ? [[logicalNodeUuids[position], group] as const] : [],
+		),
 	)
 	const bindings = await readSourceAttribute(sourceQuery, {
 		nodes: lnodes.map(({ node }) => node),
 		name: 'lnUuid',
 	})
 	for (const [position, { group }] of lnodes.entries()) {
-		const adder = adders.get(bindings[position])
+		const adder = bindings[position] ? adders.get(bindings[position]) : undefined
 		if (adder && adder !== group) addDependency({ group, dependency: adder })
 	}
 }

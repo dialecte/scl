@@ -44,3 +44,6 @@ export type ReportCarriedIedsParams = {
 	collisions: IedCollisions | undefined
 	placementIdentity: ScenarioPolicy['placementIdentity']
 }
+
+/** What `assertNoCarriedIeds` takes: the IEDs a fork's scope is bound to. */
+export type AssertNoCarriedIedsParams = { carriedIeds: readonly BoundIed[] }

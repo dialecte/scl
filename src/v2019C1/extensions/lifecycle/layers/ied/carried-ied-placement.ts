@@ -1,15 +1,17 @@
 import { describeIedCommunication } from './place-ied-communication'
 
-import { widen } from '@dialecte/core/helpers'
-
 import { diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
+import {
+	addDependency,
+	addedNodes,
+} from '@/v2019C1/extensions/lifecycle/engine/link-placement-dependencies'
 import { boundIeds } from '@/v2019C1/extensions/lifecycle/ied/bound-ieds'
-import { collectSubtreeIds } from '@/v2019C1/hooks/before-delete'
 
 import type {
 	CarriedIedPlacementParams,
 	ReadCarriedIedsParams,
 	ReadScopeBoundIedsParams,
+	LinkCarriedIedBindingsParams,
 	WithCompanionParams,
 } from './carried-ied-placement.types'
 import type { Config } from '@/v2019C1/config'
@@ -76,15 +78,47 @@ export async function readScopeBoundIeds(
 	const { scopeRef, leftOut } = params
 	const { ieds } = await boundIeds(query, { scopeRef })
 	if (ieds.length === 0) return []
-	const root = await query.getRecord(scopeRef)
-	const inScope = root
-		? await collectSubtreeIds(query, { records: [widen(root)] })
-		: new Set<string>()
+	// the LNodes inside the scope root, in one read
+	const { LNode: scopeLNodes = [] } = await query.findDescendants(scopeRef, { collect: ['LNode'] })
+	const inScope = new Set(scopeLNodes.map((lnode) => lnode.id))
 	return ieds.filter(function boundInsideScope(ied) {
 		return [...ied.inside.implements, ...ied.inside.specifies].some(
 			(lnode) => inScope.has(lnode.id) && !leftOut.has(lnode.id),
 		)
 	})
+}
+
+/**
+ * What the groups of a substation template's first placement depend on among those of the IEDs it carries: a group
+ * adding an LNode a carried IED implements, by any tie `boundIeds` reports (the logical node its `lnUuid` names, the one
+ * its data's mapped uuid names, or its name path), depends on the IED's group, so the LNode never names a logical node
+ * the project lacks. An LNode only specified on the IED (its specified naming) waits for nothing. Every group adding a
+ * same LNode is linked. Nothing is read.
+ */
+export function linkCarriedIedBindings(params: LinkCarriedIedBindingsParams): void {
+	const { carriedIeds } = params
+	const iedGroups = new Map(
+		params.iedGroups.flatMap((group) =>
+			group.primary.tagName === 'IED' && group.primary.sourceRef?.id
+				? [[group.primary.sourceRef.id, group] as const]
+				: [],
+		),
+	)
+	const added = params.placementGroups.flatMap((group) =>
+		[...addedNodes(group)].flatMap((node) =>
+			node.tagName === 'LNode' && node.sourceRef?.id ? [{ lnodeId: node.sourceRef.id, group }] : [],
+		),
+	)
+	const adders = Map.groupBy(added, (entry) => entry.lnodeId)
+	for (const carried of carriedIeds) {
+		const iedGroup = iedGroups.get(carried.ied.id)
+		if (!iedGroup) continue
+		for (const lnode of carried.inside.implements) {
+			for (const { group } of adders.get(lnode.id) ?? []) {
+				if (group !== iedGroup) addDependency({ group, dependency: iedGroup })
+			}
+		}
+	}
 }
 
 /**

@@ -1,8 +1,8 @@
 import type { Config, Scl } from '@/v2019C1/config'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
-import type { InstanceDiff } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type { DecisionGroup, InstanceDiff } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
-import type { BoundIedsParams } from '@/v2019C1/extensions/lifecycle/ied/bound-ieds.types'
+import type { BoundIed, BoundIedsParams } from '@/v2019C1/extensions/lifecycle/ied/bound-ieds.types'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
 
@@ -36,4 +36,13 @@ export type ReadScopeBoundIedsParams = {
 	scopeRef: BoundIedsParams['scopeRef']
 	/** The template's elements the placement leaves out (record ids): an LNode among them binds nothing. */
 	leftOut: ReadonlySet<string>
+}
+
+/** What `linkCarriedIedBindings` takes: the carried IEDs with their ties, their groups, and the placement's others. */
+export type LinkCarriedIedBindingsParams = {
+	carriedIeds: readonly BoundIed[]
+	/** The groups of the carried IEDs' instances. */
+	iedGroups: readonly DecisionGroup[]
+	/** The groups of the template's frame and primaries. */
+	placementGroups: readonly DecisionGroup[]
 }

@@ -19,15 +19,13 @@ import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/remova
 import { collectComposedFunctionUuids } from '@/v2019C1/extensions/lifecycle/instance'
 import {
 	describeCarriedIedPlacement,
+	linkCarriedIedBindings,
 	readCarriedIeds,
 	readScopeBoundIeds,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/carried-ied-placement'
 import { withNameClaim } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
 import { readInputProposals } from '@/v2019C1/extensions/lifecycle/layers/ied/input-proposals'
-import {
-	addedOfTags,
-	linkSpecificationBindings,
-} from '@/v2019C1/extensions/lifecycle/layers/ied/link-specification-bindings'
+import { addedOfTags } from '@/v2019C1/extensions/lifecycle/layers/ied/link-specification-bindings'
 import { SPECIFICATION_BINDING_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/link-specification-bindings.constants'
 import {
 	describePlacementMappings,
@@ -48,7 +46,11 @@ import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 
 import type { SatelliteFoldTarget } from './cross-cutting-satellites.types'
 import type { PlacementListing } from './placement-listing.types'
-import type { FoldFrameSatellitesParams, ReportCarriedIedsParams } from './report-ssd.types'
+import type {
+	AssertNoCarriedIedsParams,
+	FoldFrameSatellitesParams,
+	ReportCarriedIedsParams,
+} from './report-ssd.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
 import type {
@@ -63,7 +65,6 @@ import type {
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
-import type { BoundIed } from '@/v2019C1/extensions/lifecycle/ied/bound-ieds.types'
 import type { TargetInstances } from '@/v2019C1/extensions/lifecycle/instance'
 import type {
 	PrimaryPlace,
@@ -91,9 +92,9 @@ import type * as Core from '@dialecte/core'
  * adds are bound to (see `boundIeds`; an LNode of a level above the scope, which it does not write, carries none): one
  * instance per IED, after the frame and the primaries, as `report.ied` reports a first placement of an IED (no root,
  * every element added, its connections as companions, a taken name asked for under `collisions: 'refuse'`, which
- * needs decisions); an LNode bound to
- * a logical node such an IED brings depends on the IED's group. An update places none. A fork of a scope carrying IEDs
- * is refused with `OPTION_NOT_AVAILABLE` (`meta: { option: 'scenario', value: 'fork' }`).
+ * needs decisions); an LNode such an IED implements depends on the IED's group (see `linkCarriedIedBindings`). An
+ * update places none. A fork of a scope whose own LNodes are bound to IEDs is refused with `OPTION_NOT_AVAILABLE`
+ * (`meta: { option: 'scenario', value: 'fork' }`).
  */
 export async function reportSsd(
 	query: Core.Query<Config>,
@@ -390,15 +391,14 @@ export async function reportSsd(
 	for (const scope of placementScopes) {
 		await linkPlacementDependencies(sourceQuery, { instances: scope, index })
 	}
-	// an LNode bound to a logical node a carried IED brings goes with the IED
-	if (carriedInstances.length > 0) {
-		await linkSpecificationBindings(sourceQuery, {
-			iedGroups: carriedInstances.flatMap((instance) => instance.groups),
-			specificationGroups: [...frameInstances, ...primaryInstances].flatMap(
-				(instance) => instance.groups,
-			),
-		})
-	}
+	// an LNode a carried IED implements goes with the IED
+	linkCarriedIedBindings({
+		carriedIeds,
+		iedGroups: carriedInstances.flatMap((instance) => instance.groups),
+		placementGroups: [...frameInstances, ...primaryInstances].flatMap(
+			(instance) => instance.groups,
+		),
+	})
 
 	// a primary the revision puts on another level is one move, waiting for the level it lands in
 	const moved = withPrimaryMoves({ frameInstances, primaryInstances, moves: primaryMoves })
@@ -656,7 +656,7 @@ function addedLNodeIds(instances: readonly ReportInstance[]): Set<string> {
  * Refuse a fork of a scope carrying IEDs: a fork keeps the file's identity, the IEDs it carries are not placed with
  * it.
  */
-function assertNoCarriedIeds(params: { carriedIeds: readonly BoundIed[] }): void {
+function assertNoCarriedIeds(params: AssertNoCarriedIedsParams): void {
 	const { carriedIeds } = params
 	if (carriedIeds.length === 0) return
 	const names = carriedIeds.map((carried) => `"${carried.name}"`).join(', ')

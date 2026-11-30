@@ -7,6 +7,7 @@ import { describe, expect } from 'vitest'
 import { ALL_XMLNS_NAMESPACES, CUSTOM_RECORD_ID_ATTRIBUTE, runSclTestCases } from '@/v2019C1/test'
 
 import type { Scl } from '@/v2019C1/config'
+import type { InputProposals } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { InputProposal } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { SclTest } from '@/v2019C1/test'
 
@@ -227,6 +228,55 @@ describe('query.lifecycle.report (ssd) - input proposals and the track', () => {
 			needsDecisions: report.needsDecisions,
 			proposedInputs: carried?.inputProposals?.length ?? 0,
 		}).toEqual(testCase.expected)
+	}
+
+	runSclTestCases.withoutExport({ testCases, act })
+})
+
+type TakenChoiceCase = SclTest.BaseXmlTestCase & {
+	inputProposals: InputProposals
+	expected: { refused: string | undefined }
+}
+
+// `'none'` and `'all'` name no input: the report takes either, whatever it proposes.
+describe('query.lifecycle.report (ssd) - a choice naming no input', () => {
+	const testCases: SclTest.TestCases<TakenChoiceCase> = {
+		// S1's input from P2 is proposed with the XCBR 1 of P2
+		"inputProposals 'all' → reported, not refused": {
+			sourceXml: aBayTemplateWhoseCarriedIedSubscribesToAnIedNotCarriedXml,
+			targetXml: projectHoldingP2Xml,
+			inputProposals: 'all',
+			expected: { refused: undefined },
+		},
+		// S1's input from P2 is proposed with the XCBR 1 of P2
+		"inputProposals 'none' → reported, not refused": {
+			sourceXml: aBayTemplateWhoseCarriedIedSubscribesToAnIedNotCarriedXml,
+			targetXml: projectHoldingP2Xml,
+			inputProposals: 'none',
+			expected: { refused: undefined },
+		},
+	}
+
+	async function act({
+		source,
+		target,
+		testCase,
+	}: SclTest.ActParams<TakenChoiceCase>): Promise<void> {
+		if (!target) throw new Error('target required')
+		const refused = await target.query.lifecycle
+			.report({
+				verb: 'ssd',
+				sourceQuery: source.query,
+				ref: scopeRef,
+				anchor,
+				scenario: 'instantiate',
+				resolution: { inputProposals: testCase.inputProposals },
+			})
+			.then(
+				() => undefined,
+				(error: unknown) => toDialecteError(error)?.key ?? 'unknown',
+			)
+		expect({ refused }).toEqual(testCase.expected)
 	}
 
 	runSclTestCases.withoutExport({ testCases, act })
