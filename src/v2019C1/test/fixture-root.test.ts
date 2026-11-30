@@ -43,6 +43,11 @@ describe('missingSclEdition - the SCL edition a fixture root lacks', () => {
 			xml: `<SCL xmlns="${SCL_URI}" version="" revision="C" release="5"/>`,
 			expected: ['version'],
 		},
+		'a root stating version 2003 alone → lacks nothing, a first-edition file names no revision or release':
+			{
+				xml: `<SCL xmlns="${SCL_URI}" version="2003"/>`,
+				expected: [],
+			},
 		'no SCL root → nothing to say': {
 			xml: `<Other xmlns="urn:other"/>`,
 			expected: undefined,

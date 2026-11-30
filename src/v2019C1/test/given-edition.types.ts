@@ -31,8 +31,8 @@ export type RootEdition = {
 export type SclEditionAttribute = (typeof SCL_EDITION_ATTRIBUTES)[number]
 
 export type MissingSclEditionParams = {
-	/** Whether the root states the attribute, as an attribute of its own. */
-	states: (name: SclEditionAttribute) => boolean
+	/** The value the root states for the attribute, as an attribute of its own; `''` when it states none. */
+	stated: (name: SclEditionAttribute) => string
 }
 
 export type RootOptInReasonParams = {

@@ -60,6 +60,11 @@ describe('createSclTestProject - the edition a given document states', () => {
 					'the source document states SCL version 2007 but not its release',
 				),
 			},
+		'a root stating version 2003 alone → opens, a first-edition file names no revision or release':
+			{
+				sourceXml: /* xml */ `<SCL ${XMLNS_SCL_NAMESPACE} version="2003"><Header id="h"/></SCL>`,
+				expected: undefined,
+			},
 		'a target stating version and revision without release → refused, naming the target': {
 			sourceXml: /* xml */ `<SCL ${ALL_XMLNS_NAMESPACES}><Header id="h"/></SCL>`,
 			targetXml: /* xml */ `<SCL ${XMLNS_SCL_NAMESPACE} version="2007" revision="C"><Header id="t"/></SCL>`,

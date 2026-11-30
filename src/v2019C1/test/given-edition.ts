@@ -1,4 +1,8 @@
-import { ROOT_OPT_IN_NEEDS, SCL_EDITION_ATTRIBUTES } from './given-edition.constants'
+import {
+	FIRST_EDITION_SCL_VERSION,
+	ROOT_OPT_IN_NEEDS,
+	SCL_EDITION_ATTRIBUTES,
+} from './given-edition.constants'
 
 import { readAttribute } from '@/v2019C1/helpers'
 
@@ -12,7 +16,8 @@ import type {
 } from './given-edition.types'
 
 /**
- * Refuse a case whose given document states its SCL version without its revision and release, always; refuse one whose
+ * Refuse a case whose given document states an SCL version later than the first edition's (`2003`, which names no
+ * revision or release) without its revision and release, always; refuse one whose
  * root states no SCL version (a first-edition file) unless the case says it is one on purpose (`editionOneRoot`, with
  * the reason); refuse the opt-in without a reason, or when every given document states its version. Every current
  * file states `version="2007" revision="C" release="5"`, as `ALL_XMLNS_NAMESPACES` does. One read of each document's
@@ -49,14 +54,17 @@ export async function assertGivenEditions(params: AssertGivenEditionsParams): Pr
 
 /**
  * The edition attributes an `SCL` root lacks, in their order: `[]` when it states its edition whole, `version` among
- * them for a first-edition file.
+ * them for a first-edition file stating no version. A root stating the first edition's version (`2003`) lacks nothing:
+ * that edition names no revision or release; a later version names both.
  *
  * @intent tell which of version, revision and release an SCL root lacks
  */
 export function missingSclEditionAttributes(
 	params: MissingSclEditionParams,
 ): SclEditionAttribute[] {
-	return SCL_EDITION_ATTRIBUTES.filter((name) => !params.states(name))
+	const { stated } = params
+	if (stated('version') === FIRST_EDITION_SCL_VERSION) return []
+	return SCL_EDITION_ATTRIBUTES.filter((name) => stated(name) === '')
 }
 
 /** A document's root as its edition reads, `undefined` for no document. */
@@ -71,7 +79,7 @@ async function readRootEdition(params: RootEditionParams): Promise<RootEdition |
 	return {
 		role,
 		version: stated('version'),
-		missing: missingSclEditionAttributes({ states: (name) => stated(name) !== '' }),
+		missing: missingSclEditionAttributes({ stated }),
 	}
 }
 

@@ -47,10 +47,10 @@ export function missingSclEdition(params: FixtureXmlParams): SclEditionAttribute
 	const root = readFixtureRoot(params)
 	if (root?.local !== 'SCL') return undefined
 	return missingSclEditionAttributes({
-		states: function statesOwn(name) {
-			return root.attributes.some(
-				(attribute) =>
-					attribute.prefix === '' && attribute.local === name && attribute.value !== '',
+		stated: function statedOwn(name) {
+			return (
+				root.attributes.find((attribute) => attribute.prefix === '' && attribute.local === name)
+					?.value ?? ''
 			)
 		},
 	})
