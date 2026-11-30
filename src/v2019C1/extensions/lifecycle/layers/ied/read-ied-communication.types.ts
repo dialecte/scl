@@ -7,9 +7,12 @@ export type IedCommunicationDescription = LinkedSectionDescription & {
 	connections: ReadonlySet<string>
 }
 
+/** An IED of a file, with its name there: whose Communication slice is read. */
+export type CommunicationOfIed = { iedRef: Scl.Ref<'IED'>; iedName: string }
+
 export type ReadIedCommunicationsParams = {
-	/** The IEDs of the file, each with its name there. */
-	ieds: readonly { iedRef: Scl.Ref<'IED'>; iedName: string }[]
+	/** The IEDs of the file. */
+	ieds: readonly CommunicationOfIed[]
 }
 
 export type DescribeCommunicationParams = {

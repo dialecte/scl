@@ -1,20 +1,22 @@
 import { toRef } from '@dialecte/core/helpers'
 
+import { ACCESS_POINT_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { isNativeRecord } from '@/v2019C1/extensions/reference/query/find/is-native-record'
 import { readAttributes } from '@/v2019C1/helpers'
 
 import type {
+	CommunicationOfIed,
 	DescribeCommunicationParams,
 	IedCommunicationDescription,
 	ReadIedCommunicationsParams,
 } from './read-ied-communication.types'
-import type { Config, Scl } from '@/v2019C1/config'
+import type { Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 
 /** Discover the Communication slice by the complete IED/access-point name pair; vendor elements sharing those names stay opaque. */
 export async function readIedCommunication(
 	query: Core.Query<Config>,
-	params: { iedRef: Scl.Ref<'IED'>; iedName: string },
+	params: CommunicationOfIed,
 ): Promise<IedCommunicationDescription> {
 	const [description] = await readIedCommunications(query, { ieds: [params] })
 	return description
@@ -31,7 +33,7 @@ export async function readIedCommunications(
 	const { ieds } = params
 	const below = await query.findDescendantsOfEach(
 		ieds.map(({ iedRef }) => iedRef),
-		{ collect: ['AccessPoint'] },
+		{ collect: [ACCESS_POINT_TAG] },
 	)
 	const allCommunications = await query.getRecordsByTagName('Communication')
 	const communications = allCommunications.filter(isNativeRecord)

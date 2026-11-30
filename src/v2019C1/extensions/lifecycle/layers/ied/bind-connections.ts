@@ -1,13 +1,13 @@
 import { readAttributes } from '@/v2019C1/helpers'
 
-import type { NameConnectionsParams } from './name-connections.types'
+import type { BindConnectionsParams } from './bind-connections.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 
 /** Write on each `ConnectedAP` the placement or the update added without `apUuid` the uuid of the placed access point it names. */
 export async function bindConnections(
 	tx: Core.Transaction<Config>,
-	params: NameConnectionsParams,
+	params: BindConnectionsParams,
 ): Promise<void> {
 	const connections = params.cloneMappings.filter(
 		(mapping) => mapping.target.tagName === 'ConnectedAP',

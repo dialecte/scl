@@ -24,10 +24,10 @@ import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references'
 import { ied as instantiateIed } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
+import { bindConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/bind-connections'
 import { readFileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication'
 import { resolveIedCollisions } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
 import { readInstanceRedirects } from '@/v2019C1/extensions/lifecycle/layers/ied/instance-redirects'
-import { bindConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/name-connections'
 import {
 	clearLostSubscriptions,
 	readSubscriptionsTo,

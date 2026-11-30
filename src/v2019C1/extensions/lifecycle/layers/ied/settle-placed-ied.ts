@@ -1,5 +1,5 @@
+import { bindConnections } from './bind-connections'
 import { isIsdInstance } from './is-isd-instance'
-import { bindConnections } from './name-connections'
 import { fillOriginalEdition } from './original-edition'
 
 import { REAL_DEVICE_FILE_TYPES } from '@/v2019C1/extensions/lifecycle/ied/classify-ieds.constants'
