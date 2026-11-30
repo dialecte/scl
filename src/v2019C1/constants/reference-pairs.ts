@@ -1,4 +1,4 @@
-import { LNODE_TAG } from './element-tags.constants'
+import { LNODE_TAG, LOGICAL_NODE_TAGS } from './element-tags.constants'
 
 /**
  * Complete mapping of elements that have path/name -> UUID reference pairs.
@@ -92,7 +92,7 @@ export const UUID_REFERENCE_PAIRS = {
 		{
 			attribute: { path: 'mappedDaName', uuid: 'mappedLnUuid' },
 			resolution: 'lnode',
-			target: ['LN', 'LN0'],
+			target: LOGICAL_NODE_TAGS,
 			companions: [],
 		},
 	],
@@ -100,7 +100,7 @@ export const UUID_REFERENCE_PAIRS = {
 		{
 			attribute: { path: 'mappedDoName', uuid: 'mappedLnUuid' },
 			resolution: 'lnode',
-			target: ['LN', 'LN0'],
+			target: LOGICAL_NODE_TAGS,
 			companions: [],
 		},
 	],
@@ -283,7 +283,7 @@ export const UUID_REFERENCE_PAIRS = {
 		{
 			attribute: { path: 'mappedDoName', uuid: 'mappedLnUuid' },
 			resolution: 'lnode',
-			target: ['LN', 'LN0'],
+			target: LOGICAL_NODE_TAGS,
 			companions: [],
 		},
 	],
@@ -361,7 +361,7 @@ export const TUPLE_REFERENCE_PAIRS = {
 	Association: [
 		{
 			attribute: { uuid: 'lnUuid' },
-			target: ['LN', 'LN0'],
+			target: LOGICAL_NODE_TAGS,
 			tuple: {
 				ied: { attribute: 'iedName' },
 				lDevice: 'ldInst',
@@ -374,7 +374,7 @@ export const TUPLE_REFERENCE_PAIRS = {
 	ClientLN: [
 		{
 			attribute: { uuid: 'lnUuid' },
-			target: ['LN', 'LN0'],
+			target: LOGICAL_NODE_TAGS,
 			tuple: {
 				ied: { attribute: 'iedName' },
 				lDevice: 'ldInst',
@@ -394,7 +394,7 @@ export const TUPLE_REFERENCE_PAIRS = {
 	ExtCtrl: [
 		{
 			attribute: { uuid: 'lnUuid' },
-			target: ['LN', 'LN0'],
+			target: LOGICAL_NODE_TAGS,
 			tuple: {
 				ied: { attribute: 'iedName' },
 				lDevice: 'ldInst',
@@ -407,7 +407,7 @@ export const TUPLE_REFERENCE_PAIRS = {
 	ExtRef: [
 		{
 			attribute: { uuid: 'lnUuid' },
-			target: ['LN', 'LN0'],
+			target: LOGICAL_NODE_TAGS,
 			tuple: {
 				ied: { attribute: 'iedName' },
 				lDevice: 'ldInst',
@@ -439,7 +439,7 @@ export const TUPLE_REFERENCE_PAIRS = {
 	FCDA: [
 		{
 			attribute: { uuid: 'lnUuid' },
-			target: ['LN', 'LN0'],
+			target: LOGICAL_NODE_TAGS,
 			tuple: {
 				ied: { ancestor: true },
 				lDevice: 'ldInst',
@@ -471,7 +471,7 @@ export const TUPLE_REFERENCE_PAIRS = {
 		},
 		{
 			attribute: { uuid: 'lnUuid' },
-			target: ['LN', 'LN0'],
+			target: LOGICAL_NODE_TAGS,
 			tuple: {
 				ied: { text: true },
 				lDevice: 'ldInst',
@@ -485,7 +485,7 @@ export const TUPLE_REFERENCE_PAIRS = {
 	LNode: [
 		{
 			attribute: { uuid: 'lnUuid' },
-			target: ['LN', 'LN0'],
+			target: LOGICAL_NODE_TAGS,
 			tuple: {
 				ied: { attribute: 'iedName' },
 				lDevice: 'ldInst',

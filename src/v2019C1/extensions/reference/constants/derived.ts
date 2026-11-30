@@ -11,6 +11,7 @@ import { TYPE_ID_REFERENCE_PAIRS } from './type-id-pairs'
 import { valuePatterns } from '@dialecte/core/utils'
 
 import { LNODE_NAMING_ATTRIBUTES, UUID_REFERENCE_PAIRS } from '@/v2019C1/constants'
+import { MAPPED_DATA_PARENT_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import { ROOT_ELEMENT } from '@/v2019C1/definition/constants.generated'
 import { DEFINITION } from '@/v2019C1/definition/definition.generated'
 
@@ -186,7 +187,7 @@ function buildRefEntriesByTarget(): Map<string, RefEntry[]> {
 
 function buildMappedDataDefaultAttributes(): Map<string, readonly string[]> {
 	const entries: [string, readonly string[]][] = [['LNode', LNODE_BINDING_ATTRIBUTES]]
-	for (const tagName of ['DOS', 'SDS']) {
+	for (const tagName of MAPPED_DATA_PARENT_TAG_SET) {
 		const attributeNames = MAPPED_NAME_REFS.get(tagName)
 		if (attributeNames) {
 			entries.push([tagName, ['name', 'ix', attributeNames.path, attributeNames.uuid]])
