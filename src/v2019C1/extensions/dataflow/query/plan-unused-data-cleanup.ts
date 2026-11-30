@@ -1,3 +1,8 @@
+import {
+	FCDA_LOGICAL_NODE_PAIR,
+	LOGICAL_NODE_ADDRESS_ROLES,
+} from '../constants/data-cleanup.constants'
+import { EXT_REF_LOGICAL_NODE_PAIR } from '../constants/ext-ref-state.constants'
 import { dataCleanupCapability } from './data-cleanup-capability'
 import { resolveControlBlock } from './resolve-control-block'
 
@@ -13,6 +18,11 @@ import type {
 	UnusedDataCleanupPlan,
 } from './plan-unused-data-cleanup.types'
 import type { UnusedDataSection } from './unused-data-section.types'
+
+/** The plan of a call that removes no publisher data. */
+export function emptyUnusedDataCleanupPlan(): UnusedDataCleanupPlan {
+	return { fcdas: [], dataSets: [], controlBlocks: [], confRevs: [], kept: [] }
+}
 
 /** Plans publisher data cleanup after the given subscriptions end. Reads only the cached dataflow context. */
 export async function planUnusedDataCleanup(
@@ -150,11 +160,11 @@ function planFcdas(params: {
 						dataSetNamed({ controlBlock, dataSet }),
 					)
 		const dataSetCapability = dataSet
-			? dataCleanupCapability({ node: dataSet, services: unusedData.services, senders })
+			? dataCleanupCapability({ node: dataSet, unusedData, senders })
 			: 'not-modifiable'
 		const capability =
 			dataSetCapability === 'modifiable' || readers.some((reader) => readsFcda({ reader, fcda }))
-				? dataCleanupCapability({ node: fcda, services: unusedData.services })
+				? dataCleanupCapability({ node: fcda, unusedData })
 				: dataSetCapability
 		if (capability !== 'modifiable') {
 			kept.push({ element: fcda.ref, why: capability })
@@ -182,11 +192,7 @@ function planDataSets(params: {
 		const senders = [...section.controlBlocks.values()].filter((controlBlock) =>
 			dataSetNamed({ controlBlock, dataSet }),
 		)
-		const capability = dataCleanupCapability({
-			node: dataSet,
-			services: unusedData.services,
-			senders,
-		})
+		const capability = dataCleanupCapability({ node: dataSet, unusedData, senders })
 		if (capability !== 'modifiable') {
 			kept.push({ element: dataSet.ref, why: capability })
 			continue
@@ -220,10 +226,7 @@ function planControlBlocks(params: {
 	const kept: KeptCleanup[] = []
 	const controlBlocks: ControlBlockNode[] = []
 	for (const controlBlock of affected.values()) {
-		const capability = dataCleanupCapability({
-			node: controlBlock,
-			services: unusedData.services,
-		})
+		const capability = dataCleanupCapability({ node: controlBlock, unusedData })
 		if (capability !== 'modifiable') {
 			kept.push({ element: controlBlock.ref, why: capability })
 			continue
@@ -319,10 +322,16 @@ function readsFcda(params: { reader: IedNode<'ExtRef'>; fcda: IedNode<'FCDA'> })
 		record: params.fcda.record,
 		defaults: 'none',
 	})
+	const readerUuid = reader[EXT_REF_LOGICAL_NODE_PAIR.attribute.uuid]
+	const fcdaUuid = fcda[FCDA_LOGICAL_NODE_PAIR.attribute.uuid]
 	const sameLogicalNode =
-		reader.lnUuid !== undefined && fcda.lnUuid !== undefined
-			? reader.lnUuid === fcda.lnUuid
-			: ['ldInst', 'prefix', 'lnClass', 'lnInst'].every((name) => reader[name] === fcda[name])
+		readerUuid !== undefined && fcdaUuid !== undefined
+			? readerUuid === fcdaUuid
+			: LOGICAL_NODE_ADDRESS_ROLES.every(
+					(role) =>
+						reader[EXT_REF_LOGICAL_NODE_PAIR.tuple[role] ?? ''] ===
+						fcda[FCDA_LOGICAL_NODE_PAIR.tuple[role] ?? ''],
+				)
 	return (
 		sameLogicalNode &&
 		reader.doName === fcda.doName &&

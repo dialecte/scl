@@ -1,3 +1,4 @@
+import type { CONF_REV_CONTROL_TAG_NAMES } from './bump-data-set-conf-revs.constants'
 import type { Config } from '@/v2019C1/config'
 import type {
 	ConfRevBump,
@@ -16,3 +17,6 @@ export type ConfRevBumps = { bumps: ConfRevBump[]; notRaised: ConfRevNotRaised[]
 
 /** A reader of a document: a report's query or an apply's transaction. */
 export type Reader = Core.Query<Config> | Core.Transaction<Config>
+
+/** A control block naming a data set by `datSet` and carrying a configuration revision. */
+export type ConfRevControlTag = (typeof CONF_REV_CONTROL_TAG_NAMES)[number]

@@ -263,10 +263,19 @@ transaction:
   nothing is written; when it is the publisher, its registrations are kept, listed with `eng-right-fix`.
 - **Publisher data.** The default `cleanup: 'subscriptions'` leaves data sets, entries and control blocks alone.
   `unused-data` removes `FCDA`s no remaining subscriber of a sending control block reads, then data sets made empty, then
-  control blocks left with no registration, bound `ExtRef` or data set. Data-set modification uses `ConfDataSet`; block
-  deletion uses `GSESettings`, `SMVSettings` or `ReportSettings`. A fixed, non-modifiable, engineering-right-restricted
-  or still-used element stays and is listed in `kept`. Deleting a GOOSE or sampled-value block also removes its
-  communication entry through the normal delete cascade.
+  control blocks left with no registration, bound `ExtRef` or data set. What may go is read from the publisher's
+  `Services`, each value with its schema default:
+  - **Data sets** (`ConfDataSet`): without it, existing data sets may change; `modify` reads `true` when absent; a data
+    set holding more entries than `maxAttributes` stays (`not-modifiable`).
+  - **Control blocks** (`GSESettings`, `SMVSettings`, `ReportSettings`): a block goes only when no value of its
+    settings is `Fix`; an absent value reads `Fix`, so the block stays (`fixed`). A `datSet` reading `Fix` also keeps
+    the data set and its entries (`fixed`). No settings element: the block and its data set stay (`not-modifiable`).
+  - **Engineering right** (`engright`): a publisher with `engRight="fix"`, or with `engRight="dataflow"` whose `owner` is
+    written and differs from the `Header` `id`, keeps its entries, data sets and control blocks.
+
+  A still-used element stays as `used`. Every kept element is listed in `kept`. Deleting a GOOSE or sampled-value block
+  also removes its communication entry through the normal delete cascade.
+
 - **Configuration revision.** Every surviving report, GOOSE or sampled-value control block whose data-set structure or
   reference changes rises once by 10,000. Invalid counters and counters that would overflow stay unchanged.
 

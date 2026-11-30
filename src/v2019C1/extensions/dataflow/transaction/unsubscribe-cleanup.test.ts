@@ -1,5 +1,8 @@
 import { runUnsubscribeCases } from './__tests__/unsubscribe-cases'
+import unsubscribeCleanupDataSetServices from './fixtures/unsubscribe/unsubscribe-cleanup-data-set-services.xml?raw'
+import unsubscribeCleanupOwner from './fixtures/unsubscribe/unsubscribe-cleanup-owner.xml?raw'
 import unsubscribeCleanupRights from './fixtures/unsubscribe/unsubscribe-cleanup-rights.xml?raw'
+import unsubscribeCleanupSettings from './fixtures/unsubscribe/unsubscribe-cleanup-settings.xml?raw'
 import unsubscribeCleanup from './fixtures/unsubscribe/unsubscribe-cleanup.xml?raw'
 
 import { describe } from 'vitest'
@@ -126,6 +129,107 @@ describe('unsubscribe - unused-data cleanup capabilities', () => {
 				],
 			},
 		},
+		'another control-block setting Fix → its data set goes and the block stays fixed': {
+			sourceXml: unsubscribeCleanupSettings,
+			extRefs: ['ext-app-fixed'],
+			cleanup: 'unused-data',
+			result: {
+				unbound: ['ext-app-fixed'],
+				registrations: [{ element: 'registration-app-fixed', effect: 'deleted' }],
+				kept: [{ element: 'cb-app-fixed', why: 'fixed' }],
+				fcdas: ['fcda-app-fixed'],
+				dataSets: ['ds-app-fixed'],
+				confRevs: [{ controlBlock: 'cb-app-fixed', from: '1', to: '10001' }],
+			},
+			expectedQueries: ['//default:GSEControl[@name="g-app-fixed"]'],
+		},
+		'control-block name setting absent → it reads Fix and the block stays fixed': {
+			sourceXml: unsubscribeCleanupSettings,
+			extRefs: ['ext-cb-name-default'],
+			cleanup: 'unused-data',
+			result: {
+				unbound: ['ext-cb-name-default'],
+				registrations: [{ element: 'registration-cb-name-default', effect: 'deleted' }],
+				kept: [{ element: 'cb-cb-name-default', why: 'fixed' }],
+				fcdas: ['fcda-cb-name-default'],
+				dataSets: ['ds-cb-name-default'],
+				confRevs: [{ controlBlock: 'cb-cb-name-default', from: '1', to: '10001' }],
+			},
+		},
+		'no ConfDataSet → existing data sets may be modified: the entry, data set and control block go':
+			{
+				sourceXml: unsubscribeCleanupDataSetServices,
+				extRefs: ['ext-no-conf-data-set'],
+				cleanup: 'unused-data',
+				result: {
+					unbound: ['ext-no-conf-data-set'],
+					registrations: [{ element: 'registration-no-conf-data-set', effect: 'deleted' }],
+					fcdas: ['fcda-no-conf-data-set'],
+					dataSets: ['ds-no-conf-data-set'],
+					controlBlocks: ['cb-no-conf-data-set'],
+				},
+				unexpectedQueries: ['//default:GSEControl[@name="g-no-conf-data-set"]'],
+			},
+		'ConfDataSet without modify → modify reads true: the entry, data set and control block go': {
+			sourceXml: unsubscribeCleanupDataSetServices,
+			extRefs: ['ext-modify-default'],
+			cleanup: 'unused-data',
+			result: {
+				unbound: ['ext-modify-default'],
+				registrations: [{ element: 'registration-modify-default', effect: 'deleted' }],
+				fcdas: ['fcda-modify-default'],
+				dataSets: ['ds-modify-default'],
+				controlBlocks: ['cb-modify-default'],
+			},
+		},
+		'data set holding more entries than maxAttributes → its entries, data set and control block stay':
+			{
+				sourceXml: unsubscribeCleanupDataSetServices,
+				extRefs: ['ext-max-attributes'],
+				cleanup: 'unused-data',
+				result: {
+					unbound: ['ext-max-attributes'],
+					registrations: [{ element: 'registration-max-attributes', effect: 'deleted' }],
+					kept: [
+						{ element: 'fcda-max-attributes-general', why: 'not-modifiable' },
+						{ element: 'fcda-max-attributes-q', why: 'not-modifiable' },
+						{ element: 'ds-max-attributes', why: 'not-modifiable' },
+						{ element: 'cb-max-attributes', why: 'used' },
+					],
+				},
+				expectedQueries: ['//default:DataSet[@name="DS-max-attributes"][count(default:FCDA)=2]'],
+			},
+		'publisher received with dataflow right from another project → its entry, data set and control block stay':
+			{
+				sourceXml: unsubscribeCleanupOwner,
+				extRefs: ['ext-other-project'],
+				cleanup: 'unused-data',
+				result: {
+					unbound: ['ext-other-project'],
+					registrations: [{ element: 'registration-other-project', effect: 'deleted' }],
+					kept: [
+						{ element: 'fcda-other-project', why: 'engright' },
+						{ element: 'ds-other-project', why: 'engright' },
+						{ element: 'cb-other-project', why: 'engright' },
+					],
+				},
+				expectedQueries: [
+					'//default:GSEControl[@name="g-other-project"][@datSet="DS-other-project"]',
+				],
+			},
+		'publisher with dataflow right owned by this project → its unused entry, data set and control block go':
+			{
+				sourceXml: unsubscribeCleanupOwner,
+				extRefs: ['ext-own-dataflow'],
+				cleanup: 'unused-data',
+				result: {
+					unbound: ['ext-own-dataflow'],
+					registrations: [{ element: 'registration-own-dataflow', effect: 'deleted' }],
+					fcdas: ['fcda-own-dataflow'],
+					dataSets: ['ds-own-dataflow'],
+					controlBlocks: ['cb-own-dataflow'],
+				},
+			},
 	}
 
 	runUnsubscribeCases({ testCases })

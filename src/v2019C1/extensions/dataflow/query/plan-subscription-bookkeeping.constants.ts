@@ -8,6 +8,12 @@ export const KEPT_REGISTRATION_REASONS = [
 /** The engineering right that blocks every change of an IED. */
 export const FIXED_ENGINEERING_RIGHT = 'fix'
 
+/** The engineering right of an IED received to add data flow to it. */
+export const DATAFLOW_ENGINEERING_RIGHT = 'dataflow'
+
+/** The attribute of an IED naming its owner project by its Header id; absent, the project of the file holding it. */
+export const OWNER_ATTRIBUTE = 'owner'
+
 /** The attribute of an IED holding its engineering right. */
 export const ENGINEERING_RIGHT_ATTRIBUTE = 'engRight'
 

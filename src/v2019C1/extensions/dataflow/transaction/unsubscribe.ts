@@ -2,7 +2,10 @@ import { companionsIn } from '../query/companions-of'
 import { createDataflowContext } from '../query/dataflow-context'
 import { describeDocument } from '../query/describe-document'
 import { isFixed, planSubscriptionBookkeeping } from '../query/plan-subscription-bookkeeping'
-import { planUnusedDataCleanup } from '../query/plan-unused-data-cleanup'
+import {
+	emptyUnusedDataCleanupPlan,
+	planUnusedDataCleanup,
+} from '../query/plan-unused-data-cleanup'
 import { signalsByElement } from '../query/signals-by-element'
 import { unlink } from './unlink'
 
@@ -47,12 +50,10 @@ export async function unsubscribe(
 	const cleanup =
 		params.cleanup === 'unused-data'
 			? await planUnusedDataCleanup({ context, ending, bookkeeping })
-			: { fcdas: [], dataSets: [], controlBlocks: [], confRevs: [], kept: [] }
+			: emptyUnusedDataCleanupPlan()
 
 	const result: UnsubscribeResult = {
-		unbound: [],
-		removed: [],
-		unlinked: [],
+		...emptyUnsubscribeResult(),
 		registrations: bookkeeping.registrations,
 		supervisions: bookkeeping.supervisions.map(({ dai }) => dai),
 		kept: [...bookkeeping.kept, ...cleanup.kept],
@@ -90,6 +91,21 @@ export async function unsubscribe(
 	for (const { val } of bookkeeping.supervisions) await tx.delete(val)
 	await applyUnusedDataCleanup(tx, cleanup)
 	return result
+}
+
+export function emptyUnsubscribeResult(): UnsubscribeResult {
+	return {
+		unbound: [],
+		removed: [],
+		unlinked: [],
+		registrations: [],
+		supervisions: [],
+		kept: [],
+		fcdas: [],
+		dataSets: [],
+		controlBlocks: [],
+		confRevs: [],
+	}
 }
 
 async function applyUnusedDataCleanup(

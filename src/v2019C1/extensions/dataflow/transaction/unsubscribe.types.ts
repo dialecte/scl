@@ -1,13 +1,15 @@
+import type { KEPT_CLEANUP_REASONS } from '../constants/data-cleanup.constants'
 import type {
 	KeptRegistration,
 	RegistrationOperation,
 } from '../query/plan-subscription-bookkeeping.types'
 import type { Scl } from '@/v2019C1/config'
+import type { ConfRevControlTag } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.types'
 
-export type KeptCleanupReason = 'fixed' | 'not-modifiable' | 'engright' | 'used'
+export type KeptCleanupReason = (typeof KEPT_CLEANUP_REASONS)[number]
 
 export type KeptCleanup = {
-	element: Scl.Ref<'FCDA' | 'DataSet' | 'GSEControl' | 'SampledValueControl' | 'ReportControl'>
+	element: Scl.Ref<'FCDA' | 'DataSet' | ConfRevControlTag>
 	why: KeptCleanupReason
 }
 
@@ -35,10 +37,10 @@ export type UnsubscribeResult = {
 	/** Removed data sets. */
 	dataSets: Scl.Ref<'DataSet'>[]
 	/** Removed control blocks. */
-	controlBlocks: Scl.Ref<'GSEControl' | 'SampledValueControl' | 'ReportControl'>[]
+	controlBlocks: Scl.Ref<ConfRevControlTag>[]
 	/** Configuration revisions raised by data-set structure or reference changes. */
 	confRevs: {
-		controlBlock: Scl.Ref<'GSEControl' | 'SampledValueControl' | 'ReportControl'>
+		controlBlock: Scl.Ref<ConfRevControlTag>
 		from: string
 		to: string
 	}[]

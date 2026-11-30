@@ -1,101 +1,129 @@
+import {
+	DATA_SET_SERVICE_TAG,
+	FIXED_SETTING,
+	SETTINGS_TAG_BY_CONTROL_BLOCK,
+} from '../constants/data-cleanup.constants'
 import { isFixed } from './plan-subscription-bookkeeping'
-import { BOOLEAN_TRUE_VALUES } from './plan-subscription-bookkeeping.constants'
+import {
+	BOOLEAN_TRUE_VALUES,
+	DATAFLOW_ENGINEERING_RIGHT,
+	ENGINEERING_RIGHT_ATTRIBUTE,
+	OWNER_ATTRIBUTE,
+} from './plan-subscription-bookkeeping.constants'
 
-import { readAttribute } from '@/v2019C1/helpers'
+import { CONF_REV_CONTROL_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.constants'
+import { readAttribute, readAttributes } from '@/v2019C1/helpers'
 
 import type {
+	CleanupServiceTag,
 	DataCleanupCapability,
 	DataCleanupCapabilityParams,
 } from './data-cleanup-capability.types'
-import type { IedNode } from './ied-section.types'
+import type { ControlBlockNode, IedNode } from './ied-section.types'
+import type { UnusedDataSection } from './unused-data-section.types'
+import type { AnyRawRecord } from '@dialecte/core'
 
-/** Whether an IED's capabilities allow cleanup of a data set entry, data set or control block. */
+type CleanupCapabilities = DataCleanupCapabilityParams['unusedData']
+
+/** Whether an IED's capabilities and engineering right allow cleanup of a data set entry, data set or control block. */
 export function dataCleanupCapability(params: DataCleanupCapabilityParams): DataCleanupCapability {
-	const { node, services } = params
+	const { node, unusedData } = params
 	if (isFixed({ ancestry: node.ancestry })) return 'engright'
-	if (node.record.tagName === 'FCDA' || node.record.tagName === 'DataSet') {
-		const capability = dataSetCapability({
-			node: node as IedNode<'FCDA' | 'DataSet'>,
-			services,
-		})
-		if (capability !== 'modifiable' || node.record.tagName === 'FCDA') return capability
-		for (const sender of params.senders ?? []) {
-			const senderCapability = dataSetReferenceCapability({ node: sender, services })
-			if (senderCapability === 'fixed') return 'fixed'
-			if (senderCapability !== 'modifiable') return senderCapability
-		}
-		return 'modifiable'
+	if (isReceivedForDataflow({ ancestry: node.ancestry, projectId: unusedData.projectId }))
+		return 'engright'
+	if (isControlBlockNode(node)) return controlBlockCapability({ node, unusedData })
+	const capability = dataSetCapability({ node, unusedData })
+	if (capability !== 'modifiable' || node.ref.tagName === 'FCDA') return capability
+	for (const sender of params.senders ?? []) {
+		const senderCapability = dataSetReferenceCapability({ node: sender, unusedData })
+		if (senderCapability !== 'modifiable') return senderCapability
 	}
-	return controlBlockCapability({
-		node: node as IedNode<'GSEControl' | 'SampledValueControl' | 'ReportControl'>,
-		services,
-	})
+	return 'modifiable'
 }
 
-function dataSetCapability(params: {
-	node: IedNode<'FCDA' | 'DataSet'>
-	services: DataCleanupCapabilityParams['services']
-}): DataCleanupCapability {
-	const service = serviceOf({
-		node: params.node,
-		services: params.services,
-		tagName: 'ConfDataSet',
-	})
-	if (!service) return 'not-modifiable'
-	const modify = readAttribute({ record: service.record, name: 'modify', defaults: 'none' })
-	return BOOLEAN_TRUE_VALUES.has(modify) ? 'modifiable' : 'not-modifiable'
+function isControlBlockNode(node: DataCleanupCapabilityParams['node']): node is ControlBlockNode {
+	return CONF_REV_CONTROL_TAGS.has(node.ref.tagName)
 }
 
-function controlBlockCapability(params: {
-	node: IedNode<'GSEControl' | 'SampledValueControl' | 'ReportControl'>
-	services: DataCleanupCapabilityParams['services']
-}): DataCleanupCapability {
-	const tagName = settingTagOf(
-		params.node.record.tagName as 'GSEControl' | 'SampledValueControl' | 'ReportControl',
+/** Whether the IED was received from another project with the right to add data flow to it: nothing of it is removed. */
+function isReceivedForDataflow(params: {
+	ancestry: readonly AnyRawRecord[]
+	projectId: string | undefined
+}): boolean {
+	const ied = params.ancestry.find((record) => record.tagName === 'IED')
+	if (!ied) return false
+	if (
+		readAttribute({ record: ied, name: ENGINEERING_RIGHT_ATTRIBUTE }) !== DATAFLOW_ENGINEERING_RIGHT
 	)
-	const service = serviceOf({ node: params.node, services: params.services, tagName })
-	if (!service) return 'not-modifiable'
-	return configuredControlBlockCapability({ service })
+		return false
+	const owner = readAttribute({ record: ied, name: OWNER_ATTRIBUTE, defaults: 'none' })
+	return owner !== '' && owner !== params.projectId
 }
 
-function dataSetReferenceCapability(params: {
-	node: IedNode<'GSEControl' | 'SampledValueControl' | 'ReportControl'>
-	services: DataCleanupCapabilityParams['services']
+/**
+ * Existing data sets may be modified when no ConfDataSet says otherwise; one holding more entries than its
+ * `maxAttributes` may not.
+ */
+function dataSetCapability(params: {
+	node: IedNode<'FCDA'> | IedNode<'DataSet'>
+	unusedData: CleanupCapabilities
 }): DataCleanupCapability {
 	const service = serviceOf({
 		node: params.node,
-		services: params.services,
-		tagName: settingTagOf(
-			params.node.record.tagName as 'GSEControl' | 'SampledValueControl' | 'ReportControl',
-		),
+		services: params.unusedData.services,
+		tagName: DATA_SET_SERVICE_TAG,
+	})
+	if (!service) return 'modifiable'
+	const modify = readAttribute({ record: service.record, name: 'modify' })
+	if (!BOOLEAN_TRUE_VALUES.has(modify)) return 'not-modifiable'
+	const maxAttributes = readAttribute({
+		record: service.record,
+		name: 'maxAttributes',
+		defaults: 'none',
+	})
+	const dataSet =
+		params.node.ref.tagName === 'DataSet' ? params.node.record : params.node.ancestry.at(-1)
+	const entries = dataSet?.children.filter((child) => child.tagName === 'FCDA').length ?? 0
+	return maxAttributes !== '' && entries > Number(maxAttributes) ? 'not-modifiable' : 'modifiable'
+}
+
+/** A control block may be deleted only when no value of its Settings element, defaults included, is `Fix`. */
+function controlBlockCapability(params: {
+	node: ControlBlockNode
+	unusedData: CleanupCapabilities
+}): DataCleanupCapability {
+	const service = serviceOf({
+		node: params.node,
+		services: params.unusedData.services,
+		tagName: SETTINGS_TAG_BY_CONTROL_BLOCK[params.node.ref.tagName],
 	})
 	if (!service) return 'not-modifiable'
-	const datSet = readAttribute({ record: service.record, name: 'datSet', defaults: 'none' })
-	if (datSet === 'Fix') return 'fixed'
-	return datSet === 'Conf' || datSet === 'Dyn' ? 'modifiable' : 'not-modifiable'
+	return Object.values(readAttributes({ record: service.record })).includes(FIXED_SETTING)
+		? 'fixed'
+		: 'modifiable'
 }
 
-function configuredControlBlockCapability(params: {
-	service: DataCleanupCapabilityParams['services'][number]
+/** A data set may change only when no control block naming it has its `datSet` setting, by default, `Fix`. */
+function dataSetReferenceCapability(params: {
+	node: ControlBlockNode
+	unusedData: CleanupCapabilities
 }): DataCleanupCapability {
-	const cbName = readAttribute({ record: params.service.record, name: 'cbName', defaults: 'none' })
-	if (cbName === 'Fix') return 'fixed'
-	return cbName === 'Conf' ? 'modifiable' : 'not-modifiable'
-}
-
-function settingTagOf(
-	controlBlockTag: 'GSEControl' | 'SampledValueControl' | 'ReportControl',
-): 'GSESettings' | 'SMVSettings' | 'ReportSettings' {
-	if (controlBlockTag === 'GSEControl') return 'GSESettings'
-	if (controlBlockTag === 'SampledValueControl') return 'SMVSettings'
-	return 'ReportSettings'
+	const service = serviceOf({
+		node: params.node,
+		services: params.unusedData.services,
+		tagName: SETTINGS_TAG_BY_CONTROL_BLOCK[params.node.ref.tagName],
+	})
+	if (!service) return 'not-modifiable'
+	return readAttribute({ record: service.record, name: 'datSet' }) === FIXED_SETTING
+		? 'fixed'
+		: 'modifiable'
 }
 
 function serviceOf(params: {
 	node: IedNode
-	services: DataCleanupCapabilityParams['services']
-	tagName: DataCleanupCapabilityParams['services'][number]['record']['tagName']
-}): DataCleanupCapabilityParams['services'][number] | undefined {
+	services: UnusedDataSection['services']
+	tagName: CleanupServiceTag
+}): UnusedDataSection['services'][number] | undefined {
 	const accessPoint = params.node.ancestry.find((record) => record.tagName === 'AccessPoint')
 	const sameIed = params.services.filter(
 		(service) => service.record.tagName === params.tagName && service.ied.id === params.node.ied.id,

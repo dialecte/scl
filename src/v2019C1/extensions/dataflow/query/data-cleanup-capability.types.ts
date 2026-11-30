@@ -1,10 +1,16 @@
+import type { CLEANUP_SERVICE_TAGS } from '../constants/data-cleanup.constants'
+import type { KeptCleanupReason } from '../transaction/unsubscribe.types'
 import type { ControlBlockNode, IedNode } from './ied-section.types'
+import type { UnusedDataSection } from './unused-data-section.types'
+
+/** A Services element the unused-data cleanup reads. */
+export type CleanupServiceTag = (typeof CLEANUP_SERVICE_TAGS)[number]
 
 export type DataCleanupCapabilityParams = {
-	node: IedNode<'FCDA' | 'DataSet' | 'GSEControl' | 'SampledValueControl' | 'ReportControl'>
-	services: readonly IedNode<'ConfDataSet' | 'GSESettings' | 'SMVSettings' | 'ReportSettings'>[]
+	node: IedNode<'FCDA'> | IedNode<'DataSet'> | ControlBlockNode
+	unusedData: Pick<UnusedDataSection, 'services' | 'projectId'>
 	/** Control blocks that still name the data set. */
 	senders?: readonly ControlBlockNode[]
 }
 
-export type DataCleanupCapability = 'modifiable' | 'fixed' | 'not-modifiable' | 'engright'
+export type DataCleanupCapability = 'modifiable' | Exclude<KeptCleanupReason, 'used'>
