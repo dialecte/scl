@@ -8,12 +8,14 @@ import type * as Core from '@dialecte/core'
 
 /**
  * Query extension: the file types an IED can be exported as by `extract.ied`, in a fixed order (ISD, CID, IID), each offered
- * or refused with the key and data of the error the export would throw: an ISD for a specification IED only, a CID for a real
- * IED whose connections hold a network address, an IID for any real IED. A tool shows the entries from it and never
- * re-derives the rule. Refused as the export is for an IED the document does not hold (`ELEMENT_NOT_FOUND`) or one without a
- * name.
+ * or refused with the key and data of the error the export would throw: an ISD for a specification IED only; a CID or an
+ * IID for a real IED the project holds whole (`IED_PARTIAL` for one with the `fix` or `dataflow` right whose owner is
+ * absent or not the document's own Header id), a CID only when its connections hold a network address. A tool shows the
+ * entries from it and never re-derives the rule. Refused as the export is for an IED the document does not hold
+ * (`ELEMENT_NOT_FOUND`) or one without a name, and `ASSERTION_FAILED` when an owner must be compared and the document
+ * names itself in no Header id.
  *
- * @intent which exports an IED offers, can this IED be exported as a CID, can this IED be exported as an IID, can this IED be exported as an ISD, why is the CID export refused
+ * @intent which exports an IED offers, can this IED be exported as a CID, can this IED be exported as an IID, can this IED be exported as an ISD, why is the CID export refused, why is the IID export refused
  */
 export async function exportOptions(
 	query: Core.Query<Config>,

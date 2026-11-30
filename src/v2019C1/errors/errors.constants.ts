@@ -255,6 +255,15 @@ export const SCL_ERRORS = defineErrors({
 		message: 'This name is no name for a placed IED',
 	},
 	/**
+	 * The selected IED may be held only partly: it holds the `fix` or `dataflow` engineering right and its `owner` is absent or
+	 * not the project's Header id (another project's IED, received in part). A CID or an IID of it would describe the whole
+	 * IED from a part of it. `meta: { ied, engRight, owner?, project? }`: `owner` and `project` when the IED holds an owner.
+	 */
+	IED_PARTIAL: {
+		code: 'SCL2021',
+		message: 'The selected IED may be held only partly in this project',
+	},
+	/**
 	 * A signal linked to an element it cannot be implemented by (a `SourceRef` to an `ExtCtrl`).
 	 * `meta: { signal: { tagName, id }, implementation: { tagName, id } }`
 	 */
