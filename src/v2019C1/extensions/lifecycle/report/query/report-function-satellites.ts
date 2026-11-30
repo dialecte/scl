@@ -2,7 +2,10 @@ import { foldSatelliteCompanions } from './satellite-companions'
 
 import { toRef } from '@dialecte/core/helpers'
 
-import { resolveFunctionSatellites } from '@/v2019C1/extensions/lifecycle/layers/function'
+import {
+	COPIED_FUNCTION_SATELLITE_CONTAINERS,
+	resolveFunctionSatellites,
+} from '@/v2019C1/extensions/lifecycle/layers/function'
 
 import type { Config, Scl } from '@/v2019C1/config'
 import type { FsdFunctionRef } from '@/v2019C1/extensions/lifecycle/contract.types'
@@ -61,12 +64,15 @@ export async function foldCarriedSatellites(
 		scope: ContributionScope
 		/** Where the levels of the template land on elements the project holds: a category is found by name only there. */
 		landings: readonly RedirectMapping[]
+		/** A copy of the function on its own: the roles it is allocated to are folded with its categories. */
+		joinsRoles?: boolean
 	},
 ): Promise<InstanceDiff> {
 	const { sourceQuery, functionRef, instance, report } = params
 	const satelliteRefs = await resolveFunctionSatellites(sourceQuery, {
 		primaryRef: functionRef,
 		leftOut: params.selection?.within,
+		...(params.joinsRoles ? { containers: COPIED_FUNCTION_SATELLITE_CONTAINERS } : {}),
 	})
 	const instanceSatelliteRefs = instance
 		? await resolveFunctionSatellites(query, {

@@ -86,6 +86,7 @@ export async function resolveSatelliteMappings(
 			decision: decisionMappings?.get(ref.id),
 			matchKey,
 			landings: params.landings,
+			copy: params.copy,
 		})
 		// the instance holds an element for it, but nothing tells which: the consumer's to map
 		const heldUntold = !resolved.existing && undecidedSourceIds.has(ref.id)

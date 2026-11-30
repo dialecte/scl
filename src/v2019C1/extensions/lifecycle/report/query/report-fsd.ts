@@ -3,6 +3,7 @@ import { buildReportInstance } from './report-instance'
 
 import { toRef } from '@dialecte/core/helpers'
 
+import { copyMappingScope } from '@/v2019C1/extensions/lifecycle/copy/copy-mapping-scope'
 import { scopeFunctionCarried } from '@/v2019C1/extensions/lifecycle/cross-cutting/carried-satellites'
 import { withReferencesNotPlaced } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope'
 import { assembleReport } from '@/v2019C1/extensions/lifecycle/engine/diff'
@@ -147,6 +148,15 @@ export async function reportFsd(
 						landing,
 						placementLevels: placement.levels,
 					})
+		// a copy inside one document reuses as its own a shared element held by a level it lands inside, and joins the
+		// roles the function is allocated to
+		const copied = params.diffPolicy.sourceIsProject === true
+		const diffPolicy = copied
+			? {
+					...params.diffPolicy,
+					copy: copyMappingScope({ rootIds: [functionRef.id ?? ''], anchor: landing }),
+				}
+			: params.diffPolicy
 		const instanceDiff = await reportFunction(query, {
 			templateLevels,
 			pass: params.pass,
@@ -158,7 +168,8 @@ export async function reportFsd(
 			anchor: landing,
 			notPlaced: carried?.leaveOut ?? new Set(),
 			removalBase,
-			diffPolicy: params.diffPolicy,
+			diffPolicy,
+			joinsRoles: copied,
 			placeholderLineages: params.placeholderLineages,
 			namesFollow,
 			placementListing: params.placementListing,

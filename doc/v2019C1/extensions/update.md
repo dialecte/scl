@@ -317,6 +317,20 @@ query and `anchor` the parent the consumer picked: `report` lists the copy as a 
   **every** function it composes, its `FunctionRef`s naming the copies; a role (`AllocationRole`) or a category it
   shares is reused, given one reference to each copy; a variable or a behaviour applying to what it copies is copied
   with it, named apart. A reference to a level of the topology still names that level.
+- **Categories and roles of a copied function**: a copied `Function` (`verb: 'fsd'`) joins every category classifying
+  it and every role (`AllocationRole`) allocating it or one of its subfunctions: each gains one reference per reference
+  it holds naming what the copy copies, naming the copy; no category or role is created, none duplicated, and what it
+  named before stays as it was (nothing is told left behind). The report lists each as a `kind: 'shared'` row, the
+  references it gains with the function's group. A choice creating a role in place of one of them (`{ create }`) is
+  refused by `report` and `apply` with `OPTION_NOT_AVAILABLE` (`meta: { option: 'mappings', value: 'create',
+  sourceId }`). A copied `Application` (`verb: 'asd'`) joins the roles it refers to
+  (`AllocationRoleRef`), not a role that only allocates one of the functions it composes.
+- **A shared row is the copy's own where it lands inside**: a category or a role outside what the copy copies, held by
+  a level (Substation, VoltageLevel, Bay) that is or holds every parent the copy lands under — the anchor, and each
+  function's landing when its level has a row —, is the copy's own: its row is `locked`, on that element, one
+  candidate, and a choice made for it is refused (`MAPPING_CHOICE_LOCKED`) by `report` and `apply` alike. Landing
+  outside that level, the row is a choice pre-selected on that element (`reason: 'lineage'`), the other elements of the
+  tag offered: a choice is followed, the copy joining the element chosen.
 - **Where the functions land — one row per source level**: functions sitting on one level of the topology land under
   the anchor, with no row. Sitting on several (an application whose functions are in two bays), the report lists one
   `kind: 'level'` mapping per level they sit on, top-down: a copy's row says where the **content** of that level lands
@@ -623,7 +637,7 @@ type ReportMapping = {
 	parentPath?: string // for an element to create: the path of the element it is created under
 	reason: MappingReason // 'decision' | 'lineage' | 'name' | 'anchor' | 'only' | 'none'
 	ambiguous: boolean // something qualified and nothing was picked
-	locked: boolean // the instance being updated already carries this mapping: shown, not changeable
+	locked: boolean // the instance being updated already carries this mapping, or a copy landing inside the level holding the element reuses it: shown, not changeable
 	candidates: MappingCandidate[]
 	dependsOn?: string // the mapping this one follows from (the level above)
 	appliedRef?: AnyRefOrRecord // filled by `apply`: the element it became, or was mapped onto

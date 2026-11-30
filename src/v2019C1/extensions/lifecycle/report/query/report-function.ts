@@ -64,6 +64,8 @@ export async function reportFunction(
 		templateLevels: readonly TemplateLevel[]
 		/** On a first placement of its own, what of it is not written (record ids): see `collectUndeclaredNodeReferences`. */
 		notPlaced?: ReadonlySet<string>
+		/** A copy of the function on its own: it joins the roles it is allocated to, listed with its categories. */
+		joinsRoles?: boolean
 	},
 ): Promise<InstanceDiff> {
 	const { sourceQuery, functionRef, instance } = params
@@ -125,6 +127,7 @@ export async function reportFunction(
 		placeholderLineages: params.placeholderLineages,
 		namesFollow: params.namesFollow,
 		selection: params.selection,
+		joinsRoles: params.joinsRoles,
 	})
 	await foldCrossCuttingSatellites(query, {
 		scope,

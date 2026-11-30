@@ -7,6 +7,8 @@ import { SCL_DIALECTE_CONFIG } from '@/v2019C1/config'
 import { SCL_ERRORS } from '@/v2019C1/errors'
 import { findComposedFunctionRefs } from '@/v2019C1/extensions/lifecycle/instance/composed-functions'
 import { placedFunctionTag } from '@/v2019C1/extensions/lifecycle/layers/function/placed-function-tag'
+import { resolveFunctionSatellites } from '@/v2019C1/extensions/lifecycle/layers/function/satellites'
+import { FUNCTION_ROLE_CONTAINERS } from '@/v2019C1/extensions/lifecycle/layers/function/satellites.constants'
 import { readSourceLevels } from '@/v2019C1/extensions/lifecycle/layers/topology/resolve-primary-placement'
 import { throwRefusal } from '@/v2019C1/extensions/lifecycle/refusal'
 import { isTopologyLevel } from '@/v2019C1/helpers'
@@ -21,7 +23,8 @@ import type * as Core from '@dialecte/core'
  * offer, with `OPTION_NOT_AVAILABLE`: one read from another document than the one it is pasted into, or made with
  * another verb than `fsd` or `asd` (`meta: { option: 'scenario', value: 'copy' }`); a root other than a Function (fsd)
  * or an Application (asd) (`{ option: 'ref', value: <its tag> }`); an application merged onto the functions it
- * composes (`{ option: 'sharedFunctions', value: 'merge' }`).
+ * composes (`{ option: 'sharedFunctions', value: 'merge' }`); a copied function's role to be created in place of the one
+ * it joins (`{ option: 'mappings', value: 'create', sourceId }`).
  * A parent the definition does not let the copy sit under is refused with `INVALID_PARENT_CHILD`; a choice for a level
  * row the paste cannot honour as `assertLevelChoicesFit` says. Nothing for another scenario.
  */
@@ -64,7 +67,15 @@ export async function assertCopyFits(params: AssertCopyFitsParams): Promise<void
 		tagName: placedFunctionTag(target.anchor),
 		operation,
 	})
-	if (target.verb !== 'asd') return
+	if (target.verb === 'fsd') {
+		await assertNoRoleCreated({
+			sourceQuery: target.sourceQuery,
+			functionRef: target.ref,
+			decisionMappings: target.resolution?.mappings,
+			operation,
+		})
+		return
+	}
 	// an application and the functions it composes are pasted under a level of the topology
 	if (!isTopologyLevel(target.anchor.tagName)) {
 		return throwDialecteError('INVALID_PARENT_CHILD', {
@@ -165,5 +176,35 @@ async function assertLevelChoicesFit(params: {
 		for (const primaryTag of primaryTags) {
 			assertParentAdmits({ anchor: existing, tagName: primaryTag as Scl.ElementsOf, operation })
 		}
+	})
+}
+
+/**
+ * A copied function joins the roles allocating the original, it creates none: a choice creating one in place of such a
+ * role is refused with `OPTION_NOT_AVAILABLE` (`meta: { option: 'mappings', value: 'create', sourceId }`). One read of
+ * the roles, only when a choice creates something.
+ */
+async function assertNoRoleCreated(params: {
+	sourceQuery: Core.Query<Config>
+	functionRef: Scl.Ref<Scl.ElementsOf>
+	decisionMappings: DecisionMappings | undefined
+	operation: string
+}): Promise<void> {
+	const { sourceQuery, functionRef, decisionMappings, operation } = params
+	const created = [...(decisionMappings ?? [])].filter(([, decision]) => 'create' in decision)
+	if (created.length === 0) return
+	const roleRefs = await resolveFunctionSatellites(sourceQuery, {
+		primaryRef: functionRef as Scl.Ref<'Function'>,
+		containers: FUNCTION_ROLE_CONTAINERS,
+	})
+	const roleIds = new Set(roleRefs.map((roleRef) => roleRef.id))
+	const createdRole = created.find(([sourceId]) => roleIds.has(sourceId))
+	if (!createdRole) return
+	const [sourceId] = createdRole
+	return throwRefusal({
+		code: 'OPTION_NOT_AVAILABLE',
+		reason: 'copy-not-offered',
+		meta: { option: 'mappings', value: 'create', sourceId },
+		detail: `${operation}: a copied function joins the roles allocating the original, it creates none ("${sourceId}")`,
 	})
 }
