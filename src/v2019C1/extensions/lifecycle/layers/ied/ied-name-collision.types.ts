@@ -1,4 +1,5 @@
 import type { Config, Scl } from '@/v2019C1/config'
+import type { ConstraintScope } from '@/v2019C1/extensions/lifecycle/constraints/find-constraint-violation.types'
 import type { IedCollisions } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { ReportInstance } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
@@ -16,8 +17,6 @@ export type IedNameClaimParams = {
 /** Whether a name is taken under the project root, and the name numbering would write instead. */
 export type IedNameClaim = { taken: boolean; proposal: string }
 
-export type AssertIedNameFreeParams = IedNameClaimParams
-
 export type ReadIedNameParams = {
 	sourceQuery: Core.Query<Config>
 	iedRef: Scl.Ref<'IED'>
@@ -34,19 +33,49 @@ export type WithNameClaimParams = {
 	/** What the consumer asked for, absent: the default of the identity placed with. */
 	collisions: IedCollisions | undefined
 	placementIdentity: ScenarioPolicy['placementIdentity']
+	/** The name's claim, read with the other IEDs of the placement: absent, read against the project alone. */
+	claim?: IedNameClaim
+}
+
+/** An IED of a source file placed with others, and the name the consumer chose for it, if any. */
+export type PlacedIedName = {
+	iedRef: Scl.Ref<'IED'>
+	chosen?: string
+}
+
+export type IedNameClaimsParams = {
+	sourceQuery: Core.Query<Config>
+	/** The root the IEDs are placed under. */
+	anchor: Scl.Ref<'SCL'>
+	/** The IEDs placed together, in the order they are named. */
+	ieds: readonly PlacedIedName[]
+}
+
+/**
+ * The name an IED placed with others claims (its chosen name, else the source IED's), its claim (`proposal`: the name it
+ * is written under), and the source IED's own name.
+ */
+export type PlacedIedClaim = IedNameClaim & { name: string; sourceName: string }
+
+export type ClaimPlacedIedNamesParams = IedNameClaimsParams & {
+	/** What the placement does with a taken name, resolved. */
+	collisions: IedCollisions
+}
+
+export type HeldUnderParams = {
+	record: Scl.TrackedRecord<'IED'>
+	name: string
+}
+
+export type ClaimInScopeParams = IedNameClaimParams & {
+	/** The project's IEDs, and the others of the placement as they sit. */
+	scope: ConstraintScope
 }
 
 export type ResolveIedCollisionsParams = {
 	/** What the consumer asked for, absent: the default of the identity placed with. */
 	collisions: IedCollisions | undefined
 	placementIdentity: ScenarioPolicy['placementIdentity']
-}
-
-export type AssertPlacedIedNameParams = IedNameClaimParams & {
-	/** Whether the name is the one the consumer chose (checked against the IED name type), not the source IED's. */
-	chosen: boolean
-	/** What the placement does with a taken name, resolved. */
-	collisions: IedCollisions
 }
 
 /** Why a placement asks for a name, and the name it proposes. */

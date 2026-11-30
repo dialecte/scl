@@ -28,3 +28,15 @@ export type AssertInputProposalsOfferedParams = {
 	instances: readonly ReportInstance[]
 	inputProposals: InputProposals | undefined
 }
+
+/** What `isExternalInput` takes: an input of a carried IED and the names of the IEDs carried. */
+export type IsExternalInputParams = {
+	input: AnyRawRecord
+	carriedNames: ReadonlySet<string>
+}
+
+/** What `inputBindingsOf` takes: the report's instances and the consumer's choice. */
+export type InputBindingsOfParams = {
+	instances: readonly ReportInstance[]
+	inputProposals: InputProposals | undefined
+}

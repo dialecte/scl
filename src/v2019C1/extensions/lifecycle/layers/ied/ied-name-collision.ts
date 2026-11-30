@@ -15,12 +15,16 @@ import {
 	readConstraintScope,
 } from '@/v2019C1/extensions/lifecycle/constraints/find-constraint-violation'
 import { findUniqueValueInScope } from '@/v2019C1/extensions/lifecycle/constraints/resolve-unique-value'
+import { readAttribute } from '@/v2019C1/helpers'
 
 import type {
-	AssertIedNameFreeParams,
+	ClaimPlacedIedNamesParams,
 	AskedName,
 	AskedNameParams,
-	AssertPlacedIedNameParams,
+	ClaimInScopeParams,
+	HeldUnderParams,
+	IedNameClaimsParams,
+	PlacedIedClaim,
 	WithNameClaimParams,
 	IedNameClaim,
 	IedNameClaimParams,
@@ -46,8 +50,64 @@ export async function readIedNameClaim(
 	query: Core.Query<Config>,
 	params: IedNameClaimParams,
 ): Promise<IedNameClaim> {
-	const { anchor, name, excludeId } = params
+	const { anchor } = params
 	const scope = await readConstraintScope(query, { parentRef: anchor, childTag: 'IED' })
+	return claimInScope({ ...params, scope })
+}
+
+/**
+ * The names several IEDs placed together claim, in the order given: each against the project's IEDs and the other IEDs
+ * of the placement, an earlier one under the name it claimed, a later one under its own (the consumer's chosen name,
+ * else the source IED's). This is the state a numbered placement names each in, so the names proposed are the names
+ * written. One read of the project's IEDs, one of the source IEDs.
+ */
+export async function readIedNameClaims(
+	query: Core.Query<Config>,
+	params: IedNameClaimsParams,
+): Promise<PlacedIedClaim[]> {
+	const { sourceQuery, anchor, ieds } = params
+	if (ieds.length === 0) return []
+	const scope = await readConstraintScope(query, { parentRef: anchor, childTag: 'IED' })
+	const read = await sourceQuery.getRecords(ieds.map((ied) => ied.iedRef))
+	const records = read.map(
+		(record, at) =>
+			record ??
+			throwDialecteError('ELEMENT_NOT_FOUND', {
+				detail: `the source holds no IED "${ieds[at].iedRef.id}"`,
+				ref: ieds[at].iedRef,
+			}),
+	)
+	const sourceNames = records.map(
+		(record) => readAttribute({ record, name: NAME_ATTRIBUTE, defaults: 'none' }) ?? '',
+	)
+	const names = ieds.map((ied, at) => ied.chosen ?? sourceNames[at])
+	const claims: PlacedIedClaim[] = []
+	let held = records.map((record, at) => heldUnder({ record, name: names[at] }))
+	for (const [at, name] of names.entries()) {
+		const others = held.filter((_record, other) => other !== at)
+		const claim = claimInScope({
+			scope: { ...scope, children: [...scope.children, ...others] },
+			anchor,
+			name,
+		})
+		claims.push({ ...claim, name, sourceName: sourceNames[at] })
+		held = held.with(at, heldUnder({ record: records[at], name: claim.proposal }))
+	}
+	return claims
+}
+
+/** A source IED as it sits beside the project's while the placement names it: under the name it holds for now. */
+function heldUnder(params: HeldUnderParams): Core.AnyTreeRecord {
+	const { record, name } = params
+	const attributes = record.attributes.map((attribute) =>
+		attribute.name === NAME_ATTRIBUTE ? { ...attribute, value: name } : attribute,
+	)
+	return { ...record, attributes, tree: [] } as Core.AnyTreeRecord
+}
+
+/** {@link readIedNameClaim} on a scope already read. Pure. */
+function claimInScope(params: ClaimInScopeParams): IedNameClaim {
+	const { scope, anchor, name, excludeId } = params
 	const candidate = { [NAME_ATTRIBUTE]: name }
 	const violation = findViolationInScope({ scope, candidate, excludeId })
 	if (!violation) return { taken: false, proposal: name }
@@ -62,35 +122,40 @@ export async function readIedNameClaim(
 	return { taken: true, proposal }
 }
 
-/** Refuse, before anything is written, a name another IED under the project root holds (`IED_NAME_TAKEN`). */
-export async function assertIedNameFree(
+/**
+ * The names several IEDs placed together are written under, claimed as {@link readIedNameClaims} claims them (each
+ * against the project and the others of the placement): a taken name numbered (`collisions: 'number'`), or refused
+ * before anything is written (`'refuse'`: `IED_NAME_TAKEN`, the type name `TEMPLATE` with `IED_NAME_INVALID`); a name
+ * the consumer chose that is no IED name refused whatever `collisions` (`IED_NAME_INVALID`). The name each takes is its
+ * claim's `proposal`: written with its copy, it is never renamed after.
+ */
+export async function claimPlacedIedNames(
 	query: Core.Query<Config>,
-	params: AssertIedNameFreeParams,
-): Promise<void> {
-	const { taken } = await readIedNameClaim(query, params)
-	if (!taken) return
-	throwDialecteError(SCL_ERRORS.IED_NAME_TAKEN, {
-		meta: { name: params.name },
-		detail: `the IED name "${params.name}" is held by another IED of the project`,
-	})
+	params: ClaimPlacedIedNamesParams,
+): Promise<PlacedIedClaim[]> {
+	const { ieds, collisions } = params
+	for (const { chosen } of ieds) {
+		if (chosen) refuseInvalidName({ name: chosen })
+	}
+	const claims = await readIedNameClaims(query, params)
+	if (collisions !== 'refuse') return claims
+	for (const { name, taken } of claims) {
+		if (taken) {
+			throwDialecteError(SCL_ERRORS.IED_NAME_TAKEN, {
+				meta: { name },
+				detail: `the IED name "${name}" is held by another IED of the project or of the placement`,
+			})
+		}
+		if (name === TEMPLATE_NAME) refuseIedName({ name, issue: 'template' })
+	}
+	return claims
 }
 
-/**
- * Refuse, before anything is written, a name the IED cannot be placed under: a name the consumer chose that the IED name
- * type refuses (`IED_NAME_INVALID`: empty, not a name, the reserved `None`, a pattern it breaks); then, when the
- * placement refuses a taken name, a name another IED of the project holds (`IED_NAME_TAKEN`), then the type name
- * `TEMPLATE`, an IED type not bound to a place in the project (`IED_NAME_INVALID`, `issue: 'template'`).
- */
-export async function assertPlacedIedName(
-	query: Core.Query<Config>,
-	params: AssertPlacedIedNameParams,
-): Promise<void> {
-	const { anchor, name, chosen, collisions } = params
-	const issue = chosen ? validateValue({ value: name, type: IED_NAME_TYPE }) : undefined
+/** Refuse a name the consumer chose that the IED name type refuses (`IED_NAME_INVALID`, the step that refused it). */
+function refuseInvalidName(params: { name: string }): void {
+	const { name } = params
+	const issue = validateValue({ value: name, type: IED_NAME_TYPE })
 	if (issue) refuseIedName({ name, issue: issue.reason })
-	if (collisions !== 'refuse') return
-	await assertIedNameFree(query, { anchor, name })
-	if (name === TEMPLATE_NAME) refuseIedName({ name, issue: 'template' })
 }
 
 /** Refuse a name no placed IED may take, saying why: the step of the IED name type that refused it, or `template`. */
@@ -125,7 +190,7 @@ export async function withNameClaim(
 	const collisions = resolveIedCollisions(params)
 	if (collisions !== 'refuse') return reportInstance
 	const name = await readPlacedIedName({ sourceQuery, iedRef })
-	const claim = await readIedNameClaim(query, { anchor, name })
+	const claim = params.claim ?? (await readIedNameClaim(query, { anchor, name }))
 	const asked = await askedName(query, { anchor, name, claim })
 	if (!asked) return reportInstance
 	return {

@@ -12,3 +12,9 @@ export type RetagRootConfig = {
 	from: Scl.ElementsOf
 	to: Scl.ElementsOf
 }
+
+/**
+ * Per source record id, the attributes its clone is written with over the source's: the names a copy takes where it
+ * lands, written with the clone, so no rename of it is ever staged.
+ */
+export type WrittenAttributes = ReadonlyMap<string, Readonly<Record<string, string>>>

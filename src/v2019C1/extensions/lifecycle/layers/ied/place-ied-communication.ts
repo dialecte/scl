@@ -32,6 +32,12 @@ export async function placeIedCommunication(
 	const description = await readCommunicationOf(sourceQuery, { iedRef })
 	const [communication] = description.satelliteRefs
 	if (!communication) return { cloneMappings: [], redirectMappings: [] }
+	// each connection is written naming the IED as placed: it never names, even for a moment, another IED of its name
+	const attributes = params.iedName
+		? new Map(
+				[...description.connections].map((id) => [id, { iedName: params.iedName ?? '' }] as const),
+			)
+		: undefined
 	const root = await tx.getRecord(anchor)
 	const target = root?.children.find((child) => child.tagName === 'Communication')
 	// a project with no Communication takes the source's, holding only what the IED is on
@@ -42,6 +48,7 @@ export async function placeIedCommunication(
 			targetParent: anchor,
 			withTypes: false,
 			leaveOut: description.leaveOut,
+			attributes,
 		})
 		return { cloneMappings: placed.cloneMappings, redirectMappings: [] }
 	}
@@ -55,6 +62,7 @@ export async function placeIedCommunication(
 		contributedChildren: CONTRIBUTED_CHILDREN,
 		placeholderLineages: params.placeholderLineages,
 		redirectMappings: params.redirectMappings,
+		writtenAttributes: attributes,
 	})
 }
 

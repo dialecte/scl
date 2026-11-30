@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The bay Q01's own LNodes are bound to the PTOC 1 of S1 and of S1_1 (by lnUuid); S1 and S1_1 are both connected on the
+     subnetwork W01. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="source-root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+    <Substation name="TEMPLATE" dev:db-id="source-substation">
+        <VoltageLevel name="TEMPLATE" dev:db-id="source-voltage-level">
+            <Bay name="Q01" uuid="93000000-0000-4000-8000-000000000001" dev:db-id="source-bay">
+                <LNode iedName="S1" ldInst="LD1" prefix="" lnClass="PTOC" lnInst="1" lnType="PTOC_T" lnUuid="93000000-0000-4000-8000-000000000011" uuid="93000000-0000-4000-8000-000000000002" dev:db-id="s1-lnode"/>
+                <LNode iedName="S1_1" ldInst="LD1" prefix="" lnClass="PTOC" lnInst="1" lnType="PTOC_T" lnUuid="93000000-0000-4000-8000-000000000031" uuid="93000000-0000-4000-8000-000000000003" dev:db-id="s2-lnode"/>
+            </Bay>
+        </VoltageLevel>
+    </Substation>
+    <Communication dev:db-id="source-communication">
+        <SubNetwork name="W01" dev:db-id="source-sub-network">
+            <ConnectedAP iedName="S1" apName="AP1" apUuid="93000000-0000-4000-8000-000000000021" dev:db-id="s1-connected-ap"/>
+            <ConnectedAP iedName="S1_1" apName="AP1" apUuid="93000000-0000-4000-8000-000000000041" dev:db-id="s2-connected-ap"/>
+        </SubNetwork>
+    </Communication>
+    <IED name="S1" uuid="93000000-0000-4000-8000-000000000020" dev:db-id="first-ied">
+        <AccessPoint name="AP1" uuid="93000000-0000-4000-8000-000000000021" dev:db-id="s1-access-point">
+            <Server dev:db-id="s1-server">
+                <Authentication dev:db-id="s1-authentication"/>
+                <LDevice inst="LD1" uuid="93000000-0000-4000-8000-000000000022" dev:db-id="s1-device">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="93000000-0000-4000-8000-000000000023" dev:db-id="s1-lln0"/>
+                    <LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" uuid="93000000-0000-4000-8000-000000000011" dev:db-id="s1-ptoc"/>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <IED name="S1_1" uuid="93000000-0000-4000-8000-000000000040" dev:db-id="second-ied">
+        <AccessPoint name="AP1" uuid="93000000-0000-4000-8000-000000000041" dev:db-id="s2-access-point">
+            <Server dev:db-id="s2-server">
+                <Authentication dev:db-id="s2-authentication"/>
+                <LDevice inst="LD1" uuid="93000000-0000-4000-8000-000000000042" dev:db-id="s2-device">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="93000000-0000-4000-8000-000000000043" dev:db-id="s2-lln0"/>
+                    <LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" uuid="93000000-0000-4000-8000-000000000031" dev:db-id="s2-ptoc"/>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <DataTypeTemplates dev:db-id="source-types">
+        <LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lln0-type">
+            <DO name="Beh" type="ENS_T" dev:db-id="lln0-beh"/>
+        </LNodeType>
+        <LNodeType id="PTOC_T" lnClass="PTOC" dev:db-id="ptoc-type">
+            <DO name="Beh" type="ENS_T" dev:db-id="ptoc-beh"/>
+        </LNodeType>
+        <DOType id="ENS_T" cdc="ENS" dev:db-id="ens-type">
+            <DA name="stVal" bType="INT32" fc="ST" dev:db-id="ens-stval"/>
+        </DOType>
+    </DataTypeTemplates>
+</SCL>

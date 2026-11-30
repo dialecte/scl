@@ -50,15 +50,6 @@ export type CloneSpecificationParams = IedParams & {
 	policy: ScenarioPolicy
 }
 
-export type SettleIedParams = IedParams & {
-	/** The policy of the scenario the placement is made for. */
-	policy: ScenarioPolicy
-	/** The IED placed. */
-	placed: Scl.Ref<'IED'>
-	/** What the Communication part of the placement cloned. */
-	connections: readonly Scl.CloneMapping[]
-}
-
 export type IedResult = {
 	/** The IED placed in the project. */
 	iedRef: Scl.Ref<'IED'>

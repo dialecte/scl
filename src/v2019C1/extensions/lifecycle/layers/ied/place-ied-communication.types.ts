@@ -15,6 +15,8 @@ export type IedCommunicationParams = {
 	placeholderLineages?: PlaceholderLineages
 	/** The source elements an IED of the project stands for, on an update: a connection to one names the project's. */
 	redirectMappings?: readonly RedirectMapping[]
+	/** The name the IED is placed under: its connections are written naming it. Absent: as the source names it. */
+	iedName?: string
 }
 
 export type ReadCommunicationOfParams = {

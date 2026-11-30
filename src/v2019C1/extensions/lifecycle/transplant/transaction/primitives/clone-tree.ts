@@ -6,7 +6,7 @@ import {
 	toTemplateTree,
 } from '@/v2019C1/extensions/lifecycle/engine/instance-tag'
 
-import type { StripConfig, RetagRootConfig } from './clone-tree.types'
+import type { RetagRootConfig, StripConfig, WrittenAttributes } from './clone-tree.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 import type { AnyTreeRecord, OmitEntry } from '@dialecte/core'
@@ -38,6 +38,8 @@ export async function cloneTree(
 		leaveOutOf?: (tree: AnyTreeRecord) => ReadonlySet<string>
 		/** Written as a template with no parent level: a function as a function template. */
 		asTemplate?: boolean
+		/** Per source record id, attributes its clone is written with over the source's: the names a copy takes. */
+		attributes?: WrittenAttributes
 	},
 ): Promise<Core.CloneResult<Config, Exclude<Scl.ElementsOf, 'SCL'>> | undefined> {
 	const { sourceQuery, ref, targetParent, omit, retagRoot, strip, asTemplate } = params
@@ -76,9 +78,42 @@ export async function cloneTree(
 					}
 	}
 
+	if (params.attributes?.size) {
+		result = withWrittenAttributes({ tree: result, written: params.attributes })
+	}
+
 	// getTree on Scl.Ref<Scl.ElementsOf> includes 'SCL' in the union; deepClone requires
 	// a child element. 'SCL' is the document root and never a cloned satellite.
 	return await tx.deepClone(targetParent, result as Scl.TreeRecord<Exclude<Scl.ElementsOf, 'SCL'>>)
+}
+
+/** The tree with each record `written` names holding those attributes over its own: replaced, or added when absent. */
+function withWrittenAttributes<
+	GenericTree extends {
+		id: string
+		attributes: { name: string; value: string }[]
+		tree: GenericTree[]
+	},
+>(params: { tree: GenericTree; written: WrittenAttributes }): GenericTree {
+	const { tree, written } = params
+	const own = written.get(tree.id)
+	const attributes = own
+		? [
+				...tree.attributes.map((attribute) =>
+					Object.hasOwn(own, attribute.name)
+						? { ...attribute, value: own[attribute.name] }
+						: attribute,
+				),
+				...Object.entries(own)
+					.filter(([name]) => !tree.attributes.some((attribute) => attribute.name === name))
+					.map(([name, value]) => ({ name, value })),
+			]
+		: tree.attributes
+	return {
+		...tree,
+		attributes,
+		tree: tree.tree.map((child) => withWrittenAttributes({ tree: child, written })),
+	}
 }
 
 /** The tree without the records left out, with what they hold. */

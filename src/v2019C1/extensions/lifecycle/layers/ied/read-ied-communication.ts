@@ -35,9 +35,11 @@ export async function readIedCommunication(
 
 	const connectedNetworks = new Set<string>()
 	const leaveOut = new Set<string>()
+	const ownConnections = new Set<string>()
 	for (const connection of connections) {
 		const attributes = readAttributes({ record: connection })
 		if (attributes.iedName === iedName && names.has(attributes.apName)) {
+			ownConnections.add(connection.id)
 			if (connection.parent) connectedNetworks.add(connection.parent.id)
 		} else {
 			leaveOut.add(connection.id)
@@ -51,5 +53,5 @@ export async function readIedCommunication(
 	const satelliteRefs = communications
 		.filter((communication) => connectedCommunications.has(communication.id))
 		.map((communication) => toRef(communication))
-	return { satelliteRefs, scope, leaveOut }
+	return { satelliteRefs, scope, leaveOut, connections: ownConnections }
 }
