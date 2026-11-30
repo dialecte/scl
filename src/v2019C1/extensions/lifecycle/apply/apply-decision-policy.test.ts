@@ -63,13 +63,7 @@ describe("tx.lifecycle.apply - a first placement under the report's decision pol
 		testCase,
 	}: SclTest.ActParams<PolicyCase>): Promise<SclTest.ActResult> {
 		if (!target) throw new Error('target required')
-		const placement: LifecycleTarget = {
-			verb: 'fsd',
-			sourceQuery: source.query,
-			ref: { tagName: 'Function', id: 'prot-s' } as Scl.Ref<'Function'>,
-			anchor: { tagName: 'Bay', id: 'bay-t' } as Scl.Ref<'Bay'>,
-			scenario: 'instantiate',
-		}
+		const placement = functionPlacement({ sourceQuery: source.query })
 		const reported = await report(target.query, { ...placement, decisionPolicy: 'every-change' })
 		const groups = reported.instances.flatMap((instance) => instance.groups)
 		const outcome = await target
@@ -94,27 +88,40 @@ describe("tx.lifecycle.apply - a first placement under the report's decision pol
 	runSclTestCases.withExport({ testCases, act })
 })
 
-type PlacementCase = SclTest.BaseXmlTestCase & { targetXml: string }
+type PlacementCase = SclTest.BaseXmlTestCase & {
+	targetXml: string
+	/** The decision taken on every group of the report. */
+	decision: 'accept' | 'skip'
+}
 
-// Every group of an every-change report named and accepted: the placement is written.
+// Every group of an every-change report named: what is accepted is written, what is skipped is not.
 describe('tx.lifecycle.apply - a first placement under every-change, every group decided', () => {
 	const testCases: SclTest.TestCases<PlacementCase> = {
 		'a function placed under every-change, every group accepted → placed': {
 			sourceXml: templateXml,
 			targetXml: projectXml,
+			decision: 'accept',
 			expectedQueries: ['//default:Bay[@name="B1"]/default:Function[@name="Prot"]'],
+		},
+		'a function placed under every-change, every group skipped → nothing written': {
+			sourceXml: templateXml,
+			targetXml: projectXml,
+			decision: 'skip',
+			expectedQueries: ['//default:Bay[@name="B1"]'],
+			unexpectedQueries: ['//default:Function'],
 		},
 	}
 
 	async function act({
 		source,
 		target,
+		testCase,
 	}: SclTest.ActParams<PlacementCase>): Promise<SclTest.ActResult> {
 		if (!target) throw new Error('target required')
 		const placement = functionPlacement({ sourceQuery: source.query })
 		const reported = await report(target.query, { ...placement, decisionPolicy: 'every-change' })
 		const groups = reported.instances.flatMap((instance) => instance.groups)
-		const decisions = new Map(groups.map((group) => [group.id, 'accept'] as const))
+		const decisions = new Map(groups.map((group) => [group.id, testCase.decision] as const))
 		await target.transaction(async function applyThePlacement(tx) {
 			await apply(tx, { ...placement, report: reported, resolution: { decisions } })
 		})

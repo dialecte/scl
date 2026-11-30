@@ -55,17 +55,18 @@ import type * as Core from '@dialecte/core'
  * `report` in. The report + `decisions` gate what is written:
  *
  *  - **fast** (`needsDecisions === false`): first-time instantiate or a
- *    conflict-free change, under the default decision policy (`report.decisionPolicy`) → apply headless: what the report lists is written, each
- *    group at its suggested action (an element the project added is kept), nothing
- *    the report does not list. Decisions supplied anyway are honored, user value
- *    edits included.
+ *    conflict-free change, under the default decision policy (`report.decisionPolicy`)
+ *    → apply headless: what the report lists is written, each group at its suggested
+ *    action (an element the project added is kept), nothing the report does not list.
+ *    Decisions supplied anyway are honored, user value edits included.
  *  - **full, not decided** (`needsDecisions === true`, no `decisions`): a human
  *    must resolve decisions first → nothing is written; the report is returned
  *    unchanged so the caller can drive the review flow.
  *  - **full, decided** (`decisions` present): apply ONLY the accepted groups and
  *    their companions (the gate is passed to the update verb, which threads it
  *    through reconcile and the ASD cascade). A group absent from the map takes
- *    its suggested action; under `decisionPolicy: 'every-change'` it is refused (`DECISION_REQUIRED`). The engine rejects a decision set that accepts a group
+ *    its suggested action; under `decisionPolicy: 'every-change'` it is refused
+ *    (`DECISION_REQUIRED`). The engine rejects a decision set that accepts a group
  *    whose `dependsOn` parent is skipped.
  *
  * A fork reads the previous revision of the file it is given (`baseQuery`) once, as `report` did:

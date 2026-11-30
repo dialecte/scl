@@ -50,18 +50,40 @@ const firstPlacement: DiffReport = {
 	templateInstances: [],
 }
 
+/** An update's report finding nothing changed: no group, on the fast track. */
+const nothingChanged: DiffReport = {
+	instances: [
+		{
+			rootRef: { tagName: 'Function', id: 'prot-t' },
+			title: 'Prot',
+			linked: true,
+			upToDate: true,
+			tree: { change: 'unchanged', tagName: 'Function', children: [] },
+			groups: [],
+			mappings: [],
+		},
+	],
+	needsDecisions: false,
+	summary: { added: 0, removed: 0, modified: 0, moved: 0, kept: 0 },
+	mappings: [],
+	templateInstances: [{ tagName: 'Function', id: 'prot-t' }],
+}
+
 describe('the report under a decision policy', () => {
 	type TestCase = SclTest.BaseTestCase & {
+		report: DiffReport
 		decisionPolicy?: DecisionPolicy
 		expected: Pick<DiffReport, 'decisionPolicy' | 'needsDecisions'> & { groups: DecisionGroup[] }
 	}
 
 	const testCases: SclTest.TestCases<TestCase> = {
 		'no policy → the groups as made, the fast track kept, the default recorded': {
+			report: firstPlacement,
 			expected: { decisionPolicy: 'default', needsDecisions: false, groups: [free, waiting] },
 		},
 		'every-change → the free group waits with no default, the waiting one keeps its reason, decisions needed':
 			{
+				report: firstPlacement,
 				decisionPolicy: 'every-change',
 				expected: {
 					decisionPolicy: 'every-change',
@@ -69,11 +91,16 @@ describe('the report under a decision policy', () => {
 					groups: [{ ...free, suggestedAction: 'skip', requiresDecision: 'no-default' }, waiting],
 				},
 			},
+		'every-change on an update changing nothing → no decision needed, every-change recorded': {
+			report: nothingChanged,
+			decisionPolicy: 'every-change',
+			expected: { decisionPolicy: 'every-change', needsDecisions: false, groups: [] },
+		},
 	}
 
 	function act(testCase: TestCase): void {
 		const report = withDecisionPolicy({
-			report: firstPlacement,
+			report: testCase.report,
 			decisionPolicy: testCase.decisionPolicy,
 		})
 		const { decisionPolicy, needsDecisions } = report
@@ -86,29 +113,51 @@ describe('the report under a decision policy', () => {
 
 describe("decisions under the report's decision policy", () => {
 	type TestCase = SclTest.BaseTestCase & {
-		decisionPolicy: DecisionPolicy
+		/** The policy the report records, as read back from a file: none, or any string. */
+		recorded: string | undefined
 		decisions: DecisionMap
 		expected: { refused?: { key: string | undefined; meta: unknown } }
 	}
 
 	const testCases: SclTest.TestCases<TestCase> = {
 		'every-change, a group left out → refused, naming it': {
-			decisionPolicy: 'every-change',
+			recorded: 'every-change',
 			decisions: new Map([['Val:ctl-t', 'skip']]),
 			expected: { refused: { key: 'DECISION_REQUIRED', meta: { groupIds: ['Val:tmo-t'] } } },
 		},
 		'every-change, every group named → taken': {
-			decisionPolicy: 'every-change',
+			recorded: 'every-change',
 			decisions: new Map([
 				['Val:tmo-t', 'accept'],
 				['Val:ctl-t', 'skip'],
 			]),
 			expected: {},
 		},
+		'default, a group left out → taken': {
+			recorded: 'default',
+			decisions: new Map([['Val:ctl-t', 'skip']]),
+			expected: {},
+		},
+		'no policy recorded, a group left out → taken as the default': {
+			recorded: undefined,
+			decisions: new Map([['Val:ctl-t', 'skip']]),
+			expected: {},
+		},
+		'a policy the engine does not offer → refused with OPTION_NOT_AVAILABLE': {
+			recorded: 'unknown',
+			decisions: new Map([['Val:ctl-t', 'skip']]),
+			expected: {
+				refused: {
+					key: 'OPTION_NOT_AVAILABLE',
+					meta: { option: 'decisionPolicy', value: 'unknown' },
+				},
+			},
+		},
 	}
 
 	async function act(testCase: TestCase): Promise<void> {
-		const report = { ...firstPlacement, decisionPolicy: testCase.decisionPolicy }
+		// a report read back from a file: its policy is whatever the file says
+		const report = { ...firstPlacement, decisionPolicy: testCase.recorded } as DiffReport
 		const outcome = await Promise.resolve()
 			.then(function check() {
 				assertDecisionPolicyKept({ report, groups: [free, waiting], decisions: testCase.decisions })
