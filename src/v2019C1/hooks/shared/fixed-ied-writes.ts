@@ -1,5 +1,3 @@
-import { FIXED_IEDS_BY_READER } from './fixed-ied-writes.constants'
-
 import { NAME_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import {
@@ -18,34 +16,12 @@ import type { Scl, Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 
 /**
- * The IEDs of the document with the `fix` engineering right: one lookup by the attribute, read once per transaction
- * (the reader is the transaction: every cascade of it shares the answer; any other reader reads every time) and read again after the transaction changes
- * an IED's right ({@link forgetFixedIeds}). An engine cascade leaves every record inside them as it is (an IED with the
- * `fix` right is never written); the commit's guard judges the right before and after the whole transaction. An IED
- * the transaction creates after the first read is not among them: like the guard, the transaction may still write it.
- * An `engRight` changed by an operation a hook returns fires no hook, so it is not seen until the next transaction.
+ * The IEDs of the document, as the reader stands, with the `fix` engineering right: one lookup by the attribute (a
+ * transaction's read cache answers a repeated one, its staged operations overlaid). An engine cascade leaves every
+ * record inside them as it is (an IED with the `fix` right is never written); the commit's guard judges the right
+ * before and after the whole transaction.
  */
 export async function readFixedIeds(query: Core.Query<Config>): Promise<FixedIeds> {
-	// a document's own reader outlives its transactions: it reads every time
-	if (!isTransaction(query)) return readFixedIedRecords(query)
-	const known = FIXED_IEDS_BY_READER.get(query)
-	if (known) return known
-	const read = readFixedIedRecords(query)
-	FIXED_IEDS_BY_READER.set(query, read)
-	return read
-}
-
-/** Forget the fix IEDs read by a transaction: the next cascade reads them again (an IED's right changed). */
-export function forgetFixedIeds(query: Core.Query<Config>): void {
-	FIXED_IEDS_BY_READER.delete(query)
-}
-
-/** Whether a reader is a transaction (it stages operations), not a document's own reader. */
-function isTransaction(query: Core.Query<Config>): boolean {
-	return 'getStagedOperations' in query
-}
-
-async function readFixedIedRecords(query: Core.Query<Config>): Promise<FixedIeds> {
 	const ieds = await query.findByAttributes({
 		tagName: IED_TAG,
 		attributes: { [ENGINEERING_RIGHT_ATTRIBUTE]: FIXED_ENGINEERING_RIGHT },

@@ -14,6 +14,7 @@ import { inTagReadOrder } from '@/v2019C1/hooks/shared/in-tag-read-order'
 import { updatedOperation, withAttributeValues } from '@/v2019C1/hooks/shared/record-ops'
 
 import type {
+	CascadeState,
 	DeleteCascade,
 	DeletedSubtree,
 	FixedIedRef,
@@ -82,93 +83,126 @@ export async function collectDeleteCascade(
 		records: params.roots,
 		stays: params.stays,
 	})
-	const gone = new Set(rootSubtree.map((record) => record.id))
-
-	const deleted = new Map<string, Scl.TrackedRecord<Scl.ElementsOf>>()
 	const within = new Map<string, Scl.RawRecord<Scl.ElementsOf>>()
 	// a container pruned takes what it still holds (an `Authentication`, a `Private`): the store deletes by id only
 	if (emptiesContainers) {
 		const rootIds = new Set(params.roots.map((root) => root.id))
 		for (const record of rootSubtree) if (!rootIds.has(record.id)) within.set(record.id, record)
 	}
-	const cleared = new Map<string, OrphanedRef>()
-	const fixedKept = new Map<string, FixedIedRef>()
-	const causeById = new Map<string, string>()
-	/** The record of the roots' subtrees a record goes with: the cause walked back through the earlier rounds. */
-	function recordCause(id: string, causeId: string | undefined): void {
-		if (!causeId || causeById.has(id)) return
-		causeById.set(id, causeById.get(causeId) ?? causeId)
+	let state: CascadeState = {
+		gone: new Set(rootSubtree.map((record) => record.id)),
+		causeById: new Map(),
+		deleted: new Map(),
+		within,
+		cleared: new Map(),
+		fixedKept: new Map(),
 	}
-	let roundSubtree: readonly Scl.RawRecord<Scl.ElementsOf>[] = rootSubtree
-	while (roundSubtree.length > 0) {
-		// what goes in this round is named by references in turn: a relation a deleted equipment took has its own
-		const references: Scl.TrackedRecord<Scl.ElementsOf>[] = []
-		const containers: Scl.TrackedRecord<Scl.ElementsOf>[] = []
-		const found = await findOrphanedRefsInSubtrees({ subtree: roundSubtree, query })
-		const round = await splitFixedOrphans(query, { orphans: found, gone })
-		// left as it is, listed once: deleted when one of the rounds would delete it
-		for (const kept of round.kept) {
-			if (fixedKept.get(kept.record.id)?.effect !== 'deleted') fixedKept.set(kept.record.id, kept)
-		}
-		for (const orphaned of round.writable) {
-			const { id } = orphaned.record
-			if (gone.has(id)) continue
-			if (orphaned.effect === 'cleared') {
-				recordCause(id, orphaned.cause)
-				mergeCleared({ cleared, orphaned })
-				continue
-			}
-			gone.add(id)
-			recordCause(id, orphaned.cause)
-			deleted.set(id, orphaned.record)
-			references.push(orphaned.record)
-			if (emptiesContainers) {
-				const emptied = await collectEmptiedAbove(query, { record: orphaned.record, gone, kept })
-				for (const container of emptied) {
-					deleted.set(container.id, container)
-					recordCause(container.id, causeById.get(id) ?? id)
-				}
-				containers.push(...emptied)
-			}
-		}
-		// each deleted reference takes what it holds, so those records go too and are not listed on their own
-		const referenceSubtree = await readSubtreeRecords(query, { records: references })
-		const insideAnother = recordsInsideAnother(referenceSubtree)
-		for (const record of insideAnother) {
-			gone.add(record.id)
-			within.set(record.id, record)
-		}
-		// read roots first, level by level: a record's parent carries its cause before its turn comes
-		for (const record of referenceSubtree) {
-			if (record.parent) recordCause(record.id, causeById.get(record.parent.id))
-		}
-		// a container emptied takes what it still holds, nothing else naming it (an `Authentication`, a `Private`)
-		const leftovers = (await readSubtreeRecords(query, { records: containers })).filter(
-			(record) => !gone.has(record.id) && !deleted.has(record.id),
-		)
-		for (const record of leftovers) {
-			gone.add(record.id)
-			within.set(record.id, record)
-			if (record.parent) recordCause(record.id, causeById.get(record.parent.id))
-		}
-		roundSubtree = [...referenceSubtree, ...containers, ...leftovers]
+	let subtree: readonly Scl.RawRecord<Scl.ElementsOf>[] = rootSubtree
+	while (subtree.length > 0) {
+		const round = await cascadeRound(query, { subtree, state, emptiesContainers, kept })
+		state = round.state
+		subtree = round.next
 	}
-	for (const id of within.keys()) deleted.delete(id)
+	const { gone, causeById, deleted, cleared, fixedKept } = state
+	for (const id of state.within.keys()) deleted.delete(id)
 	const stillThere = [...cleared.values()].filter((orphaned) => !gone.has(orphaned.record.id))
 	return {
 		gone,
 		causeById,
 		deleted: [...deleted.values()],
-		within: [...within.values()],
+		within: [...state.within.values()],
 		cleared: stillThere,
-		fixedKept: [...fixedKept.values()].filter((kept) => !gone.has(kept.record.id)),
+		fixedKept: [...fixedKept.values()].filter((listed) => !gone.has(listed.record.id)),
 	}
 }
 
 /**
+ * One round of the delete cascade over what went in the round before (`subtree`): the references naming it, those in a
+ * fix IED kept and listed once (deleted when one of the rounds would delete it), the others cleared or deleted, a
+ * deleted one taking what it holds and, with `emptiesContainers`, the containers it leaves holding nothing. Returns the
+ * cascade's state after the round (a copy: the one given is left as it is) and what goes in it, for the next round.
+ */
+async function cascadeRound(
+	query: Core.Query<Config>,
+	params: {
+		subtree: readonly Scl.RawRecord<Scl.ElementsOf>[]
+		state: CascadeState
+		emptiesContainers: boolean
+		kept?: ReadonlySet<string>
+	},
+): Promise<{ state: CascadeState; next: Scl.RawRecord<Scl.ElementsOf>[] }> {
+	const { emptiesContainers, kept } = params
+	const state: CascadeState = {
+		gone: new Set(params.state.gone),
+		causeById: new Map(params.state.causeById),
+		deleted: new Map(params.state.deleted),
+		within: new Map(params.state.within),
+		cleared: new Map(params.state.cleared),
+		fixedKept: new Map(params.state.fixedKept),
+	}
+	const { gone, causeById, deleted, within, cleared, fixedKept } = state
+	/** The record of the roots' subtrees a record goes with: the cause walked back through the earlier rounds. */
+	function recordCause(id: string, causeId: string | undefined): void {
+		if (!causeId || causeById.has(id)) return
+		causeById.set(id, causeById.get(causeId) ?? causeId)
+	}
+	// what goes in this round is named by references in turn: a relation a deleted equipment took has its own
+	const references: Scl.TrackedRecord<Scl.ElementsOf>[] = []
+	const containers: Scl.TrackedRecord<Scl.ElementsOf>[] = []
+	const found = await findOrphanedRefsInSubtrees({ subtree: params.subtree, query })
+	const round = await splitFixedOrphans(query, { orphans: found, gone })
+	for (const listed of round.kept) {
+		if (fixedKept.get(listed.record.id)?.effect !== 'deleted')
+			fixedKept.set(listed.record.id, listed)
+	}
+	for (const orphaned of round.writable) {
+		const { id } = orphaned.record
+		if (gone.has(id)) continue
+		if (orphaned.effect === 'cleared') {
+			recordCause(id, orphaned.cause)
+			mergeCleared({ cleared, orphaned })
+			continue
+		}
+		gone.add(id)
+		recordCause(id, orphaned.cause)
+		deleted.set(id, orphaned.record)
+		references.push(orphaned.record)
+		if (emptiesContainers) {
+			const emptied = await collectEmptiedAbove(query, { record: orphaned.record, gone, kept })
+			for (const container of emptied) {
+				deleted.set(container.id, container)
+				recordCause(container.id, causeById.get(id) ?? id)
+			}
+			containers.push(...emptied)
+		}
+	}
+	// each deleted reference takes what it holds, so those records go too and are not listed on their own
+	const referenceSubtree = await readSubtreeRecords(query, { records: references })
+	for (const record of recordsInsideAnother(referenceSubtree)) {
+		gone.add(record.id)
+		within.set(record.id, record)
+	}
+	// read roots first, level by level: a record's parent carries its cause before its turn comes
+	for (const record of referenceSubtree) {
+		if (record.parent) recordCause(record.id, causeById.get(record.parent.id))
+	}
+	// a container emptied takes what it still holds, nothing else naming it (an `Authentication`, a `Private`)
+	const leftovers = (await readSubtreeRecords(query, { records: containers })).filter(
+		(record) => !gone.has(record.id) && !deleted.has(record.id),
+	)
+	for (const record of leftovers) {
+		gone.add(record.id)
+		within.set(record.id, record)
+		if (record.parent) recordCause(record.id, causeById.get(record.parent.id))
+	}
+	return { state, next: [...referenceSubtree, ...containers, ...leftovers] }
+}
+
+/**
  * The references a round finds, not gone yet, split: those sitting in an IED with the `fix` engineering right are kept,
- * with that IED (never written); the others are the round's to write. The fix IEDs read once per transaction, the
- * references' IEDs a level at a time, and nothing when the round finds none.
+ * with that IED (never written); the others are the round's to write. The fix IEDs read by one lookup (the
+ * transaction's read cache answers it again), the references' IEDs a level at a time, and nothing when the round finds
+ * none.
  */
 async function splitFixedOrphans(
 	query: Core.Query<Config>,

@@ -60,3 +60,13 @@ export type UuidReferrers = {
 	refTagName: (typeof REFERENCE_TAGS)[number]
 	refRecords: Scl.TrackedRecord<Scl.ElementsOf>[]
 }
+
+/** What a delete cascade has gathered so far, round after round: each map by record id. */
+export type CascadeState = {
+	gone: Set<string>
+	causeById: Map<string, string>
+	deleted: Map<string, Scl.TrackedRecord<Scl.ElementsOf>>
+	within: Map<string, Scl.RawRecord<Scl.ElementsOf>>
+	cleared: Map<string, OrphanedRef>
+	fixedKept: Map<string, FixedIedRef>
+}
