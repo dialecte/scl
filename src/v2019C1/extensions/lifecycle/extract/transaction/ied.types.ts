@@ -6,7 +6,11 @@ import type { IedProcessPlan } from '@/v2019C1/extensions/lifecycle/layers/ied/i
 import type { IedCommunicationDescription } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-communication.types'
 import type { IedContentSelection } from '@/v2019C1/extensions/lifecycle/layers/ied/select-ied-content.types'
 import type { SupervisionDependencyPlan } from '@/v2019C1/extensions/lifecycle/layers/ied/supervision-dependencies.types'
-import type { IedClosure } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/closure.types'
+import type {
+	IedClosure,
+	InterfaceControlBlockTag,
+	InterfaceLogicalNodeTag,
+} from '@/v2019C1/extensions/lifecycle/layers/reference-closure/closure.types'
 import type { ClosureRoot } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/reference-closure.types'
 import type { LinkedSectionReading } from '@/v2019C1/extensions/lifecycle/linked-sections/description.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
@@ -129,6 +133,24 @@ export type IedExtractResult = {
 	warnings: ExtractWarning[]
 	/** The name the file is suggested to be saved as, with the extension of its type: `<IED>.cid`; an ISD its Header's file name with `.isd`. */
 	fileName: string
+	/**
+	 * The sending IEDs the file holds besides the selected IED, in document order: those of a CID with
+	 * `interactingIeds: 'publishers'`, none otherwise.
+	 */
+	senders: CidSenderAdded[]
+}
+
+/**
+ * A sending IED a CID holds besides the selected IED, written with the engineering right `fix`: the IED, its name, and what
+ * it carries, each in document order and as the source holds it.
+ */
+export type CidSenderAdded = {
+	ied: Scl.Ref<'IED'>
+	name: string
+	/** The control blocks it carries; each with its data set, and its address when it has one. */
+	controlBlocks: Scl.Ref<InterfaceControlBlockTag>[]
+	/** The logical nodes it carries, `LN0` included: those its control blocks send from and those an input polls. */
+	logicalNodes: Scl.Ref<InterfaceLogicalNodeTag>[]
 }
 
 /** What a real IED's export reads and decides before its first write. */
@@ -149,9 +171,8 @@ export type RealIedExport = {
 	process: IedProcessPlan | undefined
 }
 
-/** A sending IED of a CID: the IED, what its clone leaves out, its engineering right. */
-export type CidSender = {
-	ied: Scl.Ref<'IED'>
+/** A sending IED of a CID: the IED and what it carries, what its clone leaves out, its engineering right. */
+export type CidSender = CidSenderAdded & {
 	leaveOut: ReadonlySet<string>
 	/** The engineering right the closure gives it: `fix`, not engineered in the file. */
 	engRight: IedClosure['engRight']

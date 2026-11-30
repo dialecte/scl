@@ -98,6 +98,12 @@ async function extractRealIedInPhases(
 	return {
 		warnings: read.selection.warnings,
 		fileName: `${iedName}${REAL_IED_EXPORT_FILES[params.fileType].extension}`,
+		senders: read.senders.map(({ ied, name, controlBlocks, logicalNodes }) => ({
+			ied,
+			name,
+			controlBlocks,
+			logicalNodes,
+		})),
 	}
 }
 
@@ -335,19 +341,26 @@ async function readSenders(
 	const inputs = found.filter(isNativeRecord)
 	const seeds = planSenderSeeds({ model, iedRef, inputs })
 	const plan = planClosure({ model, seeds: [{ ref: iedRef, depth: 'whole' }, ...seeds] })
-	const interfaceIeds = [...plan.ieds].filter(([, closure]) => closure.depth === 'interface')
+	// the IEDs in document order, each with its closure
+	const interfaceIeds = model.IED.flatMap((ied) => {
+		const closure = plan.ieds.get(ied.id)
+		return closure?.depth === 'interface' ? [{ ied, closure }] : []
+	})
 	const subNetworkOf = new Map(
 		model.ConnectedAP.map((connection) => [connection.id, connection.parent?.id]),
 	)
 	return {
-		roots: interfaceIeds.map(([id, closure]) => ({
-			ref: { tagName: 'IED', id },
+		roots: interfaceIeds.map(({ ied, closure }) => ({
+			ref: { tagName: 'IED', id: ied.id },
 			depth: 'interface',
 			uuids: closure.keep?.uuids ?? new Set<string>(),
-			controlBlocks: closure.keep?.controlBlocks ?? new Set<string>(),
+			controlBlocks: new Set(closure.keep?.controlBlocks.map((block) => block.id)),
 		})),
-		senders: interfaceIeds.map(([id, closure]) => ({
-			ied: { tagName: 'IED', id },
+		senders: interfaceIeds.map(({ ied, closure }) => ({
+			ied: { tagName: 'IED', id: ied.id },
+			name: readAttribute({ record: ied, name: 'name' }),
+			controlBlocks: [...(closure.keep?.controlBlocks ?? [])],
+			logicalNodes: [...(closure.keep?.logicalNodes ?? [])],
 			leaveOut: closure.leaveOut,
 			engRight: closure.engRight,
 		})),

@@ -124,6 +124,7 @@ export type {
 } from './ied/public'
 export type {
 	CidExtractParams,
+	CidSenderAdded,
 	ClientRefs,
 	IedExtractBase,
 	IedExtractParams,
