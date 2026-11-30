@@ -16,6 +16,7 @@ export type CommitStepName =
 	| 'tupleNames'
 	| 'tupleReferences'
 	| 'pathReferences'
+	| 'objectReferenceValues'
 	| 'moves'
 	| 'releasedLNodes'
 	| 'repeatedLNodeUuids'
