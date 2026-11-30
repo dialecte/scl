@@ -57,8 +57,8 @@ export async function planCommit(params: {
 		const result = await step.run({ plan, writes })
 		staged.set(step.name, result.operations)
 		// what an earlier step staged and a later one takes back is left out of the commit. A step reading earlier writes
-		// may have read one taken back later: safe, since the cascade steps leave fix IEDs out (`splitFixedIedWrites`)
-		// and what is taken back are writes inside a fix IED, which no step outside it builds on
+		// may have read one taken back later: safe, since what is taken back are writes inside a fix IED, on which no later
+		// step builds a write outside it
 		for (const [name, ids] of result.withdrawn ?? []) {
 			const kept = (staged.get(name) ?? []).filter(
 				(operation) => !ids.has(recordOfOperation({ operation }).id),
