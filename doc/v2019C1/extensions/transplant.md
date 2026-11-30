@@ -21,7 +21,7 @@ Access via `tx.lifecycle.transplant` inside a `doc.transaction()` callback. `dee
 1. **subtree clone** — clones the element under `targetParent` (with optional `omit` / `strip` / `retagRoot`).
 2. **content-addressed type closure** (`withTypes`, default `true`) — reconciles the `LNode`/`LN`/`LN0` type closure via `dataModel.importTypes` and repoints the cloned instances' `lnType` through the clone mappings. Pass `withTypes: { keepNameFrom: 'source' | 'target' }` to choose which side keeps the type name on a dedup (`'target'` default = destination is the naming authority); `withTypes: false` skips the closure for a bare subtree copy.
 
-`deep` is a **faithful** subtree copy: every attribute is copied as the source holds it, the lineage (`templateUuid` / `originUuid`) included; it does _not_ follow forward uuid references, reset IED bindings, or clean up orphans. `strip` only drops attributes a target cannot take (a generic filter, none by default); what the lineage of a clone becomes is written by [`identity.writeIdentity`](./identity#writeidentity). Reference rewiring and identity writing are the caller's responsibility (see [extract](./extract), [instantiate](./instantiate) and [identity](./identity)). It returns the full `cloneMappings` (source → clone for every node) so callers can locate any cloned node in the target.
+`deep` is a **faithful** subtree copy: every attribute is copied as the source holds it, the lineage (`templateUuid` / `originUuid`) included, except those the caller writes over with `attributes` (per source record id: the name a copy takes where it lands, written with the clone, so no rename of it is ever staged); it does _not_ follow forward uuid references, reset IED bindings, or clean up orphans. `strip` only drops attributes a target cannot take (a generic filter, none by default); what the lineage of a clone becomes is written by [`identity.writeIdentity`](./identity#writeidentity). Reference rewiring and identity writing are the caller's responsibility (see [extract](./extract), [instantiate](./instantiate) and [identity](./identity)). It returns the full `cloneMappings` (source → clone for every node) so callers can locate any cloned node in the target.
 
 ```ts
 tx.lifecycle.transplant.deep(params: {
@@ -34,6 +34,7 @@ tx.lifecycle.transplant.deep(params: {
   retagRoot?: { from: Scl.ElementsOf; to: Scl.ElementsOf } // direction-neutral root retag (e.g. instantiate Function->SubFunction, extract SubFunction->Function)
   leaveOut?: ReadonlySet<string>          // source record ids not cloned, with what they hold (an instance's selection of variants)
   asTemplate?: boolean                    // written as a template with no parent level: a function as a FunctionTemplate, its subfunctions as SubFunctionTemplate
+  attributes?: ReadonlyMap<string, Readonly<Record<string, string>>> // per source record id, attributes its clone is written with over the source's
 }): Promise<{
   record: Scl.RawRecord<Scl.ElementsOf>    // cloned root
   typeIdRemap: Map<string, string>         // source type id → reconciled target type id (DataTypeTemplates)

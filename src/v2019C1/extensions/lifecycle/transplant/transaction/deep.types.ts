@@ -1,4 +1,4 @@
-import type { RetagRootConfig, StripConfig } from './primitives/clone-tree.types'
+import type { RetagRootConfig, StripConfig, WrittenAttributes } from './primitives/clone-tree.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { KeepNameTypesFrom } from '@/v2019C1/extensions/data-model/transaction'
 import type * as Core from '@dialecte/core'
@@ -33,6 +33,8 @@ export type ImportDeepParams = {
 	leaveOut?: ReadonlySet<string>
 	/** Write the subtree as a template with no parent level: a function as a function template. */
 	asTemplate?: boolean
+	/** Per source record id, the attributes its clone is written with over the source's (see `WrittenAttributes`). */
+	attributes?: WrittenAttributes
 }
 
 export type ImportDeepResult = {

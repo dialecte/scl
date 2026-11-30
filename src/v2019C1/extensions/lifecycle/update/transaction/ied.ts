@@ -24,13 +24,10 @@ import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references'
 import { ied as instantiateIed } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
+import { bindConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/bind-connections'
 import { readFileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication'
 import { resolveIedCollisions } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
 import { readInstanceRedirects } from '@/v2019C1/extensions/lifecycle/layers/ied/instance-redirects'
-import {
-	bindConnections,
-	nameConnections,
-} from '@/v2019C1/extensions/lifecycle/layers/ied/name-connections'
 import {
 	clearLostSubscriptions,
 	readSubscriptionsTo,
@@ -65,6 +62,8 @@ async function connectAccessPoints(
 	const { instance, instanceRef, matchKey, policy } = params
 	// what the IED holds now, the access points it gained included: a connection to one names it
 	const redirectMappings = await readInstanceRedirects(tx, { instance, matchKey })
+	// what is added names the IED as the project names it from the start: never another IED of the source's name
+	const { name: iedName } = await tx.getAttributes(instanceRef)
 	const communication = await placeIedCommunication(tx, {
 		sourceQuery: params.sourceQuery,
 		iedRef: params.iedRef,
@@ -72,6 +71,7 @@ async function connectAccessPoints(
 		matchKey,
 		placeholderLineages: params.placeholderLineages,
 		redirectMappings,
+		iedName,
 	})
 	await finalizeClonedIdentity(tx, {
 		cloneMappings: communication.cloneMappings,
@@ -79,7 +79,6 @@ async function connectAccessPoints(
 		redirectMappings: communication.redirectMappings,
 	})
 	await bindConnections(tx, { ied: instanceRef, cloneMappings: communication.cloneMappings })
-	await nameConnections(tx, { ied: instanceRef, cloneMappings: communication.cloneMappings })
 	return communication.cloneMappings
 }
 

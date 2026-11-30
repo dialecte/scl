@@ -23,7 +23,11 @@ import {
 	readCarriedIeds,
 	readScopeBoundIeds,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/carried-ied-placement'
-import { withNameClaim } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
+import {
+	readIedNameClaims,
+	resolveIedCollisions,
+	withNameClaim,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
 import { readInputProposals } from '@/v2019C1/extensions/lifecycle/layers/ied/input-proposals'
 import { addedOfTags } from '@/v2019C1/extensions/lifecycle/layers/ied/link-specification-bindings'
 import { SPECIFICATION_BINDING_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/link-specification-bindings.constants'
@@ -605,8 +609,17 @@ async function reportCarriedIeds(
 		carriedIeds,
 		projectRoot: anchor,
 	})
+	// each carried IED's name claimed against the project and the others it is placed with, as the apply names them
+	const claims =
+		resolveIedCollisions(params) === 'refuse'
+			? await readIedNameClaims(query, {
+					sourceQuery,
+					anchor,
+					ieds: carriedIeds.map(({ ied }) => ({ iedRef: ied })),
+				})
+			: []
 	const instances: ReportInstance[] = []
-	for (const { ied } of carriedIeds) {
+	for (const [at, { ied }] of carriedIeds.entries()) {
 		const instanceDiff = await describeCarriedIedPlacement(query, {
 			sourceQuery,
 			iedRef: ied,
@@ -629,6 +642,7 @@ async function reportCarriedIeds(
 			anchor,
 			collisions: params.collisions,
 			placementIdentity: params.placementIdentity,
+			claim: claims[at],
 		})
 		const inputProposals = proposals.get(ied.id)
 		instances.push(

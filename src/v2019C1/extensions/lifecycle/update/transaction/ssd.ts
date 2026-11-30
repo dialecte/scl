@@ -1,10 +1,12 @@
 import { updateProcessSection } from './process-section'
 
+import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import {
 	annotateInstance,
 	sourceToTargetMap,
 } from '@/v2019C1/extensions/lifecycle/engine/correlate'
 import {
+	acceptedRefIds,
 	collisionOverrides,
 	followsSource,
 	leftOutRefIds,
@@ -12,11 +14,14 @@ import {
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { ssd as instantiateSsd } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
+import { DEFAULT_SSD_FILE_TYPE } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/ssd.constants'
+import { inputBindingsOf } from '@/v2019C1/extensions/lifecycle/layers/ied/input-proposals'
 import {
 	hasScopeInstance,
 	resolveSsdScope,
 	resolveTopologyReconcilables,
 } from '@/v2019C1/extensions/lifecycle/layers/topology'
+import { SSD_TEMPLATE_FILE_TYPES } from '@/v2019C1/extensions/lifecycle/report/report-target.constants'
 import {
 	assertRevisionBaseFits,
 	scenarioPolicy,
@@ -24,12 +29,19 @@ import {
 import { writeProvenance } from '@/v2019C1/extensions/reference/transaction'
 
 import type { WrittenApplications } from './asd.types'
-import type { UpdateSsdParams } from './ssd.types'
+import type {
+	AcceptedCarriedIedsParams,
+	PlaceFirstTimeParams,
+	UpdateSsdParams,
+	WrittenSsd,
+} from './ssd.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type {
 	AppliedFunction,
 	AppliedInstance,
 } from '@/v2019C1/extensions/lifecycle/apply/apply.types'
+import type { SsdTemplateFileType } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/ssd.types'
+import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -51,11 +63,11 @@ import type * as Core from '@dialecte/core'
 export async function ssd(
 	tx: Core.Transaction<Config>,
 	params: UpdateSsdParams,
-): Promise<WrittenApplications> {
-	const { sourceQuery, scopeRef, targetParent, scenario, report, decisions } = params
+): Promise<WrittenSsd> {
+	const { sourceQuery, scopeRef, scenario, report, decisions } = params
 
 	const scope = await resolveSsdScope(sourceQuery, { ref: scopeRef })
-	if (!scope) return { applications: [], functions: [] }
+	if (!scope) return { applications: [], functions: [], ieds: [] }
 	const { root } = scope
 	// a unit of the scope: it resolves, as the scope's own ref does, to the same units
 	const [scopeUnit] = scope.units
@@ -88,29 +100,7 @@ export async function ssd(
 			leftOut: scope.leftOut,
 		}))
 
-	if (firstTime) {
-		const groups = report ? allGroups(report) : []
-		const overrides = decisions ? collisionOverrides({ groups, decisions }) : undefined
-		// what the consumer left out is not placed; the report made what it holds and what refers to
-		// it depend on it, so the decisions leave those out too
-		const leftOut = decisions ? leftOutRefIds({ groups, decisions }).sourceIds : undefined
-		const { cloneMappings } = await instantiateSsd(tx, {
-			sourceQuery,
-			scopeRef: { tagName: scopeUnit.tagName, id: scopeUnit.id },
-			targetParent,
-			scenario,
-			overrides,
-			decisionMappings: params.decisionMappings,
-			leftOut,
-		})
-		// first-time SSD clones the scope (frame + fn/app) in one pass; annotate every first-time
-		// report instance (frame, applications, standalone functions) from the shared map
-		const added = sourceToTargetMap(cloneMappings)
-		for (const reportInstance of report?.instances ?? []) {
-			if (!reportInstance.rootRef) annotateInstance({ reportInstance, added })
-		}
-		return collectInstances(cloneMappings)
-	}
+	if (firstTime) return placeFirstTime(tx, { ...params, scopeUnit })
 
 	const written = await updateProcessSection(tx, {
 		...params,
@@ -122,10 +112,88 @@ export async function ssd(
 
 	// the project now holds this revision of the file: its Header lists it, in every scenario
 	if (followsSource({ groups: report ? allGroups(report) : [], decisions })) {
-		await writeProvenance(tx, { sourceQuery, target: { anchor: 'document', fileType: 'SSD' } })
+		await writeProvenance(tx, {
+			sourceQuery,
+			target: {
+				anchor: 'document',
+				fileType: templateFileType(params.fileType) ?? DEFAULT_SSD_FILE_TYPE,
+			},
+		})
 	}
 
-	return written
+	return { ...written, ieds: [] }
+}
+
+/**
+ * A first placement: `instantiate.ssd` places the scope, with the carried IEDs the report lists and the decisions accept
+ * (their inputs bound as the consumer chose), and every first-time instance of the report is annotated from it.
+ */
+async function placeFirstTime(
+	tx: Core.Transaction<Config>,
+	params: PlaceFirstTimeParams,
+): Promise<WrittenSsd> {
+	const { sourceQuery, targetParent, scenario, report, decisions, scopeUnit } = params
+	const groups = report ? allGroups(report) : []
+	const overrides = decisions ? collisionOverrides({ groups, decisions }) : undefined
+	// what the consumer left out is not placed; the report made what it holds and what refers to
+	// it depend on it, so the decisions leave those out too
+	const leftOut = decisions ? leftOutRefIds({ groups, decisions }).sourceIds : undefined
+	const { cloneMappings, ieds } = await instantiateSsd(tx, {
+		sourceQuery,
+		scopeRef: { tagName: scopeUnit.tagName, id: scopeUnit.id },
+		targetParent,
+		scenario,
+		overrides,
+		decisionMappings: params.decisionMappings,
+		leftOut,
+		keepNameTypesFrom: params.keepNameTypesFrom,
+		placeholderLineages: params.placeholderLineages,
+		collisions: params.collisions,
+		fileType: templateFileType(params.fileType),
+		// the IEDs the report carries and the consumer accepts, their inputs bound as the consumer chose
+		...(report
+			? {
+					ieds: acceptedCarriedIeds({ groups, decisions: decisions ?? new Map() }),
+					inputBindings: inputBindingsOf({
+						instances: report.instances,
+						inputProposals: params.inputProposals,
+					}),
+				}
+			: {}),
+	})
+	// first-time SSD clones the scope (frame + fn/app) in one pass; annotate every first-time
+	// report instance (frame, applications, standalone functions) from the shared map
+	const added = sourceToTargetMap(cloneMappings)
+	for (const reportInstance of report?.instances ?? []) {
+		if (!reportInstance.rootRef) annotateInstance({ reportInstance, added })
+	}
+	return {
+		...collectInstances(cloneMappings),
+		ieds: ieds.map((ref) => ({ ref, placement: 'placed' as const })),
+	}
+}
+
+/**
+ * The carried IEDs the report places that the decisions accept, in the report's order (the template's): the primary of
+ * each accepted IED group of an instance it places for the first time.
+ */
+function acceptedCarriedIeds(params: AcceptedCarriedIedsParams): Scl.Ref<'IED'>[] {
+	const { sourceIds } = acceptedRefIds(params)
+	return params.groups.flatMap(function carriedIed(group): Scl.Ref<'IED'>[] {
+		const { primary } = group
+		const id = primary.sourceRef?.id
+		return primary.tagName === IED_TAG && id && sourceIds.has(id) ? [{ tagName: IED_TAG, id }] : []
+	})
+}
+
+/** The type a substation template is recorded as: the report's, one of `SSD_TEMPLATE_FILE_TYPES`; else the default. */
+function templateFileType(fileType: SclFileType | undefined): SsdTemplateFileType | undefined {
+	return isSsdTemplateFileType(fileType) ? fileType : undefined
+}
+
+/** Whether a file type is one a substation template is placed from. */
+function isSsdTemplateFileType(fileType: SclFileType | undefined): fileType is SsdTemplateFileType {
+	return (SSD_TEMPLATE_FILE_TYPES as readonly (SclFileType | undefined)[]).includes(fileType)
 }
 
 /** The instantiated Application / Function roots, read off the clone mappings by tag: each placed. */

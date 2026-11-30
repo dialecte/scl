@@ -9,9 +9,12 @@ import { readAttribute } from '@/v2019C1/helpers'
 import type {
 	AssertInputProposalsOfferedParams,
 	ExternalInput,
+	InputBindingsOfParams,
 	InputProposalsByIed,
+	IsExternalInputParams,
 	ReadInputProposalsParams,
 } from './input-proposals.types'
+import type { InputBindings } from './place-carried-ieds.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { InputProposal } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type * as Core from '@dialecte/core'
@@ -97,10 +100,34 @@ async function readExternalInputs(params: ReadInputProposalsParams): Promise<Ext
 	return inputs.flatMap(function externalInput(input, position): ExternalInput[] {
 		const ied = (ancestries[position] ?? []).find((ancestor) => ancestor.tagName === 'IED')
 		if (!ied || !carriedIds.has(ied.id)) return []
-		const iedName = readAttribute({ record: input, name: 'iedName', defaults: 'none' })
-		if (!iedName || iedName === RELATIVE_IED_NAME || carriedNames.has(iedName)) return []
+		if (!isExternalInput({ input, carriedNames })) return []
 		return [{ input: input as AnyRawRecord, iedId: ied.id }]
 	})
+}
+
+/**
+ * Whether an input of a carried IED names an IED the placement does not carry: by its name, neither one of the carried
+ * IEDs' nor the IED it sits in (`@`).
+ */
+export function isExternalInput(params: IsExternalInputParams): boolean {
+	const { input, carriedNames } = params
+	const iedName = readAttribute({ record: input, name: 'iedName', defaults: 'none' })
+	return Boolean(iedName) && iedName !== RELATIVE_IED_NAME && !carriedNames.has(iedName ?? '')
+}
+
+/**
+ * The project elements each input of the carried IEDs is bound to, as the consumer's choice says over what the report
+ * proposes: every candidate of every proposed input (`'all'`), the one chosen for each input the map names, none
+ * (`'none'`, the default).
+ */
+export function inputBindingsOf(params: InputBindingsOfParams): InputBindings {
+	const { instances, inputProposals } = params
+	if (!inputProposals || inputProposals === 'none') return new Map()
+	const proposals = instances.flatMap((instance) => instance.inputProposals ?? [])
+	if (inputProposals === 'all') {
+		return new Map(proposals.map(({ input, candidates }) => [input.id ?? '', candidates]))
+	}
+	return new Map([...inputProposals].map(([inputId, candidate]) => [inputId, [candidate]]))
 }
 
 /** A record's attributes, by name. */
