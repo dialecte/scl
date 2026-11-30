@@ -6,7 +6,13 @@ import {
 	toTemplateTree,
 } from '@/v2019C1/extensions/lifecycle/engine/instance-tag'
 
-import type { RetagRootConfig, StripConfig, WrittenAttributes } from './clone-tree.types'
+import type {
+	RetagRootConfig,
+	StripConfig,
+	WithWrittenAttributesParams,
+	WrittenAttributes,
+	WrittenTree,
+} from './clone-tree.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 import type { AnyTreeRecord, OmitEntry } from '@dialecte/core'
@@ -88,13 +94,9 @@ export async function cloneTree(
 }
 
 /** The tree with each record `written` names holding those attributes over its own: replaced, or added when absent. */
-function withWrittenAttributes<
-	GenericTree extends {
-		id: string
-		attributes: { name: string; value: string }[]
-		tree: GenericTree[]
-	},
->(params: { tree: GenericTree; written: WrittenAttributes }): GenericTree {
+function withWrittenAttributes<GenericTree extends WrittenTree<GenericTree>>(
+	params: WithWrittenAttributesParams<GenericTree>,
+): GenericTree {
 	const { tree, written } = params
 	const own = written.get(tree.id)
 	const attributes = own

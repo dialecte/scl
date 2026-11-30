@@ -1,4 +1,5 @@
 import aBayTemplateCarryingOneSpecificationIedXml from '../report/query/fixtures/a-bay-template-carrying-one-specification-ied.xml?raw'
+import aBayTemplateCarryingTwoIedsOnOneSubnetworkXml from '../report/query/fixtures/a-bay-template-carrying-two-ieds-on-one-subnetwork.xml?raw'
 import aBayTemplateCarryingS1AndS11Xml from './fixtures/a-bay-template-carrying-s1-and-s1-1.xml?raw'
 import aBayTemplateWhoseCarriedIedNamesAnotherByNamesOnlyXml from './fixtures/a-bay-template-whose-carried-ied-names-another-by-names-only.xml?raw'
 import aBayTemplateWhoseCarriedIedsNameEachOtherAndThemselvesXml from './fixtures/a-bay-template-whose-carried-ieds-name-each-other-and-themselves.xml?raw'
@@ -212,6 +213,19 @@ describe('tx.lifecycle.apply (ssd) - the carried IEDs written under their final 
 			expectedQueries: ['/default:SCL[count(default:IED)=1]'],
 			unexpectedQueries: ['//default:Bay'],
 		},
+		// S1 and S2 carried, both bound from Q01 and on W01; the consumer names both X
+		'S1 and S2 both chosen X → refused IED_NAME_TAKEN before anything is written, neither numbered':
+			{
+				sourceXml: aBayTemplateCarryingTwoIedsOnOneSubnetworkXml,
+				targetXml: emptyProjectXml,
+				decisions: {
+					'first-ied': { action: 'accept', values: { name: 'X' } },
+					'second-ied': { action: 'accept', values: { name: 'X' } },
+				},
+				expectedNames: { 'first-ied': undefined, 'second-ied': undefined },
+				expectedRefusal: { key: 'IED_NAME_TAKEN', meta: { name: 'X' } },
+				unexpectedQueries: ['//default:IED', '//default:Bay'],
+			},
 		// the bay's LNode is bound to the PTOC 1 of S1; the consumer leaves the bay out, keeps S1
 		'the bay skipped, S1 accepted → S1 placed alone, its connection with it': {
 			sourceXml: aBayTemplateCarryingOneSpecificationIedXml,
@@ -293,6 +307,67 @@ describe('tx.lifecycle.apply (ied) - an IED placed under a chosen name', () => {
 				report,
 				resolution: { decisions: new Map([[iedGroup.id, decision]]) },
 			})
+		})
+		return { assertOn: 'target' }
+	}
+
+	runSclTestCases.withExport({ testCases, act })
+})
+
+// the project (an SCD) holds an IED S1, the name the template's IED takes there numbered
+const projectSclHoldingS1Xml = /* xml */ `
+	<SCL ${ns} ${id}="project-root">
+		<Header id="project" fileType="SCD" uuid="64000000-0000-4000-8000-000000000001" version="1" revision="A" ${id}="project-header"/>
+		<Substation name="S1" ${id}="project-substation">
+			<VoltageLevel name="E1" ${id}="project-voltage-level"/>
+		</Substation>
+		<IED name="S1" uuid="64000000-0000-4000-8000-000000000011" ${id}="project-s1">
+			<AccessPoint name="AP1" uuid="64000000-0000-4000-8000-000000000012" ${id}="project-s1-access-point"/>
+		</IED>
+	</SCL>
+`
+
+// A carried IED's connection named by names only (written so through the API, the import gives it the uuid) is written naming the copy from the start: the IED of the project
+// holding the template's name never records a file for it.
+describe('tx.lifecycle.apply (ssd) - a carried connection named by names only', () => {
+	const testCases: SclTest.TestCases<SclTest.BaseXmlTestCase> = {
+		// the bay's LNode is bound to the PTOC 1 of S1, its connection on W01 stripped of its uuid; the project holds S1
+		'S1 carried beside the project S1 → its connection names S1_1, the project S1 records no file':
+			{
+				sourceXml: aBayTemplateCarryingOneSpecificationIedXml,
+				targetXml: projectSclHoldingS1Xml,
+				expectedQueries: [
+					'//default:SubNetwork[@name="W01"]/default:ConnectedAP[@iedName="S1_1"][@apUuid=/default:SCL/default:IED[@name="S1_1"]/default:AccessPoint/@uuid]',
+					'/default:SCL/default:IED[@name="S1_1"]/default:MinRequestedSCDFiles/default:MinRequestedSCDFile[@fileUuid="64000000-0000-4000-8000-000000000001"]',
+					'/default:SCL/default:IED[@name="S1"][@uuid="64000000-0000-4000-8000-000000000011"][not(default:MinRequestedSCDFiles)]',
+				],
+			},
+	}
+
+	async function act({
+		source,
+		target,
+	}: SclTest.ActParams<SclTest.BaseXmlTestCase>): Promise<SclTest.ActResult> {
+		if (!target) throw new Error('target required')
+		await source.transaction(async function nameByNamesOnly(tx) {
+			const connections = await tx.getRecordsByTagName('ConnectedAP')
+			for (const connection of connections) {
+				await tx.update(
+					{ tagName: 'ConnectedAP', id: connection.id },
+					{ attributes: { apUuid: undefined } },
+				)
+			}
+		})
+		const lifecycle = {
+			verb: 'ssd',
+			sourceQuery: source.query,
+			ref: scopeRef,
+			anchor,
+			scenario: 'instantiate',
+		} as const
+		const report = await target.query.lifecycle.report(lifecycle)
+		await target.transaction(async function applySsd(tx) {
+			await tx.lifecycle.apply({ ...lifecycle, report })
 		})
 		return { assertOn: 'target' }
 	}

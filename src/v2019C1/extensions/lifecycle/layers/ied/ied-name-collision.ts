@@ -8,6 +8,7 @@ import { throwDialecteError } from '@dialecte/core'
 import { validateValue } from '@dialecte/core/utils'
 
 import { NAME_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
+import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { TEMPLATE_NAME } from '@/v2019C1/constants/naming'
 import { SCL_ERRORS } from '@/v2019C1/errors'
 import {
@@ -25,6 +26,8 @@ import type {
 	HeldUnderParams,
 	IedNameClaimsParams,
 	PlacedIedClaim,
+	RefuseInvalidNameParams,
+	RefuseNameChosenTwiceParams,
 	WithNameClaimParams,
 	IedNameClaim,
 	IedNameClaimParams,
@@ -51,7 +54,7 @@ export async function readIedNameClaim(
 	params: IedNameClaimParams,
 ): Promise<IedNameClaim> {
 	const { anchor } = params
-	const scope = await readConstraintScope(query, { parentRef: anchor, childTag: 'IED' })
+	const scope = await readConstraintScope(query, { parentRef: anchor, childTag: IED_TAG })
 	return claimInScope({ ...params, scope })
 }
 
@@ -67,7 +70,7 @@ export async function readIedNameClaims(
 ): Promise<PlacedIedClaim[]> {
 	const { sourceQuery, anchor, ieds } = params
 	if (ieds.length === 0) return []
-	const scope = await readConstraintScope(query, { parentRef: anchor, childTag: 'IED' })
+	const scope = await readConstraintScope(query, { parentRef: anchor, childTag: IED_TAG })
 	const read = await sourceQuery.getRecords(ieds.map((ied) => ied.iedRef))
 	const records = read.map(
 		(record, at) =>
@@ -114,7 +117,7 @@ function claimInScope(params: ClaimInScopeParams): IedNameClaim {
 	const proposal = findUniqueValueInScope({
 		scope,
 		parentRef: anchor,
-		childTag: 'IED',
+		childTag: IED_TAG,
 		candidate,
 		attr: NAME_ATTRIBUTE,
 		excludeId,
@@ -137,6 +140,7 @@ export async function claimPlacedIedNames(
 	for (const { chosen } of ieds) {
 		if (chosen) refuseInvalidName({ name: chosen })
 	}
+	refuseNameChosenTwice({ ieds })
 	const claims = await readIedNameClaims(query, params)
 	if (collisions !== 'refuse') return claims
 	for (const { name, taken } of claims) {
@@ -151,8 +155,22 @@ export async function claimPlacedIedNames(
 	return claims
 }
 
+/**
+ * Refuse a name the consumer chose for two IEDs of one placement (`IED_NAME_TAKEN`), whatever `collisions`: the two
+ * choices contradict each other. A chosen name another IED holds is numbered or refused as `collisions` says.
+ */
+function refuseNameChosenTwice(params: RefuseNameChosenTwiceParams): void {
+	const chosen = params.ieds.flatMap(({ chosen }) => (chosen ? [chosen] : []))
+	const twice = chosen.find((name, at) => chosen.indexOf(name) !== at)
+	if (twice === undefined) return
+	throwDialecteError(SCL_ERRORS.IED_NAME_TAKEN, {
+		meta: { name: twice },
+		detail: `the IED name "${twice}" is chosen for two IEDs of the placement`,
+	})
+}
+
 /** Refuse a name the consumer chose that the IED name type refuses (`IED_NAME_INVALID`, the step that refused it). */
-function refuseInvalidName(params: { name: string }): void {
+function refuseInvalidName(params: RefuseInvalidNameParams): void {
 	const { name } = params
 	const issue = validateValue({ value: name, type: IED_NAME_TYPE })
 	if (issue) refuseIedName({ name, issue: issue.reason })
@@ -196,7 +214,7 @@ export async function withNameClaim(
 	return {
 		...reportInstance,
 		groups: reportInstance.groups.map(function askName(group) {
-			if (group.primary.tagName !== 'IED') return group
+			if (group.primary.tagName !== IED_TAG) return group
 			return {
 				...group,
 				requiresDecision: asked.reason,

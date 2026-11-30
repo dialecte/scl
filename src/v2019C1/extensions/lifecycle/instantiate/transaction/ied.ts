@@ -1,6 +1,5 @@
 import { cloneProcessSection, settleProcessSection } from './process-section'
 
-import { NAME_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import { finalizeClonedIdentity } from '@/v2019C1/extensions/lifecycle/cross-cutting/finalize-cloned-identity'
 import { assertIedPlacementOffered } from '@/v2019C1/extensions/lifecycle/layers/ied/assert-ied-placement'
 import { followCarriedNames } from '@/v2019C1/extensions/lifecycle/layers/ied/follow-carried-names'
@@ -8,13 +7,17 @@ import {
 	claimPlacedIedNames,
 	resolveIedCollisions,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
-import { placeIedCommunication } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
+import { cloneCarriedIedPlacement } from '@/v2019C1/extensions/lifecycle/layers/ied/place-carried-ieds'
 import { settlePlacedIed } from '@/v2019C1/extensions/lifecycle/layers/ied/settle-placed-ied'
 import { resolveSsdScope } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
-import { deep } from '@/v2019C1/extensions/lifecycle/transplant/transaction'
 
-import type { CloneSpecificationParams, IedParams, IedResult } from './ied.types'
+import type {
+	CloneSpecificationParams,
+	IedParams,
+	IedResult,
+	SettleOwnIedParams,
+} from './ied.types'
 import type { ClonedProcessSection } from './process-section.types'
 import type { Config } from '@/v2019C1/config'
 import type { PlacedIedClaim } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision.types'
@@ -75,44 +78,27 @@ export async function placeIed(
 	tx: Core.Transaction<Config>,
 	params: IedParams,
 ): Promise<IedResult> {
-	const { sourceQuery, iedRef, anchor, keepNameTypesFrom } = params
+	const { iedRef, anchor } = params
 	const scenario = params.scenario ?? 'instantiate'
 	const policy = scenarioPolicy({ scenario })
 	// the name it is written under, claimed before anything is written: refused when the placement asks
-	const { proposal: name, sourceName } = await claimPlacedName(tx, { ...params, policy })
+	const claim = await claimPlacedName(tx, { ...params, policy })
 
-	// written under that name: no rename of it is staged, nothing of the project follows a name it never had
-	const { record, cloneMappings: iedMappings } = await deep(tx, {
-		sourceQuery,
-		ref: iedRef,
-		targetParent: anchor,
-		withTypes: { keepNameFrom: keepNameTypesFrom },
-		attributes: new Map([[iedRef.id, { [NAME_ATTRIBUTE]: name }]]),
+	// cloned under that name with its connections and type closure: no rename of it is staged
+	const cloned = await cloneCarriedIedPlacement(tx, {
+		...params,
+		ieds: [{ iedRef, sourceName: claim.sourceName, name: claim.proposal }],
+		policy,
 	})
-	// its access points' connections, under the project's subnetworks
-	const communication = await placeIedCommunication(tx, {
-		sourceQuery,
-		iedRef,
-		anchor,
-		matchKey: policy.matchKey,
-		placeholderLineages: params.placeholderLineages,
-		iedName: name,
-	})
+	const [own] = cloned.placed
 	// the specification the file carries beside its IED, placed with it
 	const specification = await cloneSpecification(tx, { ...params, policy })
-	const cloneMappings = [
-		...iedMappings,
-		...communication.cloneMappings,
-		...(specification?.cloneMappings ?? []),
-	]
+	const cloneMappings = [...cloned.cloneMappings, ...(specification?.cloneMappings ?? [])]
 	// one identity pass over all it placed: an LNode of the specification names the logical node placed with it
 	await finalizeClonedIdentity(tx, {
 		cloneMappings,
 		mode: policy.placementIdentity,
-		redirectMappings: [
-			...communication.redirectMappings,
-			...(specification?.redirectMappings ?? []),
-		],
+		redirectMappings: [...cloned.redirectMappings, ...(specification?.redirectMappings ?? [])],
 	})
 	if (specification) {
 		await settleProcessSection(tx, {
@@ -123,30 +109,26 @@ export async function placeIed(
 			cloneMappings,
 		})
 	}
+	await settleOwnIed(tx, { ...params, policy, own, cloneMappings })
+	return { iedRef: own.placed, cloneMappings }
+}
 
-	const placed = { tagName: 'IED', id: record.id } as const
+/**
+ * The IED placed, its identity final (`settlePlacedIed`), then what it holds naming it by its name (an object reference
+ * value of its own devices) following the name it took (`followCarriedNames`).
+ */
+async function settleOwnIed(
+	tx: Core.Transaction<Config>,
+	params: SettleOwnIedParams,
+): Promise<void> {
+	const { sourceQuery, own, cloneMappings } = params
 	await settlePlacedIed(tx, {
 		...params,
-		policy,
-		placed,
-		sourceName,
-		connections: communication.cloneMappings,
+		placed: own.placed,
+		sourceName: own.sourceName,
+		connections: own.connections,
 	})
-	await followCarriedNames(tx, {
-		sourceQuery,
-		placed: [
-			{
-				source: iedRef,
-				placed,
-				sourceName,
-				name,
-				cloneMappings: iedMappings,
-				connections: communication.cloneMappings,
-			},
-		],
-		cloneMappings,
-	})
-	return { iedRef: placed, cloneMappings }
+	await followCarriedNames(tx, { sourceQuery, placed: [own], cloneMappings })
 }
 
 /**

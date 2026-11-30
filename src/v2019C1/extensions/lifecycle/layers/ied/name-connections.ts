@@ -33,18 +33,3 @@ export async function bindConnections(
 		)
 	}
 }
-
-/** Write the placed IED's name on each `ConnectedAP` the placement or the update added. */
-export async function nameConnections(
-	tx: Core.Transaction<Config>,
-	params: NameConnectionsParams,
-): Promise<void> {
-	const connections = params.cloneMappings.filter(
-		(mapping) => mapping.target.tagName === 'ConnectedAP',
-	)
-	if (connections.length === 0) return
-	const { name } = await tx.getAttributes(params.ied)
-	for (const { target } of connections) {
-		await tx.update(target as Scl.Ref<'ConnectedAP'>, { attributes: { iedName: name } })
-	}
-}

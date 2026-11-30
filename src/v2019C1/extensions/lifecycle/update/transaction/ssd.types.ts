@@ -8,7 +8,11 @@ import type {
 	InputProposals,
 	LifecycleScenario,
 } from '@/v2019C1/extensions/lifecycle/contract.types'
-import type { DecisionMap, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type {
+	DecisionGroup,
+	DecisionMap,
+	DiffReport,
+} from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type { TargetInstances } from '@/v2019C1/extensions/lifecycle/instance'
@@ -53,3 +57,9 @@ export type WrittenSsd = WrittenApplications & { ieds: AppliedInstance<'IED'>[] 
 
 /** What a first placement of `update.ssd` takes: its params, and the unit of the scope it places. */
 export type PlaceFirstTimeParams = UpdateSsdParams & { scopeUnit: SsdScopeUnit }
+
+/** What `acceptedCarriedIeds` takes: the report's groups and the consumer's decisions. */
+export type AcceptedCarriedIedsParams = {
+	groups: DecisionGroup[]
+	decisions: DecisionMap
+}

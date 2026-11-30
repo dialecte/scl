@@ -1,6 +1,7 @@
 import { toRef } from '@dialecte/core/helpers'
 
 import { SPECIFIED_IED_NAME_ATTRIBUTE, TUPLE_REFERENCE_PAIRS } from '@/v2019C1/constants'
+import { LOGICAL_DEVICE_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { readValueTypes } from '@/v2019C1/extensions/data-model/query/read-value-types'
 import { readAttribute } from '@/v2019C1/helpers'
 import { DEVICE_INST_ATTRIBUTE } from '@/v2019C1/hooks/before-commit/moves.constants'
@@ -12,7 +13,10 @@ import { namesOnlyIedWrite } from '@/v2019C1/hooks/shared/names-only-ied-rename'
 import type {
 	CarriedRename,
 	FollowCarriedNamesParams,
-	RenamesParams,
+	FollowNamesOnlyParams,
+	FollowObjectReferenceValuesParams,
+	NamesOnlyUpdate,
+	NamesOnlyUpdateParams,
 } from './follow-carried-names.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { TupleReferencePair } from '@/v2019C1/constants'
@@ -50,10 +54,7 @@ export async function followCarriedNames(
 /** The specified namings and the tuple references with no uuid the placement cloned naming a renamed IED, written anew. */
 async function followNamesOnly(
 	tx: Core.Transaction<Config>,
-	params: RenamesParams & {
-		sourceQuery: Core.Query<Config>
-		named: readonly Scl.CloneMapping[]
-	},
+	params: FollowNamesOnlyParams,
 ): Promise<void> {
 	const { sourceQuery, named, renames } = params
 	if (named.length === 0) return
@@ -67,9 +68,7 @@ async function followNamesOnly(
 }
 
 /** What a cloned record naming a renamed IED by name only writes, read on its template record; none when it names none. */
-function namesOnlyUpdate(
-	params: RenamesParams & { record: AnyRawRecord },
-): { attributes?: Record<string, string>; value?: string } | undefined {
+function namesOnlyUpdate(params: NamesOnlyUpdateParams): NamesOnlyUpdate | undefined {
 	const { record, renames } = params
 	if (record.tagName === 'LNodeSpecNaming') {
 		const specified = readAttribute({
@@ -101,12 +100,12 @@ function namesOnlyUpdate(
  */
 async function followObjectReferenceValues(
 	tx: Core.Transaction<Config>,
-	params: RenamesParams & { placed: FollowCarriedNamesParams['placed'] },
+	params: FollowObjectReferenceValuesParams,
 ): Promise<void> {
 	const { renames, placed } = params
 	const devices = renames.flatMap(({ placed: ied, from, to }) =>
 		ied.cloneMappings
-			.filter(({ target }) => target.tagName === 'LDevice')
+			.filter(({ target }) => target.tagName === LOGICAL_DEVICE_TAG)
 			.map(({ target }) => ({ target, from, to })),
 	)
 	const deviceRecords = await tx.getRecords(devices.map(({ target }) => target))

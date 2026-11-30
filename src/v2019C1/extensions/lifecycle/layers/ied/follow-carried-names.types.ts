@@ -1,5 +1,6 @@
 import type { Config, Scl } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
+import type { AnyRawRecord } from '@dialecte/core'
 
 /** A carried IED as a placement wrote it: the template's IED, its copy, and what was cloned of it. */
 export type PlacedCarriedIed = {
@@ -31,3 +32,22 @@ export type CarriedRename = {
 }
 
 export type RenamesParams = { renames: readonly CarriedRename[] }
+
+export type FollowNamesOnlyParams = RenamesParams & {
+	sourceQuery: Core.Query<Config>
+	/** The cloned specified namings and tuple references, each with its template record. */
+	named: readonly Scl.CloneMapping[]
+}
+
+export type NamesOnlyUpdateParams = RenamesParams & {
+	/** The template record of a cloned specified naming or tuple reference. */
+	record: AnyRawRecord
+}
+
+/** What a cloned record naming a renamed IED by name only is written with: its attributes, or an `IEDName`'s text. */
+export type NamesOnlyUpdate = { attributes?: Record<string, string>; value?: string }
+
+export type FollowObjectReferenceValuesParams = RenamesParams & {
+	/** Every carried IED as placed: the values of any of them may name a renamed one. */
+	placed: readonly PlacedCarriedIed[]
+}

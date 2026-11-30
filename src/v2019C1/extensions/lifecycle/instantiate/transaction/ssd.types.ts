@@ -10,8 +10,8 @@ import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/
 import type { InputBindings } from '@/v2019C1/extensions/lifecycle/layers/ied/place-carried-ieds.types'
 import type { SsdScope } from '@/v2019C1/extensions/lifecycle/layers/topology/resolve-ssd-scope.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
+import type { SSD_TEMPLATE_FILE_TYPES } from '@/v2019C1/extensions/lifecycle/report/report-target.constants'
 import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
-import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type * as Core from '@dialecte/core'
 
 export type SsdParams = {
@@ -50,7 +50,7 @@ export type SsdParams = {
 	/** What a carried IED whose name the project holds does: see `IedCollisions`. */
 	collisions?: IedCollisions
 	/** The type of file the template is, recorded in the document's and each carried IED's provenance. Default `SSD`. */
-	fileType?: Extract<SclFileType, 'SSD' | 'SCD'>
+	fileType?: SsdTemplateFileType
 	/** The lineages a reference of the project may pair by name on: see `PlaceholderLineages`. */
 	placeholderLineages?: PlaceholderLineages
 }
@@ -75,3 +75,6 @@ export type ReadPlacedIedsParams = SsdParams & {
 	/** The root of the project the IEDs are placed under. */
 	projectRoot: Scl.Ref<'SCL'>
 }
+
+/** A type of file a substation template is placed from: one of `SSD_TEMPLATE_FILE_TYPES`. */
+export type SsdTemplateFileType = (typeof SSD_TEMPLATE_FILE_TYPES)[number]

@@ -1,3 +1,4 @@
+import type { IedCommunicationDescription } from './read-ied-communication.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
@@ -17,6 +18,8 @@ export type IedCommunicationParams = {
 	redirectMappings?: readonly RedirectMapping[]
 	/** The name the IED is placed under: its connections are written naming it. Absent: as the source names it. */
 	iedName?: string
+	/** The IED's slice of the source Communication, when the caller read it with others'; absent: read here. */
+	description?: IedCommunicationDescription
 }
 
 export type ReadCommunicationOfParams = {

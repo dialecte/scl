@@ -1,13 +1,16 @@
 import { followCarriedNames } from './follow-carried-names'
 import { isExternalInput } from './input-proposals'
 import { placeIedCommunication } from './place-ied-communication'
+import { readIedCommunications } from './read-ied-communication'
 import { settlePlacedIed } from './settle-placed-ied'
 
 import { toRef } from '@dialecte/core/helpers'
 
 import { TUPLE_REFERENCE_PAIRS } from '@/v2019C1/constants'
 import { NAME_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
+import { IED_TAG, LOGICAL_NODE_TAGS } from '@/v2019C1/constants/element-tags.constants'
 import { importTypes } from '@/v2019C1/extensions/data-model/transaction'
+import { SUBSCRIBED_INPUT_TAG } from '@/v2019C1/extensions/lifecycle/layers/ied/other-ied-impacts.constants'
 import { deep } from '@/v2019C1/extensions/lifecycle/transplant/transaction'
 import { readAttribute } from '@/v2019C1/helpers'
 import { UUID_ATTRIBUTE } from '@/v2019C1/hooks/before-commit/moves.constants'
@@ -40,7 +43,11 @@ export async function cloneCarriedIedPlacement(
 	const placed: PlacedCarriedIed[] = []
 	const redirectMappings: RedirectMapping[] = []
 	if (ieds.length === 0) return { placed, cloneMappings: [], redirectMappings }
-	for (const { iedRef: ied, sourceName, name } of ieds) {
+	// the source Communication read once for every IED; each is poured on its own, against what the earlier ones wrote
+	const descriptions = await readIedCommunications(sourceQuery, {
+		ieds: ieds.map(({ iedRef, sourceName }) => ({ iedRef, iedName: sourceName })),
+	})
+	for (const [at, { iedRef: ied, sourceName, name }] of ieds.entries()) {
 		// written under the name it takes: no rename of it is staged, nothing follows a name it never had
 		const { record, cloneMappings } = await deep(tx, {
 			sourceQuery,
@@ -56,11 +63,12 @@ export async function cloneCarriedIedPlacement(
 			matchKey: policy.matchKey,
 			placeholderLineages: params.placeholderLineages,
 			iedName: name,
+			description: descriptions[at],
 		})
 		redirectMappings.push(...communication.redirectMappings)
 		placed.push({
 			source: ied,
-			placed: { tagName: 'IED', id: record.id },
+			placed: { tagName: IED_TAG, id: record.id },
 			sourceName,
 			name,
 			cloneMappings,
@@ -116,7 +124,7 @@ async function importCarriedTypes(
 	const below = await sourceQuery.findDescendantsOfEach(
 		params.ieds.map((ied) => ied.iedRef),
 		{
-			collect: ['LN', 'LN0'],
+			collect: [...LOGICAL_NODE_TAGS],
 		},
 	)
 	const records = below
@@ -143,7 +151,7 @@ async function releaseExternalInputs(
 	const { sourceQuery, placed } = params
 	const carriedNames = new Set(placed.map((ied) => ied.sourceName))
 	const inputs = placed.flatMap((ied) =>
-		ied.cloneMappings.filter(({ target }) => target.tagName === 'ExtRef'),
+		ied.cloneMappings.filter(({ target }) => target.tagName === SUBSCRIBED_INPUT_TAG),
 	)
 	if (inputs.length === 0) return
 	const sources = await sourceQuery.getRecords(inputs.map(({ source }) => source))

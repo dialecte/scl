@@ -29,7 +29,7 @@ export async function placeIedCommunication(
 	params: IedCommunicationParams,
 ): Promise<ContributeResult> {
 	const { sourceQuery, iedRef, anchor } = params
-	const description = await readCommunicationOf(sourceQuery, { iedRef })
+	const description = params.description ?? (await readCommunicationOf(sourceQuery, { iedRef }))
 	const [communication] = description.satelliteRefs
 	if (!communication) return { cloneMappings: [], redirectMappings: [] }
 	// each connection is written naming the IED as placed: it never names, even for a moment, another IED of its name

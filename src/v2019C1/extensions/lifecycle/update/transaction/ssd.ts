@@ -1,5 +1,6 @@
 import { updateProcessSection } from './process-section'
 
+import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import {
 	annotateInstance,
 	sourceToTargetMap,
@@ -20,6 +21,7 @@ import {
 	resolveSsdScope,
 	resolveTopologyReconcilables,
 } from '@/v2019C1/extensions/lifecycle/layers/topology'
+import { SSD_TEMPLATE_FILE_TYPES } from '@/v2019C1/extensions/lifecycle/report/report-target.constants'
 import {
 	assertRevisionBaseFits,
 	scenarioPolicy,
@@ -27,14 +29,18 @@ import {
 import { writeProvenance } from '@/v2019C1/extensions/reference/transaction'
 
 import type { WrittenApplications } from './asd.types'
-import type { PlaceFirstTimeParams, UpdateSsdParams, WrittenSsd } from './ssd.types'
+import type {
+	AcceptedCarriedIedsParams,
+	PlaceFirstTimeParams,
+	UpdateSsdParams,
+	WrittenSsd,
+} from './ssd.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type {
 	AppliedFunction,
 	AppliedInstance,
 } from '@/v2019C1/extensions/lifecycle/apply/apply.types'
-import type { DecisionGroup, DecisionMap } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
-import type { SsdParams } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/ssd.types'
+import type { SsdTemplateFileType } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/ssd.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type * as Core from '@dialecte/core'
 
@@ -171,21 +177,23 @@ async function placeFirstTime(
  * The carried IEDs the report places that the decisions accept, in the report's order (the template's): the primary of
  * each accepted IED group of an instance it places for the first time.
  */
-function acceptedCarriedIeds(params: {
-	groups: DecisionGroup[]
-	decisions: DecisionMap
-}): Scl.Ref<'IED'>[] {
+function acceptedCarriedIeds(params: AcceptedCarriedIedsParams): Scl.Ref<'IED'>[] {
 	const { sourceIds } = acceptedRefIds(params)
 	return params.groups.flatMap(function carriedIed(group): Scl.Ref<'IED'>[] {
 		const { primary } = group
 		const id = primary.sourceRef?.id
-		return primary.tagName === 'IED' && id && sourceIds.has(id) ? [{ tagName: 'IED', id }] : []
+		return primary.tagName === IED_TAG && id && sourceIds.has(id) ? [{ tagName: IED_TAG, id }] : []
 	})
 }
 
-/** The type a substation template is recorded as: the report's, an SSD or an SCD; else the default. */
-function templateFileType(fileType: SclFileType | undefined): SsdParams['fileType'] {
-	return fileType === 'SSD' || fileType === 'SCD' ? fileType : undefined
+/** The type a substation template is recorded as: the report's, one of `SSD_TEMPLATE_FILE_TYPES`; else the default. */
+function templateFileType(fileType: SclFileType | undefined): SsdTemplateFileType | undefined {
+	return isSsdTemplateFileType(fileType) ? fileType : undefined
+}
+
+/** Whether a file type is one a substation template is placed from. */
+function isSsdTemplateFileType(fileType: SclFileType | undefined): fileType is SsdTemplateFileType {
+	return (SSD_TEMPLATE_FILE_TYPES as readonly (SclFileType | undefined)[]).includes(fileType)
 }
 
 /** The instantiated Application / Function roots, read off the clone mappings by tag: each placed. */

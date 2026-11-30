@@ -1319,7 +1319,7 @@
 				"place an ISD with its specification (functions and LNodes) in a project",
 				"import an ISD instance keeping its identity"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/instantiate/transaction/ied.ts:53"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/instantiate/transaction/ied.ts:56"
 		},
 		{
 			"path": "tx.lifecycle.instantiate.resolveTargetStructure",

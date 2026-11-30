@@ -93,3 +93,13 @@ export type RefuseIedNameParams = {
 	/** The step of the IED name type that refused it, or `template`. */
 	issue: string
 }
+
+export type RefuseInvalidNameParams = {
+	/** A name the consumer chose. */
+	name: string
+}
+
+export type RefuseNameChosenTwiceParams = {
+	/** The IEDs placed together, with the names the consumer chose. */
+	ieds: readonly PlacedIedName[]
+}
