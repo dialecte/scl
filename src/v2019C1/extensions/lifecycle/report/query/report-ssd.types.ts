@@ -5,6 +5,7 @@ import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-poli
 import type { ReportInstance } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
+import type { BoundIed } from '@/v2019C1/extensions/lifecycle/ied/bound-ieds.types'
 import type { MatchKey, NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
 
@@ -24,4 +25,14 @@ export type FoldFrameSatellitesParams = {
 	/** The units of the scaffolding the scope leaves out (record ids). */
 	leftOut: ReadonlySet<string>
 	placementListing: PlacementListing
+}
+
+/** What reporting the IEDs a substation template's scope carries reads: see `reportCarriedIeds`. */
+export type ReportCarriedIedsParams = {
+	sourceQuery: Core.Query<Config>
+	/** The IEDs the scope carries, in document order. */
+	carriedIeds: readonly BoundIed[]
+	matchKey: MatchKey
+	diffPolicy: DiffPolicy
+	placeholderLineages?: PlaceholderLineages
 }

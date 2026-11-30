@@ -17,6 +17,7 @@ import { resolvePlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engin
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { assertTakeOversOffered } from '@/v2019C1/extensions/lifecycle/engine/value-ownership'
 import { compareFileIdentity } from '@/v2019C1/extensions/lifecycle/file-identity'
+import { assertInputProposalsOffered } from '@/v2019C1/extensions/lifecycle/layers/ied/input-proposals'
 import { readOtherIedImpacts } from '@/v2019C1/extensions/lifecycle/layers/ied/other-ied-impacts'
 import { assertMappingsCoherent, createReportPass } from '@/v2019C1/extensions/lifecycle/mapping'
 import {
@@ -100,6 +101,11 @@ export async function report(
 	})
 	// a value the consumer takes over is one the report keeps: refuse a take-over naming anything else
 	assertTakeOversOffered({ instances: report.instances, takeOver: target.resolution?.takeOver })
+	// an input the consumer binds is one the report proposes, to an element it offers for it
+	assertInputProposalsOffered({
+		instances: report.instances,
+		inputProposals: target.resolution?.inputProposals,
+	})
 	// what the report is made for: apply refuses it for another target
 	report.target = reportTarget
 	// what a verb told of on its own, then what the report's nodes tell
@@ -219,6 +225,7 @@ async function reportVerb(
 				diffPolicy,
 				placeholderLineages,
 				removalBase,
+				carriesIeds: true,
 			})
 		case 'asd':
 			return reportAsd(query, {

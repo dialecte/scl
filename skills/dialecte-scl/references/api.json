@@ -120,7 +120,7 @@
 				"which part of the document a merge review displays",
 				"root and sections of a merge view"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/report/presentation-scope.ts:21"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/report/presentation-scope.ts:24"
 		},
 		{
 			"path": "@dialecte/scl/v2019C1.readAttribute",

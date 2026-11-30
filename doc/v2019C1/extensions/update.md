@@ -960,7 +960,7 @@ await doc.transaction(async (tx) => {
 
 ### Presentation scope
 
-`presentationScope(target)` is a small, layer-derived descriptor a UI can use to render the merge as a **structural tree**: where to root it, which top-level SCL sections are irrelevant to the layer, and which to include alongside the rooted subtree. For `fsd` / `asd` / `ssd` it roots at `Substation`, includes `DataTypeTemplates` (a sibling of `Substation` that the layer references), and omits `Communication` and `IED`. For `ied` it roots at `SCL`, omitting and including nothing: an IED reaches its data types, its communication and the functions its logical nodes implement.
+`presentationScope(target)` is a small, layer-derived descriptor a UI can use to render the merge as a **structural tree**: where to root it, which top-level SCL sections are irrelevant to the layer, and which to include alongside the rooted subtree. For `fsd` / `asd` it roots at `Substation`, includes `DataTypeTemplates` (a sibling of `Substation` that the layer references), and omits `Communication` and `IED`. For `ssd` it roots at `Substation` too and includes `DataTypeTemplates`, `IED` and `Communication` beside it, omitting nothing: a substation template may carry the IEDs its LNodes are bound to, with their communication. For `ied` it roots at `SCL`, omitting and including nothing: an IED reaches its data types, its communication and the functions its logical nodes implement.
 
 ```ts
 import { presentationScope } from '@dialecte/scl/v2019C1'

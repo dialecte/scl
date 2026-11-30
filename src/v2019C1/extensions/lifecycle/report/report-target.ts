@@ -1,4 +1,4 @@
-import { IED_SOURCE_EXTENSIONS } from './report-target.constants'
+import { IED_SOURCE_EXTENSIONS, SSD_SOURCE_EXTENSIONS } from './report-target.constants'
 
 import { resolveIedCollisions } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
@@ -16,9 +16,10 @@ import type { AnyRefOrRecord } from '@dialecte/core'
 
 /**
  * The target a report is made for, read from the target it is asked for and the documents: what `apply` compares the
- * report with. The operation is `template` when none is asked for. For an IED, the type of file the source is, read from
- * its extension: an extension no IED is placed from is refused with `OPTION_NOT_AVAILABLE`, and what a first placement does
- * with a taken name, asked or the scenario's default.
+ * report with. The operation is `template` when none is asked for. For an IED or a substation template, the type of file
+ * the source is, read from its extension: an extension it is not placed from is refused with `OPTION_NOT_AVAILABLE`
+ * (a substation template is placed from an SSD or an SCD, see `SSD_TEMPLATE_FILE_TYPES`). For an IED, what a first
+ * placement does with a taken name, asked or the scenario's default.
  */
 export async function reportTargetOf(
 	query: Core.Query<Config>,
@@ -26,7 +27,7 @@ export async function reportTargetOf(
 ): Promise<ReportTarget> {
 	const { id: document } = await query.getDocumentInfo()
 	const { id: source } = await target.sourceQuery.getDocumentInfo()
-	const fileType = target.verb === 'ied' ? await iedSourceFileType(target.sourceQuery) : undefined
+	const fileType = await sourceFileType(target)
 	const scenario = target.scenario ?? 'template'
 	const collisions =
 		target.verb === 'ied'
@@ -48,12 +49,26 @@ export async function reportTargetOf(
 	}
 }
 
-/** The type of file an IED is placed from, read from the source's extension: another extension is refused. */
-async function iedSourceFileType(sourceQuery: Core.Query<Config>): Promise<SclFileType> {
-	return readSourceFileType(sourceQuery, {
-		accepted: IED_SOURCE_EXTENSIONS,
-		operation: 'report (ied)',
-	})
+/**
+ * The type of file an IED or a substation template is placed from, read from the source's extension: another extension
+ * is refused. `undefined` for another verb.
+ */
+async function sourceFileType(target: LifecycleTarget): Promise<SclFileType | undefined> {
+	switch (target.verb) {
+		case 'ied':
+			return readSourceFileType(target.sourceQuery, {
+				accepted: IED_SOURCE_EXTENSIONS,
+				operation: 'report (ied)',
+			})
+		case 'ssd':
+			return readSourceFileType(target.sourceQuery, {
+				accepted: SSD_SOURCE_EXTENSIONS,
+				operation: 'report (ssd)',
+			})
+		case 'fsd':
+		case 'asd':
+			return undefined
+	}
 }
 
 /** An element as a report names it: its tag and record id. */

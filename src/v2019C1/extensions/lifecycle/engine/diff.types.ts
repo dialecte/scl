@@ -384,6 +384,22 @@ export type ReportInstance = {
 	 * project. Absent when there is none.
 	 */
 	referencesNotPlaced?: ReferenceOutsideScope[]
+	/**
+	 * On a first placement of an IED a substation template carries, the inputs of the IED from an IED the placement does
+	 * not carry whose names name an element of the project: each with the elements it may be bound to. Offered, never bound:
+	 * the consumer chooses (`Resolution.inputProposals`). An input naming nothing in the project is not listed; absent
+	 * when there is none.
+	 */
+	inputProposals?: InputProposal[]
+}
+
+/**
+ * An input of a carried IED (`input`, the template's `ExtRef`) naming an IED the placement does not carry, and the
+ * elements of the project its names name (`candidates`), in the order its pairs are read: undecided.
+ */
+export type InputProposal = {
+	input: AnyRefOrRecord
+	candidates: AnyRefOrRecord[]
 }
 
 /** An element a report names: its tag and record id. */

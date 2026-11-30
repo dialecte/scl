@@ -18,10 +18,10 @@ import type { DecisionGroup, DiffNode } from '@/v2019C1/extensions/lifecycle/eng
 import type * as Core from '@dialecte/core'
 
 /**
- * What the specification's groups of an IED update depend on among the IED's: a group adding an LNode bound to a
- * logical node the IED's update adds depends on the group adding it, so the LNode never names a logical node the
- * project lacks (accepting it with that group skipped is refused, `assertDecisionsCoherent`). The template's added
- * nodes are read at once.
+ * What the specification's groups of an IED update depend on among the IED's, and the groups of a substation template's
+ * first placement among those of the IEDs it carries: a group adding an LNode bound to a logical node the IED's groups
+ * add depends on the group adding it, so the LNode never names a logical node the project lacks (accepting it with that
+ * group skipped is refused, `assertDecisionsCoherent`). The template's added nodes are read at once.
  */
 export async function linkSpecificationBindings(
 	sourceQuery: Core.Query<Config>,
@@ -52,7 +52,7 @@ export async function linkSpecificationBindings(
 }
 
 /** The nodes of the given tags the groups add, each with the group adding it. */
-function addedOfTags(params: {
+export function addedOfTags(params: {
 	groups: readonly DecisionGroup[]
 	tags: ReadonlySet<string>
 }): AddedNode[] {

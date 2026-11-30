@@ -255,6 +255,15 @@ export const SCL_ERRORS = defineErrors({
 		message: 'This name is no name for a placed IED',
 	},
 	/**
+	 * A binding chosen for an input (`Resolution.inputProposals`) that the report does not offer: the input is none it
+	 * proposes, or the element chosen is none it offers for that input. `meta: { input: { id }, candidate?: { tagName,
+	 * id } }` — the first one; `candidate` when the input is proposed.
+	 */
+	INPUT_PROPOSAL_NOT_OFFERED: {
+		code: 'SCL2020',
+		message: 'The binding chosen for an input is not one the report offers',
+	},
+	/**
 	 * The selected IED may be held only partly: it holds the `fix` or `dataflow` engineering right and its `owner` is absent or
 	 * not the project's Header id (another project's IED, received in part). A CID or an IID of it would describe the whole
 	 * IED from a part of it. `meta: { ied, engRight, owner?, project? }`: `owner` and `project` when the IED holds an owner.
