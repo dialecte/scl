@@ -50,7 +50,7 @@ export async function readIedSection(query: Core.Query<Config>): Promise<IedSect
 	const registrationsOf = new Map<string, IedNode<'IEDName' | 'ClientLN'>[]>()
 
 	for (const sectionNode of nativeSectionNodesOf(collected)) {
-		const node = inIed(sectionNode)
+		const node = iedNodeOf(sectionNode)
 		if (!node) continue
 		const { tagName } = node.record
 
@@ -158,7 +158,7 @@ function elementPath(node: SectionNode): string | undefined {
 }
 
 /** The node with the IED, logical device and logical node holding it (itself, for a logical node). */
-function inIed(node: SectionNode): IedNode | undefined {
+export function iedNodeOf(node: SectionNode): IedNode | undefined {
 	const { record, ancestry } = node
 	const scope = [...ancestry, record]
 	const ied = scope.find((candidate) => candidate.tagName === 'IED')

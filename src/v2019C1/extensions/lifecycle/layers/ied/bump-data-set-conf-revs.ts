@@ -1,6 +1,6 @@
 import { CONF_REV_CONTROL_TAGS } from './bump-data-set-conf-revs.constants'
 import { nextConfRev } from './conf-rev'
-import { DATA_SET_CONF_REV_STEP } from './conf-rev.constants'
+import { CONF_REV_STEP } from './conf-rev.constants'
 
 import { toRef } from '@dialecte/core/helpers'
 
@@ -66,7 +66,7 @@ export async function readConfRevBumps(
 		const raisedByTemplate =
 			template !== undefined && isAbove({ revision: template.confRev, than: before })
 		if (raisedByTemplate && writesTemplateRevision({ template, ...params })) continue
-		const next = nextConfRev({ value: before, step: DATA_SET_CONF_REV_STEP })
+		const next = nextConfRev({ value: before, step: CONF_REV_STEP })
 		if (!('next' in next)) {
 			notRaised.push({ controlBlock: toRef(block), value: before, refusal: next.refusal })
 			continue
