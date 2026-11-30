@@ -56,7 +56,15 @@ export async function listRemovalSideEffects(
 		),
 	)
 	for (const group of params.groups) {
-		const sideEffects = await readSideEffects(query, { group, typeReads, lnodeReads, stays })
+		const read = await readSideEffects(query, { group, typeReads, lnodeReads, stays })
+		// the references to deleted data a fix IED holds, listed kept by the diff, stay listed once
+		const sideEffects = [
+			...(group.sideEffects ?? []),
+			...read.filter(
+				(sideEffect) =>
+					!group.sideEffects?.some((listed) => listed.element.id === sideEffect.element.id),
+			),
+		]
 		if (sideEffects.length > 0) group.sideEffects = sideEffects
 	}
 }

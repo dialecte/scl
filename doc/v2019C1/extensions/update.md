@@ -160,7 +160,10 @@ type `OtherIedImpact`), once per group bringing it:
 
 An IED with the `fix` engineering right (another project's, or checked out) is never written: what the update would
 change there is listed with `kept: 'eng-right-fix'`, left as it is whatever the decisions, and makes no group wait; its
-references keep naming what the update removes or renames. The removal's `sideEffects` list it the same way.
+references keep naming what the update removes, retypes or renames. The removal's `sideEffects` list it the same way.
+Which IEDs hold the fix right is read once per transaction, and again after the transaction changes an IED's
+`engRight`: a write made before such a change follows the right as it was then, and an IED the transaction creates
+with the fix right is not left out within that transaction.
 
 The group bringing it waits for a decision (`requiresDecision: 'changes-another-ied'`, a reference to deleted data
 keeping `names-deleted-data`), suggested `skip`, and the report needs decisions. Accepted, the change is written with

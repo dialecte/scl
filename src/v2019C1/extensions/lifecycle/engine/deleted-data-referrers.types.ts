@@ -1,4 +1,5 @@
 import type { Config } from '@/v2019C1/config'
+import type { FixedIedReason } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type { InputSourceEffect, InputSourceScope } from '@/v2019C1/hooks/shared/input-source.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord } from '@dialecte/core'
@@ -8,13 +9,15 @@ import type { AnyRawRecord } from '@dialecte/core'
  * takes (`scope`: its whole source, `data`, or only the control block sending it) and what that does to it (`effect`:
  * an entry goes; an input's source attributes are cleared, or the input goes when it holds no internal address).
  * `deletedBy` is the project element whose removal or type change deletes the data: the decision on it waits for this
- * one.
+ * one, unless the reference is `kept`.
  */
 export type DeletedDataReferrer = {
 	referrer: AnyRawRecord
 	scope: InputSourceScope
 	effect: InputSourceEffect
 	deletedBy: string
+	/** Present when the reference sits in an IED with the `fix` engineering right: never written, no decision of its own. */
+	kept?: FixedIedReason
 }
 
 /** The project elements an update deletes data of, by the uuid a reference names them by: the element's own id. */

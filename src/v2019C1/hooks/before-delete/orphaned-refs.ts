@@ -22,7 +22,6 @@ import type {
 	UuidReferrers,
 } from './orphaned-refs.types'
 import type { Scl, Config } from '@/v2019C1/config'
-import type { FixedIeds } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord } from '@dialecte/core'
 
@@ -93,8 +92,6 @@ export async function collectDeleteCascade(
 		for (const record of rootSubtree) if (!rootIds.has(record.id)) within.set(record.id, record)
 	}
 	const cleared = new Map<string, OrphanedRef>()
-	// the fix IEDs read once, and only when a round finds references
-	let fixedIeds: FixedIeds | undefined
 	const fixedKept = new Map<string, FixedIedRef>()
 	const causeById = new Map<string, string>()
 	/** The record of the roots' subtrees a record goes with: the cause walked back through the earlier rounds. */
@@ -107,23 +104,15 @@ export async function collectDeleteCascade(
 		// what goes in this round is named by references in turn: a relation a deleted equipment took has its own
 		const references: Scl.TrackedRecord<Scl.ElementsOf>[] = []
 		const containers: Scl.TrackedRecord<Scl.ElementsOf>[] = []
-		const orphans = (await findOrphanedRefsInSubtrees({ subtree: roundSubtree, query })).filter(
-			(orphaned) => !gone.has(orphaned.record.id),
-		)
-		if (orphans.length > 0) fixedIeds ??= await readFixedIeds(query)
-		const inFixedIed = await fixedIedOf(query, {
-			records: orphans.map((orphaned) => orphaned.record),
-			fixedIeds: fixedIeds ?? new Map(),
-		})
-		for (const orphaned of orphans) {
+		const found = await findOrphanedRefsInSubtrees({ subtree: roundSubtree, query })
+		const round = await splitFixedOrphans(query, { orphans: found, gone })
+		// left as it is, listed once: deleted when one of the rounds would delete it
+		for (const kept of round.kept) {
+			if (fixedKept.get(kept.record.id)?.effect !== 'deleted') fixedKept.set(kept.record.id, kept)
+		}
+		for (const orphaned of round.writable) {
 			const { id } = orphaned.record
 			if (gone.has(id)) continue
-			const ied = inFixedIed.get(id)
-			if (ied) {
-				// left as it is, listed once: deleted when one of the rounds would delete it
-				if (fixedKept.get(id)?.effect !== 'deleted') fixedKept.set(id, { ...orphaned, ied })
-				continue
-			}
 			if (orphaned.effect === 'cleared') {
 				recordCause(id, orphaned.cause)
 				mergeCleared({ cleared, orphaned })
@@ -174,6 +163,31 @@ export async function collectDeleteCascade(
 		cleared: stillThere,
 		fixedKept: [...fixedKept.values()].filter((kept) => !gone.has(kept.record.id)),
 	}
+}
+
+/**
+ * The references a round finds, not gone yet, split: those sitting in an IED with the `fix` engineering right are kept,
+ * with that IED (never written); the others are the round's to write. The fix IEDs read once per transaction, the
+ * references' IEDs a level at a time, and nothing when the round finds none.
+ */
+async function splitFixedOrphans(
+	query: Core.Query<Config>,
+	params: { orphans: readonly OrphanedRef[]; gone: ReadonlySet<string> },
+): Promise<{ writable: OrphanedRef[]; kept: FixedIedRef[] }> {
+	const orphans = params.orphans.filter((orphaned) => !params.gone.has(orphaned.record.id))
+	if (orphans.length === 0) return { writable: [], kept: [] }
+	const fixedIeds = await readFixedIeds(query)
+	const inFixedIed = await fixedIedOf(query, {
+		records: orphans.map((orphaned) => orphaned.record),
+		fixedIeds,
+	})
+	const split: { writable: OrphanedRef[]; kept: FixedIedRef[] } = { writable: [], kept: [] }
+	for (const orphaned of orphans) {
+		const ied = inFixedIed.get(orphaned.record.id)
+		if (ied) split.kept.push({ ...orphaned, ied })
+		else split.writable.push(orphaned)
+	}
+	return split
 }
 
 /**

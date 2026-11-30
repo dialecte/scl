@@ -5,7 +5,7 @@ import { toRef } from '@dialecte/core/helpers'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type { DeletedDataReferrer } from './deleted-data-referrers.types'
-import type { AttributeChange, DecisionGroup, DiffNode } from './diff.types'
+import type { AttributeChange, DecisionGroup, DiffNode, RemovalSideEffect } from './diff.types'
 
 /**
  * The decision groups of an instance's diff with the references to the data it deletes, each waiting for a decision
@@ -21,7 +21,9 @@ export function groupDeletedDataReferrers(params: {
 	scopePrefix: string
 	referrers: readonly DeletedDataReferrer[]
 }): { root: DiffNode; groups: DecisionGroup[]; items: DiffNode[] } {
-	const { scopePrefix, referrers } = params
+	const { scopePrefix } = params
+	// a reference inside a fix IED is no decision: listed kept on the group deleting what it names
+	const referrers = params.referrers.filter((item) => !item.kept)
 	const itemsById = new Map(referrers.map((item) => [item.referrer.id, item]))
 	const root = withRequiredDecisions({ node: params.root, itemsById })
 	const inTree = new Set(markedIds(root))
@@ -32,7 +34,41 @@ export function groupDeletedDataReferrers(params: {
 		...groupChanges(root, scopePrefix),
 		...items.flatMap((node) => groupChanges(node, scopePrefix)),
 	]
-	return { root, groups: withDependencies({ groups, referrers }), items }
+	const decided = withDependencies({ groups, referrers })
+	return {
+		root,
+		groups: withKeptReferrers({ groups: decided, referrers: params.referrers }),
+		items,
+	}
+}
+
+/**
+ * Each group deleting data a reference inside an IED with the `fix` engineering right names lists that reference in
+ * its side effects, `kept`: the deletion leaves it as it is.
+ */
+function withKeptReferrers(params: {
+	groups: readonly DecisionGroup[]
+	referrers: readonly DeletedDataReferrer[]
+}): DecisionGroup[] {
+	const keptBy = new Map<string, RemovalSideEffect[]>()
+	for (const { referrer, effect, deletedBy, kept } of params.referrers) {
+		if (!kept) continue
+		const sideEffect: RemovalSideEffect = {
+			element: { tagName: referrer.tagName, id: referrer.id },
+			effect: effect.effect,
+			kept,
+		}
+		keptBy.set(deletedBy, [...(keptBy.get(deletedBy) ?? []), sideEffect])
+	}
+	if (keptBy.size === 0) return [...params.groups]
+	return params.groups.map(function listKept(group) {
+		const kept = [group.primary, ...group.companions].flatMap((node) =>
+			node.instanceRef?.id ? (keptBy.get(node.instanceRef.id) ?? []) : [],
+		)
+		return kept.length > 0
+			? { ...group, sideEffects: [...(group.sideEffects ?? []), ...kept] }
+			: group
+	})
 }
 
 /**
