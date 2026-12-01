@@ -253,7 +253,7 @@ export async function uuidReferences({
 }: CommitStepParams): Promise<CommitStepResult> {
 	const { operations, query, state, collect } = plan
 	const places = state.movePlaces
-	return await planUuidReferencesAtCommit({
+	const references = await planUuidReferencesAtCommit({
 		operations,
 		query,
 		pending: writes.pending,
@@ -261,6 +261,7 @@ export async function uuidReferences({
 		moved: places ? { ids: places.movedBy.keys(), read: places.read } : undefined,
 		collect,
 	})
+	return references
 }
 
 /**

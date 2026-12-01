@@ -1,6 +1,11 @@
 import type { KEPT_VALUE_REASONS } from './unlock-lnode.constants'
-import type { Scl } from '@/v2019C1/config'
+import type { Config, Scl } from '@/v2019C1/config'
+import type { dataflow } from '@/v2019C1/extensions/dataflow'
 import type { UnsubscribeResult } from '@/v2019C1/extensions/dataflow/transaction/unsubscribe.types'
+import type * as Core from '@dialecte/core'
+
+export type UnlockLNodeTransaction = Core.Transaction<Config> &
+	Core.AllExtensions<Core.MergedExtensions<{ dataflow: typeof dataflow }>>
 
 export type UnlockLNodeParams = {
 	lnode: Scl.Ref<'LNode'>

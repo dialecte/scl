@@ -2,6 +2,7 @@ import { readExtRefsByControlBlock } from './ext-refs-by-control-block'
 import { readIedSection } from './ied-section'
 import { readProcessSection } from './process-section'
 import { readDataTypes } from './read-data-types'
+import { readUnusedDataSection } from './read-unused-data-section'
 import { readSupervisionIndex } from './supervisions'
 
 import { createInfoContext } from '@/v2019C1/extensions/info/query/info-context'
@@ -11,19 +12,26 @@ import type { DataflowContext } from './dataflow-context.types'
 import type { IedNode, IedSection } from './ied-section.types'
 import type { ProcessSection } from './process-section.types'
 import type { SupervisionIndex } from './supervisions.types'
+import type { UnusedDataSection } from './unused-data-section.types'
 import type { Config } from '@/v2019C1/config'
 import type { DataTypes } from '@/v2019C1/extensions/data-model/query/data-types.types'
 import type { MappedLNodes } from '@/v2019C1/extensions/reference/query/resolve/resolve-mapped-lnodes.types'
 import type * as Core from '@dialecte/core'
 
 /** A context whose facts are read on first use and kept for the rest of the call. */
-export function createDataflowContext(query: Core.Query<Config>): DataflowContext {
+export function createDataflowContext(
+	query: Core.Query<Config>,
+	params: {
+		iedSection?: IedSection
+	} = {},
+): DataflowContext {
 	let processSection: Promise<ProcessSection> | undefined
 	let iedSection: Promise<IedSection> | undefined
 	let extRefsByControlBlock: Promise<ReadonlyMap<string, readonly IedNode<'ExtRef'>[]>> | undefined
 	let dataTypes: Promise<DataTypes> | undefined
 	let mappedProcessLNodes: Promise<MappedLNodes> | undefined
 	let supervisionIndex: Promise<SupervisionIndex> | undefined
+	let unusedDataSection: Promise<UnusedDataSection> | undefined
 
 	const context: DataflowContext = {
 		...createInfoContext(query),
@@ -33,8 +41,12 @@ export function createDataflowContext(query: Core.Query<Config>): DataflowContex
 			return processSection
 		},
 		iedSection() {
-			iedSection ??= readIedSection(query)
+			iedSection ??= params.iedSection ? Promise.resolve(params.iedSection) : readIedSection(query)
 			return iedSection
+		},
+		unusedDataSection() {
+			unusedDataSection ??= readUnusedDataSection(query)
+			return unusedDataSection
 		},
 		extRefsByControlBlock() {
 			extRefsByControlBlock ??= readExtRefsByControlBlock({ context })

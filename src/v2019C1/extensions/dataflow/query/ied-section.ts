@@ -15,10 +15,12 @@ import {
 import { collectWithAncestry } from '@/v2019C1/extensions/reference/query/find/collect-with-ancestry'
 import { targetKey } from '@/v2019C1/extensions/reference/query/ied-tuple/target-key'
 import { targetTupleAddress } from '@/v2019C1/extensions/reference/query/ied-tuple/target-tuple-address'
+import { readAttribute } from '@/v2019C1/helpers'
 
 import type { ControlBlockNode, IedNode, IedSection } from './ied-section.types'
 import type { SectionNode } from './section-node.types'
 import type { Scl, Config } from '@/v2019C1/config'
+import type { CollectedWithAncestry } from '@/v2019C1/extensions/reference/query/find/collect-with-ancestry.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -31,6 +33,50 @@ export async function readIedSection(query: Core.Query<Config>): Promise<IedSect
 	const collected = await collectWithAncestry(query, {
 		select: IED_SECTION_SELECT,
 	})
+	return iedSectionOf({ collected })
+}
+
+/** Before and after views of staged operations, built from one read of the IED section. */
+export async function readIedSectionSnapshots(params: {
+	query: Core.Query<Config>
+	operations: ReadonlyArray<Scl.Operation>
+}): Promise<{ before: IedSection; after: IedSection }> {
+	const { query, operations } = params
+	const current = await collectWithAncestry(query, {
+		select: IED_SECTION_SELECT,
+	})
+	const created = new Set(
+		operations.flatMap((operation) =>
+			operation.status === 'created' ? [operation.newRecord.id] : [],
+		),
+	)
+	const before = new Map(
+		current.records
+			.filter((record) => !created.has(record.id))
+			.map((record) => [record.id, record]),
+	)
+	const after = new Map(current.records.map((record) => [record.id, record]))
+	const original = new Map<string, Core.AnyRawRecord>()
+	for (const operation of operations) {
+		const oldRecord = operation.status === 'created' ? undefined : operation.oldRecord
+		if (oldRecord && !created.has(oldRecord.id) && !original.has(oldRecord.id))
+			original.set(oldRecord.id, oldRecord)
+		if (operation.status === 'deleted') {
+			after.delete(operation.oldRecord.id)
+			continue
+		}
+		after.set(operation.newRecord.id, operation.newRecord)
+	}
+	for (const [id, record] of original) before.set(id, record)
+	return {
+		before: iedSectionOf({ collected: recordsInDocumentOrder({ records: [...before.values()] }) }),
+		after: iedSectionOf({ collected: recordsInDocumentOrder({ records: [...after.values()] }) }),
+	}
+}
+
+/** Index the collected IED records once for every dataflow lookup. */
+function iedSectionOf(params: { collected: CollectedWithAncestry }): IedSection {
+	const { collected } = params
 	const extRefs: IedNode<'ExtRef'>[] = []
 	const logicalNodes: IedNode<'LN' | 'LN0'>[] = []
 	const implementations = new Map<string, IedNode<'ExtRef' | 'ExtCtrl'>>()
@@ -49,11 +95,11 @@ export async function readIedSection(query: Core.Query<Config>): Promise<IedSect
 	const registrationsOf = new Map<string, IedNode<'IEDName' | 'ClientLN'>[]>()
 
 	for (const sectionNode of nativeSectionNodesOf(collected)) {
-		const node = inIed(sectionNode)
+		const node = iedNodeOf(sectionNode)
 		if (!node) continue
 		const { tagName } = node.record
 
-		const uuid = await query.any.getAttribute(node.record, { name: 'uuid' })
+		const uuid = readAttribute({ record: node.record, name: 'uuid', defaults: 'none' })
 
 		if (tagName === 'IED') {
 			const name = getPathSegment(node.record)?.segment
@@ -132,6 +178,46 @@ export async function readIedSection(query: Core.Query<Config>): Promise<IedSect
 	}
 }
 
+/** A pre-commit operation view in parent-before-child document order. */
+function recordsInDocumentOrder(params: {
+	records: readonly Core.AnyRawRecord[]
+}): CollectedWithAncestry {
+	const byId = new Map(params.records.map((record) => [record.id, record]))
+	const visited = new Set<string>()
+	const ordered: Core.AnyRawRecord[] = []
+	const ancestryById = new Map<string, readonly Core.AnyRawRecord[]>()
+	function visit(params: {
+		record: Core.AnyRawRecord
+		ancestry: readonly Core.AnyRawRecord[]
+	}): void {
+		const { record, ancestry } = params
+		if (visited.has(record.id)) return
+		visited.add(record.id)
+		ordered.push(record)
+		ancestryById.set(record.id, ancestry)
+		const childAncestry = [...ancestry, record]
+		for (const child of record.children) {
+			const found = byId.get(child.id)
+			if (found) visit({ record: found, ancestry: childAncestry })
+		}
+	}
+	for (const record of params.records) {
+		if (!record.parent || !byId.has(record.parent.id)) visit({ record, ancestry: [] })
+	}
+	// a record its parent's children do not list still takes the ancestry of that parent
+	for (const record of params.records) {
+		const parent = record.parent ? byId.get(record.parent.id) : undefined
+		const parentAncestry = parent ? ancestryById.get(parent.id) : undefined
+		visit({ record, ancestry: parent && parentAncestry ? [...parentAncestry, parent] : [] })
+	}
+	return {
+		records: ordered,
+		ancestryOf(id) {
+			return ancestryById.get(id) ?? []
+		},
+	}
+}
+
 /** Indexes an ExtRef / ExtCtrl by its uuid and by its path, the elements of one path kept in document order. */
 function indexImplementation<GenericElement extends 'ExtRef' | 'ExtCtrl'>(params: {
 	node: IedNode
@@ -157,7 +243,7 @@ function elementPath(node: SectionNode): string | undefined {
 }
 
 /** The node with the IED, logical device and logical node holding it (itself, for a logical node). */
-function inIed(node: SectionNode): IedNode | undefined {
+export function iedNodeOf(node: SectionNode): IedNode | undefined {
 	const { record, ancestry } = node
 	const scope = [...ancestry, record]
 	const ied = scope.find((candidate) => candidate.tagName === 'IED')

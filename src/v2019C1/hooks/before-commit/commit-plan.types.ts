@@ -22,6 +22,7 @@ export type CommitStepName =
 	| 'moves'
 	| 'releasedLNodes'
 	| 'repeatedLNodeUuids'
+	| 'subscriptionBookkeeping'
 	| 'uuidReferences'
 	| 'emptiedContainers'
 	| 'unusedTypes'

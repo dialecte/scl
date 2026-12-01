@@ -12,6 +12,7 @@ import { isLNodeLocked } from '@/v2019C1/extensions/data-model/query/is-lnode-lo
 import { readValueTypes } from '@/v2019C1/extensions/data-model/query/read-value-types'
 import { VALUE_TAGS } from '@/v2019C1/extensions/data-model/query/read-value-types.constants'
 import { all } from '@/v2019C1/extensions/dataflow/query/all'
+import { emptyUnsubscribeResult } from '@/v2019C1/extensions/dataflow/transaction/unsubscribe'
 import { resolveMappedData } from '@/v2019C1/extensions/reference/query/resolve/resolve-mapped-data'
 import { readAttribute, readValueImport } from '@/v2019C1/helpers'
 import { holdsNothingBut } from '@/v2019C1/helpers/pruned-when-empty'
@@ -21,6 +22,7 @@ import type {
 	RemovedData,
 	UnlockLNodeParams,
 	UnlockLNodeResult,
+	UnlockLNodeTransaction,
 } from './unlock-lnode.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type {
@@ -54,7 +56,7 @@ import type { AnyRawRecord } from '@dialecte/core'
  * @intent unbind an LNode from its IED, make the data model of an LNode editable again, deallocate an LNode, remove the values an LNode's specification imported into its IED and unlink its SourceRef/ControlRef from their ExtRef/ExtCtrl
  */
 export async function unlockLNode(
-	tx: Core.Transaction<Config>,
+	tx: UnlockLNodeTransaction,
 	params: UnlockLNodeParams,
 ): Promise<UnlockLNodeResult> {
 	const { lnode, unsubscribeOthers = false } = params
@@ -74,24 +76,23 @@ export async function unlockLNode(
  * subscribing to its data. Its control signals and dangling inputs are still unlinked.
  */
 async function unimplementSignals(
-	tx: Core.Transaction<Config>,
+	tx: UnlockLNodeTransaction,
 	params: { lnode: Scl.Ref<'LNode'>; unsubscribeOthers: boolean },
 ): Promise<UnsubscribeResult> {
 	const { lnode, unsubscribeOthers } = params
 	const dataflows = await all(tx)
 	const extRefs = subscriptionExtRefs({ dataflows, lnode, unsubscribeOthers })
 	const ending = new Set(extRefs.map(({ id }) => id))
-	const sclDataflow = (tx as Scl.Transaction).dataflow
-	const unsubscribe = await sclDataflow.unsubscribe({
-		extRefs,
-		withCompanions: true,
-	})
+	const unsubscribe =
+		extRefs.length === 0
+			? emptyUnsubscribeResult()
+			: await tx.dataflow.unsubscribe({ extRefs, withCompanions: true })
 	for (const dataflow of ownSignals({ dataflows, lnode })) {
 		const { element } = dataflow.implementation
 		if (dataflow.signal.tagName === 'SourceRef' && element?.tagName === 'ExtRef') {
 			if (ending.has(element.id)) continue
 		}
-		await sclDataflow.unlink({ signal: dataflow.signal })
+		await tx.dataflow.unlink({ signal: dataflow.signal })
 	}
 	return unsubscribe
 }
@@ -133,18 +134,6 @@ function ownSignals(params: {
 		(dataflow): dataflow is Extract<Dataflow, { kind: 'specified' }> =>
 			dataflow.kind === 'specified' && dataflow.specification.holder.id === lnode.id,
 	)
-}
-
-/** The empty answer for an unlock that has nothing to unsubscribe. */
-function emptyUnsubscribeResult(): UnsubscribeResult {
-	return {
-		unbound: [],
-		removed: [],
-		unlinked: [],
-		registrations: [],
-		supervisions: [],
-		kept: [],
-	}
 }
 
 /**

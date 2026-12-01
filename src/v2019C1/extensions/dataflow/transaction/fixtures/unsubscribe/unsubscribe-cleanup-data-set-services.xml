@@ -1,0 +1,48 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="our-project"/>
+	<IED name="P-no-conf-data-set" dev:db-id="ied-no-conf-data-set">
+		<Services><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+				<DataSet name="DS-no-conf-data-set" dev:db-id="ds-no-conf-data-set"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-no-conf-data-set"/></DataSet>
+				<GSEControl name="g-no-conf-data-set" appID="no-conf-data-set" confRev="1" datSet="DS-no-conf-data-set" dev:db-id="cb-no-conf-data-set"><IEDName apRef="AP1" dev:db-id="registration-no-conf-data-set">S</IEDName></GSEControl>
+			</LN0>
+			<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/>
+		</LDevice></Server></AccessPoint>
+	</IED>
+	<IED name="P-modify-default" dev:db-id="ied-modify-default">
+		<Services><ConfDataSet max="1"/><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+				<DataSet name="DS-modify-default" dev:db-id="ds-modify-default"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-modify-default"/></DataSet>
+				<GSEControl name="g-modify-default" appID="modify-default" confRev="1" datSet="DS-modify-default" dev:db-id="cb-modify-default"><IEDName apRef="AP1" dev:db-id="registration-modify-default">S</IEDName></GSEControl>
+			</LN0>
+			<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/>
+		</LDevice></Server></AccessPoint>
+	</IED>
+	<IED name="P-max-attributes" dev:db-id="ied-max-attributes">
+		<Services><ConfDataSet max="1" maxAttributes="1" modify="true"/><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+				<DataSet name="DS-max-attributes" dev:db-id="ds-max-attributes"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-max-attributes-general"/><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="q" fc="ST" dev:db-id="fcda-max-attributes-q"/></DataSet>
+				<GSEControl name="g-max-attributes" appID="max-attributes" confRev="1" datSet="DS-max-attributes" dev:db-id="cb-max-attributes"><IEDName apRef="AP1" dev:db-id="registration-max-attributes">S</IEDName></GSEControl>
+			</LN0>
+			<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/>
+		</LDevice></Server></AccessPoint>
+	</IED>
+	<IED name="S" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+		<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
+		<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T"><Inputs>
+			<ExtRef intAddr="no-conf-data-set" iedName="P-no-conf-data-set" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-no-conf-data-set" dev:db-id="ext-no-conf-data-set"/>
+			<ExtRef intAddr="modify-default" iedName="P-modify-default" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-modify-default" dev:db-id="ext-modify-default"/>
+			<ExtRef intAddr="max-attributes" iedName="P-max-attributes" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-max-attributes" dev:db-id="ext-max-attributes"/>
+		</Inputs></LN>
+	</LDevice></Server></AccessPoint></IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="PTOC_T" lnClass="PTOC"><DO name="Op" type="ACT_T"/></LNodeType>
+		<LNodeType id="GGIO_T" lnClass="GGIO"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="ACT_T" cdc="ACT"><DA name="general" fc="ST" bType="BOOLEAN"/></DOType>
+	</DataTypeTemplates>
+</SCL>
