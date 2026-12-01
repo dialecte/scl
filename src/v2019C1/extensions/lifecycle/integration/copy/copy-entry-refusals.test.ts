@@ -56,23 +56,10 @@ type RefusedCase = SclTest.BaseXmlTestCase & {
 const NOT_A_COPY = { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'scenario', value: 'copy' } }
 
 // What a copy cannot do yet is refused at its entry, by the report and by the apply alike, before anything is read or
-// written: another document, another verb than fsd and asd, a root other than a Function or an Application, an
+// written: another verb than fsd and asd, a root other than a Function or an Application, an
 // application merged onto the functions it composes.
 describe('copy - refused at its entry', () => {
 	const testCases: SclTest.TestCases<RefusedCase> = {
-		// the same file imported a second time is another document
-		'F1 copied from another document → OPTION_NOT_AVAILABLE, a copy reads the document it is pasted into':
-			{
-				sourceXml: functionXml,
-				target: ({ other }) =>
-					copyOf({
-						verb: 'fsd',
-						sourceQuery: other,
-						ref: ref('Function', 'f1'),
-						anchor: ref('Bay', 'b2'),
-					}),
-				expected: NOT_A_COPY,
-			},
 		// an untyped caller: the type refuses a copy on ssd
 		'B1 copied with the ssd verb → OPTION_NOT_AVAILABLE': {
 			sourceXml: functionXml,

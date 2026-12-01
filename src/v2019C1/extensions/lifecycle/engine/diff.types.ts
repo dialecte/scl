@@ -6,6 +6,7 @@ import type { ReferenceOutsideScope } from './contribution-scope.types'
 import type { DecisionPolicy } from './decision-policy.types'
 import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-key-taken.types'
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
+import type { ProcessReferenceFamily } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/reference-closure.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type { CommitRefusal } from '@/v2019C1/hooks/before-commit/commit-plan.types'
 import type { FixedIedReason } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
@@ -508,6 +509,17 @@ export type DiffReport = {
  * consumer lets pair by name (`Resolution.referencesByName: 'placeholders'`).
  */
 export type ReportWarning =
+	| {
+			/**
+			 * A copy read from another document: a reference it carries out of what it copies naming nothing in the
+			 * document, dropped in its family's shape with no choice — an input or an output kept with its link removed and
+			 * its expected data filled (`cleared`), a terminal or a function reference not written (`deleted`).
+			 */
+			code: 'copy-reference-dropped'
+			holder: ReportedElement
+			family: ProcessReferenceFamily
+			effect: 'cleared' | 'deleted'
+	  }
 	| {
 			code: 'reference-paired-by-name'
 			reference: AnyRefOrRecord

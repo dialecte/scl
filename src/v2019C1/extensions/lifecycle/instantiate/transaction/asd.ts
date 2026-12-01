@@ -7,7 +7,7 @@ import {
 	resolveCopyLanding,
 	readCopyTrees,
 	planCopyReferences,
-	readsOwnDocument,
+	readCopySource,
 	writeCopyReferences,
 	writeCopyUnbinds,
 } from '@/v2019C1/extensions/lifecycle/copy'
@@ -93,10 +93,16 @@ export async function placeApplication(
 					refTagName: 'FunctionRef',
 					targetTagName: 'Function',
 				})
-	// a copy is pasted under the anchor, inside the document it reads (a level of the topology: refused else), each
-	// function where the row of the level it sits on in the source says
-	const sourceIsProject = await readsOwnDocument(tx, { sourceQuery, scenario: params.scenario })
-	const copy =
+	// a copy is pasted under the anchor (a level of the topology: refused else), each function where the row of the level
+	// it sits on in the source says, whatever document it reads
+	const copySource = await readCopySource({
+		query: tx,
+		sourceQuery,
+		scenario: params.scenario,
+	})
+	const sourceIsProject = copySource !== undefined
+	const sameDocument = copySource === 'same-document'
+	const copyLanding =
 		sourceIsProject && isTopologyLevel(targetParent.tagName)
 			? await resolveCopyLanding(tx, {
 					sourceQuery,
@@ -106,6 +112,7 @@ export async function placeApplication(
 					operation: 'instantiate.asd (copy)',
 				})
 			: undefined
+	const copy = copyLanding ? { ...copyLanding, sameDocument } : undefined
 	const placedPrimaryRefs = [
 		applicationRef,
 		...(await findComposedFunctionRefs(sourceQuery, applicationRef)),
@@ -174,6 +181,7 @@ export async function placeApplication(
 		index,
 		held: content.held,
 		sourceIsProject,
+		sameDocument,
 		landingOf: copy?.landingOf,
 	})
 
@@ -203,13 +211,16 @@ export async function placeApplication(
 			cloneMappings: allMappings,
 		})
 	}
-	// a copy drops the references leaving it the consumer skipped, each in its family's shape: classified as the report
-	// classified them (over every root it listed, so a reference to a function left out stays as written), written on what
-	// it placed only (a function left out asks nothing)
-	if (copy && params.droppedReferences?.size) {
+	// a copy drops the references leaving it as decided, each in its family's shape: classified as the report classified
+	// them (over every root it listed, so a reference to a function left out stays as written), written on what it placed
+	// only (a function left out asks nothing); inside one document only the groups skipped, from another also what names
+	// nothing
+	if (copy && copySource && (copySource === 'other-document' || params.droppedReferences?.size)) {
 		const plan = await planCopyReferences({
 			roots: [applicationRef, ...composedFunctionRefs],
-			query: sourceQuery,
+			sourceQuery,
+			destinationQuery: tx,
+			copySource,
 			dropped: params.droppedReferences,
 		})
 		await writeCopyReferences(tx, { plan, cloneMappings: allMappings })

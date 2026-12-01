@@ -373,8 +373,8 @@ query and `anchor` the parent the consumer picked: `report` lists the copy as a 
   reference it copies: two exclusive groups held together, data missing beside a uuid, a behaviour variable naming an
   element out of its reach where the copy lands — `REFERENCE_INCOHERENT`, by the source element); the commit refuses
   with the first.
-- **Refused** with `OPTION_NOT_AVAILABLE`, before anything is read beyond the documents: a copy read from another
-  document, or made with `ssd` / `ied` (`meta: { option: 'scenario', value: 'copy' }`); a root other than a `Function`
+- **Refused** with `OPTION_NOT_AVAILABLE`, before anything is read beyond the copied root: a copy made with `ssd` /
+  `ied` (`meta: { option: 'scenario', value: 'copy' }`); a root other than a `Function`
   or an `Application` (`{ option: 'ref', value: <its tag> }`); `resolution.sharedFunctions: 'merge'`
   (`{ option: 'sharedFunctions', value: 'merge' }`). An anchor the copy cannot sit under is refused with
   `INVALID_PARENT_CHILD`.
@@ -391,6 +391,35 @@ const report = await doc.query.lifecycle.report(target)
 // report.refusals, report.unbinds, and the keyTaken of the function's group, before anything is written
 await doc.transaction((tx) => tx.lifecycle.apply({ ...target, report }))
 ```
+
+### A copy from another document — `scenario: 'copy'`, another `sourceQuery`
+
+The same copy reads another document of the project when `sourceQuery` is that document's query (a file imported a
+second time is another document too): `report` and `apply` take it as they take a copy inside one document, with what
+follows changed. `ssd` and `ied` stay refused (`OPTION_NOT_AVAILABLE`, `{ option: 'scenario', value: 'copy' }`).
+
+- **Identity**: a plain copy, as inside one document — a uuid of its own on every element, `templateUuid` / `originUuid`
+  as copied, no provenance written. Linking a project specification to its implementation is the lifecycle verbs' job,
+  not a copy's.
+- **Outside references** are classified against the document the copy is pasted into, by uuid and kind: kept where they
+  resolve, dropped where they would dangle. One naming an element it holds is in its family's group as above
+  (`outside-references:<family>`, kept by default). One naming nothing there is dropped, with no choice, in its family's
+  shape: an input or an output keeps its content and loses its link, `pDO` (and `pDA` where it named an attribute)
+  filled, no `pLN` (nothing there names the class it had); a `Terminal` or a role's `FunctionRef` is not written. The
+  report tells each in `warnings` (`code: 'copy-reference-dropped'`, `{ holder, family, effect: 'cleared' | 'deleted'
+  }`) and lists no group for them: a decision for one is refused (`DECISION_UNKNOWN`).
+- **Categories and roles** are no lock across documents: each is a `kind: 'shared'` row, a choice — onto the element of
+  the document with the same uuid (`reason: 'lineage'`), else one of its name where its level lands, else created (a
+  category is created where the copy lands; a role is not: the copy joins none there). A choice is followed; a role
+  created in place of one is refused as inside one document.
+- **Variables and behaviours** applying to what the copy copies are copied with it, a uuid of their own, even where the
+  document holds one of the same uuid; what they name outside the copy is left out, as for a placement from a file.
+- **LNodes** are released from their IED, and the functions of an application land by one row per source level, as
+  inside one document; a level row's candidates and choices are read in the document the copy is pasted into.
+- **Nothing left out**: an application copied from another document is copied with every function it composes. A
+  decision leaving one out is refused by `report` (when the decisions are given) and `apply` with
+  `OPTION_NOT_AVAILABLE` (`{ option: 'leave-out', value: 'Function', sourceId }`): the function would be nowhere in the
+  document, and what the copy names of it would name nothing.
 
 ### Which scenario applies — `scenarioOf`
 

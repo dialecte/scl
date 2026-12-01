@@ -202,7 +202,7 @@ export async function reportAsd(
 		params.anchor
 	// a copy inside one document reuses as its own a shared element held by a level it lands everything inside
 	const copyScope =
-		firstPlacement && params.diffPolicy.sourceIsProject === true && anchor
+		firstPlacement && params.diffPolicy.copySource === 'same-document' && anchor
 			? await readCopyMappingScope({
 					sourceQuery,
 					applicationRef,

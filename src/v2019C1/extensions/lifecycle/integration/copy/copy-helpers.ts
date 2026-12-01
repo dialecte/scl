@@ -2,7 +2,7 @@ import { COPY } from './copy-helpers.constants'
 
 import { toDialecteError } from '@dialecte/core'
 
-import type { CopyCase, CopyParams } from './copy-helpers.types'
+import type { CopyCase, CopyFromParams, CopyParams } from './copy-helpers.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { LifecycleTarget } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
@@ -67,4 +67,31 @@ export function ref<GenericTag extends Scl.ElementsOf>(
 	id: string,
 ): Scl.Ref<GenericTag> {
 	return { tagName, id } as Scl.Ref<GenericTag>
+}
+
+/** The report of a copy read from another document, made in the document it is pasted into. */
+export async function reportCopyFrom(params: Omit<CopyFromParams, 'decide'>): Promise<DiffReport> {
+	const { target, sourceQuery, copy, resolution } = params
+	return target.query.lifecycle.report({
+		...copyTarget({ sourceQuery, copy }),
+		...(resolution ? { resolution } : {}),
+	})
+}
+
+/** Report a copy read from another document, then apply that report in the target and commit: `committed`, or the key. */
+export async function applyCopyFrom(params: CopyFromParams): Promise<string> {
+	const { target, sourceQuery, copy, resolution, decide } = params
+	return reportCopyFrom({ target, sourceQuery, copy, resolution })
+		.then(async function thenApply(report) {
+			const decisions = decide?.(report)
+			await target.transaction(async function applyTheCopy(tx) {
+				await tx.lifecycle.apply({
+					...copyTarget({ sourceQuery, copy }),
+					report,
+					...(resolution || decisions ? { resolution: { ...resolution, decisions } } : {}),
+				})
+			})
+			return 'committed'
+		})
+		.catch(keyOf)
 }
