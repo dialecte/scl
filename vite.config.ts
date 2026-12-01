@@ -33,7 +33,9 @@ export default defineConfig({
 			formats: ['es'],
 		},
 		rollupOptions: {
-			external: [/^@dialecte\/core/, 'dexie', 'libxml2-wasm', 'sax', /^vitest/],
+			// sax, the CommonJS parser the test entry reads a fixture root with, is bundled into it (as core bundles its
+			// own copy): a consumer's browser test project loads the test entry without pre-bundling sax itself
+			external: [/^@dialecte\/core/, 'dexie', 'libxml2-wasm', /^vitest/],
 		},
 	},
 })

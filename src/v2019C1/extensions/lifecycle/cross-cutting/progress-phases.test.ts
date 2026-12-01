@@ -163,7 +163,7 @@ describe('withProgressPhases - one plan of weighted, labelled phases', () => {
 		})
 		prepared.discard()
 
-		expect(afterCatch).toEqual({ current: 0, total: 2, label: 'Caller…', step: null })
+		expect(afterCatch).toEqual({ current: 0, total: 2, fraction: 0, label: 'Caller…', step: null })
 	})
 
 	it('a step that opens a plan and throws, caught under a caller plan → the caller plan back on top, the step plan and ours gone', async () => {
@@ -191,7 +191,7 @@ describe('withProgressPhases - one plan of weighted, labelled phases', () => {
 		})
 		prepared.discard()
 
-		expect(afterCatch).toEqual({ current: 0, total: 2, label: 'Caller…', step: null })
+		expect(afterCatch).toEqual({ current: 0, total: 2, fraction: 0, label: 'Caller…', step: null })
 	})
 
 	it('a throw between nested plans, under prepare → the same error, progress null after', async () => {
