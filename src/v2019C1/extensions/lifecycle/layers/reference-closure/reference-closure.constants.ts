@@ -76,6 +76,9 @@ export const UUID_TARGET_TAGS = [
 	'ReportControl',
 ] as const
 
+/** The uuid targets, as a set. */
+export const UUID_TARGET_TAG_SET: ReadonlySet<string> = new Set(UUID_TARGET_TAGS)
+
 /** What a reference inside an IED starts with in place of the IED's name. */
 export const IED_RELATIVE_PREFIX = IED_RELATIVE_REFERENCE_PREFIX
 

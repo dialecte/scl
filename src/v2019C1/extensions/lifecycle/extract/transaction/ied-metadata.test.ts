@@ -57,7 +57,7 @@ describe('extract IED metadata', () => {
 		const result = await target.transaction(async function extract(tx) {
 			return tx.lifecycle.extract.ied({ ...EXPORT, sourceQuery: source.query })
 		})
-		expect(result).toEqual({ warnings: [], fileName: 'ISD_Selected.isd' })
+		expect(result).toEqual({ warnings: [], fileName: 'ISD_Selected.isd', senders: [] })
 		return { assertOn: 'target' }
 	}
 
