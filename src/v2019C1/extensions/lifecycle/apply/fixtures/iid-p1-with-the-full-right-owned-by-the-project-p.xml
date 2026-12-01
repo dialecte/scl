@@ -1,0 +1,22 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<!-- The IID of P1 with the full engineering right, owned by the project P -->
+	<Header id="P1-IID" fileType="IID" uuid="a0000000-0000-4000-8000-000000000001" version="3" revision="A"/>
+	<IED name="P1" manufacturer="ACME" uuid="a0000000-0000-4000-8000-000000000010" engRight="full" owner="P">
+		<AccessPoint name="AP1" uuid="a0000000-0000-4000-8000-000000000011">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" uuid="a0000000-0000-4000-8000-000000000020">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type" uuid="a0000000-0000-4000-8000-000000000021"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_Type" lnClass="LLN0">
+			<DO name="Beh" type="Status_Type"/>
+		</LNodeType>
+		<DOType id="Status_Type" cdc="SPS">
+			<DA name="stVal" bType="BOOLEAN" fc="ST"/>
+		</DOType>
+	</DataTypeTemplates>
+</SCL>

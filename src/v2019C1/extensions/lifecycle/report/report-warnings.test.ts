@@ -112,7 +112,8 @@ describe('report warnings', () => {
 		const report = reportOf({ tree: container([label]), groups: [] })
 
 		const warnings = collectReportWarnings(report).map(
-			(warning) => `${warning.code} ${'reference' in warning ? warning.reference.id : ''}`,
+			(warning) =>
+				`${warning.code} ${'reference' in warning && typeof warning.reference !== 'string' ? warning.reference.id : ''}`,
 		)
 
 		expect(warnings).toEqual(['identical-elements-paired-in-order label-1'])

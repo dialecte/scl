@@ -175,11 +175,13 @@ IED does; skipped, the other IED stays as it is. A group depending on a skipped 
 - `report.target.fileType` is the type of file the source is, read from its document's extension: `.isd` → `ISD`,
   `.icd` → `ICD`, `.iid` → `IID`, `.scd`, `.xml` or none → `SCD`. Another extension is refused with `OPTION_NOT_AVAILABLE`
   (`meta: { option: 'sourceExtension', value }`) before anything is diffed.
-- The IED of a template ISD or of an ICD is placed as a new IED, the IED of an ISD instance file — an ISD whose IED is
-  not named `SPECIFICATION` — as a fork keeping its identity. An IED read from an IID or an SCD is refused with
-  `OPTION_NOT_AVAILABLE` (`meta: { option: 'source', value: 'iid' | 'scd' }`), an ISD instance file's IED in another
-  scenario with `value: 'isd-instance'`, and a fork whose IED or specification the project holds an element of by its uuid with
-  `meta: { option: 'scenario', value: 'fork', held: { tagName, path } }` (`held`: the project's element holding the uuid).
+- The IED of a template ISD or of an ICD is placed as a new IED, the IED of an instance file — an ISD whose IED is
+  not named `SPECIFICATION`, or an IID — as a fork keeping its identity (an IID's, see
+  [`instantiate.ied`](./instantiate#ied)). An IED read from an SCD is refused with `OPTION_NOT_AVAILABLE`
+  (`meta: { option: 'source', value: 'scd' }`), an instance file's IED in another scenario with `value: 'isd-instance'`
+  or `'iid'`, and a fork whose IED or what it places with it (an ISD's specification, an IID's connections) the project
+  holds an element of by its uuid with `meta: { option: 'scenario', value: 'fork', held: { tagName, path } }` (`held`:
+  the project's element holding the uuid).
 - `scenario: 'fork'` finding the IED in a project by its own `uuid` is refused with `OPTION_NOT_AVAILABLE`
   (`meta: { option: 'scenario', value: 'fork' }`). `'instantiate'` places a new IED whatever the project holds.
 - **Another version of an open ISD.** A fork whose target is an ISD document holding the source IED's `uuid` (the
@@ -444,11 +446,11 @@ IED is read from is the report's to refuse: `apply` and `update.ied` are given t
 situation. Placing an ISD instance on an open ISD of the same file holding its IED is a fork that updates it, as the
 verbs run it.
 
-| `code`                     | `reason`                                                                                                   |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `NOT_A_VERSION_OF_FILE`    | `other-file`, `other-ied`                                                                                  |
-| `OPTION_NOT_AVAILABLE`     | `source-extension`, `source-not-read`, `isd-instance-not-fork`, `already-in-project`, `source-not-updated` |
-| `TARGET_INSTANCE_REQUIRED` | `no-instance`, `not-an-instance`, `several-instances`                                                      |
+| `code`                     | `reason`                                                                                                    |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `NOT_A_VERSION_OF_FILE`    | `other-file`, `other-ied`                                                                                   |
+| `OPTION_NOT_AVAILABLE`     | `source-extension`, `source-not-read`, `instance-file-not-fork`, `already-in-project`, `source-not-updated` |
+| `TARGET_INSTANCE_REQUIRED` | `no-instance`, `not-an-instance`, `several-instances`                                                       |
 
 ```ts
 const answer = await project.query.lifecycle.scenarioOf.ied({ sourceQuery, ref, targetInstance })

@@ -17,6 +17,8 @@ export type CarriedIed = {
 	sourceName: string
 	/** The name its copy is written under: its claim (see `claimPlacedIedNames`). */
 	name: string
+	/** The records of the IED its copy is written without (a reference cut, see `planPlacementReferences`). */
+	leaveOut?: ReadonlySet<string>
 }
 
 export type CloneCarriedIedPlacementParams = {

@@ -1,3 +1,4 @@
+import { withoutLeftOut } from './prune-left-out'
 import { buildReportInstance } from './report-instance'
 import { reportSsd } from './report-ssd'
 
@@ -11,10 +12,12 @@ import {
 } from '@/v2019C1/extensions/lifecycle/layers/ied/carried-ied-placement'
 import { readFileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication'
 import { withNameClaim } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
+import { planIedOwnership } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership'
 import { readInstanceRedirects } from '@/v2019C1/extensions/lifecycle/layers/ied/instance-redirects'
 import { linkSpecificationBindings } from '@/v2019C1/extensions/lifecycle/layers/ied/link-specification-bindings'
 import { markOtherIedBindings } from '@/v2019C1/extensions/lifecycle/layers/ied/mark-other-ied-bindings'
 import { describeIedCommunication } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
+import { planPlacementReferences } from '@/v2019C1/extensions/lifecycle/layers/ied/placement-references'
 import { readProcessSectionWarning } from '@/v2019C1/extensions/lifecycle/layers/ied/process-section-warning'
 import { readIedSpecification } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-specification'
 import { resolveIedScenario } from '@/v2019C1/extensions/lifecycle/layers/ied/resolve-ied-instance'
@@ -50,11 +53,14 @@ import type { AnyTrackedRecord } from '@dialecte/core'
  * a subnetwork the project lacks) as companions of the IED's group, as `apply` writes them. An IED name the project
  * already holds does not change the track, unless the placement refuses a taken name (`collisions: 'refuse'`, the
  * default of a fork): its group then waits for a name (`requiresDecision: 'name-taken'`, `needsName`) and the report
- * needs decisions. A file other than an ISD holding a process part warns `process-section-not-placed`. The specification an ISD carries beside its IED (a substation section) is
+ * needs decisions. A file other than an ISD holding a process part warns `process-section-not-placed`. The IED of an
+ * IID is listed as the apply writes it: what its reference cut leaves out has no node, and the cut (an input or output
+ * cut or kept bound to an IED the project holds, a receiver or report client left out, an entry or a supervision naming
+ * an IED the project does not hold) and the ownership the project takes over (`ied-ownership-taken`) are in its warnings. The specification an ISD carries beside its IED (a substation section) is
  * reported as `report.ssd` reports a first placement of a substation scope, its instances after the IED's. An update
  * reports the IED's specification with it, as `report.ssd` reports an update of a substation scope.
  *
- * An ISD instance placed other than as a fork, a fork finding the IED in the project or a fork whose IED or
+ * An instance file (an ISD instance, an IID) placed other than as a fork, a fork finding the IED in the project or a fork whose IED or
  * specification the project holds an element of by its uuid, is refused with `OPTION_NOT_AVAILABLE` (see
  * `resolveIedScenario`).
  */
@@ -86,7 +92,11 @@ async function reportIedPlacement(
 	params: ReportIedParams & { scenario: LifecycleScenario },
 ): Promise<DiffReport> {
 	const { sourceQuery, iedRef, scenario, fileType } = params
-	const instanceDiff = await describeCarriedIedPlacement(query, {
+	// what of its references and ownership the project does not take: what the apply leaves out is not listed
+	const placing = { sourceQuery, iedRef, fileType, destinationQuery: query }
+	const cut = await planPlacementReferences(placing)
+	const ownership = await planIedOwnership(placing)
+	const placement = await describeCarriedIedPlacement(query, {
 		sourceQuery,
 		iedRef,
 		anchor: params.anchor,
@@ -95,7 +105,7 @@ async function reportIedPlacement(
 		placeholderLineages: params.placeholderLineages,
 	})
 	const built = await buildReportInstance(query, {
-		instanceDiff,
+		instanceDiff: withoutLeftOut({ instanceDiff: placement, leaveOut: cut?.leaveOut }),
 		instance: undefined,
 		sourceQuery,
 		sourceRef: iedRef,
@@ -113,8 +123,13 @@ async function reportIedPlacement(
 	if (fileType !== 'ISD') {
 		const report = assembleReport({ instances: [reportInstance], templateRoots: [reportInstance] })
 		const warning = await readProcessSectionWarning(sourceQuery, { fileType })
-		const warned = warning ? { ...report, warnings: [...(report.warnings ?? []), warning] } : report
-		return withNameDecision(warned)
+		const warnings: ReportWarning[] = [
+			...(report.warnings ?? []),
+			...(warning ? [warning] : []),
+			...(cut?.warnings ?? []),
+			...(ownership ? [ownership.warning] : []),
+		]
+		return withNameDecision(warnings.length > 0 ? { ...report, warnings } : report)
 	}
 	// the specification beside the IED: a first placement, whatever a placement made earlier left in the project
 	const specification = await reportSsd(query, {

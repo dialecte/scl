@@ -6,6 +6,8 @@ import type { ReferenceOutsideScope } from './contribution-scope.types'
 import type { DecisionPolicy } from './decision-policy.types'
 import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-key-taken.types'
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
+import type { IedOwnershipTaken } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership.types'
+import type { PlacementCutWarning } from '@/v2019C1/extensions/lifecycle/layers/ied/placement-references.types'
 import type { ProcessReferenceFamily } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/reference-closure.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type { CommitRefusal } from '@/v2019C1/hooks/before-commit/commit-plan.types'
@@ -614,6 +616,10 @@ export type ReportWarning =
 			fileType: SclFileType
 			lnodes: number
 	  }
+	/** A first placement of an IID's IED: a reference to another IED cut or kept, see `planPlacementReferences`. */
+	| PlacementCutWarning
+	/** A first placement of an IID's IED: the engineering right or owner the project takes over, see `planIedOwnership`. */
+	| IedOwnershipTaken
 	| {
 			/**
 			 * A fork only: a reference the newer revision points at another element (its uuid attribute changed) that the
