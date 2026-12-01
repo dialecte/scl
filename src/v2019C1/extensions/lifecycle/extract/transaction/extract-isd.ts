@@ -106,6 +106,7 @@ async function extractIsdInPhases(
 	return {
 		warnings: [...read.selection.warnings, ...read.process.warnings],
 		fileName: `${isdFileName({ kind: params.kind, iedName })}${ISD_FILE_EXTENSION}`,
+		senders: [],
 	}
 }
 

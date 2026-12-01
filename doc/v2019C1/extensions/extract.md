@@ -163,7 +163,7 @@ tx.lifecycle.extract.ied(params: {
   applications?: boolean            // default true
   allocationRoles?: boolean         // default true
   powerSystemRelations?: boolean    // default true
-}): Promise<{ warnings: ExtractWarning[]; fileName: string }>
+}): Promise<{ warnings: ExtractWarning[]; fileName: string; senders: CidSenderAdded[] }>
 ```
 
 Steps:
@@ -182,7 +182,7 @@ Steps:
    - an input or output specification naming what the file does not hold keeps its expected data without that link (`process-reference-cut`);
    - with `internalService: true`, a specified flow between two LNodes of the IED is written with `service="Internal"` and no link to its input, except a `Wired` one; the source keeps its service.
 
-Returns the name the file is suggested to be saved as (`fileName`: the `Header` file name with `.isd`, `ISD_<IED>.isd` or `ISD_SPECIFICATION.isd`) and the warnings gathered while extracting, each with its source element for the caller to word:
+Returns the name the file is suggested to be saved as (`fileName`: the `Header` file name with `.isd`, `ISD_<IED>.isd` or `ISD_SPECIFICATION.isd`), no sender (`senders: []`), and the warnings gathered while extracting, each with its source element for the caller to word:
 
 ```ts
 { code: 'supervision-left-out', source: Ref<'LN' | 'SupSubscription'> }
@@ -245,7 +245,7 @@ tx.lifecycle.extract.ied(params: {
   who: string
   nameStructure?: string
   as?: 'new' | 'revision'           // default 'new'; 'revision' is refused
-}): Promise<{ warnings: ExtractWarning[]; fileName: string }>
+}): Promise<{ warnings: ExtractWarning[]; fileName: string; senders: CidSenderAdded[] }>
 ```
 
 `interactingIeds` says which IEDs the file holds besides the selected one: none, or the IEDs its inputs are bound to with the part they send it, so that the tool can set up its subscriptions (`'publishers'`). There is no default: the caller states what the file holds.
@@ -275,7 +275,20 @@ With `interactingIeds: 'publishers'`, the file also holds each IED the selected 
 
 With `includeSubstation: true` the file holds the substation part related to the IED: the frames (substation, voltage level, bay, function) holding the LNodes it implements, names and identifiers as in the project, data specifications keeping their mapping to the IED's logical nodes, no application, allocation role or power system relation; an LNode of another IED is left out, and an input or output specification naming it loses that link and is told (`process-reference-cut`).
 
-Returns `fileName` (`<IED>.cid`) and the warnings:
+Returns `fileName` (`<IED>.cid`), the senders and the warnings. What the file adds and what it removes or changes can be listed after saving from these two lists.
+
+`senders` lists the IEDs the file holds besides the selected one, in document order: those `interactingIeds: 'publishers'` writes, none with `'none'`. Each is named by its record in the source, with its name and what it carries, each part in document order:
+
+```ts
+type CidSenderAdded = {
+	ied: Ref<'IED'>
+	name: string
+	controlBlocks: Ref<'GSEControl' | 'SampledValueControl' | 'ReportControl'>[] // each with its data set, and its GSE / SMV when it has one
+	logicalNodes: Ref<'LN0' | 'LN'>[] // those its sent data sets name, those an input polls, and the LN0 of each logical device kept
+}
+```
+
+Each is written with `engRight="fix"`. The warnings:
 
 ```ts
 { code: 'input-removed', source: Ref<'ExtRef'>, iedName: string }
@@ -302,7 +315,7 @@ tx.lifecycle.extract.ied(params: {
   who: string
   nameStructure?: string
   as?: 'new' | 'revision'           // default 'new'; 'revision' is refused
-}): Promise<{ warnings: ExtractWarning[]; fileName: string }>
+}): Promise<{ warnings: ExtractWarning[]; fileName: string; senders: CidSenderAdded[] }>
 ```
 
 Steps:
@@ -319,7 +332,7 @@ Steps:
 
 With `includeSubstation: true` the file holds the substation part related to the IED, as for a CID. Without it, the LNodes the IED implements are told in one warning (`bound-lnodes-not-carried`): the tool keeps the logical nodes they are bound to.
 
-Returns `fileName` (`<IED>.iid`) and the warnings:
+Returns `fileName` (`<IED>.iid`), no sender (`senders: []`: an IID holds the IED alone) and the warnings:
 
 ```ts
 { code: 'input-bound-outside', source: Ref<'ExtRef' | 'ExtCtrl'>, iedName?: string }

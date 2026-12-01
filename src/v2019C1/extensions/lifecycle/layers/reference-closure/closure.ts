@@ -6,7 +6,7 @@ import {
 	KEPT_UNDER_INTERFACE,
 	SENDER_UUID_ATTRIBUTES,
 } from './closure.constants'
-import { UUID_TARGET_TAGS } from './reference-closure.constants'
+import { UUID_TARGET_TAG_SET } from './reference-closure.constants'
 
 import { invariant } from '@dialecte/core/utils'
 
@@ -23,7 +23,9 @@ import { targetTupleAddress } from '@/v2019C1/extensions/reference/query/ied-tup
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type {
+	InterfaceControlBlockTag,
 	InterfaceKeep,
+	InterfaceLogicalNodeTag,
 	ClosureModel,
 	ClosureModelIndex,
 	ClosurePlan,
@@ -50,8 +52,19 @@ export async function readClosureModel(
 		string,
 		Core.AnyRawRecord[] | undefined
 	>
+	// the IEDs in document order: the order of the root's children
+	const position = new Map(root.children.map((child, at) => [child.id, at]))
 	const model = Object.fromEntries(
-		CLOSURE_MODEL_TAGS.map((tag) => [tag, (found[tag] ?? []).filter(isNativeRecord)]),
+		CLOSURE_MODEL_TAGS.map((tag) => {
+			const records = (found[tag] ?? []).filter(isNativeRecord)
+			if (tag !== 'IED') return [tag, records]
+			return [
+				tag,
+				records.toSorted(
+					(left, right) => (position.get(left.id) ?? 0) - (position.get(right.id) ?? 0),
+				),
+			]
+		}),
 	) as unknown as ClosureModel
 	const held = new Set(model.IED.map((ied) => ied.id))
 	for (const iedRef of params.iedRefs) {
@@ -112,7 +125,6 @@ export function planClosure(params: {
 		),
 		...entriesNamingWholeRoots({ index, model, kept: keptInIeds, wholeIeds }),
 	])
-	const keptByIed = groupByIed({ index, ids: kept })
 	const ieds = new Map<string, IedClosure>([
 		...[...wholeIeds].map((id): [string, IedClosure] => [
 			id,
@@ -124,7 +136,7 @@ export function planClosure(params: {
 				depth: 'interface',
 				leaveOut: new Set(leftOutUnder({ index, rootId: id, kept })),
 				engRight: 'fix',
-				keep: interfaceKeep({ records: keptByIed.get(id) ?? [] }),
+				keep: interfaceKeep({ records: keptInDocumentOrder({ index, rootId: id, kept }) }),
 			},
 		]),
 	])
@@ -233,26 +245,25 @@ function entriesNamingWholeRoots(params: {
 	})
 }
 
-/** The kept logical nodes and control blocks, by the IED holding them, read once. */
-function groupByIed(params: {
+/**
+ * The kept logical nodes and control blocks under a record, in document order: the walk enters only what is kept, as what
+ * is not kept goes with all it holds.
+ */
+function keptInDocumentOrder(params: {
 	index: ClosureModelIndex
-	ids: ReadonlySet<string>
-}): ReadonlyMap<string, readonly Core.AnyRawRecord[]> {
-	const { index, ids } = params
-	const grouped = new Map<string, Core.AnyRawRecord[]>()
-	for (const id of ids) {
-		const record = index.byId.get(id)
-		if (!record || !(UUID_TARGET_TAGS as readonly string[]).includes(record.tagName)) continue
-		const iedId = iedIdOf({ index, recordId: id })
-		if (!iedId) continue
-		const group = grouped.get(iedId)
-		if (group) group.push(record)
-		else grouped.set(iedId, [record])
-	}
-	return grouped
+	rootId: string
+	kept: ReadonlySet<string>
+}): Core.AnyRawRecord[] {
+	const { index, rootId, kept } = params
+	return childrenOf({ index, id: rootId }).flatMap(function keptFrom(child) {
+		const record = index.byId.get(child.id)
+		if (!record || !kept.has(child.id)) return []
+		const own = UUID_TARGET_TAG_SET.has(record.tagName) ? [record] : []
+		return [...own, ...keptInDocumentOrder({ index, rootId: child.id, kept })]
+	})
 }
 
-/** What a partial IED keeps: the uuids of its kept logical nodes and control blocks, and those control blocks. */
+/** What a partial IED keeps: the uuids of its kept logical nodes and control blocks, those blocks and nodes in order. */
 function interfaceKeep(params: { records: readonly Core.AnyRawRecord[] }): InterfaceKeep {
 	const { records } = params
 	return {
@@ -262,12 +273,27 @@ function interfaceKeep(params: { records: readonly Core.AnyRawRecord[] }): Inter
 				return uuid ? [uuid] : []
 			}),
 		),
-		controlBlocks: new Set(
-			records
-				.filter((record) => CONTROL_BLOCK_SEED_TAGS.has(record.tagName))
-				.map((record) => record.id),
-		),
+		controlBlocks: records
+			.filter(isInterfaceControlBlock)
+			.map((record) => ({ tagName: record.tagName, id: record.id })),
+		logicalNodes: records
+			.filter(isInterfaceLogicalNode)
+			.map((record) => ({ tagName: record.tagName, id: record.id })),
 	}
+}
+
+/** A record of the model is a control block an interface seed may name. */
+function isInterfaceControlBlock(
+	record: Core.AnyRawRecord,
+): record is Core.AnyRawRecord & { tagName: InterfaceControlBlockTag } {
+	return CONTROL_BLOCK_SEED_TAGS.has(record.tagName)
+}
+
+/** A record of the model is a logical node. */
+function isInterfaceLogicalNode(
+	record: Core.AnyRawRecord,
+): record is Core.AnyRawRecord & { tagName: InterfaceLogicalNodeTag } {
+	return LOGICAL_NODE_TAG_SET.has(record.tagName)
 }
 
 /** A seed names what the model holds: an IED for a whole seed, a control block for an interface seed. */
