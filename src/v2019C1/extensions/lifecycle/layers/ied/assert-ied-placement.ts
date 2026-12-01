@@ -6,8 +6,10 @@ import {
 	UNPLACED_IED_FILE_TYPES,
 } from './ied-placement.constants'
 import { instanceFileKind } from './instance-file'
+import { planPlacementReferences } from './placement-references'
 import { readIedCommunication } from './read-ied-communication'
 
+import { NAME_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import { findInstancesByTemplateUuid } from '@/v2019C1/extensions/lifecycle/instance'
 import { isRefused, orThrowRefusal, refuse } from '@/v2019C1/extensions/lifecycle/refusal'
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
@@ -116,7 +118,7 @@ export async function checkIedSource(
 
 /**
  * The element of the project holding, under any tag, a uuid the placement keeps: one the source file gives an element
- * it places (`readPlacedRecords`: its IED, its connections, an ISD's specification, a subnetwork it adds). The file's
+ * it writes (`readPlacedRecords`: its IED, its connections, an ISD's specification, a subnetwork it adds). The file's
  * own `Header` is no element placed. A subnetwork lands on the project's subnetwork of its uuid, lineage or name, so a
  * project `SubNetwork` holding the uuid of the source's subnetwork is that subnetwork, no clash (`LANDED_ON_TAGS`); any
  * other element holding it is. Several held: the one of the highest-ranked tag (`HELD_ELEMENT_RANK`), then of the
@@ -126,7 +128,7 @@ async function findHeldPlacedElement(
 	query: Core.Query<Config>,
 	params: FindHeldPlacedElementParams,
 ): Promise<HeldElement | undefined> {
-	const placedRecords = await readPlacedRecords(params)
+	const placedRecords = await readPlacedRecords(query, params)
 	const sourceRecords = uuidRecordsOf({ records: placedRecords, leaveOut: FILE_IDENTITY_TAGS })
 	const placedTags = new Map(sourceRecords.map(({ uuid, ref }) => [uuid, ref.tagName] as const))
 	if (placedTags.size === 0) return undefined
@@ -160,18 +162,50 @@ function rankOf(record: UuidRecord): number {
 }
 
 /**
- * The records of the source a fork places: the whole file for one placed with what it carries beside its IED (an ISD),
- * else the IED with its subtree, its connections (`readIedCommunication`: each `ConnectedAP` of its access points, with
- * what it holds) and the `SubNetwork`s holding them (added when the project holds none of theirs): the file's process
- * part, its other IEDs and their connections are not placed.
+ * The records of the source a fork places: the whole file for one placed with what it carries beside its IED (an ISD);
+ * else what `readIedPlacementRecords` reads, but what the placement does not write: the records its reference cut leaves
+ * out (`planPlacementReferences`), and a `SubNetwork` landing on the project's subnetwork of its name (the project's
+ * stays, the file's is not written). Reads the project's subnetworks once.
  */
-async function readPlacedRecords(params: ReadPlacedRecordsParams): Promise<Core.AnyRawRecord[]> {
-	const { sourceQuery, iedRef, iedName, fileType } = params
+async function readPlacedRecords(
+	query: Core.Query<Config>,
+	params: ReadPlacedRecordsParams,
+): Promise<Core.AnyRawRecord[]> {
+	const { sourceQuery, iedRef, fileType } = params
 	if (!fileType || IED_PLACED_WITH_ITS_FILE.has(fileType)) {
 		const root = await sourceQuery.getRoot()
 		const found = await sourceQuery.findDescendants(root)
 		return Object.values(found).flat()
 	}
+	const records = await readIedPlacementRecords(params)
+	const cut = await planPlacementReferences({
+		sourceQuery,
+		destinationQuery: query,
+		iedRef,
+		fileType,
+	})
+	const projectSubNetworks = await query.getRecordsByTagName('SubNetwork')
+	const heldNames = new Set(
+		projectSubNetworks.map((record) => readAttribute({ record, name: NAME_ATTRIBUTE })),
+	)
+	return records.filter(function isWritten(record) {
+		if (cut?.leaveOut.has(record.id)) return false
+		const landsOnHeld =
+			record.tagName === ('SubNetwork' satisfies Scl.ElementsOf) &&
+			heldNames.has(readAttribute({ record, name: NAME_ATTRIBUTE }))
+		return !landsOnHeld
+	})
+}
+
+/**
+ * The IED of a source file with its subtree, its connections (`readIedCommunication`: each `ConnectedAP` of its access
+ * points, with what it holds) and the `SubNetwork`s holding them: the file's process part, its other IEDs and their
+ * connections are not placed.
+ */
+async function readIedPlacementRecords(
+	params: ReadPlacedRecordsParams,
+): Promise<Core.AnyRawRecord[]> {
+	const { sourceQuery, iedRef, iedName } = params
 	const { connections } = await readIedCommunication(sourceQuery, { iedRef, iedName })
 	const roots = [
 		iedRef,
