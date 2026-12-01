@@ -9,13 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.33.0] - 2026-12-01
 
-The IED of an IID joins a project as a fork, its identity kept; a copy of a function or an application reads another document of the project; `extract.ied` lists the sending IEDs a CID adds; unlocking an LNode ends its subscriptions, and `dataflow.unsubscribe` can clean up the publisher data left unread; the commit keeps registrations and supervisions in step with the subscriptions that end. scl runs on `@dialecte/core` 0.18.0.
+The IED of an IID joins a project as a fork, its identity kept; a copy of a function or an application reads another document of the project; `extract.ied` lists the sending IEDs a CID adds; unlocking an LNode ends its subscriptions, and `dataflow.unsubscribe` can clean up the publisher data left unread; the commit keeps registrations and supervisions in step with the subscriptions that end; a data-set change raises a control block's `confRev` by 10,000. scl runs on `@dialecte/core` 0.18.0.
 
 Breaking:
 
 - requires `@dialecte/core` 0.18.0, pinned exactly; a document's progress carries `fraction`;
 - the reference cut of an extract (CID, IID, SSD) or a placement classifies a binding carrying uuids by its uuids, so a binding whose names and uuids disagree is now cut;
 - the refusal reason `isd-instance-not-fork` is now `instance-file-not-fork`;
+- a data-set edit, the delete cascade and a lifecycle update raise each surviving control block's `confRev` by 10,000, where they raised it by 1;
+- `unlockLNode` unsubscribes the LNode's inputs (the commit then removes their registrations and clears their supervisions), takes a transaction carrying the `dataflow` extension, and its result gains `unsubscribe`;
 - the `supervision-source-absent` report warning carries `reference: string`, so `'reference' in warning` no longer narrows a report warning to one whose `reference` is an element.
 
 See Added and Changed.
@@ -33,27 +35,22 @@ See Added and Changed.
   - References to an IED the project does not hold are cut: an input without an internal address is left out, one with it loses its source, an output loses its binding, a receiver or report client is left out. Associations, key distribution entries and supervisions naming one are kept. References to an IED the project holds are kept. Each is listed in `report.warnings` (`input-removed`, `input-unbound`, `input-incomplete`, `input-bound-outside`, `ied-reference-left-out`, `ied-reference-dangling`, `supervision-source-absent`).
   - The project takes the IED as its own: a `fix` or `dataflow` engineering right and an `owner` other than the project's Header id are not written, listed as `ied-ownership-taken`.
   - `ReportWarning` gains these warnings. **Breaking:** the `supervision-source-absent` arm carries `reference: string` (the supervised control block's reference value), so `'reference' in warning` no longer narrows a report warning to one whose `reference` is an element: check `typeof warning.reference` as well.
-- Deleting inputs or publisher control blocks now removes registrations and clears supervision values for subscriptions
-  that ended, without duplicating work already staged by another transaction operation. Supervision values in
-  subscribers with `engRight="fix"` are kept. The named commit pass shares one IED-section read for its before/after
-  views and compares only touched input bindings.
-- `dataflow.unsubscribe` accepts `cleanup: 'unused-data'` to remove unread data-set entries, empty data sets and unused
-  control blocks when the publisher's capabilities allow it. Its result lists removed publisher data, retained items
-  and changed configuration revisions. A data set changes only when `ConfDataSet` allows it (absent, `modify`
-  defaulting to true, entries within `maxAttributes`). A control block is deleted only when no applicable setting
-  reads `Fix`, absent values included; GOOSE ignores `dataLabel`. Fixed report buffer and sampled-value delivery
-  modes also protect blocks of the other type. A publisher with a `fix` or `dataflow` engineering right keeps its
-  publisher data regardless of owner, with a consistent reason for each right.
+- **`dataflow.unsubscribe` cleans up the publisher data left unread.**
+  - It takes `cleanup: 'unused-data'`: it removes the data-set entries no subscription reads any more, the data sets left empty and the control blocks no longer used, as far as the publisher's capabilities allow.
+  - Its result lists the publisher data removed, the items kept and the configuration revisions changed.
+  - A data set changes only when `ConfDataSet` allows it: absent, or `modify` (true by default) with the entries within `maxAttributes`.
+  - A control block is deleted only when no setting that applies to it reads `Fix`, an absent setting included; a GOOSE block ignores `dataLabel`. A fixed report buffer or sampled-value delivery mode also protects the blocks of the other type.
+  - A publisher with a `fix` or `dataflow` engineering right keeps its publisher data whatever its owner, each right with its own reason.
 
 ### Changed
 
 - **Breaking: requires `@dialecte/core` 0.18.0** (pinned exactly, was 0.17.1). A document's progress carries `fraction`, the share of the whole work done (0 to 1): code comparing a whole progress value with `toEqual` needs it. An app moves its other dialecte packages to core 0.18.0 with this one, keeping one `@dialecte/core` in its lockfile.
 - **Breaking: a binding carrying a uuid is classified by it.** The reference cut of an extract (CID, IID, SSD) or a placement judges an input or output by the uuids it carries, by the IED it names only when it carries none. Coherent bindings are classified as before. A binding whose names and uuids disagree follows its uuids: one naming an IED of the destination by name but by uuids nothing there is cut as naming an IED the destination does not hold, and one naming the IED itself (`@` or its own name) by a stale uuid is cut too. So an extract (CID, IID, SSD) of a file holding such bindings now reduces them, or for an input without an internal address leaves it out, where it kept them before. The copy of functions and applications is not affected (it cuts process references only).
 - **Breaking: the refusal reason `isd-instance-not-fork` is now `instance-file-not-fork`.** It covers an ISD instance and an IID placed other than as a fork, `meta.value` saying which (`'isd-instance'`, `'iid'`). An IED read from an IID is no longer refused `source-not-read`.
+- **Breaking: a data-set change raises each surviving control block's `confRev` by 10,000 (was 1)**, as an extraction already did. This holds for a data-set edit, the delete cascade and a lifecycle update.
+- **Breaking: `unlockLNode` ends the LNode's input subscriptions.** Before, it only cleared the address and uuid its `SourceRef` / `ControlRef` gave their ExtRef / ExtCtrl. Now its inputs are unsubscribed through `dataflow.unsubscribe`, companions included, and its `ControlRef` and dangling input links go too; the commit then removes the registrations and clears the supervisions of the subscriptions that ended. The new `unsubscribeOthers` option (default false) also ends other LNodes' inputs subscribing to the unlocked LNode's data. The result gains `unsubscribe` (the unsubscribe result). The function takes an `UnlockLNodeTransaction`, a transaction carrying the `dataflow` extension: a caller passing a transaction without it no longer compiles.
+- Deleting an input or a publisher control block also removes the registrations and clears the supervision values of the subscriptions that ended, without repeating what another operation of the transaction already staged. A subscriber with `engRight="fix"` keeps its supervision values.
 - The test helpers (`@dialecte/scl/v2019C1/test`) carry the XML parser they read a fixture's root with: scl no longer depends on `sax` directly, and a browser test project loads the helpers without pre-bundling it.
-- `unlockLNode` now ends implemented input subscriptions through `dataflow.unsubscribe`, including companions, and returns the unsubscribe result. The new `unsubscribeOthers` option also ends other LNodes' inputs subscribing to the unlocked LNode's data.
-- Data-set structure and reference changes now raise every surviving control block's configuration revision by
-  10,000, including the delete cascade.
 
 ## [0.32.0] - 2026-11-30
 
