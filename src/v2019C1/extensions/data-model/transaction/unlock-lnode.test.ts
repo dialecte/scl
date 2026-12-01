@@ -1,10 +1,13 @@
 import { unlockLNode } from './unlock-lnode'
 
-import { describe } from 'vitest'
+import { describe, expect } from 'vitest'
 
+import { unsubscribe } from '@/v2019C1/extensions/dataflow/transaction/unsubscribe'
 import { ALL_XMLNS_NAMESPACES, CUSTOM_RECORD_ID_ATTRIBUTE, runSclTestCases } from '@/v2019C1/test'
+import { countDocumentQueryReads } from '@/v2019C1/test/count-query-reads'
 
 import type { Scl } from '@/v2019C1/config'
+import type { UnsubscribeParams } from '@/v2019C1/extensions/dataflow/transaction/unsubscribe.types'
 import type { SclTest } from '@/v2019C1/test/hydrated-test.types'
 
 const id = CUSTOM_RECORD_ID_ATTRIBUTE
@@ -145,6 +148,65 @@ describe('unlockLNode', () => {
 		act: async ({ source }) => {
 			await source.transaction(async (tx) => {
 				await unlockLNode(tx, { lnode: { tagName: 'LNode', id: 'breaker' } as Scl.Ref<'LNode'> })
+			})
+			return { assertOn: 'source' }
+		},
+	})
+})
+
+describe('unlockLNode without subscriptions', () => {
+	runSclTestCases.withExport({
+		testCases: {
+			'dangling signals are unlinked without unsubscribing': {
+				sourceXml: boundBreakerXml()
+					.replace(`<ExtRef ${id}="ext-ref" intAddr="Trip.general" uuid="ext-ref-uuid" />`, '')
+					.replace(' extRefAddr="P1/LD0/Q0XCBR2.Trip.general" extRefUuid="ext-ref-uuid"', ''),
+				unexpectedQueries: [
+					'//v2019C1:SourceRef[@extRefAddr]',
+					'//v2019C1:SourceRef[@extRefUuid]',
+					'//v2019C1:ControlRef[@extCtrlAddr]',
+				],
+			},
+		},
+		act: async ({ source }) => {
+			const { rootReads, unsubscribeResult } = await source.transaction(async (tx) => {
+				const counting = countDocumentQueryReads(tx)
+				const counted = new Proxy(counting.query, {
+					get(target, property, receiver) {
+						if (property === 'dataflow') {
+							return {
+								...tx.dataflow,
+								unsubscribe: (params: UnsubscribeParams) => unsubscribe(counting.query, params),
+							}
+						}
+						return Reflect.get(target, property, receiver)
+					},
+				})
+				const result = await unlockLNode(counted, { lnode: { tagName: 'LNode', id: 'breaker' } })
+				const rootReads = counting
+					.calls()
+					.filter(
+						(call) =>
+							call.method === 'findDescendants' &&
+							typeof call.args[0] === 'object' &&
+							call.args[0] !== null &&
+							'tagName' in call.args[0] &&
+							call.args[0].tagName === 'SCL',
+					)
+				return { rootReads, unsubscribeResult: result.unsubscribe }
+			})
+			expect(rootReads).toHaveLength(4)
+			expect(unsubscribeResult).toEqual({
+				unbound: [],
+				removed: [],
+				unlinked: [],
+				registrations: [],
+				supervisions: [],
+				kept: [],
+				fcdas: [],
+				dataSets: [],
+				controlBlocks: [],
+				confRevs: [],
 			})
 			return { assertOn: 'source' }
 		},

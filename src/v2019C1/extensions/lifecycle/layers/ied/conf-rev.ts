@@ -1,4 +1,4 @@
-import { MAX_CONF_REV } from './extraction-conf-rev.constants'
+import { MAX_CONF_REV } from './conf-rev.constants'
 
 import type { NextConfRev } from './conf-rev.types'
 

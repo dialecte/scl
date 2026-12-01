@@ -1,5 +1,6 @@
 import type { SectionNode } from './section-node.types'
 import type { Scl } from '@/v2019C1/config'
+import type { ConfRevControlTag } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.types'
 
 /** An element of the IED section, with the IED, logical device and logical node holding it. */
 export type IedNode<GenericElement extends Scl.ElementsOf = Scl.ElementsOf> =
@@ -10,7 +11,7 @@ export type IedNode<GenericElement extends Scl.ElementsOf = Scl.ElementsOf> =
 	}
 
 /** A control block, with the elements registering a subscriber on it. */
-export type ControlBlockNode = IedNode<'GSEControl' | 'SampledValueControl' | 'ReportControl'> & {
+export type ControlBlockNode = IedNode<ConfRevControlTag> & {
 	registrations: readonly IedNode<'IEDName' | 'ClientLN'>[]
 }
 

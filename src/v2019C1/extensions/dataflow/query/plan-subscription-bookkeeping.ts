@@ -1,3 +1,4 @@
+import { CONTROL_BLOCK_TAGS } from '../constants/control-blocks.constants'
 import {
 	BOOLEAN_FALSE_VALUES,
 	BOOLEAN_TRUE_VALUES,
@@ -18,6 +19,7 @@ import { TUPLE_REFERENCE_PAIRS } from '@/v2019C1/constants/reference-pairs'
 import { iedNameOf } from '@/v2019C1/extensions/reference/query/ied-tuple/ied-name-of'
 import { readAttribute } from '@/v2019C1/helpers'
 import { SUBSCRIBER_DEVICE_PART_ATTRIBUTES_BY_TAG } from '@/v2019C1/hooks/before-delete/orphaned-refs.constants'
+import { FIXED_IED_REASON } from '@/v2019C1/hooks/shared/fixed-ied-writes.constants'
 
 import type { DataflowContext } from './dataflow-context.types'
 import type { ControlBlockNode, IedNode, IedSection } from './ied-section.types'
@@ -25,6 +27,7 @@ import type {
 	EndedSubscription,
 	PlanSubscriptionBookkeepingParams,
 	SubscriptionBookkeeping,
+	SupervisionOperation,
 } from './plan-subscription-bookkeeping.types'
 import type { Subscriber } from './resolve-registration.types'
 import type { Scl } from '@/v2019C1/config'
@@ -39,6 +42,7 @@ import type { AnyRawRecord } from '@dialecte/core'
  * none of them is in goes when the others are named already, else one such is cleared to the IED. A registration of a publisher whose
  * engineering right is `fix` is kept, as is a `ClientLN` of a buffered report control block, and one of an indexed
  * report control block followed by a client that stays (its position is the instance number of the clients after it).
+ * A supervision value inside a subscriber whose engineering right is `fix` is kept with `eng-right-fix`.
  *
  * @internal
  */
@@ -49,11 +53,19 @@ export async function planSubscriptionBookkeeping(
 	const iedSection = await context.iedSection()
 	const byControlBlock = await context.extRefsByControlBlock()
 	const supervisionIndex = await context.supervisionIndex()
-	const endingIds = new Set(ending.map((extRef) => extRef.record.id))
-	const bookkeeping: SubscriptionBookkeeping = { registrations: [], supervisions: [], kept: [] }
+	const endingExtRefs = ending.filter(
+		(node): node is IedNode<'ExtRef'> => node.record.tagName === 'ExtRef',
+	)
+	const endingControlBlocks = new Map(
+		ending
+			.filter((node): node is ControlBlockNode => CONTROL_BLOCK_TAGS.includes(node.record.tagName))
+			.map((controlBlock) => [controlBlock.record.id, controlBlock]),
+	)
+	const endingIds = new Set(endingExtRefs.map((extRef) => extRef.record.id))
+	let bookkeeping: SubscriptionBookkeeping = { registrations: [], supervisions: [], kept: [] }
 	const removing = new Map<string, ControlBlockNode>()
 
-	for (const subscription of await endedSubscriptions({ context, ending })) {
+	for (const subscription of await endedSubscriptions({ context, ending: endingExtRefs })) {
 		const { controlBlock, subscriber, extRefs } = subscription
 		const remaining = (byControlBlock.get(controlBlock.record.id) ?? []).filter(
 			(extRef) => extRef.ied.id === subscriber.id && !endingIds.has(extRef.record.id),
@@ -62,6 +74,14 @@ export async function planSubscriptionBookkeeping(
 
 		if (remaining.length === 0) {
 			// a GOOSE / SV subscriber is its IED, a report client the logical node an ending ExtRef sits in
+			const supervision = supervisionIndex.supervisionOf({ controlBlock, subscriber })
+			if (supervision)
+				bookkeeping = withSupervision({
+					bookkeeping,
+					supervision,
+					ancestry: extRefs[0].ancestry,
+				})
+			if (endingControlBlocks.has(controlBlock.record.id)) continue
 			const nodes = subscribesAsIed(controlBlock)
 				? logicalNodesOf({ iedSection, ied: subscriber })
 				: extRefs
@@ -69,11 +89,9 @@ export async function planSubscriptionBookkeeping(
 			const named = await registrationsNaming({ context, controlBlock, subscribers })
 			for (const registration of named) {
 				if (publisherFixed)
-					bookkeeping.kept.push({ element: registration.ref, why: 'eng-right-fix' })
+					bookkeeping.kept.push({ element: registration.ref, why: FIXED_IED_REASON })
 				else removing.set(registration.record.id, controlBlock)
 			}
-			const supervision = supervisionIndex.supervisionOf({ controlBlock, subscriber })
-			if (supervision) bookkeeping.supervisions.push({ dai: supervision.dai, val: supervision.val })
 			continue
 		}
 
@@ -101,14 +119,14 @@ export async function planSubscriptionBookkeeping(
 			// a client is a logical node: none of its ExtRefs left, it goes as at zero, never cleared to its IED
 			if (registration.record.tagName === CLIENT_LN_TAG) {
 				if (publisherFixed)
-					bookkeeping.kept.push({ element: registration.ref, why: 'eng-right-fix' })
+					bookkeeping.kept.push({ element: registration.ref, why: FIXED_IED_REASON })
 				else removing.set(registration.record.id, controlBlock)
 				continue
 			}
 			const attributes = SUBSCRIBER_DEVICE_PART_ATTRIBUTES_BY_TAG.get(registration.record.tagName)
 			if (!attributes) continue
 			if (publisherFixed) {
-				bookkeeping.kept.push({ element: registration.ref, why: 'eng-right-fix' })
+				bookkeeping.kept.push({ element: registration.ref, why: FIXED_IED_REASON })
 			} else if (clearsOne) {
 				bookkeeping.registrations.push({ element: registration.ref, effect: 'cleared', attributes })
 				clearsOne = false
@@ -123,7 +141,45 @@ export async function planSubscriptionBookkeeping(
 		bookkeeping.registrations.push(...removed.registrations)
 		bookkeeping.kept.push(...removed.kept)
 	}
+	for (const controlBlock of endingControlBlocks.values()) {
+		const subscribers = new Map(
+			(byControlBlock.get(controlBlock.record.id) ?? []).map((extRef) => [extRef.ied.id, extRef]),
+		)
+		for (const subscriber of subscribers.values()) {
+			const supervision = supervisionIndex.supervisionOf({
+				controlBlock,
+				subscriber: subscriber.ied,
+			})
+			if (supervision)
+				bookkeeping = withSupervision({
+					bookkeeping,
+					supervision,
+					ancestry: subscriber.ancestry,
+				})
+		}
+	}
 	return bookkeeping
+}
+
+function withSupervision(params: {
+	bookkeeping: SubscriptionBookkeeping
+	supervision: SupervisionOperation
+	ancestry: readonly AnyRawRecord[]
+}): SubscriptionBookkeeping {
+	const { bookkeeping, supervision, ancestry } = params
+	if (bookkeeping.supervisions.some(({ val }) => val.id === supervision.val.id)) return bookkeeping
+	if (isFixed({ ancestry })) {
+		if (bookkeeping.kept.some(({ element }) => element.id === supervision.val.id))
+			return bookkeeping
+		return {
+			...bookkeeping,
+			kept: [...bookkeeping.kept, { element: supervision.val, why: FIXED_IED_REASON }],
+		}
+	}
+	return {
+		...bookkeeping,
+		supervisions: [...bookkeeping.supervisions, supervision],
+	}
 }
 
 /** Whether the IED an element sits in, read from the records above it, has the engineering right `fix`. */

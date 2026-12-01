@@ -1,5 +1,5 @@
 import { nextConfRev } from './conf-rev'
-import { EXTRACTION_CONF_REV_INCREMENT } from './extraction-conf-rev.constants'
+import { CONF_REV_STEP } from './conf-rev.constants'
 
 import { throwDialecteError } from '@dialecte/core'
 
@@ -13,7 +13,7 @@ export function extractionConfRev(params: {
 	value: string | undefined
 }): string {
 	const { source, value } = params
-	const next = nextConfRev({ value, step: EXTRACTION_CONF_REV_INCREMENT })
+	const next = nextConfRev({ value, step: CONF_REV_STEP })
 	if ('next' in next) return next.next
 	if (next.refusal === 'invalid') {
 		throwDialecteError(SCL_ERRORS.EXTRACTION_CONF_REV_INVALID, {
