@@ -6,7 +6,10 @@ import {
 	BOUND_LNODE_TYPE_KEPT_IN_A_FORK,
 	BOUND_LNODE_OWNED_ATTRIBUTES,
 	INSTANCE_CONFIGURATION_OWNED_ATTRIBUTES,
+	IED_KEEPING_ITS_ORIGINAL_EDITION,
 	IED_PROJECT_STATE_OWNED_ATTRIBUTES,
+	LOGICAL_DEVICE_NAMED_BY_THE_PROJECT,
+	ORIGINAL_EDITION_ATTRIBUTES,
 	NO_PROJECT_OWNED_ATTRIBUTES,
 	SPECIFIED_ON_IED_OWNED_ATTRIBUTES,
 } from './project-owned-attributes.constants'
@@ -17,11 +20,13 @@ import { SERVICE_TYPE_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.cons
 import { SPECIFIED_IED_NAME_ATTRIBUTE } from '@/v2019C1/constants/lnode-spec-naming'
 import { isAssignedToIed } from '@/v2019C1/extensions/data-model/naming/lnode-naming'
 import { CONF_REV_CONTROL_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.constants'
+import { readAttribute } from '@/v2019C1/helpers'
 
 import type { ProjectOwnedAttributes } from './project-owned-attributes.types'
 import type { Scl } from '@/v2019C1/config'
 import type { BoundLogicalNodeTypes } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
+import type { AnyTreeRecord } from '@dialecte/core'
 
 /**
  * The attributes of a project element a template neither compares into the decisions nor writes, whatever it holds,
@@ -32,6 +37,10 @@ import type { NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy
  *   (`boundLogicalNodeTypes: 'keep'`): then a type change is listed as kept; the naming specifying it on an IED
  *   names the IED and logical device the commit writes (`SPECIFIED_ON_IED_OWNED_ATTRIBUTES`);
  * - a control block's configuration revision only rises: a template's lower than the project's is listed as kept;
+ * - an IED's engineering right and owner are the project's state; the edition of the device file it came from stays
+ *   when the template's IED states none (the first file's edition is the one recorded);
+ * - the name of a logical device is the project's when the template's IED lets the system tool name them
+ *   (`projectNamesLogicalDevices`), as its other names are (`namesFollow: 'project'`);
  * - an instance of a template keeps what it configures where it sits (`INSTANCE_CONFIGURATION_OWNED_ATTRIBUTES`: a
  *   behaviour description's file, a variable's value; `BOUND_INPUT_OWNED_ATTRIBUTES`: the source an input or output
  *   of an IED is bound to) — when its names are the project's (`namesFollow: 'project'`); a fork writes the newer
@@ -44,6 +53,10 @@ export function projectOwnedAttributes(params: {
 	instanceAttributes: Readonly<Record<string, string | undefined>>
 	/** The template element's attributes: a revision the template gives lower than the project's is not written. */
 	sourceAttributes?: Readonly<Record<string, string | undefined>>
+	/** The template element as held: whether it states an attribute, a schema default aside. */
+	sourceRecord?: AnyTreeRecord
+	/** Whether the template's IED lets the system tool name its logical devices (see `ValueOwnership`). */
+	projectNamesLogicalDevices?: boolean
 	namesFollow: NamesFollow
 	/** A fork of the file itself (see `readUpdateHolds`): a bound LNode's binding follows the newer revision's. */
 	bindingFollows?: boolean
@@ -59,7 +72,10 @@ export function projectOwnedAttributes(params: {
 		})
 	)
 		return CONF_REV_ONLY_RISES
-	if (tagName === ('IED' satisfies Scl.ElementsOf)) return IED_PROJECT_STATE_OWNED_ATTRIBUTES
+	if (tagName === ('IED' satisfies Scl.ElementsOf))
+		return statesOriginalEdition(params.sourceRecord)
+			? IED_PROJECT_STATE_OWNED_ATTRIBUTES
+			: IED_KEEPING_ITS_ORIGINAL_EDITION
 	if (tagName === 'LNode') {
 		if (!isAssignedToIed({ iedName: instanceAttributes.iedName }))
 			return NO_PROJECT_OWNED_ATTRIBUTES
@@ -75,9 +91,19 @@ export function projectOwnedAttributes(params: {
 	)
 		return SPECIFIED_ON_IED_OWNED_ATTRIBUTES
 	if (!configuredWhereItSits(namesFollow)) return NO_PROJECT_OWNED_ATTRIBUTES
+	if (tagName === ('LDevice' satisfies Scl.ElementsOf) && params.projectNamesLogicalDevices)
+		return LOGICAL_DEVICE_NAMED_BY_THE_PROJECT
 	const boundInput = BOUND_INPUT_OWNED_ATTRIBUTES.get(tagName)
 	if (boundInput && isBound({ owned: boundInput, instanceAttributes })) return boundInput
 	return INSTANCE_CONFIGURATION_OWNED_ATTRIBUTES.get(tagName) ?? NO_PROJECT_OWNED_ATTRIBUTES
+}
+
+/** Whether a template's IED states the edition of its device file: none read when the template is not at hand. */
+function statesOriginalEdition(record: AnyTreeRecord | undefined): boolean {
+	if (!record) return true
+	return ORIGINAL_EDITION_ATTRIBUTES.some(function stated(name) {
+		return readAttribute({ record, name, defaults: 'none' }) !== ''
+	})
 }
 
 /**

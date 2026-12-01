@@ -18,7 +18,7 @@ import type {
 	TypeContext,
 	ValueOwnership,
 } from './value-ownership.types'
-import type { Config } from '@/v2019C1/config'
+import type { Config, Scl } from '@/v2019C1/config'
 import type {
 	TypeMember,
 	ValueDefinition,
@@ -49,13 +49,15 @@ export async function readValueOwnership(
 ): Promise<ValueOwnership> {
 	const { sourceTree, instanceTree, matchKey } = params
 	const takeOver = resolveTakeOvers({ takeOver: params.takeOver, tree: instanceTree })
+	// a fork follows the other version's values and names: none is the project's to keep
+	const keepsValues = params.namesFollow === 'project'
+	const projectNamesLogicalDevices = keepsValues && letsTheSystemToolNameDevices(sourceTree)
 	if (!holdsValue(sourceTree) && !holdsDataInstance(instanceTree)) {
-		return { settableValues: new Map(), lostData: new Set(), takeOver }
+		return { settableValues: new Map(), lostData: new Set(), takeOver, projectNamesLogicalDevices }
 	}
 	const types = await readValueTypes(query)
-	// a fork follows the other version's values: none is the project's to keep
-	const keepsValues = params.namesFollow === 'project'
 	return {
+		projectNamesLogicalDevices,
 		settableValues: keepsValues
 			? new Map(settableValuesUnder({ node: sourceTree, context: undefined, types }))
 			: new Map(),
@@ -159,6 +161,17 @@ function holdsDataInstance(node: AnyTreeRecord): boolean {
 }
 
 /** Whether a subtree holds a value. */
+/** Whether a template's IED lets the system tool name its logical devices: its `Services` hold `ConfLdName`. */
+function letsTheSystemToolNameDevices(sourceTree: AnyTreeRecord): boolean {
+	if (sourceTree.tagName !== ('IED' satisfies Scl.ElementsOf)) return false
+	return sourceTree.tree.some(function offersDeviceNaming(child) {
+		return (
+			child.tagName === ('Services' satisfies Scl.ElementsOf) &&
+			child.tree.some((service) => service.tagName === ('ConfLdName' satisfies Scl.ElementsOf))
+		)
+	})
+}
+
 function holdsValue(node: AnyTreeRecord): boolean {
 	return node.tagName === VALUE_TAGS.value || node.tree.some(holdsValue)
 }

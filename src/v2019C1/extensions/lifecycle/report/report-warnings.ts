@@ -1,10 +1,13 @@
 import { REFERENCE_UUIDS_BY_TAG } from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'
 
 import type { NodeVisit } from './report-warnings.types'
+import type { Scl } from '@/v2019C1/config'
 import type {
+	DeviceIdentityChange,
 	DecisionGroup,
 	DiffNode,
 	DiffReport,
+	ReportInstance,
 	ReportWarning,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 
@@ -15,7 +18,8 @@ import type {
  * change cannot raise, once, wherever the report lists it (an instance's tree, a group's primary or companions); and
  * each satellite an
  * application's role refers to that its placement does not place; and each reference of what a placement places naming
- * what it does not place, once.
+ * what it does not place, once; and an IED update started from the IED the consumer names reading a file of another
+ * manufacturer or product type (`device-identity-differs`).
  */
 export function collectReportWarnings(report: DiffReport): ReportWarning[] {
 	const visits = reportNodes(report)
@@ -41,7 +45,42 @@ export function collectReportWarnings(report: DiffReport): ReportWarning[] {
 		),
 		...notPlaced,
 		...referencesNotPlacedOf(report),
+		...report.instances.flatMap(deviceIdentityWarnings),
 	]
+}
+
+/**
+ * The warning of an IED update started from the IED the consumer names whose file's IED names another manufacturer or
+ * product type: read from the attribute changes of the instance's IED; none for an update found by lineage.
+ */
+function deviceIdentityWarnings(instance: ReportInstance): ReportWarning[] {
+	const { tree } = instance
+	if (instance.correlation !== 'started-from' || !tree.instanceRef) return []
+	const manufacturer = identityChangeOf({
+		node: tree,
+		name: 'manufacturer' satisfies Scl.AttributesOf<'IED'>,
+	})
+	const type = identityChangeOf({ node: tree, name: 'type' satisfies Scl.AttributesOf<'IED'> })
+	if (!manufacturer && !type) return []
+	return [
+		{
+			code: 'device-identity-differs',
+			instance: tree.instanceRef,
+			...(manufacturer ? { manufacturer } : {}),
+			...(type ? { type } : {}),
+		},
+	]
+}
+
+/** A field naming the device the IED node's attribute changes list, as the project holds it and as the file does. */
+function identityChangeOf(params: {
+	node: DiffNode
+	name: string
+}): DeviceIdentityChange | undefined {
+	const change = params.node.attributeChanges?.find(function named(entry) {
+		return entry.name === params.name
+	})
+	return change ? { before: change.before, after: change.after } : undefined
 }
 
 /**

@@ -1,5 +1,6 @@
 import { checkIedPlacement, checkIedSource } from './assert-ied-placement'
 import { checkIedVersion } from './assert-ied-version'
+import { checkFrozenIed } from './frozen-ied'
 import { STARTED_FROM_FILE_TYPES, UPDATED_IED_FILE_TYPES } from './resolve-ied-instance.constants'
 
 import { toRef } from '@dialecte/core/helpers'
@@ -28,7 +29,7 @@ import type { AnyTrackedRecord } from '@dialecte/core'
 
 /**
  * What an IED operation of a scenario does, or why it is refused, before anything is read further: the IED of the
- * project it updates (`checkIedInstance`), or, when the project holds none, the refusal of a first placement it does
+ * project it updates (`checkIedInstance`), refused when its engineering right freezes it (`checkFrozenIed`), or, when the project holds none, the refusal of a first placement it does
  * not offer (`assertIedPlacementOffered`). The one decision `query.lifecycle.scenarioOf` and the IED verbs share: a
  * verb throws its refusal, the query returns it.
  */
@@ -37,7 +38,9 @@ export async function checkIedScenario(
 	params: ResolveIedInstanceParams,
 ): Promise<IedInstanceAnswer | Refused> {
 	const answer = await checkIedInstance(query, params)
-	if (isRefused(answer) || answer.instance) return answer
+	if (isRefused(answer)) return answer
+	if (answer.instance)
+		return checkFrozenIed({ instance: answer.instance, operation: params.operation }) ?? answer
 	const placement = await checkIedPlacement(query, params)
 	return placement ?? answer
 }

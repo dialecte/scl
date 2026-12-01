@@ -20,6 +20,7 @@ export type LifecycleRefusalCode = Extract<
  *    project holds (`TARGET_INSTANCE_REQUIRED`);
  *  - `no-lineage`: an update started from a real IED placed from a file of the source's type that carries no lineage,
  *    a copy of the device (`TARGET_INSTANCE_REQUIRED`);
+ *  - `ied-frozen`: an update of an IED holding the `fix` or `dataflow` engineering right (`OPTION_NOT_AVAILABLE`);
  *  - `copy-not-offered`: a copy from another document, with another verb than fsd / asd, of another root, merged onto
  *    the functions it composes, or asked to create a level for a row (`OPTION_NOT_AVAILABLE`).
  */
@@ -35,6 +36,7 @@ export type LifecycleRefusalReason =
 	| 'no-lineage'
 	| 'not-an-instance'
 	| 'several-instances'
+	| 'ied-frozen'
 	| 'copy-not-offered'
 
 /**

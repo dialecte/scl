@@ -16,6 +16,11 @@ export type ValueOwnership = {
 	lostData: ReadonlySet<string>
 	/** The project elements whose kept value the consumer takes the template's for: see `resolveTakeOvers`. */
 	takeOver: TakenOver
+	/**
+	 * Whether the names the system tool gives the logical devices (`ldName`) are the project's: the template's IED lets
+	 * it name them (`Services/ConfLdName`) and the instance's names are the project's (`namesFollow: 'project'`).
+	 */
+	projectNamesLogicalDevices: boolean
 }
 
 /** A matched element's text compared, as the report lists it and the apply writes it. */

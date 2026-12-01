@@ -404,6 +404,7 @@ async function diffMatched(params: {
 				retargetUuids: params.retargetUuids,
 				typeComparison: params.typeComparison,
 				boundLogicalNodeTypes: params.diffPolicy.boundLogicalNodeTypes,
+				projectNamesLogicalDevices: params.valueOwnership.projectNamesLogicalDevices,
 			})
 	// a text the template changed is a change of the element, as an attribute is; so is the vendor data one of its
 	// wrappers holds as text
@@ -800,6 +801,7 @@ async function computeAttributeChanges(params: {
 	retargetUuids?: ReadonlySet<string>
 	typeComparison: TypeComparison
 	boundLogicalNodeTypes: BoundLogicalNodeTypes
+	projectNamesLogicalDevices: boolean
 }): Promise<AttributeComparison> {
 	const { sourceQuery, targetQuery, sourceNode, instanceNode, namesFollow, typeComparison } = params
 	const { retargetUuids } = params
@@ -823,9 +825,11 @@ async function computeAttributeChanges(params: {
 		tagName: instanceNode.tagName,
 		instanceAttributes,
 		sourceAttributes,
+		sourceRecord: sourceNode,
 		namesFollow,
 		bindingFollows: retargetUuids !== undefined,
 		boundLogicalNodeTypes: params.boundLogicalNodeTypes,
+		projectNamesLogicalDevices: params.projectNamesLogicalDevices,
 	})
 
 	const comparison: AttributeComparison = { changes: [], typeChanges: [], kept: [] }

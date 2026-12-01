@@ -117,8 +117,17 @@ report is the update of one IED of the project: one instance rooted at it, its t
   removal's group (`sideEffects`, `cleared`). An input or output the project bound to a source keeps it (its source
   attributes listed as kept, reason `data-flow`). Values, data set order, take-overs and the
   references to deleted data are decided as for any IED (see [Decision groups](#decision-groups-full-track)).
-- The IED's `engRight` and `owner` are the project's state, never taken from the file: an IED holding the `fix` right
-  stays fix, so the commit refuses an update that writes in it (`IED_FIXED_WRITTEN`).
+- The IED's `engRight` and `owner` are the project's state, never taken from the file. An IED holding the `fix` or the
+  `dataflow` right is frozen in the project: its update is refused before anything is reported or written, with
+  `OPTION_NOT_AVAILABLE` (reason `ied-frozen`, `meta: { option: 'engRight', value }`), by `scenarioOf`, `report`,
+  `apply` and `update.ied` alike.
+- What the system tool gives the IED stays the project's: the `ldName` of its logical devices when the file's IED lets
+  the system tool name them (`Services/ConfLdName`; without it the name follows the file), and the edition of its first
+  device file (`originalSclVersion`, `originalSclRevision`, `originalSclRelease`) when the file's IED states none. A
+  file stating its edition is followed. Nothing is listed for them.
+- An update started from the IED `targetInstance` names, from a file whose IED names another manufacturer or product
+  type, is reported with the warning `device-identity-differs` (`instance`, and `manufacturer` / `type` as
+  `{ before, after }`): nothing proves the file a version of that device.
 - An access point, a logical device or a logical node whose parent stays is decided in a group of its own, even when the
   IED's own attributes change.
 - What its access points gained connects under the project's subnetworks (a connection of an access point the IED
@@ -471,11 +480,11 @@ IED is read from is the report's to refuse: `apply` and `update.ied` are given t
 situation. Placing an ISD instance on an open ISD of the same file holding its IED is a fork that updates it, as the
 verbs run it.
 
-| `code`                     | `reason`                                                                                                    |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `NOT_A_VERSION_OF_FILE`    | `other-file`, `other-ied`                                                                                   |
-| `OPTION_NOT_AVAILABLE`     | `source-extension`, `source-not-read`, `instance-file-not-fork`, `already-in-project`, `source-not-updated` |
-| `TARGET_INSTANCE_REQUIRED` | `no-instance`, `no-lineage`, `not-an-instance`, `several-instances`                                         |
+| `code`                     | `reason`                                                                                                                  |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `NOT_A_VERSION_OF_FILE`    | `other-file`, `other-ied`                                                                                                 |
+| `OPTION_NOT_AVAILABLE`     | `source-extension`, `source-not-read`, `instance-file-not-fork`, `already-in-project`, `source-not-updated`, `ied-frozen` |
+| `TARGET_INSTANCE_REQUIRED` | `no-instance`, `no-lineage`, `not-an-instance`, `several-instances`                                                       |
 
 ```ts
 const answer = await project.query.lifecycle.scenarioOf.ied({ sourceQuery, ref, targetInstance })
