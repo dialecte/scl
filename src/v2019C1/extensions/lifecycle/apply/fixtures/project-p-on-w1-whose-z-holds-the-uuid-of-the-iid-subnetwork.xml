@@ -1,0 +1,25 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<!-- The project P on its own W1 (uuid b...0002), holding Z whose LN0 carries the uuid a...0002 of the IID's W1 (which lands on the project's W1 by name) -->
+	<Header id="P" fileType="SCD" uuid="b0000000-0000-4000-8000-000000000001" version="1" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS" uuid="b0000000-0000-4000-8000-000000000002"/>
+	</Communication>
+	<IED name="Z" manufacturer="M" uuid="b0000000-0000-4000-8000-000000000010">
+		<AccessPoint name="AP1" uuid="b0000000-0000-4000-8000-000000000011">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" uuid="b0000000-0000-4000-8000-000000000020">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type" uuid="a0000000-0000-4000-8000-000000000002"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_Type" lnClass="LLN0">
+			<DO name="Beh" type="Status_Type"/>
+		</LNodeType>
+		<DOType id="Status_Type" cdc="SPS">
+			<DA name="stVal" bType="BOOLEAN" fc="ST"/>
+		</DOType>
+	</DataTypeTemplates>
+</SCL>

@@ -34,8 +34,9 @@ type TestCase = SclTest.BaseXmlTestCase & {
 }
 
 // The type of file an IED is placed from, read from the source document's extension and written on the report's
-// target: an ISD, an ICD, an IID, or an SCD for `.scd` and `.xml`. Another extension is refused. Only the IED of a
-// template ISD or of an ICD is placed: an IID, an SCD and an ISD instance file are refused.
+// target: an ISD, an ICD, an IID, or an SCD for `.scd` and `.xml`. Another extension is refused. Placed as a new IED (the
+// report's default scenario), only the IED of a template ISD or of an ICD is: an IID and an ISD instance file keep their
+// identity (a fork only), an SCD is refused.
 describe('query.lifecycle.report - the type of file an IED is placed from', () => {
 	const testCases: SclTest.TestCases<TestCase> = {
 		'.isd source → ISD': {
@@ -68,7 +69,7 @@ describe('query.lifecycle.report - the type of file an IED is placed from', () =
 			sourceFileName: 'P1.icd',
 			expected: { fileType: 'ICD' },
 		},
-		'.iid source → IID, refused: an IID keeps its identity, not placed yet': {
+		'.iid source → IID, refused as a new IED: an IID keeps its identity, placed as a fork only': {
 			sourceXml,
 			targetXml: projectXml,
 			sourceFileName: 'P1.iid',

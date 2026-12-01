@@ -35,3 +35,17 @@ export type UuidRecord = {
 	uuid: string
 	ref: Scl.Ref<Scl.ElementsOf>
 }
+
+/** What a fork's placement is checked against the project for: the source IED, its name, the type of its file. */
+export type FindHeldPlacedElementParams = AssertIedPlacementParams & {
+	/** The source IED's name: its connections name it. */
+	iedName: string
+}
+
+export type ReadPlacedRecordsParams = FindHeldPlacedElementParams
+
+export type UuidRecordsOfParams = {
+	records: readonly Core.AnyRawRecord[]
+	/** The tags whose records are not read. */
+	leaveOut: ReadonlySet<string>
+}

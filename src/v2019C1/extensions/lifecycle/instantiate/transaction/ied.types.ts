@@ -1,3 +1,4 @@
+import type { PLACED_IED_FILE_TYPES } from './ied.constants'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { KeepNameTypesFrom } from '@/v2019C1/extensions/data-model/transaction'
 import type {
@@ -9,11 +10,10 @@ import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/
 import type { PlacedCarriedIed } from '@/v2019C1/extensions/lifecycle/layers/ied/follow-carried-names.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
-import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type * as Core from '@dialecte/core'
 
-/** The files an IED is placed from as a new IED. */
-export type PlacedIedFileType = Extract<SclFileType, 'ISD' | 'ICD'>
+/** The files an IED is placed from: see `PLACED_IED_FILE_TYPES`. */
+export type PlacedIedFileType = (typeof PLACED_IED_FILE_TYPES)[number]
 
 export type IedParams = {
 	sourceQuery: Core.Query<Config>
@@ -21,7 +21,7 @@ export type IedParams = {
 	iedRef: Scl.Ref<'IED'>
 	/** The root of the project the IED is placed under. */
 	anchor: Scl.Ref<'SCL'>
-	/** The type of file the source is, recorded in the IED's provenance: an IED is placed from an ISD or an ICD. */
+	/** The type of file the source is, recorded in the IED's provenance: an IED is placed from an ISD, an ICD or an IID. */
 	fileType: PlacedIedFileType
 	/**
 	 * The scenario the placement is made for: `instantiate` (default) or `template` place a new IED — uuids of its own,

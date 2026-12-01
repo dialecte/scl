@@ -1,0 +1,45 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<!-- The project P: W1 (its own uuid, no bit rate) holding Q with its address; Q publishes QGoose from its GGIO and has an IHMI -->
+	<Header id="P" fileType="SCD" uuid="b0000000-0000-4000-8000-000000000001" version="1" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS" uuid="b0000000-0000-4000-8000-000000000002">
+			<ConnectedAP iedName="Q" apName="AP1" apUuid="b0000000-0000-4000-8000-000000000011">
+				<Address>
+					<P type="IP">10.0.0.2</P>
+				</Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="Q" manufacturer="M" uuid="b0000000-0000-4000-8000-000000000010">
+		<AccessPoint name="AP1" uuid="b0000000-0000-4000-8000-000000000011">
+			<Server>
+				<Authentication/>
+				<LDevice inst="QLD" uuid="b0000000-0000-4000-8000-000000000020">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type" uuid="b0000000-0000-4000-8000-000000000021">
+						<DataSet name="QSet">
+							<FCDA ldInst="QLD" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" fc="ST"/>
+						</DataSet>
+						<GSEControl name="QGoose" datSet="QSet" appID="QApp" confRev="1" uuid="b0000000-0000-4000-8000-000000000031"/>
+					</LN0>
+					<LN lnClass="GGIO" inst="1" lnType="GGIO_Type" uuid="b0000000-0000-4000-8000-000000000024"/>
+					<LN lnClass="IHMI" inst="1" lnType="IHMI_Type" uuid="b0000000-0000-4000-8000-000000000025"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_Type" lnClass="LLN0">
+			<DO name="Beh" type="Status_Type"/>
+		</LNodeType>
+		<LNodeType id="GGIO_Type" lnClass="GGIO">
+			<DO name="Ind" type="Status_Type"/>
+		</LNodeType>
+		<LNodeType id="IHMI_Type" lnClass="IHMI">
+			<DO name="Beh" type="Status_Type"/>
+		</LNodeType>
+		<DOType id="Status_Type" cdc="SPS">
+			<DA name="stVal" bType="BOOLEAN" fc="ST"/>
+			<DA name="q" bType="Quality" fc="ST"/>
+		</DOType>
+	</DataTypeTemplates>
+</SCL>
