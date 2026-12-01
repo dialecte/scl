@@ -183,6 +183,12 @@ export async function diff(params: {
 	diffPolicy?: DiffPolicy
 	/** The source is the project itself (a copy): a uuid both name is one element, never a reference this walk wrote. */
 	sourceIsProject?: boolean
+	/**
+	 * The instance root is the source root's counterpart by decision (an update started from the IED the consumer names):
+	 * the walk starts from the pair as given, and an instance element carrying no lineage (the project made it) never
+	 * pairs by key. Default: false.
+	 */
+	pinnedRoot?: boolean
 }): Promise<InstanceDiff> {
 	const { sourceQuery, targetQuery, sourceRootRef, instanceRootRef, keepLeftoverRefs } = params
 	const leftoverRefPolicy = params.leftoverRefPolicy
@@ -220,7 +226,15 @@ export async function diff(params: {
 
 	const redirected = await indexRedirectedSourceUuids(targetQuery, params.redirectMappings)
 	// in an IED, what the template names by uuids the instance's lineages do not know, paired by key before the walk
-	const byKey = pairByKeyOnLineageMiss({ sourceTree, instanceTree, index, sourceUuids, matchKey })
+	const byKey = pairByKeyOnLineageMiss({
+		sourceTree,
+		instanceTree,
+		index,
+		sourceUuids,
+		matchKey,
+		// under a root the update starts from, an element the project made is never the source's
+		systemElementsPair: !(params.pinnedRoot ?? false),
+	})
 	// what the caller decided wins over the key pass
 	const redirectedSourceUuids = new Map([...byKey.redirectedSourceUuids, ...redirected])
 	// the template's control blocks, by uuid, from its tree as held: a data set change raises the project's against them
@@ -309,6 +323,7 @@ export async function diff(params: {
 		root: grouped.root,
 		groups,
 		summary: summarize(grouped.root, ...grouped.items),
+		keyPairings: byKey,
 		...notPlaced,
 	}
 }

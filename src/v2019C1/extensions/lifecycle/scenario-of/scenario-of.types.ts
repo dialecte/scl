@@ -1,5 +1,6 @@
 import type { Config, Scl } from '@/v2019C1/config'
 import type { LifecycleScenario } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { InstanceCorrelation } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { Refused } from '@/v2019C1/extensions/lifecycle/refusal.types'
 import type * as Core from '@dialecte/core'
 
@@ -25,6 +26,8 @@ export type LayerScenarioOfParams = {
 export type IedScenario = {
 	scenario: LifecycleScenario
 	sameFile: boolean
+	/** An update of an IED of the open document: how that IED was found (see `ReportInstance.correlation`). */
+	correlation?: InstanceCorrelation
 }
 
 /**

@@ -85,15 +85,27 @@ several of puts the report on the full track until the consumer chooses), the fu
 own group. A placement made earlier from the same template leaves what it placed alone: the specification is placed
 again as a new instance.
 
-**Update** (`scenario: 'template'`, the default). When the project holds an IED carrying the source IED's uuid as its
-`templateUuid`, the report is that IED's update: one instance rooted at it, its tree compared with the template's.
+**Update** (`scenario: 'template'`, the default). An IED is updated from a template ISD or from a device's ICD. The
+report is the update of one IED of the project: one instance rooted at it, its tree compared with the source's.
+`ReportInstance.correlation` says how that IED was found:
 
-- The IED it starts from: `targetInstance`, required when the project holds several (refused otherwise with
-  `TARGET_INSTANCE_REQUIRED`, `meta: { instances }`, or `meta: { instances, named }` naming an element that is no
-  instance, `instances` empty when the project holds none placed from the template: the file is no version of what it
-  came from); the only one when it holds one. No other IED is changed.
-- A template update takes an ISD's IED only: another file's (an ICD's) found in the project is refused with
-  `OPTION_NOT_AVAILABLE` (`meta: { option: 'source', value: 'icd' }`).
+- `lineage`: the IED carries the source IED's uuid as its `templateUuid`. `targetInstance` names it, required when the
+  project holds several; the only one when it holds one.
+- `started-from`: no IED carries it, as when an ICD without uuids is imported again (each import gives its elements
+  other uuids). The update starts from the IED `targetInstance` names, when it is a real IED (its own `IEDSourceFiles`
+  list an ICD or an IID), lists a file of the source's type, and carries a `templateUuid`. Its elements pair with the
+  source's by their keys (a logical device by `inst`, a logical node by `prefix` + `lnClass` + `inst`, a data set or a
+  control block by `name`, an input by its internal address); the report says so once, with the warning
+  `keys-paired` (`count`, and the `twins` paired in order among siblings of one key). The IED itself is the source
+  IED's counterpart: never removed. Two IEDs placed from one ICD are each updated from one opened newer version, never
+  found by name. Only an ICD source starts an update this way.
+- Otherwise refused with `TARGET_INSTANCE_REQUIRED` (`meta: { instances }`, or `meta: { instances, named }` naming an
+  element it does not update, `instances` empty when the project holds none placed from the source). A real IED of the
+  file's type that carries no `templateUuid` (a copy of the device) is refused with reason `no-lineage`; `scenarioOf`
+  tells the reasons apart. No other IED is changed.
+- Under an IED started from, an element the project made (no `templateUuid`) never pairs with a source element by key:
+  a source element of the same key is added beside it, its name following the
+  [collision rules](#placement-collision-resolution).
 - The IED keeps its project name and its identity; a logical node the revision gains is added, one it drops removed —
   the `LNode`s bound to it are released at the commit (`iedName` back to its specification, else `None`); a logical node
   whose type changes follows the template's type, and a data instance (`DOI`, `SDI`, `DAI`) naming data the template's
@@ -104,10 +116,16 @@ again as a new instance.
 - An access point, a logical device or a logical node whose parent stays is decided in a group of its own, even when the
   IED's own attributes change.
 - What its access points gained connects under the project's subnetworks (a connection of an access point the IED
-  holds lands on the project's); a subnetwork's own settings (its bit rate, text, private data) are the project's, never
+  holds, by its lineage or paired by key, lands on the project's: an unchanged connection is no change, and none is
+  added twice); a subnetwork's own settings (its bit rate, text, private data) are the project's, never
   taken over, and the project's addresses are kept.
+- An object reference value the update adds, or one the consumer takes over, naming one of the IED's logical devices by
+  the source's IED name (`TEMPLATE` in an ICD, `SPECIFICATION` in a template ISD) is written naming it by the IED's
+  project name, when the system tool maintains it (`ObjRef`, `valImport` true). The report lists the source's value as
+  the file holds it. A value the project held is left as it is.
 - `apply` writes what the report lists and records the revision in the IED's `IEDSourceFiles` when any group of the
-  IED or of its specification is accepted; nothing is recorded at the project's header. `afterApply` receives the IED in
+  IED or of its specification is accepted; an IED started from then takes the source IED's uuid as its `templateUuid`,
+  so the next update from the same document finds it by lineage. Nothing is recorded at the project's header. `afterApply` receives the IED in
   `instances.ieds`, `reconciled`.
 
 **Its specification.** The specification an ISD carries beside its IED (its substation section) is updated with it, in
@@ -408,8 +426,9 @@ the source IED.
 | updates on an ISD | another version of its file, or another ISD instance file | `fork`        |
 | updates           | any other: the template the IED was placed from           | `template`    |
 
-The answer is `{ scenario, sameFile }` — `sameFile` when both `Header`s name the same file (a fork of the file itself,
-which re-targets references) — or `{ refused: { code, reason, meta, detail } }`: the error `report`, `apply` and
+The answer is `{ scenario, sameFile, correlation? }` — `sameFile` when both `Header`s name the same file (a fork of the
+file itself, which re-targets references), `correlation` for an update of an IED of the open document, how that IED
+was found (`lineage` or `started-from`, see [An IED](#an-ied-—-verb-ied)) — or `{ refused: { code, reason, meta, detail } }`: the error `report`, `apply` and
 `update.ied` throw for that scenario, with the same key and `meta`, as they read the same checks (a source extension no
 IED is read from is the report's to refuse: `apply` and `update.ied` are given the file type). `reason` is one word per
 situation. Placing an ISD instance on an open ISD of the same file holding its IED is a fork that updates it, as the
@@ -419,7 +438,7 @@ verbs run it.
 | -------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `NOT_A_VERSION_OF_FILE`    | `other-file`, `other-ied`                                                                                  |
 | `OPTION_NOT_AVAILABLE`     | `source-extension`, `source-not-read`, `isd-instance-not-fork`, `already-in-project`, `source-not-updated` |
-| `TARGET_INSTANCE_REQUIRED` | `no-instance`, `not-an-instance`, `several-instances`                                                      |
+| `TARGET_INSTANCE_REQUIRED` | `no-instance`, `no-lineage`, `not-an-instance`, `several-instances`                                        |
 
 ```ts
 const answer = await project.query.lifecycle.scenarioOf.ied({ sourceQuery, ref, targetInstance })
@@ -1038,8 +1057,8 @@ For `verb: 'ssd'`, `report`/`apply` act on the element `ref` names (same resolut
 ## `tx.lifecycle.update.ied`
 
 `tx.lifecycle.update.ied({ sourceQuery, iedRef, anchor, fileType, scenario?, targetInstance?, report?, decisions?,
-keepNameTypesFrom?, takeOver?, collisions? })` updates the IED of the project placed from a template ISD with a newer revision of it
-(`scenario: 'template'`, the default), or the IED of an open ISD with another version of it (`scenario: 'fork'`, see
+keepNameTypesFrom?, takeOver?, collisions? })` updates the IED of the project placed from a template ISD or an ICD with a
+newer version of it (`scenario: 'template'`, the default; found by lineage, else started from `targetInstance`), or the IED of an open ISD with another version of it (`scenario: 'fork'`, see
 [An IED](#an-ied-—-verb-ied)),
 as `apply` does for an IED's report (see [An IED](#an-ied-—-verb-ied)), or places it when the project holds none
 ([`instantiate.ied`](./instantiate#ied)), following `collisions` for a name another IED of the project holds: a fork

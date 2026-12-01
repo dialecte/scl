@@ -655,7 +655,7 @@
 				"know if an FSD",
 				"ASD or SSD is the same file"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:81"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:84"
 		},
 		{
 			"path": "doc.query.lifecycle.scenarioOf.ied",
@@ -669,7 +669,7 @@
 				"check an ISD is a version of the open ISD before a review",
 				"know the lifecycle scenario of an IED file"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:40"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:42"
 		},
 		{
 			"path": "doc.query.lifecycle.sourceRoot.asd",
@@ -1417,7 +1417,7 @@
 			"root": "tx",
 			"otherRoutes": [],
 			"signature": "(params: UpdateIedParams) => Promise<AppliedInstance<'IED'>[]>",
-			"summary": "`tx.lifecycle.update.ied` - update the IED of the project placed from a template ISD with a newer revision of it (or place it when the project holds none), or, with `scenario: 'fork'`, the IED of an open ISD with another version of it (references the other version points elsewhere re-targeted by uuid, the commit naming them; a fork into a project keeps its references), then release what the run wrote naming a logical node, ExtRef or ExtCtrl the project lacks, as `tx.lifecycle.apply` does after its verb.",
+			"summary": "`tx.lifecycle.update.ied` - update the IED of the project placed from a template ISD or an ICD with a newer version of it (or place it when the project holds none), or, with `scenario: 'fork'`, the IED of an open ISD with another version of it (references the other version points elsewhere re-targeted by uuid, the commit naming them; a fork into a project keeps its references), then release what the run wrote naming a logical node, ExtRef or ExtCtrl the project lacks, as `tx.lifecycle.apply` does after its verb.",
 			"intents": [
 				"update an S-IED from a newer ISD",
 				"reconcile an IED with its template ISD",

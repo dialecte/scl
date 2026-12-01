@@ -14,9 +14,11 @@ export type LifecycleRefusalCode = Extract<
  *  - `isd-instance-not-fork`: the IED of an ISD instance file placed other than as a fork (`OPTION_NOT_AVAILABLE`);
  *  - `already-in-project`: the project already holds the IED, or an element of its specification by uuid
  *    (`OPTION_NOT_AVAILABLE`);
- *  - `source-not-updated`: an update of an IED placed from another file than an ISD (`OPTION_NOT_AVAILABLE`);
+ *  - `source-not-updated`: an update of an IED placed from another file than an ISD or an ICD (`OPTION_NOT_AVAILABLE`);
  *  - `no-instance` / `not-an-instance` / `several-instances`: an update that does not start from one instance the
  *    project holds (`TARGET_INSTANCE_REQUIRED`);
+ *  - `no-lineage`: an update started from a real IED placed from a file of the source's type that carries no lineage,
+ *    a copy of the device (`TARGET_INSTANCE_REQUIRED`);
  *  - `copy-not-offered`: a copy from another document, with another verb than fsd / asd, of another root, merged onto
  *    the functions it composes, or asked to create a level for a row (`OPTION_NOT_AVAILABLE`).
  */
@@ -29,6 +31,7 @@ export type LifecycleRefusalReason =
 	| 'already-in-project'
 	| 'source-not-updated'
 	| 'no-instance'
+	| 'no-lineage'
 	| 'not-an-instance'
 	| 'several-instances'
 	| 'copy-not-offered'

@@ -23,4 +23,11 @@ export type PairByKeyParams = {
 	/** Every uuid the source holds: an instance lineage not among them names nothing the template holds. */
 	sourceUuids: ReadonlySet<string>
 	matchKey: MatchKey
+	/**
+	 * Whether an instance element carrying no lineage may pair. Under a real IED the update starts from, such an element is
+	 * the system tool's own (it made it), never one an earlier version of the device file placed: left out (`false`).
+	 * Elsewhere it may pair (`true`): in a specification IED an element of a fixed key is the specification's, and a pass
+	 * between two versions of one file meets no such element.
+	 */
+	systemElementsPair: boolean
 }

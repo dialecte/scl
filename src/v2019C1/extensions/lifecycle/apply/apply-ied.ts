@@ -84,7 +84,7 @@ async function applyIedUpdate(
 	const { target, report, decisions } = params
 	const fileType = report.target?.fileType
 	// the decision `query.lifecycle.scenarioOf` reads too: the IED updated, or a placement offered
-	const instance = await resolveIedScenario(tx, {
+	const { instance, correlation } = await resolveIedScenario(tx, {
 		sourceQuery: target.sourceQuery,
 		iedRef: target.ref,
 		scenario: target.scenario ?? 'template',
@@ -107,6 +107,7 @@ async function applyIedUpdate(
 		iedRef: target.ref,
 		anchor: target.anchor,
 		instance,
+		correlation,
 		fileType,
 		report,
 		decisions,

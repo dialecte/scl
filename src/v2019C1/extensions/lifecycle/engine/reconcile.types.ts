@@ -1,3 +1,4 @@
+import type { KeyPairings } from './pair-by-key.types'
 import type { Scl } from '@/v2019C1/config'
 import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
@@ -5,11 +6,13 @@ import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction
 /**
  * What a reconcile wrote: each source record it added and the copy made of it (root and descendants of each subtree
  * grafted), and, on a contribution, where the source's identified elements landed on elements the project holds — a
- * reference to such a source element is a reference to that one.
+ * reference to such a source element is a reference to that one; in an IED, what its key pass paired.
  */
 export type ReconcileResult = {
 	cloneMappings: Scl.CloneMapping[]
 	landedOn: RedirectMapping[]
+	/** What the key pass paired in an IED walk (`pairByKeyOnLineageMiss`), as it decided before the walk wrote anything. */
+	keyPairings?: KeyPairings
 }
 
 /**

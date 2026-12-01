@@ -23,6 +23,7 @@ import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 import type {
 	ReportFileCommunicationParams,
 	ReportIedParams,
+	ReportIedUpdateParams,
 	ReportSpecificationUpdateParams,
 	WithSpecificationParams,
 } from './report-ied.types'
@@ -33,17 +34,16 @@ import type {
 	ReportInstance,
 	ReportWarning,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
-import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
-import type { AnyTrackedRecord } from '@dialecte/core'
 
 /**
  * Report (read-only) what placing an IED of a source file in the project would add, or what a newer revision of its
  * template changes in the IED of the project placed from it (`scenario: 'template'`, the default): the one
  * `targetInstance` names, required when the project holds several (`TARGET_INSTANCE_REQUIRED`, see
  * `resolveIedScenario`); or, as a fork on an open ISD, what another version of the same file changes in its IED, its
- * Communication and its specification (`targetInstance` not read). Only an ISD's IED is updated: an ICD's found in the
- * project is refused.
+ * Communication and its specification (`targetInstance` not read). An ICD's IED updates the IED placed from an earlier
+ * version of it: by lineage, else, the file carrying no uuids, the IED `targetInstance` names, its elements paired by
+ * their keys (`ReportInstance.correlation`).
  *
  * A first placement: one instance with no root in the project, every element of the IED added, on the fast track
  * (`needsDecisions: false`), and what its Communication part adds to the project's (its access points' `ConnectedAP`s,
@@ -64,7 +64,7 @@ export async function reportIed(
 ): Promise<DiffReport> {
 	const { sourceQuery, iedRef, scenario = 'template', fileType } = params
 	// the decision `query.lifecycle.scenarioOf` reads too: the IED updated, or a placement offered
-	const instance = await resolveIedScenario(query, {
+	const { instance, correlation } = await resolveIedScenario(query, {
 		sourceQuery,
 		iedRef,
 		scenario,
@@ -73,7 +73,12 @@ export async function reportIed(
 		operation: 'report (ied)',
 	})
 	if (instance)
-		return reportIedUpdate(query, { ...params, instance, policy: scenarioPolicy({ scenario }) })
+		return reportIedUpdate(query, {
+			...params,
+			instance,
+			correlation,
+			policy: scenarioPolicy({ scenario }),
+		})
 	return reportIedPlacement(query, { ...params, scenario })
 }
 
@@ -164,9 +169,9 @@ function withSpecification(params: WithSpecificationParams): DiffReport {
  */
 async function reportIedUpdate(
 	query: Core.Query<Config>,
-	params: ReportIedParams & { instance: AnyTrackedRecord; policy: ScenarioPolicy },
+	params: ReportIedUpdateParams,
 ): Promise<DiffReport> {
-	const { sourceQuery, iedRef, instance, policy } = params
+	const { sourceQuery, iedRef, instance, policy, correlation } = params
 	const { matchKey, namesFollow } = policy
 	// the specification beside the IED, read once: what of it the update leaves out is not what it holds
 	const iedSpecification = await readIedSpecification(query, {
@@ -192,6 +197,8 @@ async function reportIedUpdate(
 		removalBase,
 		diffPolicy: params.diffPolicy,
 		placeholderLineages: params.placeholderLineages,
+		// an IED the update starts from is the source IED's counterpart by decision
+		pinnedRoot: correlation === 'started-from',
 	})
 	// a fork on an open ISD: the Communication is the file's own, reported as an instance of its own
 	const fileCommunications = await readFileCommunications(query, {
@@ -199,11 +206,11 @@ async function reportIedUpdate(
 		anchor: params.anchor,
 		policy,
 	})
-	// a connection of an access point the IED holds is the project's: the template's lands on it (read only when the
-	// IED's connections are described, not for a fork's own Communication)
+	// a connection of an access point the IED holds is the project's, as its lineage or the walk's key pass pairs it: the
+	// template's lands on it (read only when the IED's connections are described, not for a fork's own Communication)
 	const redirectMappings = fileCommunications
 		? []
-		: await readInstanceRedirects(query, { instance, matchKey })
+		: await readInstanceRedirects(query, { instance, matchKey, keyPairings: iedDiff.keyPairings })
 	const communication = fileCommunications
 		? undefined
 		: await describeIedCommunication(query, {
@@ -216,12 +223,14 @@ async function reportIedUpdate(
 				redirectMappings,
 			})
 	const instanceDiff = withCompanion({ instanceDiff: iedDiff, iedRef, companion: communication })
-	const reportInstance = await buildReportInstance(query, {
+	const built = await buildReportInstance(query, {
 		instanceDiff,
 		instance,
 		sourceQuery,
 		sourceRef: iedRef,
 	})
+	// how the IED was found: a started-from IED's key pairings are told once, as one warning
+	const reportInstance = correlation ? { ...built, correlation } : built
 	const communicationInstances = fileCommunications
 		? [
 				await reportFileCommunication(query, {

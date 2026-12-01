@@ -4,6 +4,7 @@ import type { OffLevel } from '../layers/topology/resolve-primary-placement.type
 import type { ReportMapping } from '../mapping/mapping.types'
 import type { ReferenceOutsideScope } from './contribution-scope.types'
 import type { DecisionPolicy } from './decision-policy.types'
+import type { KeyPairings } from './pair-by-key.types'
 import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-key-taken.types'
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
@@ -243,6 +244,8 @@ export type InstanceDiff = {
 	 * element left out), with those of the shared elements it refers to: neither listed nor written, told of.
 	 */
 	referencesNotPlaced?: ReferenceOutsideScope[]
+	/** In an IED walk, what the key pass paired (`pairByKeyOnLineageMiss`): absent for a first placement. */
+	keyPairings?: KeyPairings
 }
 
 /**
@@ -349,6 +352,9 @@ export type RemovalSideEffect = {
  * list of these — a changed instance and an up-to-date instance render through the same
  * shape (the up-to-date one simply has no `groups`).
  */
+/** How an IED update found the IED of the project it updates: see `ReportInstance.correlation`. */
+export type InstanceCorrelation = 'lineage' | 'started-from'
+
 export type ReportInstance = {
 	/** The instance root record (`Application`/`Function`). Omitted for a first-time instantiate. */
 	rootRef?: AnyRefOrRecord
@@ -365,6 +371,12 @@ export type ReportInstance = {
 	title: string
 	/** Recognised as an instantiation of the loaded template (provenance or `templateUuid` lineage). */
 	linked: boolean
+	/**
+	 * How an IED update found the IED of the project it updates: `lineage`, the IED carries the source IED's uuid as its
+	 * lineage; `started-from`, no lineage names it (a device file without uuids, imported anew) and the update starts from
+	 * the IED the consumer names, its elements paired by their keys. Absent for any other instance.
+	 */
+	correlation?: InstanceCorrelation
 	/**
 	 * Nothing to apply for this instance (`groups.length === 0`). It may still carry changes the update keeps
 	 * (`keptAttributeChanges` in its `tree`, counted in the report's `summary.kept`).
@@ -560,6 +572,17 @@ export type ReportWarning =
 			source?: AnyRefOrRecord
 			/** The key it paired on: `DiffNode.pairedByKey`. */
 			key: string
+	  }
+	| {
+			/**
+			 * An IED update started from the IED the consumer names (`ReportInstance.correlation: 'started-from'`): its
+			 * elements paired with the source's by their keys, told once instead of one `element-paired-by-key` each.
+			 */
+			code: 'keys-paired'
+			/** How many elements of the IED paired by key. */
+			count: number
+			/** The instance's elements paired among siblings of one key, in order: check each pairs as meant. */
+			twins: AnyRefOrRecord[]
 	  }
 	| {
 			/**

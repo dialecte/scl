@@ -39,6 +39,7 @@ import type { ConfRevBumpQueue } from './data-set-order.types'
 import type { AcceptedIds, CollisionOverrides } from './decide.types'
 import type { ChildMatch, PinnedMatches } from './match-child.types'
 import type { PendingMove } from './moved.types'
+import type { KeyPairings } from './pair-by-key.types'
 import type { PlaceholderLineages } from './placeholder-lineages.types'
 import type { ReconcileBeforeRemovals } from './reconcile.types'
 import type { ReconcileAdditions, ReconcileResult } from './reconcile.types'
@@ -167,6 +168,12 @@ export async function reconcile(
 		beforeRemovals?: ReconcileBeforeRemovals
 		/** The values the project keeps that the consumer takes the template's for: see `Resolution.takeOver`. */
 		takeOver?: TakeOvers
+		/**
+		 * The instance root is the source root's counterpart by decision, whatever its lineage says (an update started
+		 * from the IED the consumer names): held, never removed, and an instance element carrying no lineage (the project
+		 * made it) never pairs by key. Default: its lineage decides.
+		 */
+		pinnedRoot?: boolean
 	} & ReconcileAdditions,
 ): Promise<ReconcileResult> {
 	const {
@@ -211,7 +218,15 @@ export async function reconcile(
 
 	const redirected = await indexRedirectedSourceUuids(tx, params.redirectMappings)
 	// in an IED, what the template names by uuids the instance's lineages do not know, paired by key before the walk
-	const byKey = pairByKeyOnLineageMiss({ sourceTree, instanceTree, index, sourceUuids, matchKey })
+	const byKey = pairByKeyOnLineageMiss({
+		sourceTree,
+		instanceTree,
+		index,
+		sourceUuids,
+		matchKey,
+		// under a root the update starts from, an element the project made is never the source's
+		systemElementsPair: !(params.pinnedRoot ?? false),
+	})
 	// what the caller decided wins over the key pass
 	const redirectedSourceUuids = new Map([...byKey.redirectedSourceUuids, ...redirected])
 	// the template's control blocks, by uuid, from its tree as held: a data set change raises the project's against them
@@ -331,7 +346,7 @@ export async function reconcile(
 			instanceNode: instanceTree,
 			sourceUuids,
 			movedIds: new Set(moves.map((move) => move.instance.id)),
-			pairedByKey: new Set(byKey.pinnedMatches.values()),
+			held: heldByDecision({ byKey, instanceTree, pinnedRoot: params.pinnedRoot ?? false }),
 			accepted,
 			matchKey,
 			removalBase: params.removalBase,
@@ -355,7 +370,22 @@ export async function reconcile(
 	return {
 		cloneMappings: remapCopies({ mappings: added, movedIds: confRevBumps.movedIds() }),
 		landedOn,
+		keyPairings: byKey,
 	}
+}
+
+/**
+ * The instance elements held by the template whatever their lineage says: those the key pass paired, and the root when
+ * it is the source root's counterpart by decision.
+ */
+function heldByDecision(params: {
+	byKey: KeyPairings
+	instanceTree: AnyTreeRecord
+	pinnedRoot: boolean
+}): ReadonlySet<string> {
+	const { byKey, instanceTree, pinnedRoot } = params
+	const paired = [...byKey.pinnedMatches.values()]
+	return new Set(pinnedRoot ? [...paired, instanceTree.id] : paired)
 }
 
 /**
@@ -784,8 +814,8 @@ async function deleteRemoved(
 		matchKey: MatchKey
 		removalBase: RemovalBase
 		omit: readonly string[] | undefined
-		/** The instance elements the key pass paired: held by the template whatever their lineage says. */
-		pairedByKey: ReadonlySet<string>
+		/** The instance elements held by the template whatever their lineage says (`heldByDecision`). */
+		held: ReadonlySet<string>
 		/** The instance elements the walk moved: out of what a removal takes, their own removals collected. */
 		movedIds: ReadonlySet<string>
 	},
@@ -795,7 +825,7 @@ async function deleteRemoved(
 	await collectRemoved(tx, {
 		node: instanceNode,
 		sourceUuids,
-		pairedByKey: params.pairedByKey,
+		held: params.held,
 		accepted,
 		matchKey,
 		removalBase,
@@ -817,7 +847,7 @@ async function collectRemoved(
 	params: {
 		node: AnyTreeRecord
 		sourceUuids: ReadonlySet<string>
-		pairedByKey: ReadonlySet<string>
+		held: ReadonlySet<string>
 		accepted: AcceptedIds | undefined
 		matchKey: MatchKey
 		removalBase: RemovalBase
@@ -834,7 +864,7 @@ async function collectRemoved(
 		? classifyUnmatched({
 				tagName: node.tagName,
 				lineage,
-				inSource: sourceUuids.has(lineage) || params.pairedByKey.has(node.id),
+				inSource: sourceUuids.has(lineage) || params.held.has(node.id),
 				removalBase,
 			})
 		: 'still-held'

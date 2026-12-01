@@ -28,7 +28,9 @@ import type * as Core from '@dialecte/core'
  *  - updated: on an open ISD, another version of its file or the IED of another ISD instance file is a `fork` of it,
  *    any other source is the template the IED was placed from (`template`).
  *
- * The answer is `{ scenario, sameFile }` (`sameFile`: both Headers name the same file, a fork of the file itself), or
+ * The answer is `{ scenario, sameFile, correlation? }` (`sameFile`: both Headers name the same file, a fork of the file
+ * itself; `correlation`: for an update of an IED of the open document, how that IED was found, see
+ * `ReportInstance.correlation`), or
  * `{ refused }` with the error the verbs throw for that scenario (`code`, its `meta` and `detail`) and why (`reason`):
  * the report, the apply and the update of the IED read the same checks, so a scenario answered here is one they run,
  * and one refused here they refuse alike. The type of file the source is comes from its extension, as the report reads
@@ -68,7 +70,8 @@ export async function ied(
 		operation,
 	})
 	if (isRefused(answer)) return answer
-	return { scenario, sameFile: identity.sameFile }
+	const { correlation } = answer
+	return { scenario, sameFile: identity.sameFile, ...(correlation ? { correlation } : {}) }
 }
 
 /**

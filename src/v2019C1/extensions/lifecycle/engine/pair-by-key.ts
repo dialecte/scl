@@ -15,7 +15,8 @@ import type { AnyTreeRecord } from '@dialecte/core'
  * and service; several siblings of one key paired in order, `twins`; for a tag without key, only one the schema holds
  * once: an `LN0`) with an
  * instance element of
- * the same parent whose lineage names nothing the template holds, or none. Read top-down from the walk's root pair,
+ * the same parent whose lineage names nothing the template holds (or none, when `systemElementsPair` lets an element the
+ * system tool made pair). Read top-down from the walk's root pair,
  * before the walk, so a reference naming a paired element (a data set entry naming a logical node walked after it)
  * pairs through `redirectedSourceUuids`. Never the root, never outside an IED: elsewhere a uuid is the element's
  * identity for its life. Reads the trees as held, no query.
@@ -69,7 +70,8 @@ function counterpartOf(
 		taken: ReadonlySet<string>
 	},
 ): { record: AnyTreeRecord; key?: string; amongTwins?: true } | undefined {
-	const { sourceChild, instanceNode, taken, index, sourceUuids, matchKey } = params
+	const { sourceChild, instanceNode, taken, index, sourceUuids, matchKey, systemElementsPair } =
+		params
 	const tagName = instanceTagOf(sourceChild.tagName)
 	const sameTag = instanceNode.tree.filter(
 		(child) => child.tagName === tagName && !taken.has(child.id),
@@ -87,10 +89,12 @@ function counterpartOf(
 	}
 	const hit = index.get(sourceUuid)
 	if (hit) return hit.tagName === tagName ? { record: hit } : undefined
-	// the lineage misses: an instance child whose lineage names nothing the template holds may be it, by its key
+	// the lineage misses: an instance child whose lineage names nothing the template holds may be it, by its key; one
+	// carrying no lineage is the system tool's own, never a template element's
 	const free = sameTag.filter((child) => {
 		const lineage = readAttribute({ record: child, name: matchKey, defaults: 'none' })
-		return !lineage || !sourceUuids.has(lineage)
+		if (!lineage) return systemElementsPair
+		return !sourceUuids.has(lineage)
 	})
 	const fields = keyFieldsOnMiss({ tagName, record: sourceChild })
 	if (fields.length === 0) {

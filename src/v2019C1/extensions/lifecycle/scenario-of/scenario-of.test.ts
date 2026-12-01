@@ -167,7 +167,7 @@ describe('query.lifecycle.scenarioOf.ied - the scenario of an IED updated', () =
 			sourceXml: isdTemplateRevised,
 			sourceName: 'BCU_Template.isd',
 			updates: 'BCU1',
-			expected: { scenario: 'template', sameFile: false },
+			expected: { scenario: 'template', sameFile: false, correlation: 'lineage' },
 		},
 		'the open ISD updated from another ISD instance -> refused, another file': {
 			targetXml: isdBcu1Version1,
@@ -203,7 +203,7 @@ describe('query.lifecycle.scenarioOf.ied - the scenario of an IED updated', () =
 			sourceXml: isdTemplateRevised,
 			sourceName: 'BCU_Template.isd',
 			updates: 'BCU1',
-			expected: { scenario: 'template', sameFile: false },
+			expected: { scenario: 'template', sameFile: false, correlation: 'lineage' },
 		},
 		'an IED the template placed none of updated from it -> refused, no instance': {
 			targetXml: projectSouth,

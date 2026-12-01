@@ -26,6 +26,7 @@ import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/re
 import { ied as instantiateIed } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
 import { bindConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/bind-connections'
 import { readFileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication'
+import { followSourceIedName } from '@/v2019C1/extensions/lifecycle/layers/ied/follow-source-ied-name'
 import { resolveIedCollisions } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
 import { readInstanceRedirects } from '@/v2019C1/extensions/lifecycle/layers/ied/instance-redirects'
 import {
@@ -39,6 +40,7 @@ import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 import { writeProvenance } from '@/v2019C1/extensions/reference/transaction'
 
 import type {
+	ConnectAccessPointsParams,
 	ReconcileFileCommunicationParams,
 	ReconcileIedParams,
 	UpdateIedParams,
@@ -46,7 +48,6 @@ import type {
 import type { Config, Scl } from '@/v2019C1/config'
 import type { AppliedInstance } from '@/v2019C1/extensions/lifecycle/apply/apply.types'
 import type { DecisionGroup } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
-import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -57,11 +58,12 @@ import type * as Core from '@dialecte/core'
  */
 async function connectAccessPoints(
 	tx: Core.Transaction<Config>,
-	params: ReconcileIedParams & { instanceRef: Scl.Ref<'IED'>; matchKey: MatchKey },
+	params: ConnectAccessPointsParams,
 ): Promise<Scl.CloneMapping[]> {
-	const { instance, instanceRef, matchKey, policy } = params
-	// what the IED holds now, the access points it gained included: a connection to one names it
-	const redirectMappings = await readInstanceRedirects(tx, { instance, matchKey })
+	const { instance, instanceRef, matchKey, policy, keyPairings } = params
+	// what the IED holds now, the access points it gained included, as its lineage or the walk's key pass pairs it: a
+	// connection to one names it
+	const redirectMappings = await readInstanceRedirects(tx, { instance, matchKey, keyPairings })
 	// what is added names the IED as the project names it from the start: never another IED of the source's name
 	const { name: iedName } = await tx.getAttributes(instanceRef)
 	const communication = await placeIedCommunication(tx, {
@@ -113,8 +115,9 @@ async function reconcileFileCommunication(
 
 /**
  * The recipe of `tx.lifecycle.update.ied` (which then releases what it wrote, see `public-recipes.ts`): update the IED of
- * the project placed from a template ISD with a newer revision of it, the one `targetInstance` names (required when the
- * project holds several, `TARGET_INSTANCE_REQUIRED`), or place it when the project holds none (`instantiate.ied`); with
+ * the project placed from a template ISD or an ICD with a newer version of it: the one `targetInstance` names among those
+ * carrying the source IED's lineage (required when the project holds several, `TARGET_INSTANCE_REQUIRED`), else, the
+ * file carrying no uuids, the IED `targetInstance` names (see `resolveIedScenario`, `ReportInstance.correlation`); or place it when the project holds none (`instantiate.ied`); with
  * `scenario: 'fork'`, the IED of an open ISD with another version of the same file, its Communication and its
  * specification with it.
  * A placement follows `collisions` and reads the report's decisions for the IED's name only. Updating an IED the project
@@ -123,7 +126,7 @@ async function reconcileFileCommunication(
  * IED with its cleanup included: run `query.lifecycle.report` first to see and decide what would. The specification an
  * ISD carries beside the IED is updated with it.
  *
- * @intent update an S-IED from a newer revision of its template ISD, reconcile an IED with its template, update the specification of an S-IED (its functions and LNodes), update an open ISD from another version of it
+ * @intent update an S-IED from a newer revision of its template ISD, update a real IED from a new version of its ICD, reconcile an IED with its template, update the specification of an S-IED (its functions and LNodes), update an open ISD from another version of it
  */
 export async function ied(
 	tx: Core.Transaction<Config>,
@@ -132,7 +135,7 @@ export async function ied(
 	const { sourceQuery, iedRef, anchor, fileType, scenario = 'template' } = params
 	const policy = scenarioPolicy({ scenario })
 	// the decision `query.lifecycle.scenarioOf` reads too: the IED updated, or a placement offered
-	const instance = await resolveIedScenario(tx, {
+	const { instance, correlation } = await resolveIedScenario(tx, {
 		sourceQuery,
 		iedRef,
 		scenario,
@@ -175,6 +178,7 @@ export async function ied(
 	return reconcileIed(tx, {
 		...params,
 		instance,
+		correlation,
 		policy,
 		removalBase,
 		placeholderLineages: new Set(),
@@ -220,10 +224,12 @@ export async function reconcileIed(
 	const before = await tx.any.getTree(instanceRef)
 	const subscriptions = before ? await readSubscriptionsTo(tx, { instance: before }) : []
 
-	const { cloneMappings } = await reconcile(tx, {
+	const { cloneMappings, keyPairings } = await reconcile(tx, {
 		sourceQuery,
 		sourceRootRef: iedRef,
 		instanceRootRef: instance,
+		// an IED the update starts from is the source IED's counterpart by decision: never removed
+		pinnedRoot: params.correlation === 'started-from',
 		accepted: decisions ? acceptedRefIds({ groups, decisions }) : undefined,
 		overrides: decisions ? collisionOverrides({ groups, decisions }) : undefined,
 		keepNameTypesFrom: params.keepNameTypesFrom,
@@ -235,20 +241,13 @@ export async function reconcileIed(
 		placeholderLineages: params.placeholderLineages,
 		takeOver: params.takeOver,
 	})
-	// a fork on an open ISD: the file's Communication follows the other version as its own groups decide; otherwise what
-	// its access points gained connects to the project's subnetworks
-	const fileCommunications = await readFileCommunications(tx, {
-		sourceQuery,
-		anchor: params.anchor,
-		policy,
+	const connections = await reconcileConnections(tx, {
+		...params,
+		removalBase,
+		instanceRef,
+		matchKey,
+		keyPairings,
 	})
-	const connections = fileCommunications
-		? await reconcileFileCommunication(tx, {
-				...params,
-				removalBase,
-				communications: fileCommunications,
-			})
-		: await connectAccessPoints(tx, { ...params, instanceRef, matchKey })
 	const added = [...cloneMappings, ...connections]
 	// a reference the update added may name an element the IED already holds, or one it added: it names the project's
 	await repointAddedReferences(tx, { cloneMappings: added, instanceRootRef: instance, matchKey })
@@ -261,18 +260,55 @@ export async function reconcileIed(
 		await reconcileIedSpecification(tx, { ...params, removalBase, instanceRef, specification })
 	}
 
-	// the IED now holds this revision of its template, when anything of the file is written (its specification
-	// included): its own reference names it
-	if (
-		policy.writesProvenance &&
-		followsSource({ groups: report ? allGroups(report) : groups, decisions })
-	) {
-		await writeProvenance(tx, {
-			sourceQuery,
-			target: { anchor: 'ied', root: instanceRef, fileType: params.fileType },
-		})
-	}
+	// when anything of the file is written (its specification included): what it wrote naming the file's IED by its own
+	// name names the IED as the project names it, and the IED now holds this revision
+	if (!followsSource({ groups: report ? allGroups(report) : groups, decisions }))
+		return [{ ref: instanceRef, placement: 'reconciled' }]
+	await followSourceIedName(tx, {
+		sourceQuery,
+		iedRef,
+		instanceRef,
+		added,
+		takeOver: params.takeOver,
+	})
+	if (policy.writesProvenance) await recordRevision(tx, { ...params, instanceRef })
 	return [{ ref: instanceRef, placement: 'reconciled' }]
+}
+
+/**
+ * What an IED update writes of the Communication: on a fork on an open ISD, the file's Communication follows the other
+ * version as its own groups decide; otherwise what the IED's access points gained connects to the project's subnetworks.
+ * Returns the clone mappings of what it added.
+ */
+async function reconcileConnections(
+	tx: Core.Transaction<Config>,
+	params: ConnectAccessPointsParams,
+): Promise<Scl.CloneMapping[]> {
+	const fileCommunications = await readFileCommunications(tx, {
+		sourceQuery: params.sourceQuery,
+		anchor: params.anchor,
+		policy: params.policy,
+	})
+	if (!fileCommunications) return connectAccessPoints(tx, params)
+	return reconcileFileCommunication(tx, { ...params, communications: fileCommunications })
+}
+
+/**
+ * The revision an IED now holds: its own reference names the file; an IED the update started from takes the source
+ * IED's uuid as its lineage, so the next update from this document finds it by lineage.
+ */
+async function recordRevision(
+	tx: Core.Transaction<Config>,
+	params: ReconcileIedParams & { instanceRef: Scl.Ref<'IED'> },
+): Promise<void> {
+	const { sourceQuery, iedRef, instanceRef, correlation, policy } = params
+	await writeProvenance(tx, {
+		sourceQuery,
+		target: { anchor: 'ied', root: instanceRef, fileType: params.fileType },
+	})
+	if (correlation !== 'started-from') return
+	const { uuid } = await sourceQuery.getAttributes(iedRef)
+	if (uuid) await tx.update(instanceRef, { attributes: { [policy.matchKey]: uuid } })
 }
 
 /** Whether a group is the placed IED's own, the one its name is decided in. */
