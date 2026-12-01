@@ -1,8 +1,15 @@
 import { readLiveTargetUuids } from './read-live-target-uuids'
 
+import { getAttributeRules } from '@dialecte/core/utils'
+
+import { SCL_DIALECTE_CONFIG } from '@/v2019C1/config'
 import { readAttribute } from '@/v2019C1/helpers'
 
-import type { ConstraintScope, ConstraintViolation } from './find-constraint-violation.types'
+import type {
+	ConstraintScope,
+	ConstraintViolation,
+	FieldDefaults,
+} from './find-constraint-violation.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 
@@ -25,11 +32,13 @@ export async function findConstraintViolation(
 		childTag: string
 		candidate: Record<string, string | undefined>
 		excludeId?: string
+		/** How a key field the element does not write is read (see `findViolationInScope`). Default: `stored`. */
+		fieldDefaults?: FieldDefaults
 	},
 ): Promise<ConstraintViolation | null> {
-	const { parentRef, childTag, candidate, excludeId } = params
+	const { parentRef, childTag, candidate, excludeId, fieldDefaults } = params
 	const scope = await readConstraintScope(query, { parentRef, childTag })
-	return findViolationInScope({ scope, candidate, excludeId })
+	return findViolationInScope({ scope, candidate, excludeId, fieldDefaults })
 }
 
 /**
@@ -78,8 +87,11 @@ export function findViolationInScope(params: {
 	scope: ConstraintScope
 	candidate: Record<string, string | undefined>
 	excludeId?: string
+	/** How a key field the element does not write is read. Default: `stored`. */
+	fieldDefaults?: FieldDefaults
 }): ConstraintViolation | null {
 	const { scope, candidate, excludeId } = params
+	if (params.fieldDefaults === 'schema') return findViolationBySchema(params)
 
 	for (const constraint of scope.constraints) {
 		const fields = constraintFields(constraint)
@@ -101,6 +113,66 @@ export function findViolationInScope(params: {
 	}
 
 	return null
+}
+
+/**
+ * `findViolationInScope` reading each key field with its schema value when the element does not write it: the
+ * candidate read as an element of its sibling's kind.
+ */
+function findViolationBySchema(params: {
+	scope: ConstraintScope
+	candidate: Record<string, string | undefined>
+	excludeId?: string
+}): ConstraintViolation | null {
+	const { scope, candidate, excludeId } = params
+	for (const constraint of scope.constraints) {
+		const fields = constraintFields(constraint)
+		if (fields.length === 0) continue
+		for (const selected of selectedBy({ constraint, children: scope.children })) {
+			if (selected.id === excludeId) continue
+			const candidateKey = effectiveKey({
+				record: { ...selected, attributes: attributesOf(candidate) },
+				fields,
+			})
+			const selectedKey = effectiveKey({ record: selected, fields })
+			if (!candidateKey || !selectedKey) continue
+			if (fields.every((_, at) => candidateKey[at] === selectedKey[at]))
+				return { constraint: constraint.name, fields, offendingId: selected.id }
+		}
+	}
+	return null
+}
+
+/**
+ * An element's key under a uniqueness constraint: each field's value, else its schema fixed value or default (an absent
+ * `prefix` of a logical node is `''`). `undefined` when a field is absent with neither: the element is then outside the
+ * constraint, as the schema reads it.
+ */
+function effectiveKey(params: {
+	record: Core.AnyTreeRecord
+	fields: readonly string[]
+}): (string | undefined)[] | undefined {
+	const { record, fields } = params
+	const key = fields.map(function fieldValue(field) {
+		const stored = readAttribute({ record, name: field, defaults: 'none', fullObject: true })?.value
+		if (stored !== undefined) return stored
+		const rules = getAttributeRules({
+			dialecteConfig: SCL_DIALECTE_CONFIG,
+			record,
+			attributeName: field,
+		})
+		return rules.fixed ?? rules.default
+	})
+	return key.some((value) => value === undefined) ? undefined : key
+}
+
+/** A candidate's attributes as a record holds them, each one it writes. */
+function attributesOf(
+	candidate: Record<string, string | undefined>,
+): Core.AnyTreeRecord['attributes'] {
+	return Object.entries(candidate).flatMap(([name, value]) =>
+		value === undefined ? [] : [{ name, value }],
+	) as Core.AnyTreeRecord['attributes']
 }
 
 /**

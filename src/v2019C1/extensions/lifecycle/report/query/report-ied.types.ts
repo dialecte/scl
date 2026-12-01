@@ -67,3 +67,9 @@ export type ReportIedUpdateParams = ReportIedParams & {
 	correlation: InstanceCorrelation | undefined
 	policy: ScenarioPolicy
 }
+
+/** The update of an IED, what it holds (its removal base) and the file's own Communication, when it is a fork's. */
+export type ReportIedInstanceParams = ReportIedUpdateParams & {
+	removalBase: RemovalBase
+	fileCommunications: FileCommunications | undefined
+}

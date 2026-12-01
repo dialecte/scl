@@ -104,8 +104,12 @@ report is the update of one IED of the project: one instance rooted at it, its t
   file's type that carries no `templateUuid` (a copy of the device) is refused with reason `no-lineage`; `scenarioOf`
   tells the reasons apart. No other IED is changed.
 - Under an IED started from, an element the project made (no `templateUuid`) never pairs with a source element by key:
-  a source element of the same key is added beside it, its name following the
-  [collision rules](#placement-collision-resolution).
+  the source element is added beside it. A logical node the project made that holds the key of one the source adds
+  (`prefix`, `lnClass`, `inst`; an absent `prefix` is `""`) gives way: the device file names its logical nodes, the
+  system tool chose this one's number, so the project's takes the next free `inst` of its prefix and class in its
+  logical device. The report lists it in the group of the added logical node (a `modified` companion, its `inst`
+  change in `attributeChanges`, `givesWayTo` naming the source node), written with that group; what names it by name
+  follows the new name (object reference values included).
 - The IED keeps its project name and its identity; a logical node the revision gains is added, one it drops removed —
   the `LNode`s bound to it are released at the commit (`iedName` back to its specification, else `None`); a logical node
   whose type changes follows the template's type, and a data instance (`DOI`, `SDI`, `DAI`) naming data the template's
@@ -113,6 +117,8 @@ report is the update of one IED of the project: one instance rooted at it, its t
   removal's group (`sideEffects`, `cleared`). An input or output the project bound to a source keeps it (its source
   attributes listed as kept, reason `data-flow`). Values, data set order, take-overs and the
   references to deleted data are decided as for any IED (see [Decision groups](#decision-groups-full-track)).
+- The IED's `engRight` and `owner` are the project's state, never taken from the file: an IED holding the `fix` right
+  stays fix, so the commit refuses an update that writes in it (`IED_FIXED_WRITTEN`).
 - An access point, a logical device or a logical node whose parent stays is decided in a group of its own, even when the
   IED's own attributes change.
 - What its access points gained connects under the project's subnetworks (a connection of an access point the IED

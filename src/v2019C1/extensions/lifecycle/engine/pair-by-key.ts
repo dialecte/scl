@@ -5,7 +5,7 @@ import { keyFieldsOf } from '@/v2019C1/extensions/identity/query/key-fields'
 import { isSingletonChild } from '@/v2019C1/extensions/identity/query/singleton-child'
 import { readAttribute } from '@/v2019C1/helpers'
 
-import type { KeyPairings, PairByKeyParams } from './pair-by-key.types'
+import type { KeyCounterpart, KeyPairings, PairByKeyParams } from './pair-by-key.types'
 import type { AnyTreeRecord } from '@dialecte/core'
 
 /**
@@ -26,7 +26,8 @@ export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPairings {
 	const redirectedSourceUuids = new Map<string, string>()
 	const keys = new Map<string, string>()
 	const twins = new Set<string>()
-	const pairings = { pinnedMatches, redirectedSourceUuids, keys, twins }
+	const displaced = new Map<string, string>()
+	const pairings = { pinnedMatches, redirectedSourceUuids, keys, twins, displaced }
 	if (!KEY_PAIRING_ROOT_TAGS.has(params.sourceTree.tagName)) return pairings
 
 	const pending: [AnyTreeRecord, AnyTreeRecord][] = [[params.sourceTree, params.instanceTree]]
@@ -37,7 +38,8 @@ export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPairings {
 		const taken = new Set<string>()
 		for (const sourceChild of sourceNode.tree) {
 			const counterpart = counterpartOf({ ...params, sourceNode, sourceChild, instanceNode, taken })
-			if (!counterpart) continue
+			if (counterpart?.displaced) displaced.set(sourceChild.id, counterpart.displaced.id)
+			if (!counterpart?.record) continue
 			taken.add(counterpart.record.id)
 			if (counterpart.key !== undefined) {
 				pinnedMatches.set(sourceChild.id, counterpart.record.id)
@@ -69,7 +71,7 @@ function counterpartOf(
 		instanceNode: AnyTreeRecord
 		taken: ReadonlySet<string>
 	},
-): { record: AnyTreeRecord; key?: string; amongTwins?: true } | undefined {
+): KeyCounterpart | undefined {
 	const { sourceChild, instanceNode, taken, index, sourceUuids, matchKey, systemElementsPair } =
 		params
 	const tagName = instanceTagOf(sourceChild.tagName)
@@ -105,7 +107,17 @@ function counterpartOf(
 	}
 	const key = keyOf({ record: sourceChild, fields })
 	const record = free.find((child) => keyOf({ record: child, fields }) === key)
-	if (!record) return undefined
+	if (!record) {
+		// an element the system tool made holds the key: the source element is added beside it
+		const displaced = systemElementsPair
+			? undefined
+			: sameTag.find(
+					(child) =>
+						!readAttribute({ record: child, name: matchKey, defaults: 'none' }) &&
+						keyOf({ record: child, fields }) === key,
+				)
+		return displaced ? { displaced } : undefined
+	}
 	// several siblings of that key, paired or not: paired in order, said so
 	const twins = instanceNode.tree.filter(
 		(child) => child.tagName === tagName && keyOf({ record: child, fields }) === key,

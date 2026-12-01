@@ -1,5 +1,6 @@
 import { REFERENCE_UUIDS_BY_TAG } from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'
 
+import type { NodeVisit } from './report-warnings.types'
 import type {
 	DecisionGroup,
 	DiffNode,
@@ -17,92 +18,136 @@ import type {
  * what it does not place, once.
  */
 export function collectReportWarnings(report: DiffReport): ReportWarning[] {
-	const warnings = new Map<string, ReportWarning>()
-	const twins = new Map<string, ReportWarning>()
-	const byKey = new Map<string, ReportWarning>()
-	const notRaised = new Map<string, ReportWarning>()
-	const keysPaired = { ids: new Set<string>(), twins: new Map<string, DiffNode['instanceRef']>() }
-	const pending: { node: DiffNode; startedFrom: boolean }[] = []
-	for (const instance of report.instances) {
-		const startedFrom = instance.correlation === 'started-from'
-		for (const node of [instance.tree, ...instance.groups.flatMap(groupNodes)])
-			pending.push({ node, startedFrom })
-	}
-	while (pending.length > 0) {
-		const { node, startedFrom } = pending.pop() as { node: DiffNode; startedFrom: boolean }
-		pending.push(...node.children.map((child) => ({ node: child, startedFrom })))
-		for (const warning of notRaisedWarnings(node)) {
-			const blockId = warning.reference.id
-			if (blockId && !notRaised.has(blockId)) notRaised.set(blockId, warning)
-		}
-		const id = node.instanceRef?.id
-		if (!node.instanceRef || !id) continue
-		if (node.pairedByName && !warnings.has(id)) {
-			warnings.set(id, {
-				code: 'reference-paired-by-name',
-				reference: node.instanceRef,
-				...(node.sourceRef ? { source: node.sourceRef } : {}),
-				lineage: node.pairedByName,
-			})
-		}
-		for (const unresolved of node.retargetUnresolved ?? []) {
-			const key = `${id}|${unresolved.attribute}`
-			if (!warnings.has(key)) {
-				warnings.set(key, {
-					code: 'reference-retarget-unresolved',
-					reference: node.instanceRef,
-					...unresolved,
-				})
-			}
-		}
-		// an update started from the IED the consumer names pairs every element by key: told once, below
-		if (startedFrom && node.pairedByKey !== undefined) {
-			keysPaired.ids.add(id)
-			if (node.pairedAmongTwins) keysPaired.twins.set(id, node.instanceRef)
-			continue
-		}
-		if (node.pairedByKey !== undefined && !byKey.has(id)) {
-			byKey.set(id, {
-				code: 'element-paired-by-key',
-				reference: node.instanceRef,
-				...(node.sourceRef ? { source: node.sourceRef } : {}),
-				key: node.pairedByKey,
-			})
-		}
-		if (node.pairedAmongTwins && !twins.has(id)) {
-			twins.set(id, {
-				code: REFERENCE_UUIDS_BY_TAG.has(node.tagName)
-					? 'identical-references-paired-in-order'
-					: 'identical-elements-paired-in-order',
-				reference: node.instanceRef,
-				...(node.sourceRef ? { source: node.sourceRef } : {}),
-			})
-		}
-	}
+	const visits = reportNodes(report)
+	// an update started from the IED the consumer names pairs every element by key: told once, as `keys-paired`
+	const keyPaired = visits.filter(
+		({ node, startedFrom }) => startedFrom && node.pairedByKey !== undefined,
+	)
+	const others = visits.filter((visit) => !keyPaired.includes(visit))
 	const notPlaced: ReportWarning[] = report.instances.flatMap(function notPlacedOf(instance) {
 		return (instance.satellitesNotPlaced ?? []).map(function warnOf(source): ReportWarning {
 			return { code: 'satellite-not-placed', source }
 		})
 	})
 	return [
-		...warnings.values(),
-		...twins.values(),
-		...byKey.values(),
-		...keysPairedWarning(keysPaired),
-		...notRaised.values(),
+		...firstOfEach(visits.flatMap(({ node }) => referenceWarnings(node))),
+		...firstOfEach(others.flatMap(({ node }) => twinWarnings(node))),
+		...firstOfEach(others.flatMap(({ node }) => keyWarnings(node))),
+		...keysPairedWarning(keyPaired.map(({ node }) => node)),
+		...firstOfEach(
+			visits.flatMap(({ node }) =>
+				notRaisedWarnings(node).map((warning) => [warning.reference.id ?? '', warning] as const),
+			),
+		),
 		...notPlaced,
 		...referencesNotPlacedOf(report),
 	]
 }
 
+/**
+ * Every node the report lists (an instance's tree, a group's primary and companions, and what is below each), in the
+ * order the warnings are told, each with whether its instance is an update started from the IED the consumer names.
+ */
+function reportNodes(report: DiffReport): NodeVisit[] {
+	const pending: NodeVisit[] = report.instances.flatMap((instance) =>
+		[instance.tree, ...instance.groups.flatMap(groupNodes)].map((node) => ({
+			node,
+			startedFrom: instance.correlation === 'started-from',
+		})),
+	)
+	const visits: NodeVisit[] = []
+	while (pending.length > 0) {
+		const visit = pending.pop() as NodeVisit
+		visits.push(visit)
+		pending.push(
+			...visit.node.children.map((child) => ({ node: child, startedFrom: visit.startedFrom })),
+		)
+	}
+	return visits
+}
+
+/** The warnings of a reference node: paired by name, re-targets left unresolved; keyed so each is told once. */
+function referenceWarnings(node: DiffNode): (readonly [string, ReportWarning])[] {
+	const id = node.instanceRef?.id
+	if (!node.instanceRef || !id) return []
+	const reference = node.instanceRef
+	const byName: (readonly [string, ReportWarning])[] = node.pairedByName
+		? [
+				[
+					id,
+					{
+						code: 'reference-paired-by-name',
+						reference,
+						...(node.sourceRef ? { source: node.sourceRef } : {}),
+						lineage: node.pairedByName,
+					},
+				],
+			]
+		: []
+	const unresolved = (node.retargetUnresolved ?? []).map(
+		(entry) =>
+			[
+				`${id}|${entry.attribute}`,
+				{ code: 'reference-retarget-unresolved', reference, ...entry },
+			] as const,
+	)
+	return [...byName, ...unresolved]
+}
+
+/** The warning of an element paired by its key, keyed by the instance element. */
+function keyWarnings(node: DiffNode): (readonly [string, ReportWarning])[] {
+	const id = node.instanceRef?.id
+	if (!node.instanceRef || !id || node.pairedByKey === undefined) return []
+	return [
+		[
+			id,
+			{
+				code: 'element-paired-by-key',
+				reference: node.instanceRef,
+				...(node.sourceRef ? { source: node.sourceRef } : {}),
+				key: node.pairedByKey,
+			},
+		],
+	]
+}
+
+/** The warning of an element paired in order among identical ones, keyed by the instance element. */
+function twinWarnings(node: DiffNode): (readonly [string, ReportWarning])[] {
+	const id = node.instanceRef?.id
+	if (!node.instanceRef || !id || !node.pairedAmongTwins) return []
+	return [
+		[
+			id,
+			{
+				code: REFERENCE_UUIDS_BY_TAG.has(node.tagName)
+					? 'identical-references-paired-in-order'
+					: 'identical-elements-paired-in-order',
+				reference: node.instanceRef,
+				...(node.sourceRef ? { source: node.sourceRef } : {}),
+			},
+		],
+	]
+}
+
+/** The warnings in order, the first of each key only. */
+function firstOfEach(entries: readonly (readonly [string, ReportWarning])[]): ReportWarning[] {
+	const seen = new Map<string, ReportWarning>()
+	for (const [key, warning] of entries) if (!seen.has(key)) seen.set(key, warning)
+	return [...seen.values()]
+}
+
 /** The one warning of the key pairings of an update started from the IED the consumer names; none when none paired. */
-function keysPairedWarning(params: {
-	ids: ReadonlySet<string>
-	twins: ReadonlyMap<string, DiffNode['instanceRef']>
-}): ReportWarning[] {
-	if (params.ids.size === 0) return []
-	const twins = [...params.twins.values()].filter((ref) => ref !== undefined)
-	return [{ code: 'keys-paired', count: params.ids.size, twins }]
+function keysPairedWarning(nodes: readonly DiffNode[]): ReportWarning[] {
+	const ids = new Set(nodes.flatMap((node) => (node.instanceRef?.id ? [node.instanceRef.id] : [])))
+	if (ids.size === 0) return []
+	const twins = new Map(
+		nodes.flatMap((node) =>
+			node.pairedAmongTwins && node.instanceRef?.id
+				? [[node.instanceRef.id, node.instanceRef] as const]
+				: [],
+		),
+	)
+	return [{ code: 'keys-paired', count: ids.size, twins: [...twins.values()] }]
 }
 
 /** The nodes a group lists: its primary and its companions. */

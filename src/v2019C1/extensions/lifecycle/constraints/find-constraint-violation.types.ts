@@ -20,3 +20,10 @@ export type ConstraintScope = {
 	 */
 	liveTargetUuids?: ReadonlySet<string>
 }
+
+/**
+ * How a key field the element does not write is read: `stored`, the element is outside the constraint (what the engine's
+ * output check reads today); `schema`, the field's schema fixed value or default (an absent `prefix` of a logical node
+ * is `''`), as the schema reads it; a field with neither still leaves the element outside.
+ */
+export type FieldDefaults = 'stored' | 'schema'

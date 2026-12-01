@@ -111,6 +111,12 @@ export type DiffNode = {
 	/** Attribute deltas — present for `modified`. */
 	attributeChanges?: AttributeChange[]
 	/**
+	 * An element the system tool made (no lineage) that gives way to the source element of its key, in an update started
+	 * from the IED the consumer names: renumbered (`attributeChanges` names the field, its old and new value), listed in
+	 * the group of the source element it gives way to (this ref), written when that group is.
+	 */
+	givesWayTo?: AnyRefOrRecord
+	/**
 	 * The type references of the element (an `LNode`'s `lnType`) whose type the template gives other content than the
 	 * project's — `before` the id the instance names, `after` the id the template names (in its own document: the two
 	 * may be equal) — present for `modified`. Accepted, the update brings the template's type into the project through

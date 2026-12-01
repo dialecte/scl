@@ -2,11 +2,8 @@ import { treeNodes } from './instance-redirects'
 
 import { toRef } from '@dialecte/core/helpers'
 
-import { LOGICAL_DEVICE_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { readValueTypes } from '@/v2019C1/extensions/data-model/query/read-value-types'
 import { readAttribute } from '@/v2019C1/helpers'
-import { DEVICE_INST_ATTRIBUTE } from '@/v2019C1/hooks/before-commit/moves.constants'
-import { VALUE_TAG } from '@/v2019C1/hooks/before-commit/object-reference-values.constants'
 import { readAncestries } from '@/v2019C1/hooks/before-commit/tuple-names'
 import { objectReferenceValueUpdates, rewriteObjectReference } from '@/v2019C1/hooks/shared'
 
@@ -29,6 +26,11 @@ export async function followSourceIedName(
 	params: FollowSourceIedNameParams,
 ): Promise<void> {
 	const { sourceQuery, iedRef, instanceRef, added, takeOver } = params
+	const addedValues = added.filter(
+		({ target }) => target.tagName === ('Val' satisfies Scl.ElementsOf),
+	)
+	// nothing written from the file: nothing to read
+	if (addedValues.length === 0 && !takeOver) return
 	const { name: sourceName } = await sourceQuery.getAttributes(iedRef)
 	const { name } = await tx.getAttributes(instanceRef)
 	if (!sourceName || !name || sourceName === name) return
@@ -41,11 +43,11 @@ export async function followSourceIedName(
 		iedId: tree.id,
 	})
 	const written = new Set([
-		...added.map(({ target }) => target.id),
+		...addedValues.map(({ target }) => target.id),
 		...takenOverIds({ tree, takeOver }),
 	])
 	const values = treeNodes(tree).filter(function namesTheSourceIed(node) {
-		if (node.tagName !== VALUE_TAG || !written.has(node.id)) return false
+		if (node.tagName !== ('Val' satisfies Scl.ElementsOf) || !written.has(node.id)) return false
 		return rewriteObjectReference({ value: node.value, renames, iedId: tree.id }) !== undefined
 	}) as AnyRawRecord[]
 	if (values.length === 0) return
@@ -80,10 +82,14 @@ function deviceRenames(params: {
 }): ObjectReferenceRename[] {
 	const { nodes, from, to, iedId } = params
 	return nodes
-		.filter((node) => node.tagName === LOGICAL_DEVICE_TAG)
+		.filter((node) => node.tagName === ('LDevice' satisfies Scl.ElementsOf))
 		.map(function deviceRename(device): ObjectReferenceRename {
 			const inst =
-				readAttribute({ record: device, name: DEVICE_INST_ATTRIBUTE, defaults: 'none' }) ?? ''
+				readAttribute({
+					record: device,
+					name: 'inst' satisfies Scl.AttributesOf<'LDevice'>,
+					defaults: 'none',
+				}) ?? ''
 			return { from: `${from}${inst}`, to: `${to}${inst}`, withinIed: iedId }
 		})
 }

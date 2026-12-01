@@ -2,6 +2,7 @@ import type { Config, Scl } from '@/v2019C1/config'
 import type { KeepNameTypesFrom } from '@/v2019C1/extensions/data-model/transaction'
 import type { IedCollisions, TakeOvers } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type {
+	DecisionGroup,
 	DecisionMap,
 	DiffReport,
 	InstanceCorrelation,
@@ -70,4 +71,16 @@ export type ConnectAccessPointsParams = ReconcileIedParams & {
 	instanceRef: Scl.Ref<'IED'>
 	matchKey: MatchKey
 	keyPairings: KeyPairings | undefined
+}
+
+/** An IED update's parameters, what it holds (its removal base) and the IED's groups in the report. */
+export type ReconcileIedTreeParams = ReconcileIedParams & {
+	removalBase: RemovalBase
+	groups: DecisionGroup[]
+}
+
+/** An IED update that wrote something of the file: the IED, and what the update added. */
+export type SettleRevisionParams = ReconcileIedParams & {
+	instanceRef: Scl.Ref<'IED'>
+	added: readonly Scl.CloneMapping[]
 }

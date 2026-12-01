@@ -1,3 +1,4 @@
+import { ENGINEERING_RIGHT_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import {
 	LNODE_NAMING_ATTRIBUTES,
 	SPECIFIED_IED_NAME_ATTRIBUTE,
@@ -8,6 +9,17 @@ import { SOURCE_ATTRIBUTES_BY_TAG } from '@/v2019C1/hooks/shared/input-source.co
 
 import type { KeptAttributeReason } from './diff.types'
 import type { ProjectOwnedAttributes } from './project-owned-attributes.types'
+import type { Scl } from '@/v2019C1/config'
+
+/**
+ * An IED's engineering right and owner project: the project's state, transferred between projects only by a
+ * system exchange file, never taken from a device or template file. Kept silently on every update, so an IED with the
+ * `fix` right stays guarded.
+ */
+export const IED_PROJECT_STATE_OWNED_ATTRIBUTES: ProjectOwnedAttributes = {
+	attributes: new Set([ENGINEERING_RIGHT_ATTRIBUTE, 'owner' satisfies Scl.AttributesOf<'IED'>]),
+	listedAsKept: new Map(),
+}
 
 /** No attribute owned by the project: what a template compares and writes in full. */
 export const NO_PROJECT_OWNED_ATTRIBUTES: ProjectOwnedAttributes = {

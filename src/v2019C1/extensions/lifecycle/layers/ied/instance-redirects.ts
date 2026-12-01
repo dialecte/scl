@@ -24,7 +24,11 @@ export async function readInstanceRedirects(
 	return treeNodes(tree).flatMap(function redirectsOf(node): RedirectMapping[] {
 		const target = toRef(node) as Scl.Ref<Scl.ElementsOf>
 		const lineage = readAttribute({ record: node, name: matchKey, defaults: 'none' })
-		const uuid = readAttribute({ record: node, name: 'uuid', defaults: 'none' })
+		const uuid = readAttribute({
+			record: node,
+			name: 'uuid' satisfies Scl.AttributesOf<'IED'>,
+			defaults: 'none',
+		})
 		const paired = uuid ? keyPairings?.redirectedSourceUuids.get(uuid) : undefined
 		return [lineage, paired]
 			.filter((sourceUuid): sourceUuid is string => Boolean(sourceUuid))

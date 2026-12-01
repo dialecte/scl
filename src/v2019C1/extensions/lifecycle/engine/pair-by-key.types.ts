@@ -13,6 +13,12 @@ export type KeyPairings = {
 	keys: ReadonlyMap<string, string>
 	/** The source elements paired among siblings of one key, in order (by record id): the report warns of each. */
 	twins: ReadonlySet<string>
+	/**
+	 * The instance elements the system tool made (no lineage) that a source element would have paired with by its key,
+	 * left out because `systemElementsPair` is false: by source record id, the instance record id. The source element is
+	 * added beside it.
+	 */
+	displaced: ReadonlyMap<string, string>
 }
 
 export type PairByKeyParams = {
@@ -30,4 +36,15 @@ export type PairByKeyParams = {
 	 * between two versions of one file meets no such element.
 	 */
 	systemElementsPair: boolean
+}
+
+/**
+ * Where a source child lands for the key pass: the instance element (`record`, with the `key` it paired on when its
+ * lineage missed, among twins or not), or none, an element the system tool made holding its key (`displaced`).
+ */
+export type KeyCounterpart = {
+	record?: AnyTreeRecord
+	key?: string
+	amongTwins?: true
+	displaced?: AnyTreeRecord
 }

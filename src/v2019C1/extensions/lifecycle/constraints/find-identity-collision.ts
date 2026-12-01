@@ -42,7 +42,8 @@ function collisionUnderConstraint(
 	params: IdentityCollisionInScopeParams,
 ): IdentityCollision | undefined {
 	const { scope, tagName, candidate, excludeId } = params
-	const violation = findViolationInScope({ scope, candidate, excludeId })
+	// a key field the element does not write reads its schema default, as the schema reads it
+	const violation = findViolationInScope({ scope, candidate, excludeId, fieldDefaults: 'schema' })
 	if (!violation) return undefined
 	if (violation.fields.some((field) => isEditableMode(classifyAttribute(tagName, field)))) {
 		return undefined

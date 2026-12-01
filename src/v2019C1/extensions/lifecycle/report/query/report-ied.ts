@@ -17,12 +17,17 @@ import { markOtherIedBindings } from '@/v2019C1/extensions/lifecycle/layers/ied/
 import { describeIedCommunication } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
 import { readProcessSectionWarning } from '@/v2019C1/extensions/lifecycle/layers/ied/process-section-warning'
 import { readIedSpecification } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-specification'
+import {
+	readSystemRenumbering,
+	withSystemRenumbering,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/renumber-system-elements'
 import { resolveIedScenario } from '@/v2019C1/extensions/lifecycle/layers/ied/resolve-ied-instance'
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 
 import type {
 	ReportFileCommunicationParams,
 	ReportIedParams,
+	ReportIedInstanceParams,
 	ReportIedUpdateParams,
 	ReportSpecificationUpdateParams,
 	WithSpecificationParams,
@@ -171,8 +176,8 @@ async function reportIedUpdate(
 	query: Core.Query<Config>,
 	params: ReportIedUpdateParams,
 ): Promise<DiffReport> {
-	const { sourceQuery, iedRef, instance, policy, correlation } = params
-	const { matchKey, namesFollow } = policy
+	const { sourceQuery, instance, policy } = params
+	const { matchKey } = policy
 	// the specification beside the IED, read once: what of it the update leaves out is not what it holds
 	const iedSpecification = await readIedSpecification(query, {
 		sourceQuery,
@@ -187,50 +192,17 @@ async function reportIedUpdate(
 		target: query,
 		leftOut: iedSpecification?.scope.leftOut,
 	})
-	const iedDiff = await diff({
-		sourceQuery,
-		targetQuery: query,
-		sourceRootRef: iedRef,
-		instanceRootRef: instance,
-		matchKey,
-		namesFollow,
-		removalBase,
-		diffPolicy: params.diffPolicy,
-		placeholderLineages: params.placeholderLineages,
-		// an IED the update starts from is the source IED's counterpart by decision
-		pinnedRoot: correlation === 'started-from',
-	})
 	// a fork on an open ISD: the Communication is the file's own, reported as an instance of its own
 	const fileCommunications = await readFileCommunications(query, {
 		sourceQuery,
 		anchor: params.anchor,
 		policy,
 	})
-	// a connection of an access point the IED holds is the project's, as its lineage or the walk's key pass pairs it: the
-	// template's lands on it (read only when the IED's connections are described, not for a fork's own Communication)
-	const redirectMappings = fileCommunications
-		? []
-		: await readInstanceRedirects(query, { instance, matchKey, keyPairings: iedDiff.keyPairings })
-	const communication = fileCommunications
-		? undefined
-		: await describeIedCommunication(query, {
-				sourceQuery,
-				iedRef,
-				anchor: params.anchor,
-				matchKey,
-				diffPolicy: params.diffPolicy,
-				placeholderLineages: params.placeholderLineages,
-				redirectMappings,
-			})
-	const instanceDiff = withCompanion({ instanceDiff: iedDiff, iedRef, companion: communication })
-	const built = await buildReportInstance(query, {
-		instanceDiff,
-		instance,
-		sourceQuery,
-		sourceRef: iedRef,
+	const reportInstance = await reportIedInstance(query, {
+		...params,
+		removalBase,
+		fileCommunications,
 	})
-	// how the IED was found: a started-from IED's key pairings are told once, as one warning
-	const reportInstance = correlation ? { ...built, correlation } : built
 	const communicationInstances = fileCommunications
 		? [
 				await reportFileCommunication(query, {
@@ -257,6 +229,68 @@ async function reportIedUpdate(
 		specificationGroups: specification.instances.flatMap((instance) => instance.groups),
 	})
 	return withSpecification({ reportInstance, communicationInstances, specification })
+}
+
+/**
+ * The report instance of the IED an update changes: its tree diffed with the source's (the root held when the update
+ * starts from it), with what the source's Communication part adds for it as companions of the IED's group (not for a
+ * fork's own Communication), and how the IED was found.
+ */
+async function reportIedInstance(
+	query: Core.Query<Config>,
+	params: ReportIedInstanceParams,
+): Promise<ReportInstance> {
+	const { sourceQuery, iedRef, instance, policy, correlation, removalBase, fileCommunications } =
+		params
+	const { matchKey, namesFollow } = policy
+	const iedDiff = await diff({
+		sourceQuery,
+		targetQuery: query,
+		sourceRootRef: iedRef,
+		instanceRootRef: instance,
+		matchKey,
+		namesFollow,
+		removalBase,
+		diffPolicy: params.diffPolicy,
+		placeholderLineages: params.placeholderLineages,
+		// an IED the update starts from is the source IED's counterpart by decision
+		pinnedRoot: correlation === 'started-from',
+	})
+	// a connection of an access point the IED holds is the project's, as its lineage or the walk's key pass pairs it: the
+	// template's lands on it (read only when the IED's connections are described, not for a fork's own Communication)
+	const redirectMappings = fileCommunications
+		? []
+		: await readInstanceRedirects(query, { instance, matchKey, keyPairings: iedDiff.keyPairings })
+	const communication = fileCommunications
+		? undefined
+		: await describeIedCommunication(query, {
+				sourceQuery,
+				iedRef,
+				anchor: params.anchor,
+				matchKey,
+				diffPolicy: params.diffPolicy,
+				placeholderLineages: params.placeholderLineages,
+				redirectMappings,
+			})
+	const instanceDiff = withCompanion({ instanceDiff: iedDiff, iedRef, companion: communication })
+	const built = await buildReportInstance(query, {
+		instanceDiff,
+		instance,
+		sourceQuery,
+		sourceRef: iedRef,
+	})
+	// how the IED was found: a started-from IED's key pairings are told once, as one warning; a logical node the system
+	// tool made gives way to the device file's of its key, renumbered in that node's group
+	const found = correlation ? { ...built, correlation } : built
+	if (correlation !== 'started-from') return found
+	const renumberings = await readSystemRenumbering(query, {
+		sourceQuery,
+		iedRef,
+		instanceRef: toRef(instance) as Scl.Ref<'IED'>,
+		matchKey,
+	})
+	const reportInstance = withSystemRenumbering({ reportInstance: found, renumberings })
+	return reportInstance
 }
 
 /**

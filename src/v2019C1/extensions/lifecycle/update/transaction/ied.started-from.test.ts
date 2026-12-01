@@ -150,16 +150,18 @@ describe('tx.lifecycle.update.ied - an IED updated from a new version of the ICD
 	runSclTestCases.withExport({ testCases, act })
 })
 
-// What the project holds that version 2 does not know stays its own: its LGOS2 is not the LGOS2 version 2 gains.
+// What the project holds that version 2 does not know stays its own: its LGOS2 is not the LGOS2 version 2 gains. The
+// system tool chose its number, the device file names its own: the project's takes the next free one.
 describe('tx.lifecycle.apply - an element the project made, beside one a new version of the ICD gains under its key', () => {
 	const testCases: SclTest.TestCases = {
-		'BAY1_P1 holding its own LGOS2, version 2 gaining LGOS2, each group at its suggested action → the project LGOS2 kept as it is, version 2s added beside it':
+		'BAY1_P1 holding its own LGOS2, version 2 gaining LGOS2, each group at its suggested action → the project s LGOS renumbered LGOS3, version 2 s LGOS2 added under its own name':
 			{
 				// version 2 gains LGOS2; BAY1_P1's LGOS2 (b1000000-...-000a) carries no templateUuid
 				sourceXml: icdVersion2,
 				targetXml: projectWest,
 				expectedQueries: [
-					'//default:IED[@name="BAY1_P1"]//default:LDevice[@inst="LD0"]/default:LN[@lnClass="LGOS"][@inst="2"][@uuid="b1000000-0000-4000-8000-00000000000a"][not(@templateUuid)]',
+					'//default:IED[@name="BAY1_P1"]//default:LDevice[@inst="LD0"]/default:LN[@lnClass="LGOS"][@inst="3"][@uuid="b1000000-0000-4000-8000-00000000000a"][not(@templateUuid)]',
+					'//default:IED[@name="BAY1_P1"]//default:LDevice[@inst="LD0"]/default:LN[@lnClass="LGOS"][@inst="2"][@templateUuid][not(@uuid="b1000000-0000-4000-8000-00000000000a")]',
 					'//default:IED[@name="BAY1_P1"]//default:LDevice[@inst="LD0"][count(default:LN[@lnClass="LGOS"])=3]/default:LN[@lnClass="LGOS"][@templateUuid][not(@uuid="b1000000-0000-4000-8000-000000000009")][not(@uuid="b1000000-0000-4000-8000-00000000000a")]',
 				],
 			},
@@ -224,13 +226,13 @@ describe('tx.lifecycle.apply - an object reference value a new version of the IC
 
 type RefusalCase = SclTest.BaseXmlTestCase & {
 	targetInstance: Scl.Ref<'IED'>
-	expected: { key: string; meta: unknown }
+	expected: { key: string; meta: unknown; detail: unknown }
 }
 
 // An update starts from an IED placed from a device file and carrying a lineage, never by its name.
 describe('tx.lifecycle.update.ied - an update from an ICD started from an IED it cannot update', () => {
 	const testCases: SclTest.TestCases<RefusalCase> = {
-		'version 2, S1 (a specification IED placed from an ISD) → refused TARGET_INSTANCE_REQUIRED, nothing staged':
+		'version 2, S1 (a specification IED placed from an ISD) → refused TARGET_INSTANCE_REQUIRED no-instance, nothing staged':
 			{
 				// S1 carries a templateUuid, its only source file an ISD
 				sourceXml: icdVersion2,
@@ -239,10 +241,11 @@ describe('tx.lifecycle.update.ied - an update from an ICD started from an IED it
 				expected: {
 					key: 'TARGET_INSTANCE_REQUIRED',
 					meta: { instances: [], named: { tagName: 'IED', id: 's1' } },
+					detail: expect.stringContaining('(no-instance)'),
 				},
 				expectedQueries: ['/default:SCL/default:IED[@name="S1"][count(*)=2]'],
 			},
-		'version 2, BAY3_P1 (a copy of the device, no lineage) → refused TARGET_INSTANCE_REQUIRED, nothing staged':
+		'version 2, BAY3_P1 (a copy of the device, no lineage) → refused TARGET_INSTANCE_REQUIRED no-lineage, nothing staged':
 			{
 				// BAY3_P1 lists an ICD as its source file and carries no templateUuid
 				sourceXml: icdVersion2,
@@ -251,6 +254,7 @@ describe('tx.lifecycle.update.ied - an update from an ICD started from an IED it
 				expected: {
 					key: 'TARGET_INSTANCE_REQUIRED',
 					meta: { instances: [], named: { tagName: 'IED', id: 'bay3-p1-copy' } },
+					detail: expect.stringContaining('(no-lineage)'),
 				},
 				expectedQueries: [
 					'/default:SCL/default:IED[@name="BAY3_P1"][@configVersion="1"][count(*)=2]',
@@ -277,7 +281,7 @@ describe('tx.lifecycle.update.ied - an update from an ICD started from an IED it
 					() => ({}),
 					function refusalOf(error: unknown) {
 						const refusal = toDialecteError(error)
-						return { key: refusal?.key, meta: refusal?.meta }
+						return { key: refusal?.key, meta: refusal?.meta, detail: refusal?.detail }
 					},
 				)
 			expect(outcome).toEqual(testCase.expected)
