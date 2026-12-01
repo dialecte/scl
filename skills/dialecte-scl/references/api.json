@@ -637,7 +637,7 @@
 				"decisions to review before a template update",
 				"what placing an IED from an ISD/ICD/IID would add"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/report/report.ts:62"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/report/report.ts:67"
 		},
 		{
 			"path": "doc.query.lifecycle.scenarioOf.fsd",
@@ -999,7 +999,7 @@
 				"warn before a commit prunes a container",
 				"list what a commit deletes beyond the edits"
 			],
-			"declaredAt": "src/v2019C1/extensions/clean-up/transaction/commit-prune.ts:43"
+			"declaredAt": "src/v2019C1/extensions/clean-up/transaction/commit-prune.ts:30"
 		},
 		{
 			"path": "tx.cleanUp.orphanUuidRefs",

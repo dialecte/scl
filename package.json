@@ -1,6 +1,6 @@
 {
 	"name": "@dialecte/scl",
-	"version": "0.32.0",
+	"version": "0.33.0",
 	"description": "Dialecte - SCL (Substation Configuration Language) sdk",
 	"license": "MIT",
 	"repository": {
@@ -69,8 +69,7 @@
 		"prepare": "husky"
 	},
 	"dependencies": {
-		"@dialecte/core": "0.17.1",
-		"sax": "^1.4.3"
+		"@dialecte/core": "0.18.0"
 	},
 	"devDependencies": {
 		"@dialecte/cli": "0.13.0",
@@ -89,6 +88,7 @@
 		"oxlint": "^1.81.0",
 		"oxlint-tsgolint": "^7.0.2001",
 		"playwright": "^1.61.1",
+		"sax": "^1.4.3",
 		"tsx": "^4.22.4",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "8.0.16",

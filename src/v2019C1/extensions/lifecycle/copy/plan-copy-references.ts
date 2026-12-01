@@ -4,12 +4,13 @@ import { isAccepted } from '@/v2019C1/extensions/lifecycle/engine/decide'
 import { planReferences } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/plan-references'
 import { PROCESS_REFERENCE_FAMILIES } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/reference-closure.constants'
 
-import type { PlanCopyReferencesParams } from './copy.types'
+import type { CopySource, PlanCopyReferencesParams } from './copy.types'
 import type {
 	DecisionGroup,
 	DecisionMap,
 	DiffNode,
 	OutsideReference,
+	ReportWarning,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type {
 	ClassifiedReference,
@@ -19,33 +20,36 @@ import type {
 } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/reference-closure.types'
 
 /**
- * What a copy does with the process references its roots carry out of what it copies (the shared planner's process half):
- * the references naming what it copies follow the copy, those naming nothing stay as written (one document: a legacy
- * dangling reference), and those naming an element of the document outside it are kept, or dropped in their family's
- * shape when the consumer skipped that family's group (`dropped`).
+ * What a copy does with the process references its roots carry out of what it copies (the shared planner's process half),
+ * each classified against the document it is pasted into: the references naming what it copies follow the copy; those
+ * naming an element the document holds are kept, or dropped in their family's shape when the consumer skipped that
+ * family's group (`dropped`); those naming nothing there stay as written inside one document (a legacy dangling
+ * reference) and, read from another document, are dropped in their family's shape, with no choice.
  */
 export async function planCopyReferences(params: PlanCopyReferencesParams): Promise<ReferencePlan> {
-	const { roots, query, dropped } = params
+	const { roots, sourceQuery, destinationQuery, copySource } = params
 	return planReferences({
 		roots: roots.map((ref) => ({ ref, depth: 'whole' })),
-		sourceQuery: query,
-		destinationQuery: query,
-		processPolicy: copyReferencePolicy({ dropped }),
+		sourceQuery,
+		destinationQuery,
+		processPolicy: copyReferencePolicy({ copySource, dropped: params.dropped ?? new Set() }),
 	})
 }
 
-/** The policy of a copy: everything kept, but the families the consumer dropped, for what the document holds outside it. */
+/** The policy of a copy, per family and class: see `planCopyReferences`. */
 function copyReferencePolicy(params: {
+	copySource: CopySource
 	dropped: ReadonlySet<ProcessReferenceFamily>
 }): ProcessReferencePolicy {
+	const { copySource, dropped } = params
 	const families = Object.keys(PROCESS_REFERENCE_FAMILIES) as ProcessReferenceFamily[]
 	return Object.fromEntries(
 		families.map((family) => [
 			family,
 			{
 				inside: 'keep',
-				present: params.dropped.has(family) ? 'drop' : 'keep',
-				absent: 'keep',
+				present: dropped.has(family) ? 'drop' : 'keep',
+				absent: copySource === 'same-document' ? 'keep' : 'drop',
 			},
 		]),
 	) as ProcessReferencePolicy
@@ -89,6 +93,27 @@ export function describeReferenceGroups(params: { plan: ReferencePlan }): Decisi
 			kind: 'references',
 			references: rows,
 		}
+	})
+}
+
+/**
+ * The references naming nothing in the document a copy from another document drops, each told with no choice: an input or
+ * an output reduced (`cleared`), a terminal or a function reference not written (`deleted`).
+ */
+export function describeDroppedReferences(params: { plan: ReferencePlan }): ReportWarning[] {
+	return params.plan.references.flatMap(function droppedOf(reference): ReportWarning[] {
+		if (reference.class !== 'absent' || reference.action === 'keep') return []
+		if (!isProcessFamily(reference.family)) return []
+		const effect =
+			PROCESS_REFERENCE_FAMILIES[reference.family].drop === 'reduce' ? 'cleared' : 'deleted'
+		return [
+			{
+				code: 'copy-reference-dropped',
+				holder: { tagName: reference.holder.tagName, id: reference.holder.id },
+				family: reference.family,
+				effect,
+			},
+		]
 	})
 }
 

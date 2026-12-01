@@ -1,4 +1,5 @@
 import { NO_WRITES } from './before-commit.constants'
+import { reportCommitPrune } from './commit-prune-report'
 import { COMMIT_STEPS } from './commit-steps.constants'
 
 import { recordOfOperation } from '@/v2019C1/hooks/shared/operation-record'
@@ -22,13 +23,20 @@ import type * as Core from '@dialecte/core'
  * the containers left holding nothing pruned - whatever wrote: a delete, an apply, an extract, a move. A record deleted
  * with a child left in the store refuses the commit. Last, an IED with the `fix` engineering right is guarded: a write
  * of the transaction inside one refuses the commit (`IED_FIXED_WRITTEN`), a write a step staged there is taken back.
+ *
+ * Asked for reports (`prepare(write, { reports: true })`), it hands back what the commit prunes under
+ * `COMMIT_PRUNE_REPORT`, the preview `tx.cleanUp.commitPrune()` reads, from this one run of the steps.
  */
 export async function beforeCommit(params: {
 	operations: ReadonlyArray<Scl.Operation>
 	query: Core.Query<Config>
+	reportToCaller?: Core.ReportToCaller
 }): Promise<Scl.Operation[]> {
-	const { staged } = await planCommit(params)
-	return staged
+	const { operations, query, reportToCaller } = params
+	const planned = await planCommit({ operations, query })
+	// described while the containers it prunes are still there: core stages what the plan returns after this hook
+	if (reportToCaller) await reportCommitPrune({ query, operations, planned, reportToCaller })
+	return planned.staged
 }
 
 /**

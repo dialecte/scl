@@ -72,15 +72,26 @@ A replace in two transactions (delete the element naming a type, create another 
 What the commit of this transaction will prune, before it does, without writing anything: the commit's own steps run
 over the operations staged so far. A tool can warn before a commit removes a container, then commit or discard.
 
+Read last, before the commit, the same preview comes from the prepare itself: `prepare(write, { reports: true })` hands
+it back under `COMMIT_PRUNE_REPORT`, from the one run of the commit's steps the prepare makes anyway (no second run):
+
 ```ts
-let preview: CommitPrune | undefined
-const prepared = await doc.prepare(async (tx) => {
-	await tx.delete({ tagName: 'ConnectedAP', id: connectedApId })
-	preview = await tx.cleanUp.commitPrune()
-})
+import { readHookReport } from '@dialecte/core/helpers'
+import { COMMIT_PRUNE_REPORT } from '@dialecte/scl/v2019C1'
+
+const prepared = await doc.prepare(
+	async (tx) => {
+		await tx.delete({ tagName: 'ConnectedAP', id: connectedApId })
+	},
+	{ reports: true },
+)
+const preview = readHookReport({ reports: prepared.reports, key: COMMIT_PRUNE_REPORT })
 if (preview && preview.containers.length > 0 && !(await confirmed(preview))) prepared.discard()
-else await prepared.commit()
+else await prepared.commit() // commits exactly what the preview describes
 ```
+
+`tx.cleanUp.commitPrune()` gives the same value inside the transaction, for a preview read before the last write, or
+with `{ collect: true }` (below), which the report never does: a transaction the commit refuses fails the prepare.
 
 `tx.cleanUp.commitPrune(options?: { collect?: boolean })` returns `{ stagedCount, containers, types, moves, released, refusals, normalised, fixedKept }`:
 

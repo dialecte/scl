@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Another SSD of the project holding nothing a copy names: S9/VL9/B9 and S9/VL9/B8, both empty. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="target" eIEC61850-6-100:release="1" eIEC61850-6-100:revision="C" eIEC61850-6-100:version="2019">
+    <Substation name="S9" dev:db-id="t-s9">
+        <VoltageLevel name="VL9" dev:db-id="t-vl9">
+            <Bay name="B9" dev:db-id="t-b9"/>
+            <Bay name="B8" dev:db-id="t-b8"/>
+        </VoltageLevel>
+    </Substation>
+</SCL>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Another SSD of the project, the target of copies read from another document. S9/VL9/B9: category C1 (c1) and C2 (c-other),
+     role R (r) and R2 (r2), each naming F0 (f0); a variable V1 (v1) applying to F0. S9/VL9/B2: F2 holding CSWI1 (ln2, not
+     CSWI2 / CSWI3), F8 holding XCBR8 (ln8). No node n1, no EqFunction eq8, no LNode ln2b / ln2c / lx. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="target" eIEC61850-6-100:release="1" eIEC61850-6-100:revision="C" eIEC61850-6-100:version="2019">
+    <Substation name="S9" dev:db-id="t-s9">
+        <VoltageLevel name="VL9" dev:db-id="t-vl9">
+            <Bay name="B9" dev:db-id="t-b9">
+                <Private type="eIEC61850-6-100" dev:db-id="t-b9-private">
+                    <eIEC61850-6-100:FunctionCategory name="C1" uuid="c1" dev:db-id="t-c1">
+                        <eIEC61850-6-100:FunctionCatRef function="S9/VL9/B9/F0" functionUuid="f0" dev:db-id="t-c1-f0"/>
+                    </eIEC61850-6-100:FunctionCategory>
+                    <eIEC61850-6-100:FunctionCategory name="C2" uuid="c-other" dev:db-id="t-c-other">
+                        <eIEC61850-6-100:FunctionCatRef function="S9/VL9/B9/F0" functionUuid="f0" dev:db-id="t-c-other-f0"/>
+                    </eIEC61850-6-100:FunctionCategory>
+                    <eIEC61850-6-100:AllocationRole name="R" uuid="r" dev:db-id="t-r">
+                        <eIEC61850-6-100:FunctionRef function="S9/VL9/B9/F0" functionUuid="f0" dev:db-id="t-r-f0"/>
+                    </eIEC61850-6-100:AllocationRole>
+                    <eIEC61850-6-100:AllocationRole name="R2" uuid="r2" dev:db-id="t-r2">
+                        <eIEC61850-6-100:FunctionRef function="S9/VL9/B9/F0" functionUuid="f0" dev:db-id="t-r2-f0"/>
+                    </eIEC61850-6-100:AllocationRole>
+                    <eIEC61850-6-100:Variable name="V1" value="9" uuid="v1" dev:db-id="t-v1">
+                        <eIEC61850-6-100:VariableApplyTo element="S9/VL9/B9/F0" elementUuid="f0" dev:db-id="t-v1-apply"/>
+                    </eIEC61850-6-100:Variable>
+                </Private>
+                <Function name="F0" uuid="f0" dev:db-id="t-f0"/>
+            </Bay>
+            <Bay name="B2" dev:db-id="t-b2">
+                <Function name="F2" uuid="f2" dev:db-id="t-f2">
+                    <LNode iedName="None" lnClass="CSWI" lnInst="1" uuid="ln2" dev:db-id="t-ln2"/>
+                </Function>
+                <Function name="F8" uuid="f8" dev:db-id="t-f8">
+                    <LNode iedName="None" lnClass="XCBR" lnInst="8" uuid="ln8" dev:db-id="t-ln8"/>
+                </Function>
+            </Bay>
+        </VoltageLevel>
+    </Substation>
+</SCL>

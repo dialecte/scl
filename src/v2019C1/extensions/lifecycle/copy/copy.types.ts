@@ -4,8 +4,10 @@ import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-
 import type { LifecycleTarget, Resolution } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type {
 	DecisionGroup,
+	DecisionMap,
 	DiffReport,
 	ReportedElement,
+	ReportWarning,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type {
 	ProcessReferenceFamily,
@@ -20,6 +22,9 @@ import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping/ma
 import type { CommitRefusal } from '@/v2019C1/hooks/before-commit/commit-plan.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord, AnyTreeRecord } from '@dialecte/core'
+
+/** What a copy reads: the document it is pasted into, or another document of the project. */
+export type CopySource = 'same-document' | 'other-document'
 
 /**
  * What a copy writes on one copied element, named by its source element (the copy has no id before it is written), as a
@@ -59,6 +64,11 @@ export type WriteCopyUnbindsParams = {
 export type ListCopyRefusalsParams = {
 	/** The document the copy is pasted into: what the reach of a behaviour variable is read from. */
 	query: Core.Query<Config>
+	/**
+	 * The document the copy reads: where its satellites sit and what its inputs and outputs name. Default: the document it
+	 * is pasted into (a copy inside one document).
+	 */
+	sourceQuery?: Core.Query<Config>
 	/** The source trees the copy is made of, as the source holds them. */
 	trees: readonly AnyTreeRecord[]
 	/** The unbind plan of the copy: what it clears is no refusal. */
@@ -72,8 +82,20 @@ export type ListCopyRefusalsParams = {
 export type AssertCopyFitsParams = {
 	/** The document the copy is pasted into. */
 	query: Core.Query<Config>
-	/** The target of the copy, as `report` and `apply` take it. */
-	target: LifecycleTarget & { resolution?: Resolution }
+	/** The target of the copy, as `report` and `apply` take it (the apply's with the report it applies). */
+	target: LifecycleTarget & { resolution?: Resolution; report?: DiffReport }
+}
+
+export type AssertNoFunctionLeftOutParams = {
+	/** The document the copy reads. */
+	sourceQuery: Core.Query<Config>
+	/** The application copied. */
+	applicationRef: Scl.Ref<'Application'>
+	/** The report of the copy: its groups are what the decisions leave out. */
+	report: DiffReport
+	decisions: DecisionMap | undefined
+	/** The operation, named by the refusal. */
+	operation: string
 }
 
 /** A record a copy is made of, as the copy writes it, with the tree of the copy it belongs to. */
@@ -84,6 +106,8 @@ export type DescribeCopyParams = {
 	target: Extract<LifecycleTarget, { verb: 'fsd' | 'asd' }>
 	/** The report of the copy, told what it copies besides what it places. */
 	report: DiffReport
+	/** What the copy reads: the document it is pasted into, or another one. */
+	copySource: CopySource
 }
 
 /** What a copy's report tells besides what it places: see `describeCopy`. */
@@ -94,6 +118,8 @@ export type CopyDescription = {
 	keysTaken: ReadonlyMap<string, KeyTaken>
 	/** One group per family of the references the copy carries out of what it copies: see `describeReferenceGroups`. */
 	referenceGroups: DecisionGroup[]
+	/** The references naming nothing in the document a copy from another document drops with no choice. */
+	droppedReferences: ReportWarning[]
 }
 
 export type ResolveCopyLandingParams = {
@@ -123,11 +149,16 @@ export type CopyLanding = {
 }
 
 export type PlanCopyReferencesParams = {
-	/** The roots the copy places, read in the document it is pasted into (one document: the source and the destination). */
+	/** The roots the copy places, read in the document the copy reads (`sourceQuery`). */
 	roots: readonly Scl.Ref<Scl.ElementsOf>[]
-	query: Core.Query<Config>
-	/** The families whose references naming what the document holds outside the copy are dropped. */
-	dropped: ReadonlySet<ProcessReferenceFamily>
+	/** The document the copy reads. */
+	sourceQuery: Core.Query<Config>
+	/** The document the copy is pasted into: where a reference is classified as naming an element or nothing. */
+	destinationQuery: Core.Query<Config>
+	/** What the copy reads: inside one document a reference naming nothing stays as written, from another it is dropped. */
+	copySource: CopySource
+	/** The families whose references naming what the document holds outside the copy are dropped. Default: none. */
+	dropped?: ReadonlySet<ProcessReferenceFamily>
 }
 
 export type WriteCopyReferencesParams = {

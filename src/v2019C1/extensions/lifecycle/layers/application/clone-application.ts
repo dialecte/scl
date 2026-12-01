@@ -139,6 +139,8 @@ export async function cloneApplicationContent(
 		copy?: {
 			placeUnder: Scl.Ref<TopologyStructuralTag>
 			functionLandings: ReadonlyMap<string, Scl.Ref<TopologyStructuralTag>>
+			/** The copy reads the document it writes: its shared elements held around where it lands are its own. */
+			sameDocument: boolean
 		}
 	},
 ): Promise<CloneApplicationContentResult> {
@@ -156,7 +158,7 @@ export async function cloneApplicationContent(
 		: undefined
 	// a copy inside one document reuses as its own a role or category held by a level it lands everything inside
 	const copyScope =
-		copy && copiedFunctionRefs
+		copy?.sameDocument && copiedFunctionRefs
 			? copyMappingScope({
 					rootIds: [applicationRef.id ?? '', ...copiedFunctionRefs.map((ref) => ref.id)],
 					anchor: copy.placeUnder,
