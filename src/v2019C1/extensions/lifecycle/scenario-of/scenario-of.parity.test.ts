@@ -72,14 +72,14 @@ describe('query.lifecycle.scenarioOf.ied - the report refuses a placement the qu
 			scenario: 'fork',
 			expected: { code: 'OPTION_NOT_AVAILABLE' },
 		},
-		'an IED read from an IID -> both OPTION_NOT_AVAILABLE, one meta': {
-			// the ISD instance read under an IID's extension
+		'an IED read from an IID placed in a project that lacks it -> fork answered, the report runs': {
+			// the ISD instance read under an IID's extension; South holds no uuid of its IED
 			targetXml: projectSouth,
 			openName: 'South.scd',
 			sourceXml: isdInstanceOfBcu1,
 			sourceName: 'BCU1.iid',
-			scenario: 'instantiate',
-			expected: { code: 'OPTION_NOT_AVAILABLE' },
+			scenario: 'fork',
+			expected: { code: undefined },
 		},
 		'a source of an extension no IED is read from -> both OPTION_NOT_AVAILABLE, one meta': {
 			// the template ISD read under an FSD's extension

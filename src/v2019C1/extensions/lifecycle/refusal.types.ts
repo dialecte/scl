@@ -10,8 +10,9 @@ export type LifecycleRefusalCode = Extract<
  * Why a lifecycle operation is refused, one word per situation:
  *  - `other-file` / `other-ied`: a fork on an open ISD of a file that is not a version of it (`NOT_A_VERSION_OF_FILE`);
  *  - `source-extension`: a source file of an extension the operation does not read (`OPTION_NOT_AVAILABLE`);
- *  - `source-not-read`: an IED read from an IID or an SCD (`OPTION_NOT_AVAILABLE`);
- *  - `isd-instance-not-fork`: the IED of an ISD instance file placed other than as a fork (`OPTION_NOT_AVAILABLE`);
+ *  - `source-not-read`: an IED read from an SCD (`OPTION_NOT_AVAILABLE`);
+ *  - `instance-file-not-fork`: the IED of an instance file (an ISD instance, an IID) placed other than as a fork
+ *    (`OPTION_NOT_AVAILABLE`);
  *  - `already-in-project`: the project already holds the IED, or an element of its specification by uuid
  *    (`OPTION_NOT_AVAILABLE`);
  *  - `source-not-updated`: an update of an IED placed from another file than an ISD (`OPTION_NOT_AVAILABLE`);
@@ -25,7 +26,7 @@ export type LifecycleRefusalReason =
 	| 'other-ied'
 	| 'source-extension'
 	| 'source-not-read'
-	| 'isd-instance-not-fork'
+	| 'instance-file-not-fork'
 	| 'already-in-project'
 	| 'source-not-updated'
 	| 'no-instance'

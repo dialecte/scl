@@ -1,4 +1,5 @@
 import { compareFileIdentity } from '@/v2019C1/extensions/lifecycle/file-identity'
+import { instanceFileKind } from '@/v2019C1/extensions/lifecycle/layers/ied/instance-file'
 import { isIsdInstance } from '@/v2019C1/extensions/lifecycle/layers/ied/is-isd-instance'
 import { checkIedScenario } from '@/v2019C1/extensions/lifecycle/layers/ied/resolve-ied-instance'
 import { isRefused } from '@/v2019C1/extensions/lifecycle/refusal'
@@ -24,7 +25,8 @@ import type * as Core from '@dialecte/core'
  * The scenario an IED operation runs with, or why it is refused, before anything is reported or written. The consumer
  * tells what it does: it updates the IED of the open document `targetInstance` names, or, without one, places the
  * source IED.
- *  - placed: the IED of an ISD instance file keeps its identity (`fork`), any other is a new IED (`instantiate`);
+ *  - placed: the IED of an instance file (an ISD instance, an IID) keeps its identity (`fork`), any other is a new IED
+ *    (`instantiate`);
  *  - updated: on an open ISD, another version of its file or the IED of another ISD instance file is a `fork` of it,
  *    any other source is the template the IED was placed from (`template`).
  *
@@ -56,6 +58,7 @@ export async function ied(
 	const scenario = pickIedScenario({
 		updates: targetInstance !== undefined,
 		sourceIsIsdInstance: isIsdInstance({ fileType, iedName: source.name }),
+		sourceKeepsIdentity: instanceFileKind({ fileType, iedName: source.name }) !== undefined,
 		onOpenIsd: openFileType === 'ISD',
 		sameFile: identity.sameFile,
 	})
@@ -88,7 +91,7 @@ export async function layer(
 
 /** The scenario of an IED operation, from what tells it apart: see {@link ied}. */
 function pickIedScenario(params: PickIedScenarioParams): LifecycleScenario {
-	const { updates, sourceIsIsdInstance, onOpenIsd, sameFile } = params
-	if (!updates) return sourceIsIsdInstance ? 'fork' : 'instantiate'
+	const { updates, sourceIsIsdInstance, sourceKeepsIdentity, onOpenIsd, sameFile } = params
+	if (!updates) return sourceKeepsIdentity ? 'fork' : 'instantiate'
 	return onOpenIsd && (sameFile || sourceIsIsdInstance) ? 'fork' : 'template'
 }
