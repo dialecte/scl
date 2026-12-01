@@ -45,6 +45,7 @@ import { writeProvenance } from '@/v2019C1/extensions/reference/transaction'
 
 import type {
 	ConnectAccessPointsParams,
+	GiveWayParams,
 	ReconcileFileCommunicationParams,
 	ReconcileIedParams,
 	ReconcileIedTreeParams,
@@ -232,18 +233,7 @@ export async function reconcileIed(
 	const subscriptions = before ? await readSubscriptionsTo(tx, { instance: before }) : []
 
 	// a logical node the system tool made gives way to the device file's of its key, before the walk adds it
-	if (params.correlation === 'started-from') {
-		const renumberings = await readSystemRenumbering(tx, {
-			sourceQuery,
-			iedRef: params.iedRef,
-			instanceRef,
-			matchKey,
-		})
-		await writeSystemRenumbering(tx, {
-			renumberings,
-			acceptedSourceIds: decisions ? acceptedRefIds({ groups, decisions }).sourceIds : undefined,
-		})
-	}
+	await giveWayToSource(tx, { ...params, instanceRef, groups })
 	const { cloneMappings, keyPairings } = await reconcileIedTree(tx, {
 		...params,
 		removalBase,
@@ -272,6 +262,25 @@ export async function reconcileIed(
 	if (followsSource({ groups: report ? allGroups(report) : groups, decisions }))
 		await settleRevision(tx, { ...params, instanceRef, added })
 	return [{ ref: instanceRef, placement: 'reconciled' }]
+}
+
+/**
+ * In an IED the update starts from, the logical nodes the system tool made that hold the key of one the source adds take
+ * the next free `inst`, each with the group of the source node it gives way to (all of them without decisions).
+ */
+async function giveWayToSource(tx: Core.Transaction<Config>, params: GiveWayParams): Promise<void> {
+	if (params.correlation !== 'started-from') return
+	const renumberings = await readSystemRenumbering(tx, {
+		sourceQuery: params.sourceQuery,
+		iedRef: params.iedRef,
+		instanceRef: params.instanceRef,
+		matchKey: params.policy.matchKey,
+	})
+	const { decisions, groups } = params
+	await writeSystemRenumbering(tx, {
+		renumberings,
+		acceptedSourceIds: decisions ? acceptedRefIds({ groups, decisions }).sourceIds : undefined,
+	})
 }
 
 /**

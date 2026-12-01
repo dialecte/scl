@@ -84,3 +84,9 @@ export type SettleRevisionParams = ReconcileIedParams & {
 	instanceRef: Scl.Ref<'IED'>
 	added: readonly Scl.CloneMapping[]
 }
+
+/** An IED update's parameters, the IED and its groups in the report: what gives way to the source is decided with them. */
+export type GiveWayParams = ReconcileIedParams & {
+	instanceRef: Scl.Ref<'IED'>
+	groups: DecisionGroup[]
+}

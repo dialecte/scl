@@ -1,4 +1,3 @@
-import { ENGINEERING_RIGHT_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import {
 	LNODE_NAMING_ATTRIBUTES,
 	SPECIFIED_IED_NAME_ATTRIBUTE,
@@ -17,7 +16,10 @@ import type { Scl } from '@/v2019C1/config'
  * `fix` right stays guarded.
  */
 export const IED_PROJECT_STATE_OWNED_ATTRIBUTES: ProjectOwnedAttributes = {
-	attributes: new Set([ENGINEERING_RIGHT_ATTRIBUTE, 'owner' satisfies Scl.AttributesOf<'IED'>]),
+	attributes: new Set([
+		'engRight' satisfies Scl.AttributesOf<'IED'>,
+		'owner' satisfies Scl.AttributesOf<'IED'>,
+	]),
 	listedAsKept: new Map(),
 }
 
