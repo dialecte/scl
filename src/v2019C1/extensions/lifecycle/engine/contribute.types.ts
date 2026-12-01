@@ -33,8 +33,13 @@ export type ContributionParams = {
 	contributedChildren?: ReadonlyMap<string, ReadonlySet<string>>
 	/** Per source record id, the attributes an added element is written with over the source's: the names a copy takes. */
 	writtenAttributes?: WrittenAttributes
-	/** The source is the project itself (a copy): a reference naming an element the copy is made from is a new one. */
+	/** A copy, whatever document it reads: a reference naming an element the copy is made from is a new one. */
 	sourceIsProject?: boolean
+	/**
+	 * A copy reading the document it writes: contributing into the very element it reads leaves every reference of it
+	 * where it is (record ids compared only then: another document may hold the same ids).
+	 */
+	sameDocument?: boolean
 }
 
 /**

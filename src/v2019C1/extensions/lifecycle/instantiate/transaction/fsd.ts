@@ -9,7 +9,7 @@ import {
 	planCopyUnbinds,
 	readCopyTrees,
 	planCopyReferences,
-	readsOwnDocument,
+	readCopySource,
 	writeCopyReferences,
 	writeCopyUnbinds,
 } from '@/v2019C1/extensions/lifecycle/copy'
@@ -78,8 +78,14 @@ export async function placeFunction(
 ): Promise<FsdResult> {
 	const { sourceQuery, functionRef, overrides, keepNameTypesFrom } = params
 	const policy = scenarioPolicy({ scenario: params.scenario ?? 'instantiate' })
-	// the source is the document it is pasted into (a copy): the shared elements it is classified by are the project's own
-	const sourceIsProject = await readsOwnDocument(tx, { sourceQuery, scenario: params.scenario })
+	// a copy, and what it reads: inside one document the shared elements it is classified by are the project's own
+	const copySource = await readCopySource({
+		query: tx,
+		sourceQuery,
+		scenario: params.scenario,
+	})
+	const sourceIsProject = copySource !== undefined
+	const sameDocument = copySource === 'same-document'
 
 	// where the function lands: where the consumer started, or — started above the level the
 	// function was made for — on the level its template says, the missing levels created
@@ -92,7 +98,7 @@ export async function placeFunction(
 	const structure = await resolveTargetStructure(tx, targetParent)
 	const landings = await landLevelsByTag(sourceQuery, { structure })
 	// a copy inside one document reuses as its own a category or role held by a level it lands inside
-	const copy = sourceIsProject
+	const copy = sameDocument
 		? copyMappingScope({ rootIds: [functionRef.id ?? ''], anchor: targetParent })
 		: undefined
 	const categoryMappings = await resolveCategoryMappings(tx, {
@@ -119,8 +125,8 @@ export async function placeFunction(
 		policy.placement === 'template-levels'
 			? await landOnStructure(sourceQuery, { primaryRef: functionRef, structure })
 			: NO_LEVEL_LANDED
-	// a copy writes what it carries (inside one document the element a reference names is there; the references leaving it
-	// are kept or dropped per family, see `planCopyReferences`); a placement from a file scopes them out
+	// a copy writes what it carries (the references leaving it are kept or dropped per family and class, see
+	// `planCopyReferences`); a placement from a file scopes them out
 	const carried = sourceIsProject
 		? undefined
 		: await scopeFunctionCarried(sourceQuery, { functionRef, landedLevels: landed.levels, index })
@@ -151,7 +157,7 @@ export async function placeFunction(
 	// what the references of its satellites may name: the function placed
 	const scope = await resolveContributionScope(sourceQuery, { roots: [functionRef] })
 	// a copy joins the roles the original is allocated to, one reference naming it added to each
-	const roles = copy
+	const roles = sourceIsProject
 		? await joinFunctionRoles(tx, {
 				sourceQuery,
 				functionRef,
@@ -159,6 +165,8 @@ export async function placeFunction(
 				matchKey: policy.matchKey,
 				decisionMappings: params.decisionMappings,
 				copy,
+				sameDocument,
+				landings,
 			})
 		: { cloneMappings: [], redirectMappings: [] }
 
@@ -172,6 +180,7 @@ export async function placeFunction(
 		scope,
 		index,
 		sourceIsProject,
+		sameDocument,
 	})
 
 	const allMappings = [
@@ -202,12 +211,14 @@ export async function placeFunction(
 			cloneMappings: allMappings,
 		})
 	}
-	// a copy drops the references leaving it the consumer skipped, each in its family's shape, before anything reads the
-	// mappings of what it wrote
-	if (sourceIsProject && params.droppedReferences?.size) {
+	// a copy drops the references leaving it as decided, each in its family's shape, before anything reads the mappings of
+	// what it wrote: inside one document only the groups the consumer skipped, from another one also what names nothing
+	if (copySource && (copySource === 'other-document' || params.droppedReferences?.size)) {
 		const plan = await planCopyReferences({
 			roots: [functionRef],
-			query: sourceQuery,
+			sourceQuery,
+			destinationQuery: tx,
+			copySource,
 			dropped: params.droppedReferences,
 		})
 		await writeCopyReferences(tx, { plan, cloneMappings: allMappings })

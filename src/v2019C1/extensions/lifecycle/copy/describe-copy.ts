@@ -1,5 +1,9 @@
 import { listCopyRefusals } from './list-copy-refusals'
-import { describeReferenceGroups, planCopyReferences } from './plan-copy-references'
+import {
+	describeDroppedReferences,
+	describeReferenceGroups,
+	planCopyReferences,
+} from './plan-copy-references'
 import { planCopyUnbinds } from './plan-copy-unbinds'
 import { readCopyTrees } from './read-copy-trees'
 
@@ -29,7 +33,7 @@ export async function describeCopy(
 	query: Core.Query<Config>,
 	params: DescribeCopyParams,
 ): Promise<CopyDescription> {
-	const { target, report } = params
+	const { target, report, copySource } = params
 	const { sourceQuery, anchor } = target
 	const rootRefs: Scl.Ref<Scl.ElementsOf>[] =
 		target.verb === 'asd'
@@ -44,7 +48,7 @@ export async function describeCopy(
 	const unbinds = planCopyUnbinds({ trees: trees.filter((tree) => rootIds.has(tree.id)) })
 	// where the content of each level row lands, as the report lists it: the one answer the refusals and the keys read
 	const landingOf = createLandingOf({ landings: listLevelLandings({ report }) })
-	const refusals = await listCopyRefusals({ query, trees, unbinds, anchor, landingOf })
+	const refusals = await listCopyRefusals({ query, sourceQuery, trees, unbinds, anchor, landingOf })
 	// judged in the order the apply places them — each function, then the application —, each told apart from those
 	// placed before it, as `placeUniquely` numbers them in turn
 	const groupOf = new Map(
@@ -88,9 +92,21 @@ export async function describeCopy(
 		copiesOf.set(placed.id, { tagName: root.tagName, id: root.id, copyOf: true })
 		placedBefore.set(landing.id ?? '', [...beside, placed])
 	}
-	// the references the copy carries out of what it copies, one group per family naming what the document holds
-	const plan = await planCopyReferences({ roots: rootRefs, query, dropped: new Set() })
-	return { unbinds, refusals, keysTaken, referenceGroups: describeReferenceGroups({ plan }) }
+	// the references the copy carries out of what it copies, classified against the document it is pasted into: one group
+	// per family and class the consumer decides, and those dropped with no choice
+	const plan = await planCopyReferences({
+		roots: rootRefs,
+		sourceQuery,
+		destinationQuery: query,
+		copySource,
+	})
+	return {
+		unbinds,
+		refusals,
+		keysTaken,
+		referenceGroups: describeReferenceGroups({ plan }),
+		droppedReferences: describeDroppedReferences({ plan }),
+	}
 }
 
 /** Where the report lands the content of each level row, by the row's source record id: the element it maps onto. */

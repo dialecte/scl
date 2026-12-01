@@ -9,7 +9,11 @@ import { resolveDefinition } from '@dialecte/core/utils'
 
 import { SCL_DIALECTE_CONFIG } from '@/v2019C1/config'
 import { editableAttributes } from '@/v2019C1/extensions/lifecycle/constraints'
-import { assertCopyFits, describeCopy } from '@/v2019C1/extensions/lifecycle/copy'
+import {
+	assertCopyFits,
+	assertNoFunctionLeftOut,
+	describeCopy,
+} from '@/v2019C1/extensions/lifecycle/copy'
 import { acceptedCollisions, withDecisionPolicy } from '@/v2019C1/extensions/lifecycle/engine'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { readDiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy'
@@ -27,6 +31,7 @@ import {
 
 import type { Config, Scl } from '@/v2019C1/config'
 import type { LifecycleReportParams } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { CopySource } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type {
 	DecisionGroup,
@@ -85,12 +90,15 @@ export async function report(
 		referencesByName: target.resolution?.referencesByName,
 	})
 	// what the resolution tells every diff of the report, read once as well
-	// the source is the project: a copy, reading the document it is made in (a template placed from the same document is
-	// a placement from a file all the same)
-	const diffPolicy = readDiffPolicy({
-		resolution: target.resolution,
-		sourceIsProject: target.scenario === 'copy' && reportTarget.document === reportTarget.source,
-	})
+	// a copy, reading the document it is made in or another one of the project (a template placed from the same document
+	// is a placement from a file all the same)
+	const copySource: CopySource | undefined =
+		target.scenario === 'copy'
+			? reportTarget.document === reportTarget.source
+				? 'same-document'
+				: 'other-document'
+			: undefined
+	const diffPolicy = readDiffPolicy({ resolution: target.resolution, copySource })
 	const report = await reportVerb(query, {
 		target,
 		pass,
@@ -132,8 +140,18 @@ export async function report(
 
 	await tagEditableAttributes({ query, sourceQuery: target.sourceQuery, groups: allGroups(report) })
 	// a copy: the LNodes it releases, the refusals of its commit, the key a sibling holds where each root lands
-	if (target.scenario === 'copy' && (target.verb === 'fsd' || target.verb === 'asd')) {
-		const copied = await describeCopy(query, { target, report })
+	// from another document, an application leaves out none of its functions: refused once the decisions are read
+	if (copySource === 'other-document' && target.verb === 'asd') {
+		await assertNoFunctionLeftOut({
+			sourceQuery: target.sourceQuery,
+			applicationRef: target.ref,
+			report,
+			decisions: target.resolution?.decisions,
+			operation: 'lifecycle (asd, copy)',
+		})
+	}
+	if (copySource && (target.verb === 'fsd' || target.verb === 'asd')) {
+		const copied = await describeCopy(query, { target, report, copySource })
 		report.unbinds = copied.unbinds
 		report.refusals = copied.refusals
 		for (const group of allGroups(report)) {
@@ -143,6 +161,10 @@ export async function report(
 		// listed with the copied root's instance: decided once for the whole copy
 		const [rootInstance] = report.instances
 		if (rootInstance) rootInstance.groups.push(...copied.referenceGroups)
+		// what it drops with no choice (read from another document): told
+		if (copied.droppedReferences.length > 0) {
+			report.warnings = [...(report.warnings ?? []), ...copied.droppedReferences]
+		}
 	}
 
 	// what a removal makes the delete hooks do outside it, read before anything is decided

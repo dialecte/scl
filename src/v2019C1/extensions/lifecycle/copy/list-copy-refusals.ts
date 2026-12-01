@@ -35,6 +35,7 @@ import type { AnyRawRecord, AnyTreeRecord } from '@dialecte/core'
  */
 export async function listCopyRefusals(params: ListCopyRefusalsParams): Promise<CommitRefusal[]> {
 	const { query, trees, unbinds, anchor, landingOf } = params
+	const sourceQuery = params.sourceQuery ?? query
 	const writes = new Map(
 		unbinds
 			.flatMap((unbind) => [
@@ -56,7 +57,8 @@ export async function listCopyRefusals(params: ListCopyRefusalsParams): Promise<
 		const stray = strayLNodeUuidOf({ record })
 		return stray ? [stray] : []
 	})
-	const repeated = await readRepeatedLNodes(query, { candidates: strays })
+	// what an input or output names is read where the copy reads it: the copy carries it there
+	const repeated = await readRepeatedLNodes(sourceQuery, { candidates: strays })
 	const droppedBy = new Map(
 		strays.flatMap((stray, index) => (repeated[index] ? [[stray.record.id, stray] as const] : [])),
 	)
@@ -91,7 +93,7 @@ export async function listCopyRefusals(params: ListCopyRefusalsParams): Promise<
 			.map((pair) => ({ pair, root })),
 	)
 	if (naming.length === 0) return refusals
-	const outOfReach = await findOutOfReach(query, { naming, anchor, landingOf })
+	const outOfReach = await findOutOfReach(query, { sourceQuery, naming, anchor, landingOf })
 	return [
 		...refusals,
 		...outOfReach.map((pair) =>
@@ -114,12 +116,14 @@ export async function listCopyRefusals(params: ListCopyRefusalsParams): Promise<
 async function findOutOfReach(
 	query: Core.Query<Config>,
 	params: {
+		/** The document the copy reads: where a satellite's own ancestors are. */
+		sourceQuery: Core.Query<Config>
 		naming: readonly { pair: BoundPair; root: AnyTreeRecord }[]
 		anchor: Scl.Ref<Scl.ElementsOf>
 		landingOf?: LandingOf
 	},
 ): Promise<BoundPair[]> {
-	const { naming, anchor, landingOf } = params
+	const { sourceQuery, naming, anchor, landingOf } = params
 	const targets = await findTargetsByUuid(query, {
 		sought: naming.map(({ pair }) => ({ uuid: pair.uuid, targetTagNames: pair.pair.target })),
 	})
@@ -134,7 +138,7 @@ async function findOutOfReach(
 				.map(({ root }) => [root.id, root] as const),
 		).values(),
 	]
-	const landing = await landingLevels(query, { satellites, anchor, landingOf })
+	const landing = await landingLevels(query, { sourceQuery, satellites, anchor, landingOf })
 	const levelRefs = [
 		...new Map([...landing.values()].map((level) => [level.id ?? '', level])).values(),
 	]
@@ -163,16 +167,18 @@ async function findOutOfReach(
 async function landingLevels(
 	query: Core.Query<Config>,
 	params: {
+		/** The document the copy reads: where each satellite's ancestors are read. */
+		sourceQuery: Core.Query<Config>
 		satellites: readonly AnyTreeRecord[]
 		anchor: Scl.Ref<Scl.ElementsOf>
 		/** Where a satellite held by a source level lands (a copy by its rows): there, before the structure's level. */
 		landingOf?: LandingOf
 	},
 ): Promise<Map<string, Scl.Ref<Scl.ElementsOf>>> {
-	const { satellites, anchor, landingOf } = params
+	const { sourceQuery, satellites, anchor, landingOf } = params
 	if (satellites.length === 0) return new Map()
 	const structure = await resolveTargetStructure(query, anchor)
-	const ancestries = await query.findAncestorsOfEach(
+	const ancestries = await sourceQuery.findAncestorsOfEach(
 		satellites.map(
 			(satellite) => ({ tagName: satellite.tagName, id: satellite.id }) as Scl.Ref<Scl.ElementsOf>,
 		),

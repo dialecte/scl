@@ -19,7 +19,16 @@ export async function joinFunctionRoles(
 	tx: Core.Transaction<Config>,
 	params: JoinFunctionRolesParams,
 ): Promise<ContributeResult> {
-	const { sourceQuery, functionRef, scope, matchKey, decisionMappings, copy } = params
+	const {
+		sourceQuery,
+		functionRef,
+		scope,
+		matchKey,
+		decisionMappings,
+		copy,
+		sameDocument,
+		landings,
+	} = params
 	const cloneMappings: Scl.CloneMapping[] = []
 	const redirectMappings: ContributeResult['redirectMappings'] = []
 	const policy = findMappingPolicy('AllocationRole')
@@ -38,7 +47,7 @@ export async function joinFunctionRoles(
 			policy,
 			decision: decisionMappings?.get(source.id),
 			matchKey,
-			landings: [],
+			landings,
 			copy,
 		})
 		const contributed = await contributeIntoMapped(tx, {
@@ -48,6 +57,7 @@ export async function joinFunctionRoles(
 			scope,
 			matchKey,
 			sourceIsProject: true,
+			sameDocument,
 		})
 		if (!contributed) continue
 		cloneMappings.push(...contributed.cloneMappings)

@@ -1,4 +1,6 @@
+import { assertNoFunctionLeftOut } from './assert-no-function-left-out'
 import { COPY_ROOT_TAG_BY_VERB } from './copy.constants'
+import { readCopySource } from './read-copy-source'
 
 import { throwDialecteError } from '@dialecte/core'
 import { invariant } from '@dialecte/core/utils'
@@ -19,11 +21,12 @@ import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping/ma
 import type * as Core from '@dialecte/core'
 
 /**
- * Refuse, before anything is read beyond the documents and the copied root, a copy the report and the apply do not
- * offer, with `OPTION_NOT_AVAILABLE`: one read from another document than the one it is pasted into, or made with
- * another verb than `fsd` or `asd` (`meta: { option: 'scenario', value: 'copy' }`); a root other than a Function (fsd)
+ * Refuse, before anything is read beyond the copied root, a copy the report and the apply do not offer, with
+ * `OPTION_NOT_AVAILABLE`: one made with another verb than `fsd` or `asd` (`meta: { option: 'scenario', value: 'copy' }`)
+ * — read from the document it is pasted into or from another one of the project alike; a root other than a Function (fsd)
  * or an Application (asd) (`{ option: 'ref', value: <its tag> }`); an application merged onto the functions it
- * composes (`{ option: 'sharedFunctions', value: 'merge' }`); a copied function's role to be created in place of the one
+ * composes (`{ option: 'sharedFunctions', value: 'merge' }`); from another document, an application leaving out a function
+ * it composes (`{ option: 'leave-out', value: 'Function', sourceId }`, see `assertNoFunctionLeftOut`); a copied function's role to be created in place of the one
  * it joins (`{ option: 'mappings', value: 'create', sourceId }`).
  * A parent the definition does not let the copy sit under is refused with `INVALID_PARENT_CHILD`; a choice for a level
  * row the paste cannot honour as `assertLevelChoicesFit` says. Nothing for another scenario.
@@ -39,18 +42,6 @@ export async function assertCopyFits(params: AssertCopyFitsParams): Promise<void
 			reason: 'copy-not-offered',
 			meta: notACopy,
 			detail: `${operation}: a copy is offered for a Function (fsd) and an Application (asd) only`,
-		})
-	}
-	const [{ id: document }, { id: source }] = await Promise.all([
-		query.getDocumentInfo(),
-		target.sourceQuery.getDocumentInfo(),
-	])
-	if (document !== source) {
-		return throwRefusal({
-			code: 'OPTION_NOT_AVAILABLE',
-			reason: 'copy-not-offered',
-			meta: notACopy,
-			detail: `${operation}: a copy reads the document it is pasted into, not another one`,
 		})
 	}
 	const rootTag = COPY_ROOT_TAG_BY_VERB[target.verb]
@@ -91,7 +82,23 @@ export async function assertCopyFits(params: AssertCopyFitsParams): Promise<void
 			detail: `${operation}: a copy composes copies of its functions, it never stands on the originals`,
 		})
 	}
+	// from another document, a function left out would leave what the copy names of it naming nothing
+	const copySource = await readCopySource({
+		query,
+		sourceQuery: target.sourceQuery,
+		scenario: target.scenario,
+	})
+	if (copySource === 'other-document' && target.report) {
+		await assertNoFunctionLeftOut({
+			sourceQuery: target.sourceQuery,
+			applicationRef: target.ref,
+			report: target.report,
+			decisions: target.resolution?.decisions,
+			operation,
+		})
+	}
 	await assertLevelChoicesFit({
+		query,
 		sourceQuery: target.sourceQuery,
 		applicationRef: target.ref,
 		anchor: target.anchor,
@@ -122,13 +129,16 @@ function assertParentAdmits(params: {
  * cannot hold a function (`INVALID_PARENT_CHILD`). A choice for anything else is not read here.
  */
 async function assertLevelChoicesFit(params: {
+	/** The document the copy is pasted into: where the chosen levels are. */
+	query: Core.Query<Config>
+	/** The document the copy reads: where its functions sit. */
 	sourceQuery: Core.Query<Config>
 	applicationRef: Scl.Ref<'Application'>
 	anchor: Scl.Ref<Scl.ElementsOf>
 	mappings: DecisionMappings | undefined
 	operation: string
 }): Promise<void> {
-	const { sourceQuery, applicationRef, anchor, mappings, operation } = params
+	const { query, sourceQuery, applicationRef, anchor, mappings, operation } = params
 	if (!mappings || mappings.size === 0) return
 	const functionRefs = await findComposedFunctionRefs(sourceQuery, applicationRef)
 	// the rows: the levels the functions sit on, as the placement reads them, when they are several (one lands where
@@ -157,9 +167,9 @@ async function assertLevelChoicesFit(params: {
 		chosen.push({ sourceId, tagName, primaryTags: level.primaryTags, existing: decision.existing })
 	}
 	// the elements chosen and their ancestors, read once for every choice
-	const records = await sourceQuery.getRecords(chosen.map(({ existing }) => existing))
+	const records = await query.getRecords(chosen.map(({ existing }) => existing))
 	const held = records.flatMap((record) => (record ? [record] : []))
-	const chosenAncestries = await sourceQuery.findAncestorsOfEach(held)
+	const chosenAncestries = await query.findAncestorsOfEach(held)
 	const ancestorIdsOf = new Map(
 		held.map((record, index) => [record.id, (chosenAncestries[index] ?? []).map(({ id }) => id)]),
 	)

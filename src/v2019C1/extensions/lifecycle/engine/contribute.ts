@@ -94,7 +94,7 @@ export async function describeContribution(
 		sourceIsProject: params.sourceIsProject,
 	})
 	// a copy contributing into the source element itself leaves every reference of it where it is: none to tell of
-	const intoItself = params.sourceIsProject === true && source.id === target.id
+	const intoItself = params.sameDocument === true && source.id === target.id
 	return withReferencesNotPlaced({
 		told: contribution,
 		referencesNotPlaced: intoItself ? [] : referencesNotPlaced,

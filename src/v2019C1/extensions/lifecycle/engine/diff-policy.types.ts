@@ -2,6 +2,7 @@ import type {
 	BoundLogicalNodeTypes,
 	TakeOvers,
 } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { CopySource } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { CopyMappingScope } from '@/v2019C1/extensions/lifecycle/mapping/mapping.types'
 
 /**
@@ -16,11 +17,12 @@ export type DiffPolicy = {
 	/** The values the project keeps that the consumer takes the template's for (`Resolution.takeOver`). */
 	takeOver: TakeOvers
 	/**
-	 * The source is the document placed into (a copy, as its scenario says): every element of it is held by its uuid,
-	 * none brought from another file, and a reference it holds is never one the placement wrote. Another scenario reading
+	 * A copy (its scenario says so), and what it reads: the document it is placed into (`same-document`: every element of
+	 * it held by its uuid, its shared elements reused as its own) or another document of the project (`other-document`).
+	 * Either way a reference it holds is never one the placement wrote, and it is a plain copy. Another scenario reading
 	 * its own document as the source (an instantiate) keeps reading it as a template.
 	 */
-	sourceIsProject?: true
+	copySource?: CopySource
 	/**
 	 * A copy inside one document, set by the verb that knows where it lands: the shared elements it reuses as its own
 	 * (see `ResolveMappingParams.copy`).

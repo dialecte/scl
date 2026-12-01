@@ -66,8 +66,8 @@ export async function cloneAppliedSatellites(
 		const satelliteId = readRecordId(satellite.satelliteRef)
 		return !referencedIds.has(satelliteId) && !params.carried?.notPlaced.has(satelliteId)
 	})
-	// one the project holds by its uuid already is not placed again — but a copy's source is the project: every one is
-	// held, none brought from another file
+	// one the project holds by its uuid already is not placed again — but a copy places every one with it, a uuid of its
+	// own, whatever document it reads
 	const held = params.sourceIsProject
 		? new Set<string>()
 		: await findHeldSatelliteIds(tx, { satellites: applied })
@@ -128,7 +128,7 @@ export async function cloneAppliedSatellites(
 						...(leftOut ?? []),
 						...(params.carried?.leaveOut ?? []),
 						...(duplicates ?? []),
-						...(params.sourceIsProject ? [] : collectOutOfScopeReferences({ tree, scope })),
+						...(params.sameDocument ? [] : collectOutOfScopeReferences({ tree, scope })),
 					])
 				)
 			},

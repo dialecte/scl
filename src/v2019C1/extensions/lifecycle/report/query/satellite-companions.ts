@@ -116,8 +116,10 @@ export async function foldSatelliteCompanions(
 		params
 	const matchKey = params.matchKey ?? 'templateUuid'
 	const firstTime = instanceScopeId === undefined
-	// a copy reads the document it is placed into: a reference the source holds is never one the placement wrote
-	const sourceIsProject = params.diffPolicy.sourceIsProject === true
+	// a copy: a reference the source holds is never one the placement wrote; inside one document it may contribute into
+	// the very element it reads
+	const sourceIsProject = params.diffPolicy.copySource !== undefined
+	const sameDocument = params.diffPolicy.copySource === 'same-document'
 
 	const group = report.groups.find((candidate) => candidate.primary.sourceRef?.id === primaryRef.id)
 
@@ -168,6 +170,7 @@ export async function foldSatelliteCompanions(
 						redirectMappings: params.redirectMappings,
 						placeholderLineages: params.placeholderLineages,
 						sourceIsProject,
+						sameDocument,
 					})
 				: await diffSatellite(query, { ...params, satelliteRef, instance, projectOwned, matchKey })
 		// what the satellite leaves out naming outside the placement is told of with the primary

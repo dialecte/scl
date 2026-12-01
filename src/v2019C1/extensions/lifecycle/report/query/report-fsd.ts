@@ -140,7 +140,7 @@ export async function reportFsd(
 		// names where it landed
 		// a copy keeps what it carries as written
 		const carried =
-			params.placementListing || params.diffPolicy.sourceIsProject === true
+			params.placementListing || params.diffPolicy.copySource !== undefined
 				? undefined
 				: await scopeFunctionPlacedAlone(query, {
 						sourceQuery,
@@ -148,15 +148,16 @@ export async function reportFsd(
 						landing,
 						placementLevels: placement.levels,
 					})
-		// a copy inside one document reuses as its own a shared element held by a level it lands inside, and joins the
-		// roles the function is allocated to
-		const copied = params.diffPolicy.sourceIsProject === true
-		const diffPolicy = copied
-			? {
-					...params.diffPolicy,
-					copy: copyMappingScope({ rootIds: [functionRef.id ?? ''], anchor: landing }),
-				}
-			: params.diffPolicy
+		// a copy joins the roles the function is allocated to; inside one document it reuses as its own a shared element
+		// held by a level it lands inside
+		const copied = params.diffPolicy.copySource !== undefined
+		const diffPolicy =
+			params.diffPolicy.copySource === 'same-document'
+				? {
+						...params.diffPolicy,
+						copy: copyMappingScope({ rootIds: [functionRef.id ?? ''], anchor: landing }),
+					}
+				: params.diffPolicy
 		const instanceDiff = await reportFunction(query, {
 			templateLevels,
 			pass: params.pass,
