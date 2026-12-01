@@ -6,6 +6,7 @@ import {
 	BOUND_LNODE_TYPE_KEPT_IN_A_FORK,
 	BOUND_LNODE_OWNED_ATTRIBUTES,
 	INSTANCE_CONFIGURATION_OWNED_ATTRIBUTES,
+	IED_PROJECT_STATE_OWNED_ATTRIBUTES,
 	NO_PROJECT_OWNED_ATTRIBUTES,
 	SPECIFIED_ON_IED_OWNED_ATTRIBUTES,
 } from './project-owned-attributes.constants'
@@ -18,6 +19,7 @@ import { isAssignedToIed } from '@/v2019C1/extensions/data-model/naming/lnode-na
 import { CONF_REV_CONTROL_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.constants'
 
 import type { ProjectOwnedAttributes } from './project-owned-attributes.types'
+import type { Scl } from '@/v2019C1/config'
 import type { BoundLogicalNodeTypes } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 
@@ -57,6 +59,7 @@ export function projectOwnedAttributes(params: {
 		})
 	)
 		return CONF_REV_ONLY_RISES
+	if (tagName === ('IED' satisfies Scl.ElementsOf)) return IED_PROJECT_STATE_OWNED_ATTRIBUTES
 	if (tagName === 'LNode') {
 		if (!isAssignedToIed({ iedName: instanceAttributes.iedName }))
 			return NO_PROJECT_OWNED_ATTRIBUTES

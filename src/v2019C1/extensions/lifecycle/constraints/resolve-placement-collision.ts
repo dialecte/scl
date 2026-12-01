@@ -58,7 +58,13 @@ export async function resolvePlacementCollision(
 
 	// one read of the scope serves the check and the numbering
 	const scope = await readConstraintScope(tx, { parentRef, childTag: ref.tagName })
-	const violation = findViolationInScope({ scope, candidate, excludeId: ref.id })
+	const violation = findViolationInScope({
+		scope,
+		candidate,
+		excludeId: ref.id,
+		// a key field the element does not write reads its schema default, as the schema reads it
+		fieldDefaults: 'schema',
+	})
 	if (!violation) return { status: 'ok' }
 
 	const editableField = violation.fields.find((field) => {
@@ -75,6 +81,7 @@ export async function resolvePlacementCollision(
 		candidate,
 		attr: editableField,
 		excludeId: ref.id,
+		fieldDefaults: 'schema',
 	})
 	if (to !== from) await tx.update(ref, { attributes: { [editableField]: to } })
 	return { status: 'resolved', attr: editableField, from, to }

@@ -1,6 +1,6 @@
 import { checkIedPlacement, checkIedSource } from './assert-ied-placement'
 import { checkIedVersion } from './assert-ied-version'
-import { UPDATED_IED_FILE_TYPES } from './resolve-ied-instance.constants'
+import { STARTED_FROM_FILE_TYPES, UPDATED_IED_FILE_TYPES } from './resolve-ied-instance.constants'
 
 import { toRef } from '@dialecte/core/helpers'
 
@@ -9,13 +9,19 @@ import { isRefused, orThrowRefusal, refuse } from '@/v2019C1/extensions/lifecycl
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 import { readDocumentFileType } from '@/v2019C1/extensions/lifecycle/source-file-type'
 import { IED_ROOT_TAG } from '@/v2019C1/extensions/lifecycle/source-root/source-root.constants'
+import { findOwnProvenance } from '@/v2019C1/extensions/reference/query/provenance/find-own-provenance'
+import { readAttribute } from '@/v2019C1/helpers'
 
 import type {
 	ForkedIedParams,
 	IedInstanceAnswer,
+	NamedInstanceParams,
 	ResolveIedInstanceParams,
+	StartedFromAnswer,
+	StartedFromParams,
+	TargetInstanceRequiredParams,
 } from './resolve-ied-instance.types'
-import type { Config } from '@/v2019C1/config'
+import type { Config, Scl } from '@/v2019C1/config'
 import type { Refused } from '@/v2019C1/extensions/lifecycle/refusal.types'
 import type * as Core from '@dialecte/core'
 import type { AnyTrackedRecord } from '@dialecte/core'
@@ -36,31 +42,41 @@ export async function checkIedScenario(
 	return placement ?? answer
 }
 
-/** `checkIedScenario`, its refusal thrown: the IED of the project the operation updates, `undefined` for a placement. */
+/**
+ * `checkIedScenario`, its refusal thrown: the IED of the project the operation updates and how it was found
+ * (`correlation`); `instance` is `undefined` for a placement.
+ */
 export async function resolveIedScenario(
 	query: Core.Query<Config>,
 	params: ResolveIedInstanceParams,
-): Promise<AnyTrackedRecord | undefined> {
+): Promise<IedInstanceAnswer> {
 	const answer = await checkIedScenario(query, params)
-	return orThrowRefusal(answer).instance
+	return orThrowRefusal(answer)
 }
 
 /**
- * The IED of the project a `template` update of a source IED reconciles: the one `targetInstance` names among those
- * carrying the source IED's uuid as their lineage; the only one when `targetInstance` names none. For a `fork` on an open
- * ISD, the IED of the source IED's uuid (another version of the file updates it; `targetInstance` is not read).
- * `undefined` when the project holds none, for `instantiate`, or for a fork into a project (a first placement, see
- * `assertIedPlacementOffered`).
+ * The IED of the project a `template` update of a source IED reconciles, and how it was found:
+ *  - `lineage`: the one `targetInstance` names among those carrying the source IED's uuid as their lineage, the only one
+ *    when `targetInstance` names none;
+ *  - `started-from`: else, the IED `targetInstance` names when the source is a file an update may start from
+ *    (`STARTED_FROM_FILE_TYPES`, a device file whose uuids an import mints anew) and that IED is a real IED carrying a
+ *    lineage whose own source files list a file of the source's type. Never found by its name: two IEDs placed from one
+ *    file are each updated from one opened newer version.
+ *
+ * For a `fork` on an open ISD, the IED of the source IED's uuid (another version of the file updates it; `targetInstance`
+ * is not read). `undefined` when the project holds none, for `instantiate`, or for a fork into a project (a first
+ * placement, see `assertIedPlacementOffered`).
  *
  * Refused, as data, before anything is read further:
  *  - a source an IED is not read from (`checkIedSource`);
  *  - a fork on an open ISD document of a file that is not a version of it, with `NOT_A_VERSION_OF_FILE`
  *    (`checkIedVersion`);
- *  - the IED of another file than an ISD found in the project, with `OPTION_NOT_AVAILABLE`
- *    (`meta: { option: 'source', value }`, the file type in lower case): only an ISD's IED is updated;
- *  - several instances and `targetInstance` naming none of them, `targetInstance` naming an element that is no instance,
- *    or naming one while the project holds none (the file is no version of what it was placed from), with
- *    `TARGET_INSTANCE_REQUIRED` (`meta: { instances, named? }`): an update changes the IED it starts from.
+ *  - the IED of a file no IED is updated from found in the project, with `OPTION_NOT_AVAILABLE`
+ *    (`meta: { option: 'source', value }`, the file type in lower case): an IED is updated from an ISD or an ICD;
+ *  - several instances and `targetInstance` naming none of them, `targetInstance` naming an element that is neither an
+ *    instance nor an IED an update starts from, or naming one while the project holds none, with
+ *    `TARGET_INSTANCE_REQUIRED` (`meta: { instances, named? }`, reason `no-lineage` for a real IED of the file's type
+ *    carrying no lineage, a copy of the device): an update changes the IED it starts from.
  */
 async function checkIedInstance(
 	query: Core.Query<Config> | Core.Transaction<Config>,
@@ -92,37 +108,87 @@ async function checkIedInstance(
 		sourceUuid: uuid,
 		matchKey,
 	})
+	if (instances.length > 0) {
+		if (!fileType || !UPDATED_IED_FILE_TYPES.has(fileType)) return sourceNotUpdated(params)
+		const named = namedInstance({ instances, targetInstance })
+		if (named) return { instance: named, correlation: 'lineage' }
+	}
+	// no lineage names it: the IED the update starts from, for a file whose uuids an import mints anew
+	if (targetInstance) {
+		const started = await startedFrom(query, { targetInstance, fileType, matchKey })
+		if (started === 'no-lineage')
+			return targetInstanceRequired({ ...params, instances, reason: 'no-lineage' })
+		if (started) return { instance: started.instance, correlation: 'started-from' }
+	}
 	// an update started from an IED the template placed none of: no version of what that IED came from
 	if (instances.length === 0) {
 		if (!targetInstance) return { instance: undefined }
-		return refuse({
-			code: 'TARGET_INSTANCE_REQUIRED',
-			reason: 'no-instance',
-			meta: { instances: [], named: targetInstance },
-			detail: `${operation}: the project holds no IED placed from the template, the update starts from none`,
-		})
+		return targetInstanceRequired({ ...params, instances, reason: 'no-instance' })
 	}
-	if (!fileType || !UPDATED_IED_FILE_TYPES.has(fileType))
-		return refuse({
-			code: 'OPTION_NOT_AVAILABLE',
-			reason: 'source-not-updated',
-			meta: { option: 'source', value: (fileType ?? 'unknown').toLowerCase() },
-			detail: `${operation}: an IED is updated from a template ISD only yet, not from ${fileType ?? 'a file of unknown type'}`,
-		})
-	const named = targetInstance
-		? instances.find((instance) => instance.id === targetInstance.id)
-		: instances.length === 1
-			? instances[0]
-			: undefined
-	if (named) return { instance: named }
+	return targetInstanceRequired({
+		...params,
+		instances,
+		reason: targetInstance ? 'not-an-instance' : 'several-instances',
+	})
+}
+
+/** The instance the update starts from among those carrying the source IED's lineage: the one named, else the only one. */
+function namedInstance(params: NamedInstanceParams): AnyTrackedRecord | undefined {
+	const { instances, targetInstance } = params
+	if (targetInstance) return instances.find((instance) => instance.id === targetInstance.id)
+	return instances.length === 1 ? instances[0] : undefined
+}
+
+/**
+ * The IED an update from a device file starts from when no lineage names the source's IED: the IED `targetInstance`
+ * names, listing a file of the source's type among its own source files (a device file: a real IED), carrying a
+ * lineage; `no-lineage` when it carries none (a copy of the device); `undefined` for any other element or source. One
+ * read of the IED, valid in a transaction.
+ */
+async function startedFrom(
+	query: Core.Query<Config> | Core.Transaction<Config>,
+	params: StartedFromParams,
+): Promise<StartedFromAnswer> {
+	const { targetInstance, fileType, matchKey } = params
+	if (!fileType || !STARTED_FROM_FILE_TYPES.has(fileType)) return undefined
+	const record = await query.any.getRecord(targetInstance)
+	if (record?.tagName !== IED_ROOT_TAG) return undefined
+	const provenance = await findOwnProvenance(query, { element: record })
+	const fileTypes = provenance.map(({ reference }) =>
+		readAttribute({
+			record: reference,
+			name: 'fileType' satisfies Scl.AttributesOf<'SclFileReference'>,
+			defaults: 'none',
+		}),
+	)
+	// a device file of the source's type among its own source files: a real IED
+	if (!fileTypes.includes(fileType)) return undefined
+	const lineage = readAttribute({ record, name: matchKey, defaults: 'none' })
+	return lineage ? { instance: record } : 'no-lineage'
+}
+
+/** The refusal of an update from a file no IED is updated from. */
+function sourceNotUpdated(params: ResolveIedInstanceParams): Refused {
+	const { fileType, operation } = params
+	return refuse({
+		code: 'OPTION_NOT_AVAILABLE',
+		reason: 'source-not-updated',
+		meta: { option: 'source', value: (fileType ?? 'unknown').toLowerCase() },
+		detail: `${operation}: an IED is updated from a template ISD or an ICD, not from ${fileType ?? 'a file of unknown type'}`,
+	})
+}
+
+/** The refusal of an update that does not start from one IED it may update. */
+function targetInstanceRequired(params: TargetInstanceRequiredParams): Refused {
+	const { instances, targetInstance, operation, reason } = params
 	return refuse({
 		code: 'TARGET_INSTANCE_REQUIRED',
-		reason: targetInstance ? 'not-an-instance' : 'several-instances',
+		reason,
 		meta: {
 			instances: instances.map((instance) => toRef(instance)),
 			...(targetInstance ? { named: targetInstance } : {}),
 		},
-		detail: `${operation}: the project holds ${instances.length} instance(s) of the IED, the update starts from one of them`,
+		detail: `${operation}: the project holds ${instances.length} IED(s) placed from the template, and the update starts from none it may update (${reason})`,
 	})
 }
 

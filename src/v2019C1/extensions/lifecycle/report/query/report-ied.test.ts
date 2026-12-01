@@ -228,7 +228,7 @@ describe('query.lifecycle.report - an IED the project already holds', () => {
 				},
 				expectedQueries: ['/default:SCL[count(default:IED)=2]'],
 			},
-		'template, the file opened as an ICD, the project holding an IED placed from it → refused, an ICD update is not available yet':
+		'template, the file opened as an ICD, the project holding an IED placed from it → its update reported':
 			{
 				sourceXml: isdXml,
 				targetXml: /* xml */ `
@@ -240,9 +240,7 @@ describe('query.lifecycle.report - an IED the project already holds', () => {
 			`,
 				scenario: 'template',
 				fileName: 'P1.icd',
-				expected: {
-					refused: { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'source', value: 'icd' } },
-				},
+				expected: { instances: 1, firstPlacements: 0 },
 				expectedQueries: ['/default:SCL[count(default:IED)=1]'],
 			},
 		'fork, the project holding the IED by its own uuid → refused, the scenario is not available yet':

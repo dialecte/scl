@@ -4,7 +4,11 @@ import type {
 	LifecycleScenario,
 } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
-import type { DiffReport, ReportInstance } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type {
+	DiffReport,
+	InstanceCorrelation,
+	ReportInstance,
+} from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type { FileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication.types'
@@ -55,4 +59,17 @@ export type ReportSpecificationUpdateParams = ReportIedParams & {
 	instance: AnyTrackedRecord
 	policy: ScenarioPolicy
 	specification: IedSpecification | undefined
+}
+
+/** The update of the IED of the project an IED operation found, and how it found it. */
+export type ReportIedUpdateParams = ReportIedParams & {
+	instance: AnyTrackedRecord
+	correlation: InstanceCorrelation | undefined
+	policy: ScenarioPolicy
+}
+
+/** The update of an IED, what it holds (its removal base) and the file's own Communication, when it is a fork's. */
+export type ReportIedInstanceParams = ReportIedUpdateParams & {
+	removalBase: RemovalBase
+	fileCommunications: FileCommunications | undefined
 }

@@ -1,12 +1,11 @@
 import { findViolationInScope, readConstraintScope } from './find-constraint-violation'
+import { UNIQUE_VALUE_ATTEMPTS } from './resolve-unique-value.constants'
 
 import { throwDialecteError } from '@dialecte/core'
 
-import type { ConstraintScope } from './find-constraint-violation.types'
+import type { ConstraintScope, FieldDefaults } from './find-constraint-violation.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
-
-const MAX_ATTEMPTS = 1000
 
 /**
  * Resolve a collision-free value for the editable attribute `attr` of an element
@@ -46,20 +45,22 @@ export function findUniqueValueInScope(params: {
 	candidate: Record<string, string | undefined>
 	attr: string
 	excludeId?: string
+	/** How a key field the element does not write is read (see `findViolationInScope`). Default: `stored`. */
+	fieldDefaults?: FieldDefaults
 }): string {
-	const { scope, parentRef, childTag, candidate, attr, excludeId } = params
+	const { scope, parentRef, childTag, candidate, attr, excludeId, fieldDefaults } = params
 	const base = candidate[attr] ?? ''
-	if (!findViolationInScope({ scope, candidate, excludeId })) return base
+	if (!findViolationInScope({ scope, candidate, excludeId, fieldDefaults })) return base
 
 	const { stem, next } = splitNumber(base)
-	for (let attempt = next; attempt < next + MAX_ATTEMPTS; attempt++) {
+	for (let attempt = next; attempt < next + UNIQUE_VALUE_ATTEMPTS; attempt++) {
 		const value = `${stem}_${attempt}`
 		const trial = { ...candidate, [attr]: value }
-		if (!findViolationInScope({ scope, candidate: trial, excludeId })) return value
+		if (!findViolationInScope({ scope, candidate: trial, excludeId, fieldDefaults })) return value
 	}
 
 	throwDialecteError('UNIQUE_CONSTRAINT_VIOLATION', {
-		detail: `could not resolve a unique ${attr} for <${childTag}> under <${parentRef.tagName}> after ${MAX_ATTEMPTS} attempts`,
+		detail: `could not resolve a unique ${attr} for <${childTag}> under <${parentRef.tagName}> after ${UNIQUE_VALUE_ATTEMPTS} attempts`,
 		ref: parentRef,
 		meta: { attr, childTag, value: base },
 	})

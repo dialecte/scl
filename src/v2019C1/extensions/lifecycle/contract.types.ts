@@ -127,9 +127,9 @@ export type LifecycleVerbTarget =
 			/** The root of the project (or of the open ISD) the IED is placed under or updated in. */
 			anchor: Scl.Ref<'SCL'>
 			/**
-			 * Operation to perform. Defaults to `template`. `template`: the IED of the project placed from a template ISD is
-			 * updated from a newer revision of it, or the IED placed when the project holds none; the IED of another file
-			 * (an ICD) found in the project is refused with `OPTION_NOT_AVAILABLE` (`meta: { option: 'source', value: 'icd' }`).
+			 * Operation to perform. Defaults to `template`. `template`: the IED of the project placed from a template ISD or an
+			 * ICD is updated from a newer version of it (found by lineage, else started from `targetInstance`, see
+			 * `ReportInstance.correlation`), or the IED placed when the project holds none.
 			 * `fork`: on an open ISD holding the source IED's uuid (another version of the same file), its IED is updated, its
 			 * Communication and its specification with it; into a project, a first placement keeping the file's identity,
 			 * refused with `OPTION_NOT_AVAILABLE` when the project already holds the IED or an element of its specification by
@@ -138,8 +138,9 @@ export type LifecycleVerbTarget =
 			scenario?: LifecycleScenario
 			/**
 			 * The IED of the project a `template` update starts from: required when the project holds several instances of
-			 * the source IED, and refused when it names no instance (the project holding none included), both with
-			 * `TARGET_INSTANCE_REQUIRED`. Not read by a `fork` nor by `instantiate`.
+			 * the source IED; when none carries its lineage, an ICD's update starts from it (a real IED of the file's type
+			 * carrying a lineage). Refused when it names no IED the update may start from, with `TARGET_INSTANCE_REQUIRED`.
+			 * Not read by a `fork` nor by `instantiate`.
 			 */
 			targetInstance?: Scl.Ref<'IED'>
 			/**
