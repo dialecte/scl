@@ -240,7 +240,11 @@ function classOfIedName(params: { iedName: string; landing: Landing }): Referenc
 	return landing.presentIeds.has(iedName) ? 'present' : 'absent'
 }
 
-/** Inputs and outputs bound to an IED by name: classified, then kept or reduced; unbound ones name nothing. */
+/**
+ * Inputs and outputs bound to an IED: classified by the uuids they carry when they carry one (the uuid and the names of a
+ * reference are coherent, so the uuid decides where the names would only guess), else by the IED they name; then kept or
+ * reduced. Unbound ones name nothing.
+ */
 function decideBindings(params: {
 	records: HolderRecords
 	landing: Landing
@@ -260,9 +264,11 @@ function decideBindings(params: {
 			},
 		)
 		if (!iedName && uuids.length === 0) return []
-		const referenceClass = iedName
-			? classOfIedName({ iedName, landing })
-			: classOfUuid({ uuids, landing })
+		// a uuid names its target whatever the names say (a homonym of another project names something else)
+		const referenceClass =
+			uuids.length > 0
+				? classOfUuid({ uuids, landing })
+				: classOfIedName({ iedName: iedName ?? '', landing })
 		const action = policy[family][referenceClass]
 		assertBindingAction({ record, family, action })
 		return [

@@ -655,21 +655,21 @@
 				"know if an FSD",
 				"ASD or SSD is the same file"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:81"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:84"
 		},
 		{
 			"path": "doc.query.lifecycle.scenarioOf.ied",
 			"root": "q",
 			"otherRoutes": [],
 			"signature": "(params: IedScenarioOfParams) => Promise<IedScenario | Refused>",
-			"summary": "The scenario an IED operation runs with, or why it is refused, before anything is reported or written. The consumer tells what it does: it updates the IED of the open document `targetInstance` names, or, without one, places the source IED. - placed: the IED of an ISD instance file keeps its identity (`fork`), any other is a new IED (`instantiate`); - updated: on an open ISD, another version of its file or the IED of another ISD instance file is a `fork` of it, any other source is the template the IED was placed from (`template`).",
+			"summary": "The scenario an IED operation runs with, or why it is refused, before anything is reported or written. The consumer tells what it does: it updates the IED of the open document `targetInstance` names, or, without one, places the source IED. - placed: the IED of an instance file (an ISD instance, an IID) keeps its identity (`fork`), any other is a new IED (`instantiate`); - updated: on an open ISD, another version of its file or the IED of another ISD instance file is a `fork` of it, any other source is the template the IED was placed from (`template`).",
 			"intents": [
 				"tell whether an ISD places a new IED",
 				"forks or updates an IED",
 				"check an ISD is a version of the open ISD before a review",
 				"know the lifecycle scenario of an IED file"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:40"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:42"
 		},
 		{
 			"path": "doc.query.lifecycle.sourceRoot.asd",
@@ -1311,15 +1311,17 @@
 			"root": "tx",
 			"otherRoutes": [],
 			"signature": "(params: IedParams) => Promise<IedResult>",
-			"summary": "Place the IED of a source file (a template ISD, an ICD) in a project as a new IED, or the IED of an ISD instance file (not named `SPECIFICATION`) as a fork, keeping its identity. An ISD instance placed otherwise, an IED `template` or `fork` finds in the project, and a fork whose specification the project already holds part of by uuid, are refused with `OPTION_NOT_AVAILABLE` before anything is written.",
+			"summary": "Place the IED of a source file (a template ISD, an ICD) in a project as a new IED, or the IED of an instance file (an ISD instance, not named `SPECIFICATION`, or an IID) as a fork, keeping its identity: its uuids as the file gives them, a uuid minted for an element the file gives none. An instance file placed otherwise, an IED `template` or `fork` finds in the project, and a fork whose IED or what it places with it (an ISD's specification, an IID's connections) the project already holds part of by uuid, are refused with `OPTION_NOT_AVAILABLE` before anything is written; the uuid is checked before the name.",
 			"intents": [
-				"place an IED from an ISD or ICD in a project",
+				"place an IED from an ISD",
+				"ICD or IID in a project",
+				"add an IED from an IID keeping its identity",
 				"instantiate a template IED",
 				"add an IED from a file as a new IED",
 				"place an ISD with its specification (functions and LNodes) in a project",
 				"import an ISD instance keeping its identity"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/instantiate/transaction/ied.ts:56"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/instantiate/transaction/ied.ts:70"
 		},
 		{
 			"path": "tx.lifecycle.instantiate.resolveTargetStructure",

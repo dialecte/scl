@@ -146,6 +146,19 @@ export const IID_REFERENCE_POLICY: ReferencePolicy = {
 	output: { inside: 'keep', present: 'keep-listed', absent: 'keep-listed' },
 }
 
+/**
+ * The IED of an IID joining a project: references to an IED the project holds kept (an input or output listed), those to
+ * an IED it does not hold cut as for a file of one real IED (an input or output without its source, a receiver or report
+ * client left out), associations, key distribution entries and supervisions kept and listed.
+ */
+export const IID_ADD_REFERENCE_POLICY: ReferencePolicy = {
+	input: { inside: 'keep', present: 'keep-listed', absent: 'reduce' },
+	output: { inside: 'keep', present: 'keep-listed', absent: 'reduce' },
+	'client-list': { inside: 'keep', present: 'keep', absent: 'remove' },
+	association: { inside: 'keep', present: 'keep', absent: 'keep-listed' },
+	supervision: { inside: 'keep', present: 'keep-listed', absent: 'keep-listed' },
+}
+
 /** The kinds of process reference a copy reads. */
 export const PROCESS_REFERENCE_FAMILY_NAMES = [
 	'source-signal',

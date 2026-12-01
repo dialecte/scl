@@ -12,6 +12,7 @@ import {
 	leftOutRefIds,
 } from '@/v2019C1/extensions/lifecycle/engine/decide'
 import { ied as instantiateIed } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
+import { PLACED_IED_FILE_TYPES } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/ied.constants'
 import { resolveIedScenario } from '@/v2019C1/extensions/lifecycle/layers/ied/resolve-ied-instance'
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 import { reconcileIed } from '@/v2019C1/extensions/lifecycle/update/transaction/ied'
@@ -25,12 +26,13 @@ import type * as Core from '@dialecte/core'
 
 /**
  * Write the first placement of an IED a report lists (`instantiate.ied`): a template ISD's or an ICD's IED as a new
- * one, an ISD instance's as a fork keeping its identity, an ISD's with the specification it carries beside it, where the
+ * one, an ISD instance's or an IID's as a fork keeping its identity (an IID's references to IEDs the project does not
+ * hold cut, as the report lists), an ISD's with the specification it carries beside it, where the
  * consumer mapped its levels and without what the consumer left out, unless the IED's group is skipped; then each report
  * node annotated with what it became. What the report does not offer is refused before anything is written, with
  * `OPTION_NOT_AVAILABLE` (checked again by `instantiate.ied`, so a report applied twice is refused): an IED read from an
- * IID or an SCD, an ISD instance placed other than as a fork, an IED the project already holds, a fork whose IED or
- * specification the project holds an element of by its uuid.
+ * SCD, an instance file placed other than as a fork, an IED the project already holds, a fork whose IED or what it
+ * places with it the project holds an element of by its uuid.
  */
 export async function applyIed(
 	tx: Core.Transaction<Config>,
@@ -120,8 +122,9 @@ async function applyIedUpdate(
 
 /** The type of file an IED is placed from: the report refused another. */
 function placedFileType(fileType: SclFileType | undefined): PlacedIedFileType {
-	if (fileType === 'ISD' || fileType === 'ICD') return fileType
+	const placed = PLACED_IED_FILE_TYPES.find((type) => type === fileType)
+	if (placed) return placed
 	return throwDialecteError('ASSERTION_FAILED', {
-		detail: `apply (ied): an IED is placed from an ISD or an ICD, not from ${String(fileType)}`,
+		detail: `apply (ied): an IED is placed from an ISD, an ICD or an IID, not from ${String(fileType)}`,
 	})
 }

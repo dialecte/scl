@@ -110,18 +110,13 @@ describe('query.lifecycle.scenarioOf.ied - the scenario of an IED placed', () =>
 				}),
 			},
 		},
-		'an IED read from an IID -> refused, the source is not read': {
+		'an IED read from an IID -> placed as a fork: it keeps its identity': {
+			// the ISD instance of BCU1 read under an IID's extension; South holds no uuid of its IED
 			targetXml: projectSouth,
 			openName: 'South.scd',
 			sourceXml: isdInstanceOfBcu1,
 			sourceName: 'BCU1.iid',
-			expected: {
-				refused: expect.objectContaining({
-					code: 'OPTION_NOT_AVAILABLE',
-					reason: 'source-not-read',
-					meta: { option: 'source', value: 'iid' },
-				}),
-			},
+			expected: { scenario: 'fork', sameFile: false },
 		},
 		'a source of an extension no IED is read from -> refused, the extension': {
 			targetXml: projectSouth,

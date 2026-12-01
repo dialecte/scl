@@ -1,10 +1,12 @@
 import {
 	FILE_IDENTITY_TAGS,
 	HELD_ELEMENT_RANK,
-	IDENTITY_KEEPING_FILE_TYPES,
+	IED_PLACED_WITH_ITS_FILE,
 	LANDED_ON_TAGS,
+	UNPLACED_IED_FILE_TYPES,
 } from './ied-placement.constants'
-import { isIsdInstance } from './is-isd-instance'
+import { instanceFileKind } from './instance-file'
+import { readIedCommunication } from './read-ied-communication'
 
 import { findInstancesByTemplateUuid } from '@/v2019C1/extensions/lifecycle/instance'
 import { isRefused, orThrowRefusal, refuse } from '@/v2019C1/extensions/lifecycle/refusal'
@@ -15,9 +17,12 @@ import { readAttribute } from '@/v2019C1/helpers'
 
 import type {
 	AssertIedPlacementParams,
+	FindHeldPlacedElementParams,
 	HeldElement,
 	IedSource,
+	ReadPlacedRecordsParams,
 	UuidRecord,
+	UuidRecordsOfParams,
 } from './assert-ied-placement.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { Refused } from '@/v2019C1/extensions/lifecycle/refusal.types'
@@ -28,14 +33,15 @@ import type * as Core from '@dialecte/core'
  * `OPTION_NOT_AVAILABLE`: the IED of a template ISD or of an ICD is placed as a new IED, the IED of an ISD instance file
  * as a fork only, keeping its identity, and into a project only a first placement (another version of an open ISD
  * updates it, see `resolveIedScenario`).
- *  - an IED read from an IID or an SCD: `meta: { option: 'source', value: 'iid' | 'scd' }`;
- *  - the IED of an ISD instance file (an ISD whose IED is not named `SPECIFICATION`) placed other than as a fork:
- *    `meta: { option: 'source', value: 'isd-instance' }`;
+ *  - an IED read from an SCD: `meta: { option: 'source', value: 'scd' }`;
+ *  - the IED of an instance file placed other than as a fork, keeping its identity: an ISD instance (an ISD whose IED
+ *    is not named `SPECIFICATION`), `meta: { option: 'source', value: 'isd-instance' }`; an IID, `value: 'iid'`;
  *  - `template` or `fork` finding the IED already in the project (an IED carrying its uuid as lineage, or as its own
  *    uuid for a fork): `meta: { option: 'scenario', value }`. `instantiate` places a new IED whatever the project holds;
- *  - a fork whose IED or specification (the file's substation section) the project holds any element of by its uuid,
- *    whatever kind of element holds that uuid there: `meta: { option: 'scenario', value: 'fork', held: { tagName, path }
- *    }`, `held` naming the project's element holding it. A fork keeps the
+ *  - a fork whose IED or what it places with it the project holds any element of by its uuid, whatever kind of element
+ *    holds that uuid there: `meta: { option: 'scenario', value: 'fork', held: { tagName, path } }`, `held` naming the
+ *    project's element holding it. What a fork places with its IED: the specification an ISD carries beside it (its
+ *    substation section); for another file (an IID), the IED's connections only. A fork keeps the
  *    file's uuids: placed beside what the project holds, it would hold one uuid twice; what the project holds of it is
  *    an update, never a placement beside it.
  */
@@ -52,7 +58,7 @@ export async function checkIedPlacement(
 	query: Core.Query<Config>,
 	params: AssertIedPlacementParams,
 ): Promise<Refused | undefined> {
-	const { sourceQuery, scenario, operation } = params
+	const { scenario, operation } = params
 	const source = await checkIedSource(params)
 	if (isRefused(source)) return source
 	const { matchesInstances, matchKey } = scenarioPolicy({ scenario })
@@ -70,7 +76,7 @@ export async function checkIedPlacement(
 			detail: `${operation}: "${scenario}" finds the IED in the project: into a project, only a first placement is offered`,
 		})
 	if (scenario !== 'fork') return undefined
-	const held = await findHeldPlacedElement(query, { sourceQuery })
+	const held = await findHeldPlacedElement(query, { ...params, iedName: source.name })
 	if (!held) return undefined
 	return refuse({
 		code: 'OPTION_NOT_AVAILABLE',
@@ -82,47 +88,54 @@ export async function checkIedPlacement(
 
 /**
  * The refusal of a source an IED is not read from yet, with `OPTION_NOT_AVAILABLE` (`meta: { option: 'source', value }`):
- * an IID or an SCD (`'iid'` / `'scd'`), an ISD instance file other than as a fork (`'isd-instance'`). Otherwise the
- * source IED's name and uuid, read once.
+ * an SCD (`'scd'`), an instance file other than as a fork (`'isd-instance'`, `'iid'`). Otherwise the source IED's name
+ * and uuid, read once.
  */
 export async function checkIedSource(
 	params: AssertIedPlacementParams,
 ): Promise<IedSource | Refused> {
 	const { sourceQuery, iedRef, scenario, fileType, operation } = params
-	if (fileType && IDENTITY_KEEPING_FILE_TYPES.has(fileType))
+	if (fileType && UNPLACED_IED_FILE_TYPES.has(fileType))
 		return refuse({
 			code: 'OPTION_NOT_AVAILABLE',
 			reason: 'source-not-read',
 			meta: { option: 'source', value: fileType.toLowerCase() },
-			detail: `${operation}: an IED read from an ${fileType} is not placed yet, only one of a template ISD or an ICD`,
+			detail: `${operation}: an IED read from an ${fileType} is not placed yet, only one of an ISD, an ICD or an IID`,
 		})
 	const { name, uuid } = await sourceQuery.getAttributes(iedRef)
-	if (isIsdInstance({ fileType, iedName: name }) && scenario !== 'fork')
+	const instanceFile = instanceFileKind({ fileType, iedName: name })
+	if (instanceFile && scenario !== 'fork')
 		return refuse({
 			code: 'OPTION_NOT_AVAILABLE',
-			reason: 'isd-instance-not-fork',
-			meta: { option: 'source', value: 'isd-instance' },
-			detail: `${operation}: the IED of an ISD instance file (named "${name}") keeps its identity: it is placed as a fork only`,
+			reason: 'instance-file-not-fork',
+			meta: { option: 'source', value: instanceFile },
+			detail: `${operation}: the IED of an instance file (${fileType}, named "${name}") keeps its identity: it is placed as a fork only`,
 		})
 	return { name, uuid }
 }
 
 /**
  * The element of the project holding, under any tag, a uuid the placement keeps: one the source file gives an element
- * it places (its IED, its specification, a subnetwork it adds). The file's own `Header` is no element placed. A
- * subnetwork lands on the project's subnetwork of its uuid, lineage or name, so a project `SubNetwork` holding the uuid
- * of the source's subnetwork is that subnetwork, no clash (`LANDED_ON_TAGS`); any other element holding it is. Several
- * held: the one of the highest-ranked tag (`HELD_ELEMENT_RANK`), then of the smallest uuid, with its path. One collect
- * of each document (read by tag), one path read.
+ * it places (`readPlacedRecords`: its IED, its connections, an ISD's specification, a subnetwork it adds). The file's
+ * own `Header` is no element placed. A subnetwork lands on the project's subnetwork of its uuid, lineage or name, so a
+ * project `SubNetwork` holding the uuid of the source's subnetwork is that subnetwork, no clash (`LANDED_ON_TAGS`); any
+ * other element holding it is. Several held: the one of the highest-ranked tag (`HELD_ELEMENT_RANK`), then of the
+ * smallest uuid, with its path. One collect of each document (read by tag), one path read.
  */
 async function findHeldPlacedElement(
 	query: Core.Query<Config>,
-	params: { sourceQuery: Core.Query<Config> },
+	params: FindHeldPlacedElementParams,
 ): Promise<HeldElement | undefined> {
-	const sourceRecords = await readUuidRecords(params.sourceQuery, { leaveOut: FILE_IDENTITY_TAGS })
+	const placedRecords = await readPlacedRecords(params)
+	const sourceRecords = uuidRecordsOf({ records: placedRecords, leaveOut: FILE_IDENTITY_TAGS })
 	const placedTags = new Map(sourceRecords.map(({ uuid, ref }) => [uuid, ref.tagName] as const))
 	if (placedTags.size === 0) return undefined
-	const projectRecords = await readUuidRecords(query, { leaveOut: new Set() })
+	const projectRoot = await query.getRoot()
+	const projectFound = await query.findDescendants(projectRoot)
+	const projectRecords = uuidRecordsOf({
+		records: Object.values(projectFound).flat(),
+		leaveOut: new Set(),
+	})
 	const [first] = projectRecords
 		.filter(function clashes({ uuid, ref }) {
 			const sourceTag = placedTags.get(uuid)
@@ -146,19 +159,46 @@ function rankOf(record: UuidRecord): number {
 	return index === -1 ? HELD_ELEMENT_RANK.length : index
 }
 
-/** The elements of a document carrying a uuid, but those of the tags left out: one collect under its root. */
-async function readUuidRecords(
-	query: Core.Query<Config>,
-	params: { leaveOut: ReadonlySet<string> },
-): Promise<UuidRecord[]> {
-	const root = await query.getRoot()
-	const found = await query.findDescendants(root)
-	return Object.values(found)
-		.flat()
-		.flatMap(function uuidRecordOf(record) {
-			if (params.leaveOut.has(record.tagName)) return []
-			const uuid = readAttribute({ record, name: 'uuid' })
-			const ref = { tagName: record.tagName, id: record.id } as Scl.Ref<Scl.ElementsOf>
-			return uuid ? [{ uuid, ref }] : []
-		})
+/**
+ * The records of the source a fork places: the whole file for one placed with what it carries beside its IED (an ISD),
+ * else the IED with its subtree, its connections (`readIedCommunication`: each `ConnectedAP` of its access points, with
+ * what it holds) and the `SubNetwork`s holding them (added when the project holds none of theirs): the file's process
+ * part, its other IEDs and their connections are not placed.
+ */
+async function readPlacedRecords(params: ReadPlacedRecordsParams): Promise<Core.AnyRawRecord[]> {
+	const { sourceQuery, iedRef, iedName, fileType } = params
+	if (!fileType || IED_PLACED_WITH_ITS_FILE.has(fileType)) {
+		const root = await sourceQuery.getRoot()
+		const found = await sourceQuery.findDescendants(root)
+		return Object.values(found).flat()
+	}
+	const { connections } = await readIedCommunication(sourceQuery, { iedRef, iedName })
+	const roots = [
+		iedRef,
+		...[...connections].map((id) => ({ tagName: 'ConnectedAP' satisfies Scl.ElementsOf, id })),
+	]
+	const records = await sourceQuery.any.getRecords(roots)
+	const below = await sourceQuery.any.findDescendantsOfEach(roots)
+	const placed = records.flatMap((record) => (record ? [record] : []))
+	const subNetworkRefs = placed.flatMap((record) =>
+		record.tagName === ('ConnectedAP' satisfies Scl.ElementsOf) && record.parent
+			? [record.parent]
+			: [],
+	)
+	const subNetworks = await sourceQuery.any.getRecords(subNetworkRefs)
+	return [
+		...placed,
+		...below.flatMap((found) => Object.values(found).flat()),
+		...subNetworks.flatMap((record) => (record ? [record] : [])),
+	]
+}
+
+/** The records carrying a uuid, but those of the tags left out. Pure. */
+function uuidRecordsOf(params: UuidRecordsOfParams): UuidRecord[] {
+	return params.records.flatMap(function uuidRecordOf(record) {
+		if (params.leaveOut.has(record.tagName)) return []
+		const uuid = readAttribute({ record, name: 'uuid' })
+		const ref = { tagName: record.tagName, id: record.id } as Scl.Ref<Scl.ElementsOf>
+		return uuid ? [{ uuid, ref }] : []
+	})
 }

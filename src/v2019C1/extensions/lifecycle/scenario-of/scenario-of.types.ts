@@ -50,6 +50,8 @@ export type PickIedScenarioParams = {
 	updates: boolean
 	/** The source IED is the IED of an ISD instance file. */
 	sourceIsIsdInstance: boolean
+	/** The source IED is the IED of an instance file (an ISD instance, an IID): placed, it keeps its identity. */
+	sourceKeepsIdentity: boolean
 	/** The open document is an ISD. */
 	onOpenIsd: boolean
 	sameFile: boolean
