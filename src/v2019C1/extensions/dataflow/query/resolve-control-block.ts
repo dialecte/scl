@@ -6,7 +6,7 @@ import { targetTagsOf } from '@/v2019C1/extensions/reference/query/ied-tuple/tar
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type { DataflowContext } from './dataflow-context.types'
-import type { ControlBlockNode, IedNode } from './ied-section.types'
+import type { ControlBlockNode, IedNode, IedSection } from './ied-section.types'
 
 /**
  * The control block an ExtRef names: the one its uuid names, else the one its names name (its
@@ -18,8 +18,18 @@ export async function resolveControlBlock(params: {
 	context: DataflowContext
 }): Promise<ControlBlockNode | undefined> {
 	const { extRef, context } = params
+	const iedSection = await context.iedSection()
+	return resolveControlBlockInSection({ extRef, iedSection })
+}
+
+/** Resolves a binding against the already-read indexes without another asynchronous context lookup. */
+export function resolveControlBlockInSection(params: {
+	extRef: IedNode<'ExtRef'>
+	iedSection: IedSection
+}): ControlBlockNode | undefined {
+	const { extRef, iedSection } = params
 	const { record, ancestry } = extRef
-	const { controlBlocksByUuid, controlBlocksByAddress } = await context.iedSection()
+	const { controlBlocksByUuid, controlBlocksByAddress } = iedSection
 
 	const uuid = readAttribute({
 		record,

@@ -19,7 +19,12 @@ import type { MappedLNodes } from '@/v2019C1/extensions/reference/query/resolve/
 import type * as Core from '@dialecte/core'
 
 /** A context whose facts are read on first use and kept for the rest of the call. */
-export function createDataflowContext(query: Core.Query<Config>): DataflowContext {
+export function createDataflowContext(
+	query: Core.Query<Config>,
+	params: {
+		iedSection?: IedSection
+	} = {},
+): DataflowContext {
 	let processSection: Promise<ProcessSection> | undefined
 	let iedSection: Promise<IedSection> | undefined
 	let extRefsByControlBlock: Promise<ReadonlyMap<string, readonly IedNode<'ExtRef'>[]>> | undefined
@@ -36,7 +41,7 @@ export function createDataflowContext(query: Core.Query<Config>): DataflowContex
 			return processSection
 		},
 		iedSection() {
-			iedSection ??= readIedSection(query)
+			iedSection ??= params.iedSection ? Promise.resolve(params.iedSection) : readIedSection(query)
 			return iedSection
 		},
 		unusedDataSection() {
