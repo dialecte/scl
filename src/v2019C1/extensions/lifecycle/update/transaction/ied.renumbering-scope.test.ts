@@ -16,9 +16,9 @@ import type { SclTest } from '@/v2019C1/test'
 
 // An update that does not start from the IED the consumer names (an ISD template update, found by lineage) renumbers
 // nothing: BCU1's own RREC1 is the RREC1 the revision gains, paired by its key as before.
-describe('tx.lifecycle.apply - an update not started from the IED, a project logical node holding a key the source adds', () => {
+describe('tx.lifecycle.update.ied - an update not started from the IED, a project logical node holding a key the source adds', () => {
 	const testCases: SclTest.TestCases = {
-		'BCU1 holding its own RREC1, the revision gaining RREC1, each group at its suggested action → one RREC1, the project s, its inst kept':
+		'BCU1 holding its own RREC1, the revision gaining RREC1, no report → one RREC1, the project s, its inst kept':
 			{
 				// the revision gains RREC1 in PROT; BCU1's RREC1 there (b0000000-...-0099) carries no templateUuid
 				sourceXml: isdTemplateRevised,
@@ -39,17 +39,17 @@ describe('tx.lifecycle.apply - an update not started from the IED, a project log
 			xml: testCase.sourceXml,
 			fileName: 'BCU_Template.isd',
 		})
-		const lifecycle = {
-			verb: 'ied',
-			sourceQuery,
-			ref: await onlyIed({ sourceQuery }),
-			anchor: await projectRoot(target.query),
-			targetInstance: { tagName: 'IED', id: 'bcu1' },
-		} as const
-		const report = await target.query.lifecycle.report(lifecycle)
-		await target.transaction(async function applyTheUpdate(tx) {
-			// no group named: each at its suggested action
-			await tx.lifecycle.apply({ ...lifecycle, report, resolution: { decisions: new Map() } })
+		const iedRef = await onlyIed({ sourceQuery })
+		const anchor = await projectRoot(target.query)
+		// no report: everything the revision brings is written, so nothing gates a renumbering but the update's own rule
+		await target.transaction(async function updateTheIed(tx) {
+			await tx.lifecycle.update.ied({
+				sourceQuery,
+				iedRef,
+				anchor,
+				fileType: 'ISD',
+				targetInstance: { tagName: 'IED', id: 'bcu1' },
+			})
 		})
 		return { assertOn: 'target' }
 	}
