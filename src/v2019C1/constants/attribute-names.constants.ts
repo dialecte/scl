@@ -14,6 +14,12 @@ export const ENGINEERING_RIGHT_ATTRIBUTE = 'engRight' satisfies Scl.AttributesOf
 /** The engineering right that blocks every change of an IED: such an IED is never written. */
 export const FIXED_ENGINEERING_RIGHT = 'fix'
 
+/** The engineering right of an IED received to add data flow to it. */
+export const DATAFLOW_ENGINEERING_RIGHT = 'dataflow'
+
+/** The attribute naming the project that owns an IED. */
+export const OWNER_ATTRIBUTE = 'owner' satisfies Scl.AttributesOf<'IED'>
+
 /** Where an input (ExtRef) or output (ExtCtrl) lands in its own device: its internal address. */
 export const INTERNAL_ADDRESS_ATTRIBUTE = 'intAddr' satisfies Scl.AttributesOf<'ExtRef'> &
 	Scl.AttributesOf<'ExtCtrl'>

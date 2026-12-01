@@ -15,6 +15,7 @@ import {
 import { collectWithAncestry } from '@/v2019C1/extensions/reference/query/find/collect-with-ancestry'
 import { targetKey } from '@/v2019C1/extensions/reference/query/ied-tuple/target-key'
 import { targetTupleAddress } from '@/v2019C1/extensions/reference/query/ied-tuple/target-tuple-address'
+import { readAttribute } from '@/v2019C1/helpers'
 
 import type { ControlBlockNode, IedNode, IedSection } from './ied-section.types'
 import type { SectionNode } from './section-node.types'
@@ -49,11 +50,11 @@ export async function readIedSection(query: Core.Query<Config>): Promise<IedSect
 	const registrationsOf = new Map<string, IedNode<'IEDName' | 'ClientLN'>[]>()
 
 	for (const sectionNode of nativeSectionNodesOf(collected)) {
-		const node = inIed(sectionNode)
+		const node = iedNodeOf(sectionNode)
 		if (!node) continue
 		const { tagName } = node.record
 
-		const uuid = await query.any.getAttribute(node.record, { name: 'uuid' })
+		const uuid = readAttribute({ record: node.record, name: 'uuid', defaults: 'none' })
 
 		if (tagName === 'IED') {
 			const name = getPathSegment(node.record)?.segment
@@ -157,7 +158,7 @@ function elementPath(node: SectionNode): string | undefined {
 }
 
 /** The node with the IED, logical device and logical node holding it (itself, for a logical node). */
-function inIed(node: SectionNode): IedNode | undefined {
+export function iedNodeOf(node: SectionNode): IedNode | undefined {
 	const { record, ancestry } = node
 	const scope = [...ancestry, record]
 	const ied = scope.find((candidate) => candidate.tagName === 'IED')

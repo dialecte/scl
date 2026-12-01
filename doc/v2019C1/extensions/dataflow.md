@@ -228,7 +228,10 @@ Unlinks a signal from the element implementing it: its uuid (`extRefUuid` / `ext
 
 ```ts
 const ended = await doc.transaction((tx) =>
-	tx.dataflow.unsubscribe({ extRefs: [{ tagName: 'ExtRef', id }] }),
+	tx.dataflow.unsubscribe({
+		extRefs: [{ tagName: 'ExtRef', id }],
+		cleanup: 'unused-data',
+	}),
 )
 // UnsubscribeResult
 ```
@@ -256,18 +259,41 @@ transaction:
   `setSrcRef` value naming it in the subscriber's LGOS / LSVS is cleared (its `Val` removed); the logical node stays.
 - **Engineering rights.** An IED whose `engRight` is `fix` is never written: when it holds a given `ExtRef`, the call is refused with `DATAFLOW_UNSUBSCRIBE_REFUSED` (`meta: { reason: 'eng-right-fix', ied }`) and
   nothing is written; when it is the publisher, its registrations are kept, listed with `eng-right-fix`.
+- **Publisher data.** The default `cleanup: 'subscriptions'` leaves data sets, entries and control blocks alone.
+  `unused-data` removes `FCDA`s no remaining subscriber of a sending control block reads, then data sets made empty, then
+  control blocks left with no registration, bound `ExtRef` or data set. What may go is read from the publisher's
+  `Services`, each value with its schema default:
+  - **Data sets** (`ConfDataSet`): without it, existing data sets may change; `modify` reads `true` when absent; a data
+    set holding more entries than `maxAttributes` stays (`not-modifiable`).
+  - **Control blocks** (`GSESettings`, `SMVSettings`, `ReportSettings`): a block goes only when no applicable value of
+    its settings is `Fix`; an absent value reads `Fix`, so the block stays (`fixed`). `dataLabel` applies only to
+    GSSE, not GOOSE. A `datSet` reading `Fix` also keeps the data set and its entries (`fixed`). No settings element:
+    the block and its data set stay (`not-modifiable`).
+  - **Report and sampled-value modes** (`ConfReportControl`, `SMVsc`): when a single buffer or delivery mode is
+    specified and cannot be configured, a block of the other type stays (`not-modifiable`).
+  - **Engineering right**: a publisher with `engRight="fix"` or `engRight="dataflow"` keeps its entries, data sets and
+    control blocks, regardless of owner. Their reasons are `eng-right-fix` and `eng-right-dataflow`, respectively.
 
-| Field           | Content                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------- |
-| `unbound`       | the `ExtRef`s kept, their binding cleared                                                         |
-| `removed`       | the `ExtRef`s removed (no internal address)                                                       |
-| `unlinked`      | the `SourceRef`s no longer linked                                                                 |
-| `registrations` | each `IEDName` / `ClientLN` removed (`deleted`) or cleared to its IED (`cleared`, `attributes`)   |
-| `supervisions`  | the `setSrcRef` `DAI`s whose value was cleared                                                    |
-| `kept`          | each registration kept, with `why`: `indexed-position`, `buffered-preconfigured`, `eng-right-fix` |
+  A still-used element stays as `used`. Every kept element is listed in `kept`. Deleting a GOOSE or sampled-value block
+  also removes its communication entry through the normal delete cascade.
 
-A reference that is not an input of an IED is refused with `ELEMENT_NOT_FOUND`. The data the control block sends (its
-data set and entries) and its configuration revision are not touched.
+- **Configuration revision.** Every surviving report, GOOSE or sampled-value control block whose data-set structure or
+  reference changes rises once by 10,000. Invalid counters and counters that would overflow stay unchanged.
+
+| Field           | Content                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------- |
+| `unbound`       | the `ExtRef`s kept, their binding cleared                                                       |
+| `removed`       | the `ExtRef`s removed (no internal address)                                                     |
+| `unlinked`      | the `SourceRef`s no longer linked                                                               |
+| `registrations` | each `IEDName` / `ClientLN` removed (`deleted`) or cleared to its IED (`cleared`, `attributes`) |
+| `supervisions`  | the `setSrcRef` `DAI`s whose value was cleared                                                  |
+| `kept`          | kept registrations and publisher data, with their registration or cleanup reason                |
+| `fcdas`         | the data-set entries removed by `unused-data` cleanup                                           |
+| `dataSets`      | the empty data sets removed by `unused-data` cleanup                                            |
+| `controlBlocks` | the unused control blocks removed by `unused-data` cleanup                                      |
+| `confRevs`      | each changed control block's revision, as `{ controlBlock, from, to }`                          |
+
+A reference that is not an input of an IED is refused with `ELEMENT_NOT_FOUND`.
 
 A `ClientLN` kept for its position is not removed by a later unsubscribe that leaves it last. Only the first
 supervision (in document order) naming the control block in the subscriber is cleared.
@@ -290,4 +316,5 @@ Exported from `@dialecte/scl/v2019C1`; the runtime extension object is not.
 | `CompanionsOfParams`                                                  | the parameters of `companionsOf`                                                   |
 | `UnsubscribeParams`, `UnsubscribeResult`                              | the parameters and result of `unsubscribe`                                         |
 | `RegistrationOperation`, `KeptRegistration`, `KeptRegistrationReason` | a registration removed or cleared, and one kept with why                           |
+| `KeptCleanup`, `KeptCleanupReason`                                    | publisher data kept by cleanup, with why                                           |
 | `UnsubscribeRefusalMeta`                                              | the `meta` of `DATAFLOW_UNSUBSCRIBE_REFUSED`                                       |

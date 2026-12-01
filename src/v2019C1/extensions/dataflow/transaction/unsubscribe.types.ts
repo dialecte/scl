@@ -1,13 +1,24 @@
+import type { KEPT_CLEANUP_REASONS } from '../constants/data-cleanup.constants'
 import type {
 	KeptRegistration,
 	RegistrationOperation,
 } from '../query/plan-subscription-bookkeeping.types'
 import type { Scl } from '@/v2019C1/config'
+import type { ConfRevControlTag } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.types'
+
+export type KeptCleanupReason = (typeof KEPT_CLEANUP_REASONS)[number]
+
+export type KeptCleanup = {
+	element: Scl.Ref<'FCDA' | 'DataSet' | ConfRevControlTag>
+	why: KeptCleanupReason
+}
 
 export type UnsubscribeParams = {
 	extRefs: readonly Scl.Ref<'ExtRef'>[]
 	/** The ExtRefs implementing the same data object signal go too. Default true. */
 	withCompanions?: boolean
+	/** Remove data only subscribers use. Default `subscriptions`. */
+	cleanup?: 'subscriptions' | 'unused-data'
 }
 
 export type UnsubscribeResult = {
@@ -20,7 +31,19 @@ export type UnsubscribeResult = {
 	registrations: RegistrationOperation[]
 	/** The `setSrcRef` values cleared, their LGOS / LSVS kept. */
 	supervisions: Scl.Ref<'DAI'>[]
-	kept: KeptRegistration[]
+	kept: (KeptRegistration | KeptCleanup)[]
+	/** Removed data-set entries. */
+	fcdas: Scl.Ref<'FCDA'>[]
+	/** Removed data sets. */
+	dataSets: Scl.Ref<'DataSet'>[]
+	/** Removed control blocks. */
+	controlBlocks: Scl.Ref<ConfRevControlTag>[]
+	/** Configuration revisions raised by data-set structure or reference changes. */
+	confRevs: {
+		controlBlock: Scl.Ref<ConfRevControlTag>
+		from: string
+		to: string
+	}[]
 }
 
 /** Why an unsubscribe is refused. */

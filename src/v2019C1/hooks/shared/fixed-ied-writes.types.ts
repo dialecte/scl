@@ -1,8 +1,8 @@
+import type { FIXED_IED_REASON } from './fixed-ied-writes.constants'
 import type { Scl } from '@/v2019C1/config'
-import type { KeptRegistrationReason } from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping.types'
 
 /** Why the engine leaves a record as it is: it sits in an IED with the `fix` engineering right. */
-export type FixedIedReason = Extract<KeptRegistrationReason, 'eng-right-fix'>
+export type FixedIedReason = typeof FIXED_IED_REASON
 
 /** An IED with the `fix` engineering right: never written. */
 export type FixedIed = { tagName: 'IED'; id: string; name: string | undefined }
