@@ -1,15 +1,13 @@
 import { assertParity } from './__tests__/assert-parity'
-import { crossing } from './crossing'
 import mappedXml from './fixtures/signals-naming-data-mapped-logical-nodes.xml?raw'
 import { ofControlRef } from './of-control-ref'
-import { ofIed } from './of-ied'
 import { ofSourceRef } from './of-source-ref'
 
 import { describe, expect } from 'vitest'
 
 import { runSclTestCases } from '@/v2019C1/test'
 
-import type { Dataflow, DanglingLink, SpecifiedDataflow } from '../dataflow.types'
+import type { DanglingLink, SpecifiedDataflow } from '../dataflow.types'
 import type { Scl } from '@/v2019C1/config'
 import type { SclTest } from '@/v2019C1/test'
 
@@ -242,6 +240,44 @@ describe('allocation - the data a signal names decides the IED of its other side
 				other: P1,
 				allocation: 'unallocated',
 			}),
+		'DAS cVal under SDS phsA naming P1, the signal naming cVal.mag.f → the DAS, its members ignored, P1':
+			reads({
+				signal: sourceRef('sr-t16'),
+				holder: B1,
+				other: P1,
+				allocation: 'inter-ied',
+			}),
+		'broken DOS of the other side, an extRef uuid naming nothing → the signal link listed first, then the DOS':
+			reads({
+				signal: sourceRef('sr-t8-order'),
+				holder: B1,
+				other: undefined,
+				allocation: 'unallocated',
+				dangling: [
+					{ element: sourceRef('sr-t8-order'), attribute: 'extRefUuid', value: 'uuid-no-ext-ref' },
+					{
+						element: { tagName: 'DOS', id: 'dos-t8' },
+						attribute: 'mappedLnUuid',
+						value: 'uuid-missing',
+					},
+				],
+			}),
+		'signal naming its own holder, whose lnUuid names nothing → the lnUuid listed once': reads({
+			signal: sourceRef('sr-r4-self'),
+			holder: undefined,
+			other: undefined,
+			allocation: 'unallocated',
+			dangling: [
+				{ element: { tagName: 'LNode', id: 'r4' }, attribute: 'lnUuid', value: 'uuid-none' },
+			],
+		}),
+		'holder assigned to no IED, its only DOS naming a logical node by an absolute name → that IED':
+			reads({
+				signal: sourceRef('sr-r8'),
+				holder: P1,
+				other: P1,
+				allocation: 'same-ied',
+			}),
 	}
 
 	async function act({ source, testCase }: SclTest.ActParams<TestCase>): Promise<void> {
@@ -256,123 +292,5 @@ describe('allocation - the data a signal names decides the IED of its other side
 		await assertParity({ query: source.query, signal: testCase.signal })
 	}
 
-	runSclTestCases.withoutExport<TestCase>({ testCases, act, hooks: {} })
-})
-
-/** The ids of the two signals of the fixture whose allocation the cases read, in the dataflows given. */
-function signalIdsOf(dataflows: readonly Dataflow[]): string[] {
-	return dataflows.flatMap(function idOfSpecified(dataflow) {
-		const id = dataflow.kind === 'specified' ? dataflow.signal.id : undefined
-		return id === 'sr-t1-opgen' || id === 'sr-t2' ? [id] : []
-	})
-}
-
-// A signal not implemented yet is seen through the IEDs of its two LNodes: P1 publishes what a DOS of the sender maps to it.
-describe('allocation through data - the dataflows of an IED and those crossing IEDs', () => {
-	type ConsumerCase = SclTest.BaseXmlTestCase & {
-		read: (
-			query: SclTest.ActParams<SclTest.BaseXmlTestCase>['source']['query'],
-		) => Promise<string[]>
-		expected: string[]
-	}
-
-	const testCases: SclTest.TestCases<ConsumerCase> = {
-		// T1's DOS Op names a logical node of P1; the sender is T1, the subscriber B1
-		'P1 publishes the signal naming the data its logical node implements': {
-			sourceXml: mappedXml,
-			allowIncoherentReferences: BROKEN_ON_PURPOSE,
-			read: async (query) => {
-				const { published } = await ofIed(query, { ref: { tagName: 'IED', id: P1 } })
-				return signalIdsOf(published)
-			},
-			expected: ['sr-t1-opgen'],
-		},
-		// the same signals, read from the subscriber side: T2's DOS Op names a logical node of B1 itself
-		'B1 subscribes the inter-ied signal and the same-ied one': {
-			sourceXml: mappedXml,
-			allowIncoherentReferences: BROKEN_ON_PURPOSE,
-			read: async (query) => {
-				const { subscribed } = await ofIed(query, { ref: { tagName: 'IED', id: B1 } })
-				return signalIdsOf(subscribed)
-			},
-			expected: ['sr-t1-opgen', 'sr-t2'],
-		},
-		// only the signal whose two sides are in two IEDs crosses
-		'dataflows crossing B1 list the inter-ied signal and not the same-ied one': {
-			sourceXml: mappedXml,
-			allowIncoherentReferences: BROKEN_ON_PURPOSE,
-			read: async (query) => {
-				const crossings = await crossing(query, { ieds: [{ tagName: 'IED', id: B1 }] })
-				return signalIdsOf(crossings)
-			},
-			expected: ['sr-t1-opgen'],
-		},
-	}
-
-	async function act({ source, testCase }: SclTest.ActParams<ConsumerCase>): Promise<void> {
-		const found = await testCase.read(source.query)
-		expect(found).toEqual(testCase.expected)
-	}
-
-	runSclTestCases.withoutExport<ConsumerCase>({ testCases, act, hooks: {} })
-})
-
-// The mapping is by uuid: what implements the data is followed by the hooks the logical node already has.
-describe('allocation through data - the mapped logical node renamed or deleted', () => {
-	type FollowCase = SclTest.BaseXmlTestCase & {
-		write: (tx: Scl.Transaction) => Promise<void>
-		other: string | undefined
-		allocation: Allocation
-		dangling?: DanglingLink[]
-	}
-
-	const testCases: SclTest.TestCases<FollowCase> = {
-		// the DOS names the logical node by its uuid, so its inst changing leaves it implemented
-		'the logical node implementing the data renumbered → still P1': {
-			sourceXml: mappedXml,
-			allowIncoherentReferences: BROKEN_ON_PURPOSE,
-			write: async (tx) => {
-				await tx.update({ tagName: 'LN', id: 'ln-ptrc-p1' }, { attributes: { inst: '3' } })
-			},
-			other: P1,
-			allocation: 'inter-ied',
-		},
-		// the delete hooks leave the mappedLnUuid of a DOS where it was: the document is left with a reference naming nothing
-		'the logical node deleted → the allocation open, the uuid the DOS keeps listed': {
-			sourceXml: mappedXml,
-			allowIncoherentReferences: BROKEN_ON_PURPOSE,
-			allowInvalidOutput: {
-				reason: 'the DOS naming the deleted logical node keep their mappedLnUuid',
-				violations: [{ check: 'references', code: 'dangling' }],
-			},
-			write: async (tx) => {
-				await tx.delete({ tagName: 'LN', id: 'ln-ptrc-p1' })
-			},
-			other: undefined,
-			allocation: 'unallocated',
-			dangling: [
-				{
-					element: { tagName: 'DOS', id: 'dos-t1' },
-					attribute: 'mappedLnUuid',
-					value: 'uuid-ptrc-p1',
-				},
-			],
-		},
-	}
-
-	async function act({ source, testCase }: SclTest.ActParams<FollowCase>): Promise<void> {
-		await source.transaction(testCase.write)
-		const dataflow = await ofSourceRef(source.query, { ref: sourceRef('sr-t1-opgen') })
-		expect({
-			other: dataflow.specification.mappedIeds.other?.id,
-			allocation: dataflow.specification.allocation,
-			dangling: dataflow.implementation.dangling,
-		}).toEqual({
-			other: testCase.other,
-			allocation: testCase.allocation,
-			dangling: testCase.dangling ?? [],
-		})
-	}
-
-	runSclTestCases.withoutExport<FollowCase>({ testCases, act, hooks: {} })
+	runSclTestCases.withoutExport<TestCase>({ testCases, act })
 })

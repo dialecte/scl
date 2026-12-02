@@ -33,6 +33,8 @@ describe('all - the store reads of signals naming mapped data', () => {
 		// the same document with the DOS, SDS and DAS removed
 		'the same signals, the data not mapped': {
 			sourceXml: unmappedXml,
+			allowIncoherentReferences:
+				'the fixture holds an lnUuid and an extRefUuid naming nothing on purpose',
 			expectedStoreReads: 115,
 		},
 	}

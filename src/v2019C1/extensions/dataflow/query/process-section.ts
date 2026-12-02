@@ -48,13 +48,16 @@ export async function readProcessSection(query: Core.Query<Config>): Promise<Pro
 					ancestor.tagName === 'LNode' || MAPPED_DATA_PARENT_TAG_SET.has(ancestor.tagName),
 			)
 			const data = node as SectionNode<'DOS' | 'SDS' | 'DAS'>
-			if (parent)
-				mappedDataChildren.set(parent.id, [...(mappedDataChildren.get(parent.id) ?? []), data])
-			if (nearestLNode)
-				mappedDataOfLNode.set(nearestLNode.id, [
-					...(mappedDataOfLNode.get(nearestLNode.id) ?? []),
-					data,
-				])
+			if (parent) {
+				const siblings = mappedDataChildren.get(parent.id) ?? []
+				siblings.push(data)
+				mappedDataChildren.set(parent.id, siblings)
+			}
+			if (nearestLNode) {
+				const ofLNode = mappedDataOfLNode.get(nearestLNode.id) ?? []
+				ofLNode.push(data)
+				mappedDataOfLNode.set(nearestLNode.id, ofLNode)
+			}
 		}
 		if (record.tagName === 'LNode') lnodes.set(record.id, node as SectionNode<'LNode'>)
 		if (record.tagName === 'LNodeSpecNaming' && nearestLNode) {

@@ -1,5 +1,3 @@
-import { DATA_NODES_BY_SECTION } from './resolve-data-allocation.constants'
-
 import { MAPPED_NAME_REFS } from '@/v2019C1/extensions/reference/constants'
 import { isUnassignedLNode } from '@/v2019C1/extensions/reference/query/resolve/read-implementations'
 import { resolveMappedDataFrom } from '@/v2019C1/extensions/reference/query/resolve/resolve-mapped-data-from'
@@ -7,6 +5,7 @@ import { readAttributes } from '@/v2019C1/helpers'
 
 import type { DanglingLink } from '../dataflow.types'
 import type { DataflowContext } from './dataflow-context.types'
+import type { ProcessSection } from './process-section.types'
 import type { MappedDataNode, SideAllocation, SignalData } from './resolve-data-allocation.types'
 import type { SectionNode } from './section-node.types'
 import type { MappedDataSource } from '@/v2019C1/extensions/reference/query/resolve/resolve-mapped-data-from.types'
@@ -37,7 +36,7 @@ export async function resolveSideAllocation(params: {
 	const deciding = chain.findLast((node) => namesImplementation(node))
 	const chainDangling = chain.flatMap((node) => brokenMappedUuid({ node, index }))
 	if (deciding) {
-		const ln = await implementerOfData({ node: deciding, section, index, mapped })
+		const ln = await implementerOfData({ node: deciding, index, mapped })
 		return { ied: ln?.ied, dangling: [...chainDangling, ...lnodeDangling] }
 	}
 	const own = mapped.get(lnode.record.id)?.ied
@@ -45,49 +44,44 @@ export async function resolveSideAllocation(params: {
 		return { ied: own, dangling: [...chainDangling, ...lnodeDangling] }
 	}
 	return {
-		ied: iedOfAllData({ lnode, section, index }),
+		ied: await iedOfAllData({ lnode, section, index, mapped }),
 		dangling: [...chainDangling, ...lnodeDangling],
 	}
 }
 
 /**
  * The `DOS`, then the `SDS` and the `DAS` below it, that the data a signal names runs through, outermost first: the
- * matching prefix, possibly empty. A data object `PhV.phsA` is the `DOS` `PhV` and its `SDS` `phsA`; a data attribute
- * `cVal.mag.f` its `SDS` for every segment but the last, the last being a `DAS`. An index (`ix`) is written `name(ix)`.
+ * matching prefix, possibly empty. A data object `PhV.phsA` is the `DOS` `PhV` and its `SDS` `phsA`; the first segment of
+ * a data attribute (`cVal` of `cVal.mag.f`) is the `DAS` below the last of them, the segments after it (the members of a
+ * structured attribute) have no element and are ignored. An indexed record answers to its name.
  */
 function matchedDataChain(params: {
 	lnode: SectionNode<'LNode'>
 	data: SignalData | undefined
-	section: Awaited<ReturnType<DataflowContext['processSection']>>
+	section: ProcessSection
 }): MappedDataNode[] {
 	const { lnode, data, section } = params
 	if (!data?.doName) return []
-	const doSegments = data.doName.split('.')
-	const daSegments = data.daName ? data.daName.split('.') : []
+	const attributeName = data.daName?.split('.')[0]
 	const wanted = [
-		...doSegments.map((name, position) => ({ name, tagName: position === 0 ? 'DOS' : 'SDS' })),
-		...daSegments.map((name, position) => ({
-			name,
-			tagName: position === daSegments.length - 1 ? 'DAS' : 'SDS',
-		})),
+		...data.doName
+			.split('.')
+			.map((name, position) => ({ name, tagName: position === 0 ? 'DOS' : 'SDS' })),
+		...(attributeName ? [{ name: attributeName, tagName: 'DAS' }] : []),
 	]
 	const chain: MappedDataNode[] = []
 	let parentId = lnode.record.id
 	for (const { name, tagName } of wanted) {
 		const found = (section.mappedDataChildren.get(parentId) ?? []).find(
-			(child) => child.record.tagName === tagName && segmentOf(child) === name,
+			(child) =>
+				child.record.tagName === tagName &&
+				readAttributes({ record: child.record, defaults: 'none' }).name === name,
 		)
 		if (!found) break
 		chain.push(found)
 		parentId = found.record.id
 	}
 	return chain
-}
-
-/** The name a data record answers to in a data path: `name`, or `name(ix)` for an indexed one. */
-function segmentOf(node: MappedDataNode): string {
-	const { name, ix } = readAttributes({ record: node.record, defaults: 'none' })
-	return ix === undefined ? (name ?? '') : `${name}(${ix})`
 }
 
 /** Whether a record maps its data itself: by the uuid of the logical node, or by a name. */
@@ -132,29 +126,21 @@ function lnodeUuidDangling(params: {
 		: []
 }
 
-/** The logical node implementing a record that maps its data, by the rules of `resolveMappedDataFrom`, read in memory. */
+/**
+ * The logical node implementing a record that maps its data, by the rules of `resolveMappedDataFrom` read in memory: its
+ * `mappedLnUuid`, else its absolute name, else (a name inside the logical node) the one its LNode is mapped to.
+ */
 async function implementerOfData(params: {
 	node: MappedDataNode
-	section: Awaited<ReturnType<DataflowContext['processSection']>>
 	index: LogicalNodeIndex
 	mapped: ReadonlyMap<string, MappedLNode>
 }): Promise<MappedLNode | undefined> {
-	const { node, section, index, mapped } = params
-	const dataNodes = dataNodesOf(section)
+	const { node, index, mapped } = params
 	const source: MappedDataSource<MappedDataNode, MappedLNode> = {
 		async readNode(candidate) {
 			const attributes = readAttributes({ record: candidate.record, defaults: 'none' })
 			const { mappedLnUuid, mappedName } = mappedAttributesOf(candidate)
-			const parent = candidate.ancestry.findLast(
-				(ancestor) => ancestor.tagName === 'DOS' || ancestor.tagName === 'SDS',
-			)
-			return {
-				name: attributes.name,
-				ix: attributes.ix,
-				mappedName,
-				mappedLnUuid,
-				parent: parent && dataNodes.get(parent.id),
-			}
+			return { name: attributes.name, ix: attributes.ix, mappedName, mappedLnUuid }
 		},
 		async findLNodeLn(candidate) {
 			const lnode = candidate.ancestry.findLast((ancestor) => ancestor.tagName === 'LNode')
@@ -171,31 +157,19 @@ async function implementerOfData(params: {
 	return mappedData?.origin === 'own' ? mappedData.ln : undefined
 }
 
-/** The one IED the data of an LNode all name; none when they name none or several. */
-function iedOfAllData(params: {
+/** The one IED the data of an LNode that map themselves all name; none when they name none or several. */
+async function iedOfAllData(params: {
 	lnode: SectionNode<'LNode'>
-	section: Awaited<ReturnType<DataflowContext['processSection']>>
+	section: ProcessSection
 	index: LogicalNodeIndex
-}): SideAllocation['ied'] {
-	const { lnode, section, index } = params
+	mapped: ReadonlyMap<string, MappedLNode>
+}): Promise<SideAllocation['ied']> {
+	const { lnode, section, index, mapped } = params
 	const ieds = new Map<string, MappedLNode['ied']>()
 	for (const node of section.mappedDataOfLNode.get(lnode.record.id) ?? []) {
-		const { mappedLnUuid } = mappedAttributesOf(node)
-		const implementer = mappedLnUuid ? index.byUuid.get(mappedLnUuid) : undefined
+		if (!namesImplementation(node)) continue
+		const implementer = await implementerOfData({ node, index, mapped })
 		if (implementer) ieds.set(implementer.ied.id, implementer.ied)
 	}
 	return ieds.size === 1 ? [...ieds.values()][0] : undefined
-}
-
-function dataNodesOf(
-	section: Awaited<ReturnType<DataflowContext['processSection']>>,
-): ReadonlyMap<string, MappedDataNode> {
-	const known = DATA_NODES_BY_SECTION.get(section)
-	if (known) return known
-	const dataNodes = new Map<string, MappedDataNode>()
-	for (const children of section.mappedDataChildren.values()) {
-		for (const child of children) dataNodes.set(child.record.id, child)
-	}
-	DATA_NODES_BY_SECTION.set(section, dataNodes)
-	return dataNodes
 }
