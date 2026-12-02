@@ -1,4 +1,5 @@
 import { updateProcessSection } from './process-section'
+import { reconcileIedCopies, updateEachInstance } from './ssd-ied-copies'
 
 import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import {
@@ -51,7 +52,8 @@ import type * as Core from '@dialecte/core'
  *  - **first-time** (no instance of any scope primary, or a forced `instantiate`) delegates to
  *    `tx.lifecycle.instantiate.ssd`, so the source is recorded ONCE at document level (`Header > SourceFiles`),
  *    consistent with the direct verb - not scattered per primary.
- *  - **reconcile** cascades to the per-primary update verbs: each Application via `tx.lifecycle.update.asd`
+ *  - **reconcile** first reconciles the IED copy of each instance of a `template` update (`reconcileIedCopies`), each
+ *    instance then updated on its own; then cascades to the per-primary update verbs: each Application via `tx.lifecycle.update.asd`
  *    (which cascades to its composed Functions) and each standalone Function via `tx.lifecycle.update.fsd`.
  *
  * `report` + `decisions` gate every write, partitioned per instance by the sub-verbs. The scope is the element
@@ -102,13 +104,23 @@ export async function ssd(
 
 	if (firstTime) return placeFirstTime(tx, { ...params, scopeUnit })
 
-	const written = await updateProcessSection(tx, {
+	// an update of the template reconciles the IED copy of each instance it covers first: what an instance gains then
+	// binds to its own copy as it now stands, so each instance is updated on its own
+	const copies =
+		(scenario ?? 'template') === 'template'
+			? await reconcileIedCopies(tx, { ...params, scope, policy, removalBase })
+			: undefined
+	const process = {
 		...params,
 		scope,
 		reconcilables: { applications: applicationRefs, standaloneFunctions },
 		policy,
 		removalBase,
-	})
+	}
+	const written =
+		copies && copies.ieds.length > 0
+			? await updateEachInstance(tx, { process, copies })
+			: await updateProcessSection(tx, process)
 
 	// the project now holds this revision of the file: its Header lists it, in every scenario
 	if (followsSource({ groups: report ? allGroups(report) : [], decisions })) {
@@ -121,7 +133,7 @@ export async function ssd(
 		})
 	}
 
-	return { ...written, ieds: [] }
+	return { ...written, ieds: copies?.ieds ?? [] }
 }
 
 /**

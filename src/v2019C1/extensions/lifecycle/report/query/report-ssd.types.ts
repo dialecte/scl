@@ -47,3 +47,18 @@ export type ReportCarriedIedsParams = {
 
 /** What `assertNoCarriedIeds` takes: the IEDs a fork's scope is bound to. */
 export type AssertNoCarriedIedsParams = { carriedIeds: readonly BoundIed[] }
+
+/** What `reportUpdatedIedCopies` takes: whether the report carries the IEDs, and what the update reads of the template. */
+export type ReportUpdatedIedCopiesParams = {
+	/** The report carries IEDs and the update is a template's: the IED copies of each instance are read. */
+	carriesIeds: boolean
+	sourceQuery: Core.Query<Config>
+	scopeRef: Scl.Ref<TopologyStructuralTag>
+	leftOut: ReadonlySet<string>
+	/** The instances of the template's frame the update covers. */
+	frameInstances: readonly ReportInstance[]
+	policy: ScenarioPolicy
+	removalBase: RemovalBase
+	diffPolicy: DiffPolicy
+	placeholderLineages?: PlaceholderLineages
+}

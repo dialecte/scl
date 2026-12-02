@@ -171,15 +171,22 @@ export async function report(
 	await listRemovalSideEffects(query, { groups: allGroups(report) })
 	// what an IED update would change in another IED is listed before the decision, the groups bringing it waiting for
 	// one (a group already waiting keeps its reason)
-	if (target.verb === 'ied') {
-		const { impacts, decidingGroupIds } = await readOtherIedImpacts(query, { report })
-		for (const group of allGroups(report)) {
+	// an ssd update reads it per IED copy it cascades to: each instance on its own, the groups it holds the only ones
+	const impactReports =
+		target.verb === 'ied'
+			? [report]
+			: target.verb === 'ssd'
+				? report.instances.map((instance) => ({ ...report, instances: [instance] }))
+				: []
+	for (const impactReport of impactReports) {
+		const { impacts, decidingGroupIds } = await readOtherIedImpacts(query, { report: impactReport })
+		for (const group of allGroups(impactReport)) {
 			if (!decidingGroupIds.has(group.id)) continue
 			group.requiresDecision ??= 'changes-another-ied'
 			group.suggestedAction = 'skip'
 		}
 		if (impacts.length > 0) {
-			report.otherIedImpacts = impacts
+			report.otherIedImpacts = [...(report.otherIedImpacts ?? []), ...impacts]
 			report.needsDecisions = true
 		}
 	}
