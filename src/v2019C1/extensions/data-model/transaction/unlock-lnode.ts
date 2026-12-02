@@ -112,7 +112,7 @@ async function unimplementSignals(
 	if (unsubscribeOthers) {
 		for (const dataflow of controllingSignals({ dataflows, lnode })) {
 			await tx.dataflow.unlink({ signal: dataflow.signal })
-			unlinkedControls.push(dataflow.signal as Scl.Ref<'ControlRef'>)
+			unlinkedControls.push({ tagName: 'ControlRef', id: dataflow.signal.id })
 		}
 	}
 	return { unsubscribe, unlinkedControls }

@@ -16,6 +16,7 @@
 			<LNode dev:db-id="lnode-c" uuid="10000000-0000-4000-8000-000000000003" iedName="C" ldInst="LD0" prefix="" lnClass="CSWI" lnInst="1" lnUuid="20000000-0000-4000-8000-000000000003" lnType="CSWI_T">
 				<Private type="eIEC61850-6-100">
 					<eIEC61850-6-100:LNodeOutputs>
+						<eIEC61850-6-100:ControlRef dev:db-id="c-control-addr" output="Trip" controlledLNodeUuid="10000000-0000-4000-8000-000000000001" controlledDoName="Pos" extCtrlAddr="C/LD0/CSWI1.Trip" />
 						<eIEC61850-6-100:ControlRef dev:db-id="c-control" output="Close" controlledLNodeUuid="10000000-0000-4000-8000-000000000001" controlledDoName="Pos" extCtrlUuid="30000000-0000-4000-8000-000000000003" />
 					</eIEC61850-6-100:LNodeOutputs>
 				</Private>
@@ -82,13 +83,13 @@
 				<LDevice inst="LD0">
 					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" />
 					<LN dev:db-id="c-ln" lnClass="CSWI" inst="1" prefix="" lnType="CSWI_T" uuid="20000000-0000-4000-8000-000000000003">
-						<Outputs><ExtCtrl dev:db-id="c-ext-ctrl" uuid="30000000-0000-4000-8000-000000000003" intAddr="Close" iedName="T" ldInst="LD0" prefix="" lnClass="XSWI" lnInst="1" doName="Pos" /></Outputs>
+						<Outputs><ExtCtrl dev:db-id="c-ext-ctrl" uuid="30000000-0000-4000-8000-000000000003" intAddr="Close" iedName="T" ldInst="LD0" prefix="" lnClass="XSWI" lnInst="1" doName="Pos" /><ExtCtrl dev:db-id="c-ext-ctrl-addr" intAddr="Trip" iedName="T" ldInst="LD0" prefix="" lnClass="XSWI" lnInst="1" doName="Pos" /></Outputs>
 					</LN>
 				</LDevice>
 			</Server>
 		</AccessPoint>
 	</IED>
-	<IED name="X" dev:db-id="ied-x">
+	<IED name="X" engRight="fix" dev:db-id="ied-x">
 		<AccessPoint name="AP1">
 			<Server>
 				<Authentication />

@@ -118,7 +118,19 @@ describe('unlockLNode: signals of other LNodes', () => {
 					'//default:LNode[@lnInst="1"][@lnClass="CSWI"]//v2019C1:ControlRef[@output="Close"][not(@extCtrlUuid)][not(@extCtrlAddr)][@controlledLNodeUuid="10000000-0000-4000-8000-000000000001"][@controlledDoName="Pos"]',
 					'//default:ExtCtrl[@uuid="30000000-0000-4000-8000-000000000003"][@intAddr="Close"][@iedName="T"][@doName="Pos"]',
 				],
-				unlinkedControls: ['c-control'],
+				unlinkedControls: ['c-control-addr', 'c-control'],
+				unbound: ['b-ext-q', 'b-ext-stval'],
+			},
+		// c-control-addr names its ExtCtrl by address only (extCtrlAddr, no uuid): clearing the uuid alone would leave it linked.
+		'unsubscribeOthers, a ControlRef implemented by address only -> its extCtrlAddr is cleared, the ExtCtrl kept':
+			{
+				sourceXml: unsubscribeOthersXml,
+				unsubscribeOthers: true,
+				expectedQueries: [
+					'//v2019C1:ControlRef[@output="Trip"][not(@extCtrlUuid)][not(@extCtrlAddr)][@controlledDoName="Pos"]',
+					'//default:ExtCtrl[@intAddr="Trip"][@iedName="T"][@doName="Pos"]',
+				],
+				unlinkedControls: ['c-control-addr', 'c-control'],
 				unbound: ['b-ext-q', 'b-ext-stval'],
 			},
 		// c-control-dangling names an ExtCtrl uuid that exists nowhere: the signal still names its implementation.
@@ -135,6 +147,7 @@ describe('unlockLNode: signals of other LNodes', () => {
 			sourceXml: unsubscribeOthersXml,
 			expectedQueries: [
 				'//v2019C1:ControlRef[@output="Close"][@extCtrlUuid="30000000-0000-4000-8000-000000000003"]',
+				'//v2019C1:ControlRef[@output="Trip"][@extCtrlAddr="C/LD0/CSWI1.Trip"]',
 				'//default:ExtRef[@intAddr="State.stVal"][@iedName="T"]',
 			],
 			unlinkedControls: [],
@@ -147,13 +160,12 @@ describe('unlockLNode: signals of other LNodes', () => {
 				unsubscribeOthers: true,
 				expectedQueries: [
 					'//default:LNode[@lnInst="2"][@lnClass="CSWI"]//v2019C1:ControlRef[@output="Close"][not(@extCtrlUuid)]',
-					'//default:LNode[@lnInst="1"][@lnClass="CSWI"]//v2019C1:ControlRef[@output="Close"][not(@extCtrlUuid)]',
 				],
-				unlinkedControls: ['c-control'],
+				unlinkedControls: ['c-control-addr', 'c-control'],
 				unbound: ['b-ext-q', 'b-ext-stval'],
 			},
-		// X reads T's Pos.stVal by T-GCB with no SourceRef naming T: implementation-only, so the unlock leaves it.
-		'unsubscribeOthers, an input of another IED reading it that no SourceRef links -> stays subscribed':
+		// X (engineering right fix) reads T's Pos.stVal by T-GCB with no SourceRef naming T: implementation-only, so the unlock leaves it and is not refused for it.
+		'unsubscribeOthers, an input in an IED with engRight fix that no SourceRef links -> stays subscribed, the unlock is not refused':
 			{
 				sourceXml: unsubscribeOthersXml,
 				unsubscribeOthers: true,
@@ -165,7 +177,7 @@ describe('unlockLNode: signals of other LNodes', () => {
 					'//default:ExtRef[@intAddr="State.stVal"][@iedName]',
 					'//default:GSEControl[@appID="T-GCB"]/default:IEDName[text()="B"]',
 				],
-				unlinkedControls: ['c-control'],
+				unlinkedControls: ['c-control-addr', 'c-control'],
 				unbound: ['b-ext-q', 'b-ext-stval'],
 			},
 		// T's own input Trip reads Q with no SourceRef: subscriber side, never touched.
@@ -176,7 +188,7 @@ describe('unlockLNode: signals of other LNodes', () => {
 				'//default:ExtRef[@intAddr="Trip.general"][@iedName="Q"]',
 				'//default:GSEControl[@appID="Q-GCB"]/default:IEDName[text()="T"]',
 			],
-			unlinkedControls: ['c-control'],
+			unlinkedControls: ['c-control-addr', 'c-control'],
 			unbound: ['b-ext-q', 'b-ext-stval'],
 		},
 		// b-ext-q shares B's LN, data object and control block with the specified b-ext-stval.
@@ -185,7 +197,7 @@ describe('unlockLNode: signals of other LNodes', () => {
 				sourceXml: unsubscribeOthersXml,
 				unsubscribeOthers: true,
 				expectedQueries: ['//default:ExtRef[@intAddr="State.q"][not(@iedName)]'],
-				unlinkedControls: ['c-control'],
+				unlinkedControls: ['c-control-addr', 'c-control'],
 				unbound: ['b-ext-q', 'b-ext-stval'],
 			},
 	}
