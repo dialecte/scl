@@ -12,7 +12,7 @@ import type {
 import type { LogicalNodeIndex } from './resolve-mapped-lnodes.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
-import type { AnyTrackedRecord } from '@dialecte/core'
+import type { AnyRawRecord, AnyTrackedRecord } from '@dialecte/core'
 
 /**
  * Which IED implements each LNode given, with the IED's name and kind: the LN its `lnUuid` or its name path names
@@ -39,7 +39,7 @@ export async function readImplementations(
 		const implementer = implementerOf({ lnode, index })
 		const implementation = implementer && iedById.get(implementer.ied.id)
 		if (implementation) byLNode.set(lnode.id, implementation)
-		else if (isUnassigned({ lnode })) unassigned.push(lnode)
+		else if (isUnassignedLNode({ lnode })) unassigned.push(lnode)
 	}
 
 	const viaData = await readImplementedThroughData(query, { lnodes: unassigned, index })
@@ -53,7 +53,7 @@ export async function readImplementations(
 }
 
 /** Whether an LNode is left unassigned: no `lnUuid` deciding alone, and `iedName` "None" or absent. */
-function isUnassigned(params: { lnode: Scl.TrackedRecord<'LNode'> }): boolean {
+export function isUnassignedLNode(params: { lnode: AnyRawRecord }): boolean {
 	const { iedName, lnUuid } = readAttributes({ record: params.lnode, defaults: 'none' })
 	if (lnUuid) return false
 	return iedName === undefined || iedName === UNALLOCATED_IED_NAME

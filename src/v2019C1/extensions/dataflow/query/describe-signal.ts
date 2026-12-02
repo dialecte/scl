@@ -43,9 +43,17 @@ export async function describeSignal(params: {
 		attributes,
 		context,
 	})
-	const { allocation, mappedIeds } = await resolveAllocation({
+	const { allocation, mappedIeds, dangling } = await resolveAllocation({
 		holder,
 		other: other?.lnode,
+		otherData: other?.data,
+		context,
+	})
+	const implementation = await describeImplementation({
+		ref,
+		holder,
+		otherFound: other !== undefined,
+		attributes,
 		context,
 	})
 
@@ -63,12 +71,7 @@ export async function describeSignal(params: {
 			allocation,
 			mappedIeds,
 		},
-		implementation: await describeImplementation({
-			ref,
-			holder,
-			otherFound: other !== undefined,
-			attributes,
-			context,
-		}),
+		// the registration's links first, then what the allocation read
+		implementation: { ...implementation, dangling: [...implementation.dangling, ...dangling] },
 	}
 }

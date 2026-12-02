@@ -109,9 +109,10 @@ export type SpecifiedDataflow = {
 		 */
 		allocation: 'same-ied' | 'inter-ied' | 'unallocated'
 		/**
-		 * The IED each of the two logical nodes is mapped into: the holder's, and the other's (`undefined`
-		 * while the signal names no other logical node). `undefined` for one that is not mapped to a
-		 * logical node of the document. What `allocation` is read from.
+		 * The IED each of the two logical nodes is implemented in: the holder's, and the other's (`undefined`
+		 * while the signal names no other logical node). For the other one the data the signal names decides
+		 * first (its `DAS`, `SDS` or `DOS` mapping), then the logical node's own mapping; `undefined` for one
+		 * implemented by no logical node of the document. What `allocation` is read from.
 		 */
 		mappedIeds: { holder: Scl.Ref<'IED'> | undefined; other: Scl.Ref<'IED'> | undefined }
 	}
@@ -147,7 +148,9 @@ export type SpecifiedDataflow = {
 		supervision?: Supervision
 		/**
 		 * Every uuid and every address of the signal, and every uuid of its element, that names nothing
-		 * in the document. An address fitting several elements without telling them apart is not one.
+		 * in the document, then the `mappedLnUuid` of the data the signal names on the other logical node
+		 * and the `lnUuid` of the two logical nodes that name no logical node. An address fitting several
+		 * elements without telling them apart is not one.
 		 */
 		dangling: readonly DanglingLink[]
 	}
