@@ -4,6 +4,7 @@ import type { MoveRemoval } from './moves.types'
 import type { PrunedEffect, PruneReason } from './prune-emptied-containers.types'
 import type { ReleasedLNodeBinding } from './release-deleted-logical-nodes.types'
 import type { Scl } from '@/v2019C1/config'
+import type { NotFollowedReference } from '@/v2019C1/hooks/shared/access-point-name-rename.types'
 import type { NamedIdentity } from '@/v2019C1/hooks/shared/element-identity.types'
 import type { NormalisedReferenceGroups } from '@/v2019C1/hooks/shared/stray-lnode-uuid.types'
 
@@ -65,4 +66,10 @@ export type CommitPrune = {
 	 * edit of the transaction would have stamped with the current SCD, once per IED (`step: 'minRequestedScdFiles'`).
 	 */
 	fixedKept: FixedKeptWrite[]
+	/**
+	 * Each reference (`IEDName`, `ClientLN`, `Association`) naming a renamed access point by its names alone that the
+	 * rename left on the former name, because the name of the IED is shared or another access point of the IED holds the
+	 * old or the new name; empty when the commit follows them all.
+	 */
+	notFollowed?: NotFollowedReference[]
 }

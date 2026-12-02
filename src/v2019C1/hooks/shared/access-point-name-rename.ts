@@ -9,7 +9,12 @@ import { iedNameOf } from '@/v2019C1/extensions/reference/query/ied-tuple/ied-na
 import { tuplePairApplies } from '@/v2019C1/extensions/reference/query/ied-tuple/tuple-pair-applies'
 import { readAttribute } from '@/v2019C1/helpers'
 
-import type { AccessPointRename, AccessPointRenameParams } from './access-point-name-rename.types'
+import type {
+	AccessPointNotFollowedReason,
+	AccessPointRename,
+	AccessPointRenameParams,
+	NotFollowedReference,
+} from './access-point-name-rename.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { TupleReferencePair } from '@/v2019C1/constants'
 import type * as Core from '@dialecte/core'
@@ -31,13 +36,7 @@ export async function followAccessPointRenameByName(
 ): Promise<Scl.Operation[]> {
 	const rename = await readAccessPointRename(query, params)
 	if (!rename) return []
-	const attributes = { [REGISTRATION_ACCESS_POINT_ATTRIBUTE]: rename.oldName } as never // the registry names the attribute
-	const [ieds, clients, associations] = await Promise.all([
-		query.findByAttributes({ tagName: 'IEDName', attributes }),
-		query.findByAttributes({ tagName: 'ClientLN', attributes }),
-		query.findByAttributes({ tagName: 'Association', attributes }),
-	])
-	const referrers = { IEDName: ieds, ClientLN: clients, Association: associations }
+	const referrers = await readReferrers(query, { oldName: rename.oldName })
 	return ACCESS_POINT_NAME_REFERRER_TAGS.flatMap(function operationsOfTag(tagName) {
 		const pairs = TUPLE_REFERENCE_PAIRS[tagName] as readonly TupleReferencePair[]
 		return referrers[tagName].flatMap(function operationOf(referrer): Scl.Operation[] {
@@ -62,6 +61,20 @@ async function readAccessPointRename(
 	query: Core.Query<Config>,
 	params: AccessPointRenameParams,
 ): Promise<AccessPointRename | undefined> {
+	const read = await readRenamedAccessPoint(query, params)
+	return read && !read.notFollowedReason ? read.rename : undefined
+}
+
+/**
+ * The rename an update is, when it renames an access point, and the reason its names do not tell it from another one
+ * (the name of its IED is shared, or another access point of the IED holds the old or the new name), if so.
+ */
+async function readRenamedAccessPoint(
+	query: Core.Query<Config>,
+	params: AccessPointRenameParams,
+): Promise<
+	{ rename: AccessPointRename; notFollowedReason?: AccessPointNotFollowedReason } | undefined
+> {
 	const { oldRecord, newRecord } = params
 	if (newRecord.tagName !== 'AccessPoint' || !newRecord.parent) return undefined
 	const oldName = readAttribute({ record: oldRecord, name: 'name', defaults: 'none' })
@@ -75,13 +88,58 @@ async function readAccessPointRename(
 		query.findByAttributes({ tagName: 'IED', attributes: { name: iedName } }),
 		query.findByAttributes({ tagName: 'AccessPoint', attributes: { name: [oldName, newName] } }),
 	])
-	const iedNameShared = iedsNamed.some((named) => named.id !== ied.id)
+	const rename = { ied: { tagName: 'IED' as const, id: ied.id }, iedName, oldName, newName }
+	if (iedsNamed.some((named) => named.id !== ied.id))
+		return { rename, notFollowedReason: 'ied-name-shared' }
 	const accessPointNameShared = accessPointsNamed.some(
 		(named) => named.id !== newRecord.id && named.parent?.id === ied.id,
 	)
-	return iedNameShared || accessPointNameShared
-		? undefined
-		: { ied: { tagName: 'IED', id: ied.id }, iedName, oldName, newName }
+	return accessPointNameShared
+		? { rename, notFollowedReason: 'access-point-name-shared' }
+		: { rename }
+}
+
+/**
+ * The references an access point's rename left on its former name because no name could tell the access point from
+ * another (the name of its IED is shared, or another access point of the IED holds the old or the new name): each
+ * `IEDName`, `ClientLN` and `Association` naming the old `apRef` by names alone, with the reason. Nothing for any
+ * other rename. Read from the staged state, by the commit's preview only.
+ */
+export async function listAccessPointRenameNotFollowed(
+	query: Core.Query<Config>,
+	params: AccessPointRenameParams,
+): Promise<NotFollowedReference[]> {
+	const read = await readRenamedAccessPoint(query, params)
+	if (!read?.notFollowedReason) return []
+	const { rename, notFollowedReason } = read
+	const referrers = await readReferrers(query, { oldName: rename.oldName })
+	return ACCESS_POINT_NAME_REFERRER_TAGS.flatMap(function listOfTag(tagName) {
+		const pairs = TUPLE_REFERENCE_PAIRS[tagName] as readonly TupleReferencePair[]
+		return referrers[tagName].flatMap(function listed(referrer): NotFollowedReference[] {
+			const record = toRawRecord(referrer) as AnyRawRecord
+			return followsByName({ record, pairs, rename })
+				? [
+						{
+							element: { tagName, id: record.id },
+							attribute: REGISTRATION_ACCESS_POINT_ATTRIBUTE,
+							value: rename.oldName,
+							reason: notFollowedReason,
+						},
+					]
+				: []
+		})
+	})
+}
+
+/** The referrers naming `oldName` as their `apRef`, by tag. */
+async function readReferrers(query: Core.Query<Config>, params: { oldName: string }) {
+	const attributes = { [REGISTRATION_ACCESS_POINT_ATTRIBUTE]: params.oldName } as never // the registry names the attribute
+	const [ieds, clients, associations] = await Promise.all([
+		query.findByAttributes({ tagName: 'IEDName', attributes }),
+		query.findByAttributes({ tagName: 'ClientLN', attributes }),
+		query.findByAttributes({ tagName: 'Association', attributes }),
+	])
+	return { IEDName: ieds, ClientLN: clients, Association: associations }
 }
 
 /** Whether a reference names, by its names alone, the access point renamed: its IED is the one, no uuid of its own names it. */

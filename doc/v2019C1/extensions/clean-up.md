@@ -93,7 +93,7 @@ else await prepared.commit() // commits exactly what the preview describes
 `tx.cleanUp.commitPrune()` gives the same value inside the transaction, for a preview read before the last write, or
 with `{ collect: true }` (below), which the report never does: a transaction the commit refuses fails the prepare.
 
-`tx.cleanUp.commitPrune(options?: { collect?: boolean })` returns `{ stagedCount, containers, types, moves, released, refusals, normalised, fixedKept }`:
+`tx.cleanUp.commitPrune(options?: { collect?: boolean })` returns `{ stagedCount, containers, types, moves, released, refusals, normalised, fixedKept, notFollowed }`:
 
 - `containers`: each container the commit removes, in document order:
   - `element`, `identity` (`name`, `uuid`, `type` where its tag has them), `parent` (with its `name`);
@@ -117,6 +117,11 @@ with `{ collect: true }` (below), which the report never does: a transaction the
   stamped with the current SCD (`MinRequestedSCDFiles`), once per IED (`step: 'minRequestedScdFiles'`): its owner is not
   told this project needs a newer file. A write of the transaction itself inside such an IED is
   refused (`IED_FIXED_WRITTEN`), listed in `refusals` with `{ collect: true }`.
+- `notFollowed`: each `IEDName`, `ClientLN` and `Association` naming an access point renamed by the transaction by its
+  names alone that the rename left on the former `apRef`, `{ element: { tagName, id }, attribute: 'apRef', value, reason }`
+  with `reason` `ied-name-shared` (two IEDs hold the name of the IED) or `access-point-name-shared` (another access
+  point of the IED holds the old or the new name); empty when every such reference follows. Absent in a report read
+  before this field existed.
 - `types`: each data type the commit removes as unused, with the records it holds. A `DataTypeTemplates` they leave
   empty is listed under `containers`, holding none of them.
 - `moves`: each element the commit's moves remove, with its `identity`, the `effect` (`deleted`, or `cleared` of the

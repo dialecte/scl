@@ -9,6 +9,7 @@ import { isFixed } from '@/v2019C1/extensions/dataflow/query/plan-subscription-b
 import { iedsStampedOnCreate } from '@/v2019C1/hooks/after-created/min-requested-scd-file'
 import { iedsStampedOnUpdate } from '@/v2019C1/hooks/after-updated/min-requested-scd-file'
 import { iedsStampedOnDelete } from '@/v2019C1/hooks/before-delete/min-requested-scd-file'
+import { listAccessPointRenameNotFollowed } from '@/v2019C1/hooks/shared/access-point-name-rename'
 import { fixedIedOf, readFixedIeds } from '@/v2019C1/hooks/shared/fixed-ied-writes'
 import { planMinRequestedScdFiles } from '@/v2019C1/hooks/shared/min-requested-scd-file/sync-min-requested-scd-files'
 import { recordOfOperation } from '@/v2019C1/hooks/shared/operation-record'
@@ -22,6 +23,7 @@ import type {
 } from './commit-plan.types'
 import type { FixedKeptWrite } from './fixed-ieds.types'
 import type { Scl, Config } from '@/v2019C1/config'
+import type { NotFollowedReference } from '@/v2019C1/hooks/shared/access-point-name-rename.types'
 import type { FixedIeds } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord } from '@dialecte/core'
@@ -148,6 +150,34 @@ export async function readRenameKept(
 		}
 	}
 	return [...kept.values()]
+}
+
+/**
+ * The references an access point's rename of the transaction left on its former name because its names could not tell
+ * it from another access point (the rename hook drops its list): each renamed access point's rename read again on the
+ * staged state, each reference once. Read by the commit's preview only.
+ */
+export async function readRenameNotFollowed(
+	query: Core.Query<Config>,
+	params: { operations: ReadonlyArray<Scl.Operation> },
+): Promise<NotFollowedReference[]> {
+	const changed = new Map<
+		string,
+		{ oldRecord: Scl.RawRecord<Scl.ElementsOf>; newRecord: Scl.RawRecord<Scl.ElementsOf> }
+	>()
+	for (const operation of params.operations) {
+		if (operation.status !== 'updated' || operation.newRecord.tagName !== 'AccessPoint') continue
+		const id = operation.newRecord.id
+		const oldRecord = changed.get(id)?.oldRecord ?? operation.oldRecord
+		changed.set(id, { oldRecord, newRecord: operation.newRecord })
+	}
+	const listed = new Map<string, NotFollowedReference>()
+	for (const pair of changed.values()) {
+		for (const reference of await listAccessPointRenameNotFollowed(query, pair)) {
+			if (!listed.has(reference.element.id)) listed.set(reference.element.id, reference)
+		}
+	}
+	return [...listed.values()]
 }
 
 /**
