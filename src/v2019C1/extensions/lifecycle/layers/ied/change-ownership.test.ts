@@ -122,26 +122,24 @@ describe('query.lifecycle.report - who owns the changes of an IED update', () =>
 				updates: 'BCU1',
 				expected: ['added FCDA: system-tool ! used-by-another-ied'],
 			},
-		'an input holding an internal address whose description alone changes, an ICD → ied-tool, no flag':
-			{
-				// the first revision describes the busbar disconnector input otherwise, and names no service as the project's input
-				sourceXml: describingInput,
-				targetXml: projectNorth,
-				sourceFileName: 'BCU_Template.icd',
-				sourceIed: 'SPECIFICATION',
-				updates: 'BCU1',
-				expected: ['modified ExtRef: ied-tool'],
-			},
-		'an input holding an internal address whose description and service change, an ICD → both owners, data-flow':
-			{
-				// the revision gives the input another service; its description changes with it
-				sourceXml: describingInputOnRevision,
-				targetXml: projectNorth,
-				sourceFileName: 'BCU_Template.icd',
-				sourceIed: 'SPECIFICATION',
-				updates: 'BCU1',
-				expected: ['modified ExtRef: ied-tool+system-tool ! data-flow'],
-			},
+		'an input whose description alone changes, an ICD → ied-tool, no flag': {
+			// the first revision describes the busbar disconnector input otherwise, and names no service as the project's input
+			sourceXml: describingInput,
+			targetXml: projectNorth,
+			sourceFileName: 'BCU_Template.icd',
+			sourceIed: 'SPECIFICATION',
+			updates: 'BCU1',
+			expected: ['modified ExtRef: ied-tool'],
+		},
+		'an input whose description and service change, an ICD → both owners, data-flow': {
+			// the revision gives the input another service; its description changes with it
+			sourceXml: describingInputOnRevision,
+			targetXml: projectNorth,
+			sourceFileName: 'BCU_Template.icd',
+			sourceIed: 'SPECIFICATION',
+			updates: 'BCU1',
+			expected: ['modified ExtRef: ied-tool+system-tool ! data-flow'],
+		},
 		'a control block changed whose data set another IED subscribes to, an ICD → system-tool, used-by-another-ied':
 			{
 				// the revision renumbers the application of PositionGoose, whose data set SUB1 subscribes to

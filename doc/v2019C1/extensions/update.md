@@ -509,7 +509,11 @@ verbs run it.
 | `TARGET_INSTANCE_REQUIRED` | `no-instance`, `no-lineage`, `not-an-instance`, `several-instances`                                                                               |
 
 ```ts
-const answer = await project.query.lifecycle.scenarioOf.ied({ sourceQuery, ref, targetInstance })
+const answer = await project.query.lifecycle.scenarioOf.ied({
+	sourceQuery,
+	ref,
+	targetInstance,
+})
 if ('refused' in answer) return explain(answer.refused) // code, reason, meta
 const report = await project.query.lifecycle.report({
 	verb: 'ied',
@@ -598,7 +602,10 @@ type DecisionRequiredReason =
 	| 'deleted-but-changed'
 	| 'no-default'
 
-type RemovalSideEffect = { element: { tagName: string; id: string }; effect: 'deleted' | 'cleared' }
+type RemovalSideEffect = {
+	element: { tagName: string; id: string }
+	effect: 'deleted' | 'cleared'
+}
 
 // derived from the schema, so the report is self-describing and the UI never re-derives them
 type EditableAttribute = { attr: string; mode: 'rename' | 'free' }
@@ -750,7 +757,11 @@ type ReportMapping = {
 	appliedRef?: AnyRefOrRecord // filled by `apply`: the element it became, or was mapped onto
 }
 
-type MappingCandidate = { ref: Scl.Ref<Scl.ElementsOf>; title: string; path: string }
+type MappingCandidate = {
+	ref: Scl.Ref<Scl.ElementsOf>
+	title: string
+	path: string
+}
 
 type DecisionMapping = { existing: Scl.Ref<Scl.ElementsOf> } | { create: { name?: string } }
 type DecisionMappings = ReadonlyMap<string, DecisionMapping> // keyed by `ReportMapping.id`
@@ -992,7 +1003,11 @@ async function afterApply(tx: Scl.Transaction, { instances }: { instances: Appli
 }
 
 await doc.prepare((tx) =>
-	tx.lifecycle.apply({ ...target, report, resolution: { decisions, afterApply } }),
+	tx.lifecycle.apply({
+		...target,
+		report,
+		resolution: { decisions, afterApply },
+	}),
 )
 ```
 
@@ -1232,7 +1247,13 @@ The project element is the one carrying the source element's lineage. When the t
 type DiffReport = {
 	instances: ReportInstance[] // one entry per matched instance (both layers for an ASD)
 	needsDecisions: boolean
-	summary: { added: number; removed: number; modified: number; moved: number; kept: number } // moved: elements put under another parent; kept: changes listed, not applied
+	summary: {
+		added: number
+		removed: number
+		modified: number
+		moved: number
+		kept: number
+	} // moved: elements put under another parent; kept: changes listed, not applied
 	mappings: ReportMapping[] // where each shared source element lands — one entry per source element
 	templateInstances: AnyRefOrRecord[] // the instances of the template itself the report covers; none on a first placement
 	offLevel?: { templateLevel: string; startedFrom: string } // set when started above the level the template was made for
@@ -1316,10 +1337,13 @@ UI never re-authors (and drifts from) the explanation.
 
 ```ts
 type TemplateUuidWarningInfo = {
-	title: string // short name for the violation class
-	description: string // what it is, in plain terms (why lineage can't be trusted)
-	fallback: string // what the engine does about it — a fact about the engine, not an instruction for a user
-}
+  title: string; // short name for the violation class
+  description: string; // what it is, in plain terms (why lineage can't be trusted)
+  fallback: string; // what the engine does about it — a fact about the engine, not an instruction for a user
+};
 
-const TEMPLATE_UUID_WARNING_INFO: Record<TemplateUuidWarningCode, TemplateUuidWarningInfo>
+const TEMPLATE_UUID_WARNING_INFO: Record<
+  TemplateUuidWarningCode,
+  TemplateUuidWarningInfo
+>;
 ```
