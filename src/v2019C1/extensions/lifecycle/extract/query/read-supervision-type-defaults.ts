@@ -1,11 +1,14 @@
 import { toRawRecord } from '@dialecte/core/helpers'
 
 import { readValueTypes } from '@/v2019C1/extensions/data-model/query/read-value-types'
-import { SUPERVISION_KINDS } from '@/v2019C1/extensions/dataflow/constants/supervision.constants'
-import { SUPERVISION_REFERENCE_ATTRIBUTE } from '@/v2019C1/extensions/dataflow/constants/supervision.constants'
+import {
+	SUPERVISION_KINDS,
+	SUPERVISION_REFERENCE_ATTRIBUTE,
+} from '@/v2019C1/extensions/dataflow/constants/supervision.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
-import type { Config, Scl } from '@/v2019C1/config'
+import type { ReadSupervisionTypeDefaultsParams } from './read-supervision-type-defaults.types'
+import type { Config } from '@/v2019C1/config'
 import type { ExtractWarning } from '@/v2019C1/extensions/lifecycle/extract/transaction/extract.types'
 import type * as Core from '@dialecte/core'
 
@@ -17,7 +20,7 @@ import type * as Core from '@dialecte/core'
  */
 export async function readSupervisionTypeDefaults(
 	query: Core.Query<Config>,
-	params: { iedRef: Scl.Ref<'IED'> },
+	params: ReadSupervisionTypeDefaultsParams,
 ): Promise<ExtractWarning[]> {
 	const [found] = await query.findDescendantsOfEach([params.iedRef], { collect: 'LN' })
 	const supervising = (found?.LN ?? []).map(toRawRecord).flatMap((ln) => {
