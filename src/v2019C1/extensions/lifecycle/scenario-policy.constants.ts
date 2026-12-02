@@ -1,4 +1,4 @@
-import type { LifecycleScenario } from './contract.types'
+import type { LifecycleScenario, LifecycleVerb } from './contract.types'
 import type { ScenarioPolicy } from './scenario-policy.types'
 
 /**
@@ -69,3 +69,6 @@ export const SCENARIO_POLICIES = {
 		composedFunctions: 'all',
 	},
 } as const satisfies Record<LifecycleScenario, ScenarioPolicy>
+
+/** The verbs a template update reads the version of its file the target was placed from for (`IedTemplateBase`). */
+export const TEMPLATE_BASE_VERBS: ReadonlySet<LifecycleVerb> = new Set(['ied'])

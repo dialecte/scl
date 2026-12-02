@@ -4,6 +4,7 @@ import { reportSsd } from './report-ssd'
 
 import { toRef } from '@dialecte/core/helpers'
 
+import { withBasePairing } from '@/v2019C1/extensions/lifecycle/engine/base-pairing'
 import { assembleReport, diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference-retargets'
 import {
@@ -201,11 +202,18 @@ async function reportIedUpdate(
 		matchKey,
 	})
 	// what the update holds, read once: a fork of the file itself records its re-target scope
-	const removalBase = await withUpdateHolds({
+	const held = await withUpdateHolds({
 		removalBase: params.removalBase,
 		sourceQuery,
 		target: query,
 		leftOut: iedSpecification?.scope.leftOut,
+	})
+	// given the version the IED was placed from, the project, that version and the newer one are paired, once
+	const removalBase = await withBasePairing(query, {
+		removalBase: held,
+		sourceQuery,
+		sourceIedRef: params.iedRef,
+		instanceRef: toRef(instance) as Scl.Ref<'IED'>,
 	})
 	// a fork on an open ISD: the Communication is the file's own, reported as an instance of its own
 	const fileCommunications = await readFileCommunications(query, {
@@ -227,9 +235,10 @@ async function reportIedUpdate(
 				}),
 			]
 		: []
+	// the specification beside the IED is not paired with the base: the lineage tells what it loses
 	const specification = await reportSpecificationUpdate(query, {
 		...params,
-		removalBase,
+		removalBase: held,
 		specification: iedSpecification,
 	})
 	if (!specification) {

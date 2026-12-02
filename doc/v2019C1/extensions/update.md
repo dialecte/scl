@@ -27,12 +27,13 @@ query.lifecycle.report({ verb, scenario, sourceQuery, baseQuery?, ref, anchor, r
 tx.lifecycle.apply({ verb, scenario, sourceQuery, baseQuery?, ref, anchor, report, resolution? }) // -> ApplyResult { report, instances }
 ```
 
-The parameter types are exported as `LifecycleReportParams` (`LifecycleTarget & { resolution?, decisionPolicy? }`), `LifecycleApplyParams` and `Resolution`; `LifecycleTarget` is a verb arm (`LifecycleVerbTarget`) and a scenario arm (`LifecycleRevisionBase`): only `scenario: 'fork'` takes `baseQuery`.
+The parameter types are exported as `LifecycleReportParams` (`LifecycleTarget & { resolution?, decisionPolicy? }`), `LifecycleApplyParams` and `Resolution`; `LifecycleTarget` is a verb arm (`LifecycleVerbTarget`) and a scenario arm (`LifecycleRevisionBase`): `scenario: 'fork'` takes `baseQuery`, and so does an IED update from an ICD (`verb: 'ied'`, `scenario: 'template'`).
 
 - `verb`: `'fsd'` (then `ref` is a `Function` or a `FunctionTemplate` — `FsdFunctionRef`), `'asd'` (then `ref` is an `Application`), `'ssd'` (then `ref` is the topology scope, `Substation`/`VoltageLevel`/`Bay` — see [the note below](#tx-lifecycle-update-ssd)), or `'ied'` (then `ref` is an `IED` and `anchor` the project's `SCL` — see [An IED](#an-ied-—-verb-ied)) — the **layer**;
 - `scenario`: `'instantiate'` | `'copy'` | `'template'` | `'fork'` — the **operation** (see below; defaults to `'template'`). `'template'` and `'fork'` are the two **Update** modes (`UpdateMode`); `'copy'` copies a Function or an Application inside the document itself (see [a copy](#a-copy-inside-one-document-—-scenario-copy));
 - `anchor`: the target parent the instance lives under / is placed into.
 - `baseQuery`: for a `fork` only, the **previous revision** of the file — the one the project was forked from. An element the project holds that the newer revision lacks is removed when the previous revision held it, and is the project's own otherwise (see [the fork](#scenario-—-instantiate-vs-template-vs-fork)). `report` and `apply` each read it once. Refused with `REVISION_BASE_OTHER_FILE` when its `Header` names another file than the newer revision's (both carry a `uuid`, and they differ); another scenario given one is refused with `REVISION_BASE_WITHOUT_FORK`.
+- `baseQuery` on an IED update (`verb: 'ied'`, `scenario: 'template'`): the **previous version of the ICD** the IED of the project was placed from, which makes the update three-way. The base must be the same device as the source (its IED's `Header` file, else its device identity, matches the source's), else the update is refused with `REVISION_BASE_OTHER_FILE` (`reason: 'template-base'`). The project's elements pair with the base by lineage (`templateUuid`), else by key; the base's pair with the source's by `uuid`, else by key. What the project left as the base has it follows the source; what the source drops while the project changed inside is listed `removed-but-changed`; what the project deleted while the source changed inside is listed `deleted-but-changed`. Both wait for a decision (suggested action `skip`): `apply` refuses decisions that leave one out (`DECISION_REQUIRED`), and `tx.lifecycle.update.ied` given no report and no decisions refuses an undecided one too. What the project deleted and the source left unchanged stays deleted and is not listed. These element rules also reach elements the device owns until the ownership classifier lands. `report.revisionBase` stays undefined for it.
 - `decisionPolicy` (`report` only, type `DecisionPolicy`): how the report's changes are decided. `'default'` (when absent): each group takes its suggested action unless it waits for a decision of its own. `'every-change'`: no change takes a default, every group waits for an explicit decision (`requiresDecision: 'no-default'`, a group already waiting keeps its reason; suggested `skip`), and the report needs decisions even for a first placement. The report records the policy it ran (`report.decisionPolicy`); `apply` enforces the report's: decisions that do not name every group are refused with `DECISION_REQUIRED` (`meta: { groupIds }`), nothing written. A policy the engine does not offer (a report read back from a file) is refused with `OPTION_NOT_AVAILABLE` (`meta: { option: 'decisionPolicy', value }`).
 - `resolution`: what the consumer resolved, as one object — `{ decisions?, mappings?, keepNameTypesFrom?, boundLogicalNodeTypes?, referencesByName?, sharedFunctions?, consumerManagedTags?, afterApply? }` (type `Resolution`). `apply` reads all of it but `boundLogicalNodeTypes` and `consumerManagedTags`; `report` reads `mappings`, `boundLogicalNodeTypes`, `referencesByName`, `sharedFunctions` and `consumerManagedTags`, so the report is re-derived from the consumer's choices and shows their consequence:
   - `decisions`: accept / skip (and edited values) per decision group — see [Decision groups](#decision-groups-full-track);
@@ -562,6 +563,8 @@ type DecisionGroup = {
 // 'changes-another-ied': accepting the group changes another IED (report.otherIedImpacts)
 // 'name-taken': a first placement refusing a taken IED name, whose name another IED holds
 // 'name-template': a first placement refusing a taken IED name, named TEMPLATE
+// 'removed-but-changed': an IED update given its base removes an element the project changed inside
+// 'deleted-but-changed': an IED update given its base adds an element the project deleted and the newer version changed
 // 'no-default': the report's decision policy (`every-change`) leaves no change a default
 type DecisionRequiredReason =
 	| 'value-outside-enumeration'
@@ -570,6 +573,8 @@ type DecisionRequiredReason =
 	| 'changes-another-ied'
 	| 'name-taken'
 	| 'name-template'
+	| 'removed-but-changed'
+	| 'deleted-but-changed'
 	| 'no-default'
 
 type RemovalSideEffect = { element: { tagName: string; id: string }; effect: 'deleted' | 'cleared' }
@@ -1102,7 +1107,7 @@ For `verb: 'ssd'`, `report`/`apply` act on the element `ref` names (same resolut
 
 ## `tx.lifecycle.update.ied`
 
-`tx.lifecycle.update.ied({ sourceQuery, iedRef, anchor, fileType, scenario?, targetInstance?, report?, decisions?,
+`tx.lifecycle.update.ied({ sourceQuery, baseQuery?, iedRef, anchor, fileType, scenario?, targetInstance?, report?, decisions?,
 keepNameTypesFrom?, takeOver?, collisions? })` updates the IED of the project placed from a template ISD or an ICD with a
 newer version of it (`scenario: 'template'`, the default; found by lineage, else started from `targetInstance`), or the IED of an open ISD with another version of it (`scenario: 'fork'`, see
 [An IED](#an-ied-—-verb-ied)),

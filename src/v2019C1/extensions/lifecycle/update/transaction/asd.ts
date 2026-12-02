@@ -111,7 +111,7 @@ export async function asd(
 	} = params
 
 	const { uuid: sourceUuid } = await sourceQuery.getAttributes(applicationRef)
-	assertRevisionBaseFits({ scenario, baseQuery: params.baseQuery })
+	assertRevisionBaseFits({ verb: 'asd', scenario, baseQuery: params.baseQuery })
 	const policy = scenarioPolicy({ scenario, placesFresh: params.placesFresh })
 	const { matchKey, identityMode, bumpsCollisions, namesFollow } = policy
 	const removalBase =

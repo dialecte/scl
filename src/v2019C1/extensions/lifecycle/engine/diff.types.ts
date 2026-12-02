@@ -62,6 +62,10 @@ export type KeptTextChange = TextChange & { reason: KeptAttributeReason }
  *   accepted with a free name (`values.name`), placed under it; skipped, nothing is placed (`needsName` proposes one);
  * - `name-template`: a first placement of an IED with `collisions: 'refuse'` named `TEMPLATE`, the name of an IED type
  *   not bound to a place in the project: decided as `name-taken` (`needsName` proposes a numbered name);
+ * - `removed-but-changed`: an IED update given the version of its file the IED was placed from: the newer version drops an
+ *   element the project changed inside; accepted, it is removed (the newer version's), skipped, it stays (the project's);
+ * - `deleted-but-changed`: the same update: the project deleted an element the newer version changed; accepted, it is
+ *   added as the newer version has it, skipped, it stays deleted;
  * - `no-default`: the report's decision policy (`every-change`) leaves no change a default: accepted, it is written,
  *   skipped, it is not.
  */
@@ -72,6 +76,8 @@ export type DecisionRequiredReason =
 	| 'changes-another-ied'
 	| 'name-taken'
 	| 'name-template'
+	| 'removed-but-changed'
+	| 'deleted-but-changed'
 	| 'no-default'
 
 /**

@@ -46,14 +46,19 @@ export const SCL_ERRORS = defineErrors({
 		code: 'SCL1006',
 		message: 'A change is accepted while a change it depends on is skipped',
 	},
-	/** A previous revision is given to an operation that is not a fork. `meta: { scenario }` */
+	/**
+	 * A previous revision is given to an operation that is not a fork, or a base to a template update that reads none
+	 * (only an IED's does). `meta: { scenario }`
+	 */
 	REVISION_BASE_WITHOUT_FORK: {
 		code: 'SCL1007',
 		message: 'A previous revision is given to an operation that is not a fork',
 	},
 	/**
 	 * The previous revision given to a fork is another file: its Header names another file than the newer
-	 * revision's. `meta: { fileUuid, baseFileUuid }`
+	 * revision's. `meta: { fileUuid, baseFileUuid }`. The base given to an IED template update describes another device
+	 * than the newer version: `meta: { reason: 'template-base', fileUuid?, baseFileUuid?, manufacturer?, type?,
+	 * baseManufacturer?, baseType? }`
 	 */
 	REVISION_BASE_OTHER_FILE: {
 		code: 'SCL1008',

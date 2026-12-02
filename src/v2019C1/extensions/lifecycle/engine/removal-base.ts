@@ -6,12 +6,17 @@ import { throwDialecteError } from '@dialecte/core'
 import { SCL_ERRORS } from '@/v2019C1/errors'
 import { compareFileIdentity } from '@/v2019C1/extensions/lifecycle/file-identity'
 import { BARE_TUPLE_REFERRER_TAGS } from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'
-import { isTopologyLevel } from '@/v2019C1/helpers'
+import {
+	holdsOwnFileIdentity,
+	readSclEdition,
+} from '@/v2019C1/extensions/reference/transaction/source-file-edition'
+import { isTopologyLevel, readAttribute } from '@/v2019C1/helpers'
 
 import type { AcceptedIds } from './decide.types'
 import type {
 	ClassifyUnmatchedParams,
 	ClassifyUnpairedReferenceParams,
+	DeviceIdentity,
 	DroppedElement,
 	RemovalBase,
 	ResolveRemovalBaseParams,
@@ -32,7 +37,9 @@ export async function resolveRemovalBase(params: ResolveRemovalBaseParams): Prom
 		case 'none':
 			return { kind: 'none' }
 		case 'lineage':
-			return { kind: 'lineage' }
+			if (!baseQuery) return { kind: 'lineage' }
+			await assertSameDevice({ sourceQuery, baseQuery })
+			return { kind: 'template-base', query: baseQuery }
 		case 'revision': {
 			// a fork of the file itself: what the update holds, the scope of its re-targets
 			const holds = params.target
@@ -66,6 +73,16 @@ export function classifyUnmatched(params: ClassifyUnmatchedParams): UnmatchedCla
 			return isTopologyLevel(tagName) ? 'target-only' : 'removed'
 		case 'revision':
 			return removalBase.uuids.has(lineage) ? 'removed' : 'target-only'
+		case 'template-base': {
+			// the pairing of the base tells: the newer version dropped what the base held; what the base never held is
+			// the project's own; what the base held and the newer version holds elsewhere is not this element's to remove.
+			// Read by a part of the update the pairing does not cover (the specification beside an IED): the lineage tells
+			const { pairing } = removalBase
+			if (!pairing || params.instanceId === undefined)
+				return isTopologyLevel(tagName) ? 'target-only' : 'removed'
+			if (pairing.removedByTheirs.has(params.instanceId)) return 'removed'
+			return pairing.projectToBase.has(params.instanceId) ? 'still-held' : 'target-only'
+		}
 		case 'none':
 		case 'no-revision':
 			return 'target-only'
@@ -138,6 +155,60 @@ async function assertSameFile(params: {
 		meta: { fileUuid, baseFileUuid },
 		detail: `the previous revision given names the file "${baseFileUuid}", the newer revision "${fileUuid}"`,
 	})
+}
+
+/**
+ * Refuse a base of another device than the newer version: when both Headers hold their own file uuid (an edition
+ * that gives one) the names differ, else the device the first IED of each describes differs by manufacturer or type.
+ */
+async function assertSameDevice(params: {
+	sourceQuery: Core.Query<Config>
+	baseQuery: Core.Query<Config>
+}): Promise<void> {
+	const { sourceQuery, baseQuery } = params
+	const [source, base] = await Promise.all([
+		readDeviceIdentity(sourceQuery),
+		readDeviceIdentity(baseQuery),
+	])
+	if (source.fileUuid && base.fileUuid) {
+		if (source.fileUuid === base.fileUuid) return
+	} else if (
+		source.manufacturer === base.manufacturer &&
+		source.type === base.type &&
+		(source.manufacturer || source.type)
+	) {
+		return
+	}
+	throwDialecteError(SCL_ERRORS.REVISION_BASE_OTHER_FILE, {
+		meta: {
+			reason: 'template-base',
+			fileUuid: source.fileUuid,
+			baseFileUuid: base.fileUuid,
+			manufacturer: source.manufacturer,
+			type: source.type,
+			baseManufacturer: base.manufacturer,
+			baseType: base.type,
+		},
+		detail: `the version given as the base describes another device than the newer version`,
+	})
+}
+
+/** What names the device a document describes: its file uuid when its edition gives one, its first IED's manufacturer and type. */
+async function readDeviceIdentity(query: Core.Query<Config>): Promise<DeviceIdentity> {
+	const [root] = await query.getRecordsByTagName('SCL')
+	const [header] = await query.getRecordsByTagName('Header')
+	const [ied] = await query.getRecordsByTagName('IED')
+	const ownIdentity = root !== undefined && holdsOwnFileIdentity(readSclEdition(root))
+	return {
+		fileUuid:
+			ownIdentity && header
+				? readAttribute({ record: header, name: 'uuid' }) || undefined
+				: undefined,
+		manufacturer: ied
+			? readAttribute({ record: ied, name: 'manufacturer' }) || undefined
+			: undefined,
+		type: ied ? readAttribute({ record: ied, name: 'type' }) || undefined : undefined,
+	}
 }
 
 /** Every uuid an element of a document carries. */

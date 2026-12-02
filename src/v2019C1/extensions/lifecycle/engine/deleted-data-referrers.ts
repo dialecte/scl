@@ -189,12 +189,13 @@ function splitRemoved(params: {
 	const { sourceUuids, movable, matchKey, removalBase } = params.params
 	const lineage = readAttribute({ record: node, name: matchKey, defaults: 'none' })
 	const removed =
-		lineage !== '' &&
+		(lineage !== '' || removalBase.kind === 'template-base') &&
 		classifyUnmatched({
 			tagName: node.tagName,
 			lineage,
 			inSource: sourceUuids.has(lineage),
 			removalBase,
+			instanceId: node.id,
 		}) === 'removed'
 	if (removed) {
 		// what moves out of the removed element is judged on its own: kept, retyped, or holding removals of its own

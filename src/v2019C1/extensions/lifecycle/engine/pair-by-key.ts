@@ -27,7 +27,8 @@ export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPairings {
 	const keys = new Map<string, string>()
 	const twins = new Set<string>()
 	const displaced = new Map<string, string>()
-	const pairings = { pinnedMatches, redirectedSourceUuids, keys, twins, displaced }
+	const matches = new Map<string, string>()
+	const pairings = { pinnedMatches, redirectedSourceUuids, keys, twins, displaced, matches }
 	if (!KEY_PAIRING_ROOT_TAGS.has(params.sourceTree.tagName)) return pairings
 
 	const pending: [AnyTreeRecord, AnyTreeRecord][] = [[params.sourceTree, params.instanceTree]]
@@ -41,6 +42,7 @@ export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPairings {
 			if (counterpart?.displaced) displaced.set(sourceChild.id, counterpart.displaced.id)
 			if (!counterpart?.record) continue
 			taken.add(counterpart.record.id)
+			matches.set(sourceChild.id, counterpart.record.id)
 			if (counterpart.key !== undefined) {
 				pinnedMatches.set(sourceChild.id, counterpart.record.id)
 				keys.set(sourceChild.id, counterpart.key)

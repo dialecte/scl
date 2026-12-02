@@ -218,15 +218,19 @@ export async function reconcile(
 
 	const redirected = await indexRedirectedSourceUuids(tx, params.redirectMappings)
 	// in an IED, what the template names by uuids the instance's lineages do not know, paired by key before the walk
-	const byKey = pairByKeyOnLineageMiss({
-		sourceTree,
-		instanceTree,
-		index,
-		sourceUuids,
-		matchKey,
-		// under a root the update starts from, an element the project made is never the source's
-		systemElementsPair: !(params.pinnedRoot ?? false),
-	})
+	const basePairing =
+		params.removalBase.kind === 'template-base' ? params.removalBase.pairing : undefined
+	const byKey =
+		basePairing?.keyPairings ??
+		pairByKeyOnLineageMiss({
+			sourceTree,
+			instanceTree,
+			index,
+			sourceUuids,
+			matchKey,
+			// under a root the update starts from, an element the project made is never the source's
+			systemElementsPair: !(params.pinnedRoot ?? false),
+		})
 	// what the caller decided wins over the key pass
 	const redirectedSourceUuids = new Map([...byKey.redirectedSourceUuids, ...redirected])
 	// the template's control blocks, by uuid, from its tree as held: a data set change raises the project's against them
@@ -317,13 +321,20 @@ export async function reconcile(
 		templateBlocks,
 		keepLeftoverRefs,
 		withinProjectOwned,
-		pinnedMatches: new Map([...byKey.pinnedMatches, ...(params.pinnedMatches ?? [])]),
+		pinnedMatches: new Map([
+			...byKey.pinnedMatches,
+			...(basePairing?.pinned ?? []),
+			...(params.pinnedMatches ?? []),
+		]),
 		keyPairings: new Map(
 			[...byKey.keys].filter(([sourceId]) => !params.pinnedMatches?.has(sourceId)),
 		),
 		confRevBumps,
 		foreignInstanceIds: params.foreignInstanceIds,
-		notSelected,
+		// what the project deleted and the newer version left as the base had it is neither written nor listed
+		notSelected: basePairing
+			? new Set([...(notSelected ?? []), ...basePairing.staysDeleted])
+			: notSelected,
 		typeFollowing,
 		valueOwnership,
 		placeholderLineages: params.placeholderLineages ?? new Set(),
@@ -860,14 +871,17 @@ async function collectRemoved(
 	// a boundary subtree is owned by another pass - do not delete or descend into it
 	if (omit?.includes(node.tagName)) return
 	const lineage = await tx.any.getAttribute(node, { name: matchKey })
-	const unmatched = lineage
-		? classifyUnmatched({
-				tagName: node.tagName,
-				lineage,
-				inSource: sourceUuids.has(lineage) || params.held.has(node.id),
-				removalBase,
-			})
-		: 'still-held'
+	// given the version the IED was placed from, the pairing tells what the newer version dropped, lineage or none
+	const unmatched =
+		lineage || removalBase.kind === 'template-base'
+			? classifyUnmatched({
+					tagName: node.tagName,
+					lineage,
+					inSource: sourceUuids.has(lineage) || params.held.has(node.id),
+					removalBase,
+					instanceId: node.id,
+				})
+			: 'still-held'
 	// one atomic group, its subtree cascading with it (do not descend): a removal is written unless it was
 	// skipped, an element of the project's own only when its removal was accepted
 	// what the walk moved out of it left before the delete: its own removals are collected where it now is

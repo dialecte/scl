@@ -1,9 +1,12 @@
 import { reconcileIedSpecification } from './ied-specification'
 
+import { throwDialecteError } from '@dialecte/core'
 import { toRef } from '@dialecte/core/helpers'
 
+import { SCL_ERRORS } from '@/v2019C1/errors'
 import { assertReportCollisions } from '@/v2019C1/extensions/lifecycle/apply/assert-report-fits'
 import { finalizeClonedIdentity } from '@/v2019C1/extensions/lifecycle/cross-cutting/finalize-cloned-identity'
+import { withBasePairing } from '@/v2019C1/extensions/lifecycle/engine/base-pairing'
 import {
 	annotateInstance,
 	sourceToTargetMap,
@@ -40,7 +43,10 @@ import {
 	writeSystemRenumbering,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/renumber-system-elements'
 import { resolveIedScenario } from '@/v2019C1/extensions/lifecycle/layers/ied/resolve-ied-instance'
-import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
+import {
+	assertRevisionBaseFits,
+	scenarioPolicy,
+} from '@/v2019C1/extensions/lifecycle/scenario-policy'
 import { writeProvenance } from '@/v2019C1/extensions/reference/transaction'
 
 import type {
@@ -56,6 +62,7 @@ import type { Config, Scl } from '@/v2019C1/config'
 import type { AppliedInstance } from '@/v2019C1/extensions/lifecycle/apply/apply.types'
 import type { DecisionGroup } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { ReconcileResult } from '@/v2019C1/extensions/lifecycle/engine/reconcile.types'
+import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -130,7 +137,7 @@ async function reconcileFileCommunication(
  * specification with it.
  * A placement follows `collisions` and reads the report's decisions for the IED's name only. Updating an IED the project
  * holds, given a report and decisions, writes what they accept (see `reconcileIed`), a group waiting for a decision left
- * out refused (`DECISION_REQUIRED`) before anything is written; without, everything the revision brings, a change to another
+ * out refused (`DECISION_REQUIRED`) before anything is written; without, everything the revision brings (given a `baseQuery`, an element the project and the newer version both changed is refused `DECISION_REQUIRED`), a change to another
  * IED with its cleanup included: run `query.lifecycle.report` first to see and decide what would. The specification an
  * ISD carries beside the IED is updated with it.
  *
@@ -142,6 +149,7 @@ export async function ied(
 ): Promise<AppliedInstance<'IED'>[]> {
 	const { sourceQuery, iedRef, anchor, fileType, scenario = 'template' } = params
 	const policy = scenarioPolicy({ scenario })
+	assertRevisionBaseFits({ verb: 'ied', scenario, baseQuery: params.baseQuery })
 	// the decision `query.lifecycle.scenarioOf` reads too: the IED updated, or a placement offered
 	const { instance, correlation } = await resolveIedScenario(tx, {
 		sourceQuery,
@@ -182,7 +190,11 @@ export async function ied(
 		assertRequiredDecisionsTaken({ groups, decisions: params.decisions })
 		assertDecisionsCoherent({ groups, decisions: params.decisions })
 	}
-	const removalBase = await resolveRemovalBase({ policy, sourceQuery })
+	const removalBase = await resolveRemovalBase({
+		policy,
+		sourceQuery,
+		baseQuery: params.baseQuery,
+	})
 	return reconcileIed(tx, {
 		...params,
 		instance,
@@ -222,12 +234,22 @@ export async function reconcileIed(
 		matchKey,
 	})
 	// what the update holds, read once, as the report read it: what of the specification it leaves out is not held
-	const removalBase = await withUpdateHolds({
+	const held = await withUpdateHolds({
 		removalBase: params.removalBase,
 		sourceQuery,
 		target: tx,
 		leftOut: specification?.scope.leftOut,
 	})
+	// given the version the IED was placed from, the project, that version and the newer one are paired, once
+	const removalBase = await withBasePairing(tx, {
+		removalBase: held,
+		sourceQuery,
+		sourceIedRef: params.iedRef,
+		instanceRef,
+	})
+	// no decision to read: what the project changed and the newer version drops, or the project deleted and it changed,
+	// is never settled for the user
+	if (!params.decisions) assertNoUndecidedConflicts(removalBase)
 	// the inputs of other IEDs subscribed to what the IED's data sets send, read before the update changes them
 	const before = await tx.any.getTree(instanceRef)
 	const subscriptions = before ? await readSubscriptionsTo(tx, { instance: before }) : []
@@ -248,14 +270,27 @@ export async function reconcileIed(
 	})
 	const added = [...cloneMappings, ...connections]
 	// a reference the update added may name an element the IED already holds, or one it added: it names the project's
-	await repointAddedReferences(tx, { cloneMappings: added, instanceRootRef: instance, matchKey })
+	await repointAddedReferences(tx, {
+		cloneMappings: added,
+		instanceRootRef: instance,
+		matchKey,
+		// given the version the IED was placed from, what the pairing found stands for what the added elements name
+		redirectMappings:
+			removalBase.kind === 'template-base' ? removalBase.pairing?.redirects : undefined,
+	})
 	// an input of another IED whose entries all went no longer names their control block
 	await clearLostSubscriptions(tx, { subscriptions, instanceRef })
 	const reportInstance = reportInstanceById(report, instance.id)
 	if (reportInstance) annotateInstance({ reportInstance, added: sourceToTargetMap(added) })
 	// the specification follows, its LNodes bound to the IED as it now stands
 	if (specification) {
-		await reconcileIedSpecification(tx, { ...params, removalBase, instanceRef, specification })
+		// the specification is not paired with the base: the lineage tells what it loses
+		await reconcileIedSpecification(tx, {
+			...params,
+			removalBase: held,
+			instanceRef,
+			specification,
+		})
 	}
 
 	// when anything of the file is written (its specification included)
@@ -368,4 +403,19 @@ async function recordRevision(
 /** Whether a group is the placed IED's own, the one its name is decided in. */
 function isIedGroup(group: DecisionGroup): boolean {
 	return group.primary.tagName === 'IED'
+}
+
+/**
+ * Refuse an update with no decisions that has an element both sides touched: one the newer version drops that the project
+ * changed inside, one the project deleted that the newer version changed. Nothing is written.
+ */
+function assertNoUndecidedConflicts(removalBase: RemovalBase): void {
+	if (removalBase.kind !== 'template-base' || !removalBase.pairing) return
+	const { removedButChanged, deletedButChanged } = removalBase.pairing
+	const elementIds = [...removedButChanged, ...deletedButChanged]
+	if (elementIds.length === 0) return
+	throwDialecteError(SCL_ERRORS.DECISION_REQUIRED, {
+		meta: { elementIds },
+		detail: `the update names no decision for ${elementIds.length} element(s) the project and the newer version both changed`,
+	})
 }

@@ -73,7 +73,11 @@ export async function report(
 	const pass = createReportPass()
 	// a copy the report does not offer is refused before anything is read beyond the documents
 	await assertCopyFits({ query, target })
-	assertRevisionBaseFits({ scenario: target.scenario, baseQuery: target.baseQuery })
+	assertRevisionBaseFits({
+		verb: target.verb,
+		scenario: target.scenario,
+		baseQuery: target.baseQuery,
+	})
 	// what the report is made for, read first: a source an IED is not placed from is refused before anything is diffed
 	const reportTarget = await reportTargetOf(query, target)
 	// what the update holds, read once at its entry; an IED's records it itself, once it knows what it leaves out
@@ -278,6 +282,8 @@ function revisionBaseOf(removalBase: RemovalBase): DiffReport['revisionBase'] {
 			return 'absent'
 		case 'none':
 		case 'lineage':
+		case 'template-base':
+			// the "compared with" line of a template base is the review's (see `DiffReport.revisionBase`)
 			return undefined
 		default:
 			return throwDialecteError('ASSERTION_FAILED', {
