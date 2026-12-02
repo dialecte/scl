@@ -64,6 +64,8 @@ export async function markChangeOwnership(
 		const section = sectionOf({ instance })
 		for (const group of instance.groups) {
 			const nodes = changedNodesOf({ group, roots })
+			// a group that changes no node of its own (a kept one) says nothing: no owner to name
+			if (nodes.length === 0) continue
 			const drafts = nodes.map((node) => classifyNode({ node, section, context, parents, group }))
 			for (const [position, node] of nodes.entries())
 				node.ownership = ownershipOf({ drafts: [drafts[position]!], showRestrictions })
@@ -105,6 +107,7 @@ async function readOwnershipContext(
 				: [],
 		),
 	])
+	const registeredIds = new Set(registered.map((record) => record.id))
 	const usedDataSets = new Set(
 		nodes.flatMap((record) =>
 			record.tagName === 'DataSet' &&
@@ -122,7 +125,7 @@ async function readOwnershipContext(
 	const usedControlBlocks = new Set(
 		nodes.flatMap((record) =>
 			CONTROL_BLOCK_TAGS.has(record.tagName) &&
-			(registered.includes(record) ||
+			(registeredIds.has(record.id) ||
 				dataSetKeysOf({ record, parents }).some((key) => usedDataSetKeys.has(key)))
 				? [record.id]
 				: [],

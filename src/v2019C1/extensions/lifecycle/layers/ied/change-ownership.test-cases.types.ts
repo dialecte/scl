@@ -9,6 +9,8 @@ export type OwnershipCase = SclTest.BaseXmlTestCase & {
 	updates: string
 	/** The groups listed, `<change> <tag>`, each with `<owners> [! <flags>]` or `none`. */
 	expected: string[]
+	/** Every changed node with an ownership, `<change> <tag>: <ownership>`, sorted. */
+	expectedNodes: string[]
 }
 
 export type ForkCase = SclTest.BaseXmlTestCase & {

@@ -1,3 +1,5 @@
+import { expect } from 'vitest'
+
 import {
 	importSource,
 	onlyIed,
@@ -10,6 +12,15 @@ import type { ChangeOwnership } from '@/v2019C1/extensions/lifecycle/engine/chan
 import type { DiffNode, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { SclTest } from '@/v2019C1/test'
 import type * as Core from '@dialecte/core'
+
+/** The act of an ownership case: the report of the update, its groups and its changed nodes, each with its ownership. */
+export async function assertOwnership(params: SclTest.ActParams<OwnershipCase>): Promise<void> {
+	const { project, target, testCase } = params
+	if (!target) throw new Error('target required')
+	const report = await updateReport({ project, target, testCase })
+	expect(listGroups({ report })).toEqual(sorted(testCase.expected))
+	expect(listNodes({ report })).toEqual(testCase.expectedNodes)
+}
 
 /** Every group of the report (`<change> <tag>`) with its ownership, sorted: a wrongly owned extra group shows. */
 export function listGroups(params: { report: DiffReport }): string[] {
@@ -64,6 +75,16 @@ export async function forkReport(params: {
 	const ref = await iedNamed({ query: sourceQuery, name: testCase.sourceIed })
 	const anchor = await projectRoot(open.query)
 	return open.query.lifecycle.report({ verb: 'ied', scenario: 'fork', sourceQuery, ref, anchor })
+}
+
+/** Every changed node of the report that carries an ownership (`<change> <tag>: <ownership>`), sorted. */
+export function listNodes(params: { report: DiffReport }): string[] {
+	return sorted(
+		params.report.instances
+			.flatMap((instance) => changedNodes({ node: instance.tree }))
+			.filter((node) => node.ownership)
+			.map((node) => `${node.change} ${node.tagName}: ${describeOwnership(node.ownership)}`),
+	)
 }
 
 /** What carries an ownership in a report: its groups, and the changed nodes of its trees. */

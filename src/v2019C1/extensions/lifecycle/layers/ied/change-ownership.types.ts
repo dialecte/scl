@@ -1,6 +1,8 @@
 import type { Config } from '@/v2019C1/config'
-import type { IedToolRestriction } from '@/v2019C1/extensions/lifecycle/engine/change-ownership.types'
-import type { ChangeOwner } from '@/v2019C1/extensions/lifecycle/engine/change-ownership.types'
+import type {
+	ChangeOwner,
+	IedToolRestriction,
+} from '@/v2019C1/extensions/lifecycle/engine/change-ownership.types'
 import type {
 	DecisionGroup,
 	DiffNode,
