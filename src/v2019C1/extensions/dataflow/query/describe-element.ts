@@ -3,6 +3,7 @@ import { extCtrlState } from './ext-ctrl-state'
 import { extRefState } from './ext-ref-state'
 import { findDanglingLinks } from './find-dangling-links'
 import { readElementLinks } from './read-element-links'
+import { registrationDangling } from './registration-dangling'
 import { resolveControlBlock } from './resolve-control-block'
 import { resolveRegistration } from './resolve-registration'
 
@@ -36,6 +37,15 @@ export async function describeElement<GenericElement extends 'ExtRef' | 'ExtCtrl
 		controlBlockFound: controlBlock !== undefined,
 		context,
 	})
+	const registration =
+		controlBlock &&
+		(await resolveRegistration({ controlBlock, extRef: element as IedNode<'ExtRef'>, context }))
+	const registrationLinks = await registrationDangling({
+		registration,
+		controlBlock,
+		subscriber: element.ied,
+		context,
+	})
 
 	return {
 		element: element.ref,
@@ -47,15 +57,12 @@ export async function describeElement<GenericElement extends 'ExtRef' | 'ExtCtrl
 		ied: element.ied,
 		controlBlock: controlBlock?.ref,
 		publisher: controlBlock?.ied,
-		registration:
-			controlBlock &&
-			(await resolveRegistration({
-				controlBlock,
-				extRef: element as IedNode<'ExtRef'>,
-				context,
-			})),
+		registration,
 		...(supervision ? { supervision } : {}),
-		dangling: findDanglingLinks({ element: element.ref, attributes, links }),
+		dangling: [
+			...findDanglingLinks({ element: element.ref, attributes, links }),
+			...registrationLinks,
+		],
 	}
 }
 

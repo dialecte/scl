@@ -178,14 +178,15 @@ describe('tuple references follow a rename', () => {
 			expectedQueries: ['//default:ConnectedAP[@iedName="P9"]'],
 		},
 
-		'access point renamed -> an IEDName naming a logical device does not follow by its apUuid': {
-			sourceXml: twoDevices,
-			rename: { tagName: 'AccessPoint', id: 'p1-ap', attributes: { name: 'AP7' } },
-			expectedQueries: [
-				'//default:IEDName[not(@ldInst)][@apRef="AP7"][@apUuid="p1-ap-uuid"]',
-				'//default:IEDName[@ldInst="LD0"][@apRef="AP1"]',
-			],
-		},
+		'access point renamed -> an IEDName naming a logical device does not follow by its apUuid, its apRef follows by name':
+			{
+				sourceXml: twoDevices,
+				rename: { tagName: 'AccessPoint', id: 'p1-ap', attributes: { name: 'AP7' } },
+				expectedQueries: [
+					'//default:IEDName[not(@ldInst)][@apRef="AP7"][@apUuid="p1-ap-uuid"]',
+					'//default:IEDName[@ldInst="LD0"][@apRef="AP7"]',
+				],
+			},
 
 		'logical node prefix cleared -> the references naming it leave their prefix out': {
 			sourceXml: twoDevices,

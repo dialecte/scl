@@ -81,6 +81,7 @@ function iedSectionOf(params: { collected: CollectedWithAncestry }): IedSection 
 	const logicalNodes: IedNode<'LN' | 'LN0'>[] = []
 	const implementations = new Map<string, IedNode<'ExtRef' | 'ExtCtrl'>>()
 	const accessPointUuidsByIed = new Map<string, Set<string>>()
+	const accessPointNamesByIed = new Map<string, Set<string>>()
 	const uuidById = new Map<string, string>()
 	const lnsByUuid = new Map<string, IedNode<'LN' | 'LN0'>>()
 	const lnsByAddress = new Map<string, IedNode<'LN' | 'LN0'>>()
@@ -108,6 +109,14 @@ function iedSectionOf(params: { collected: CollectedWithAncestry }): IedSection 
 
 		if (uuid && (ACCESS_POINT_TAGS.includes(tagName) || LOGICAL_DEVICE_TAGS.includes(tagName))) {
 			uuidById.set(node.record.id, uuid)
+		}
+
+		if (ACCESS_POINT_TAGS.includes(tagName)) {
+			const name = readAttribute({ record: node.record, name: 'name', defaults: 'none' })
+			if (name) {
+				const names = accessPointNamesByIed.get(node.ied.id) ?? new Set<string>()
+				accessPointNamesByIed.set(node.ied.id, names.add(name))
+			}
 		}
 
 		if (uuid && ACCESS_POINT_TAGS.includes(tagName)) {
@@ -165,6 +174,7 @@ function iedSectionOf(params: { collected: CollectedWithAncestry }): IedSection 
 		implementations,
 		iedByName,
 		accessPointUuidsByIed,
+		accessPointNamesByIed,
 		uuidById,
 		lnsByUuid,
 		lnsByAddress,

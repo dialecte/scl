@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The same references held by an IED with the fix engineering right. -->
+    <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" release="5" revision="C" version="2007" dev:db-id="root">
+        <Header id="project"/>
+        <IED dev:db-id="p1" name="P1">
+            <AccessPoint dev:db-id="p1-ap1" name="AP1" uuid="p1-ap1-uuid">
+                <Server dev:db-id="p1-server">
+                    <Authentication/>
+                    <LDevice dev:db-id="p1-ld" inst="LD0" uuid="p1-ld-uuid">
+                        <LN0 dev:db-id="p1-lln0" lnClass="LLN0" inst="" lnType="LLN0_T" uuid="p1-lln0-uuid"/>
+                    </LDevice>
+                </Server>
+            </AccessPoint>
+        </IED>
+        <IED dev:db-id="p2" name="P2" engRight="fix">
+            <AccessPoint dev:db-id="p2-ap" name="AP1" uuid="p2-ap-uuid">
+                <Server dev:db-id="p2-server">
+                    <Authentication/>
+                    <LDevice dev:db-id="p2-ld" inst="LD0" uuid="p2-ld-uuid">
+                        <LN0 dev:db-id="p2-lln0" lnClass="LLN0" inst="" lnType="LLN0_T" uuid="p2-lln0-uuid">
+                            <GSEControl dev:db-id="p2-gcb" name="gcb1" appID="gcb1" uuid="p2-gcb-uuid">
+                            </GSEControl>
+                            <ReportControl dev:db-id="p2-rcb" name="rcb1" confRev="1" uuid="p2-rcb-uuid">
+                                <RptEnabled dev:db-id="p2-rpt-enabled" max="1">
+                                    <ClientLN dev:db-id="p2-client-of-p1" iedName="P1" apRef="AP1" ldInst="LD0" lnClass="LLN0" lnInst=""/>
+                                </RptEnabled>
+                            </ReportControl>
+                        </LN0>
+                    </LDevice>
+                </Server>
+            </AccessPoint>
+        </IED>
+        <DataTypeTemplates>
+            <LNodeType id="LLN0_T" lnClass="LLN0"/>
+        </DataTypeTemplates>
+    </SCL>

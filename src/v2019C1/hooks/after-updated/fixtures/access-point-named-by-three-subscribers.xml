@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- P1 has two access points. P2 lists P1 as a subscriber and a report client and associates with it, each time naming P1's AP1 by apRef: an IEDName naming a logical device, one naming the access point by its apUuid, a ClientLN and an Association. P3 has an AP1 of its own that a ClientLN names. -->
+    <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" release="5" revision="C" version="2007" dev:db-id="root">
+        <Header id="project"/>
+        <IED dev:db-id="p1" name="P1">
+            <AccessPoint dev:db-id="p1-ap1" name="AP1" uuid="p1-ap1-uuid">
+                <Server dev:db-id="p1-server">
+                    <Authentication/>
+                    <LDevice dev:db-id="p1-ld" inst="LD0" uuid="p1-ld-uuid">
+                        <LN0 dev:db-id="p1-lln0" lnClass="LLN0" inst="" lnType="LLN0_T" uuid="p1-lln0-uuid"/>
+                    </LDevice>
+                </Server>
+            </AccessPoint>
+            <AccessPoint dev:db-id="p1-ap2" name="AP2" uuid="p1-ap2-uuid"/>
+        </IED>
+        <IED dev:db-id="p2" name="P2">
+            <AccessPoint dev:db-id="p2-ap" name="AP1" uuid="p2-ap-uuid">
+                <Server dev:db-id="p2-server">
+                    <Authentication/>
+                    <LDevice dev:db-id="p2-ld" inst="LD0" uuid="p2-ld-uuid">
+                        <LN0 dev:db-id="p2-lln0" lnClass="LLN0" inst="" lnType="LLN0_T" uuid="p2-lln0-uuid">
+                            <GSEControl dev:db-id="p2-gcb" name="gcb1" appID="gcb1" uuid="p2-gcb-uuid">
+                                <IEDName dev:db-id="p2-names-device" apRef="AP1" apUuid="p1-ap1-uuid" ldInst="LD0" ldUuid="p1-ld-uuid">P1</IEDName>
+                                <IEDName dev:db-id="p2-names-by-uuid" apRef="AP1" apUuid="p1-ap1-uuid">P1</IEDName>
+                                <IEDName dev:db-id="p2-other-access-point" apRef="AP2">P1</IEDName>
+                            </GSEControl>
+                            <ReportControl dev:db-id="p2-rcb" name="rcb1" confRev="1" uuid="p2-rcb-uuid">
+                                <RptEnabled dev:db-id="p2-rpt-enabled" max="2">
+                                    <ClientLN dev:db-id="p2-client-of-p1" iedName="P1" apRef="AP1" ldInst="LD0" lnClass="LLN0" lnInst="" lnUuid="p1-lln0-uuid"/>
+                                    <ClientLN dev:db-id="p2-client-of-p3" iedName="P3" apRef="AP1" ldInst="LD0" lnClass="LLN0" lnInst=""/>
+                                </RptEnabled>
+                            </ReportControl>
+                        </LN0>
+                    </LDevice>
+                    <Association dev:db-id="p2-association" kind="predefined" iedName="P1" apRef="AP1" ldInst="LD0" lnClass="LLN0" lnInst="" associationID="A1"/>
+                </Server>
+            </AccessPoint>
+        </IED>
+        <IED dev:db-id="p3" name="P3">
+            <AccessPoint dev:db-id="p3-ap" name="AP1" uuid="p3-ap-uuid">
+                <Server dev:db-id="p3-server">
+                    <Authentication/>
+                    <LDevice dev:db-id="p3-ld" inst="LD0" uuid="p3-ld-uuid">
+                        <LN0 dev:db-id="p3-lln0" lnClass="LLN0" inst="" lnType="LLN0_T" uuid="p3-lln0-uuid"/>
+                    </LDevice>
+                </Server>
+            </AccessPoint>
+        </IED>
+        <IED dev:db-id="p5" name="P5"/>
+        <DataTypeTemplates>
+            <LNodeType id="LLN0_T" lnClass="LLN0"/>
+        </DataTypeTemplates>
+    </SCL>
