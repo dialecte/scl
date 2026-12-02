@@ -21,7 +21,6 @@ import type {
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { SsdIedCopy } from '@/v2019C1/extensions/lifecycle/layers/ied/ssd-ied-instances.types'
 import type * as Core from '@dialecte/core'
-import type { AnyTreeRecord } from '@dialecte/core'
 
 /**
  * What an update of a substation template changes in the IED copies of the instances it covers: one instance per S-IED
@@ -132,14 +131,15 @@ export async function linkIedCopies(
 	params: LinkIedCopiesParams,
 ): Promise<void> {
 	const { sourceQuery, copies, frameInstances, primaryInstances } = params
+	// what every frame instance holds, read once for all of them
+	const held = await idsHeldByEach(query, frameInstances)
 	for (const [frameId, iedInstances] of copies.byFrame) {
 		const frameInstance = frameInstances.find((instance) => instance.rootRef?.id === frameId)
-		// what the frame instance holds, read once: its tree
-		const held = await idsHeldBy(query, frameInstance)
+		const heldByFrame = held.get(frameId) ?? new Set<string>()
 		const belonging = [frameInstance, ...primaryInstances].filter(
 			(instance): instance is ReportInstance =>
 				instance !== undefined &&
-				(instance === frameInstance || belongsToFrame({ instance, frameId, held })),
+				(instance === frameInstance || belongsToFrame({ instance, frameId, held: heldByFrame })),
 		)
 		await linkSpecificationBindings(sourceQuery, {
 			iedGroups: iedInstances.flatMap((instance) => instance.groups),
@@ -148,18 +148,25 @@ export async function linkIedCopies(
 	}
 }
 
-/** The record ids a frame instance holds, itself included: one read of its tree. */
-async function idsHeldBy(
+/** The record ids each frame instance holds (by its id): one batched read of what they hold. */
+async function idsHeldByEach(
 	query: Core.Query<Config>,
-	frameInstance: ReportInstance | undefined,
-): Promise<ReadonlySet<string>> {
-	if (!frameInstance?.rootRef) return new Set()
-	const tree = await query.any.getTree(frameInstance.rootRef as Scl.Ref<Scl.ElementsOf>)
-	return new Set(tree ? flatten(tree).map((node) => node.id) : [])
-}
-
-function flatten(node: AnyTreeRecord): AnyTreeRecord[] {
-	return [node, ...node.tree.flatMap(flatten)]
+	frameInstances: readonly ReportInstance[],
+): Promise<ReadonlyMap<string, ReadonlySet<string>>> {
+	const roots = frameInstances.flatMap((instance) =>
+		instance.rootRef ? [instance.rootRef as Scl.Ref<Scl.ElementsOf>] : [],
+	)
+	const below = await query.any.findDescendantsOfEach(roots)
+	return new Map(
+		roots.map((root, position) => [
+			root.id ?? '',
+			new Set(
+				Object.values(below[position] ?? {}).flatMap((records) =>
+					records.map((record) => record.id),
+				),
+			),
+		]),
+	)
 }
 
 /** Whether a primary's instance is placed for the frame instance, or held under it. */
