@@ -1,8 +1,6 @@
-import type {
-	GroupParams,
-	MarkOtherIedBindingsParams,
-	NodeParams,
-} from './mark-other-ied-bindings.types'
+import { groupNodes } from './group-nodes'
+
+import type { GroupParams, MarkOtherIedBindingsParams } from './mark-other-ied-bindings.types'
 import type { DiffNode } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 
 /**
@@ -23,21 +21,10 @@ export function markOtherIedBindings(params: MarkOtherIedBindingsParams): void {
 	}
 }
 
-/**
- * What a group removes: its nodes `removed`, or `target-only` (their removal offered), primary and companions; a node
- * below them decided in a group of its own (`target-only`, or waiting for a decision) is that group's, not this one's.
- */
+/** What a group removes: its nodes `removed`, or `target-only` (their removal offered). */
 function removedNodes(params: GroupParams): DiffNode[] {
-	const { group } = params
-	return [group.primary, ...group.companions].flatMap((node) => removedIn({ node }))
-}
-
-/** The removed nodes of a node and of what it holds, not descending into a node decided apart. */
-function removedIn(params: NodeParams): DiffNode[] {
-	const { node } = params
-	const own = node.change === 'removed' || node.change === 'target-only' ? [node] : []
-	const held = node.children
-		.filter((child) => child.change !== 'target-only' && !child.requiresDecision)
-		.flatMap((child) => removedIn({ node: child }))
-	return [...own, ...held]
+	return groupNodes({
+		group: params.group,
+		wanted: (node) => node.change === 'removed' || node.change === 'target-only',
+	})
 }

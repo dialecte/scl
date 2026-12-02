@@ -6,6 +6,7 @@ import {
 	REGISTRATION_TAGS,
 	SPECIFICATION_TAGS,
 } from './change-ownership.constants'
+import { groupNodes } from './group-nodes'
 import { readSubscriptionsTo, renames } from './other-ied-impacts'
 
 import { toRef } from '@dialecte/core/helpers'
@@ -315,28 +316,16 @@ function sectionOf(params: { instance: ReportInstance }): InstanceSection {
 	return tagName === 'Communication' ? 'communication' : 'process'
 }
 
-/**
- * What a group changes: its primary and companions and what they hold, not descending into a node decided in a group
- * of its own (`roots` holds every group's primary and companions; `target-only`, or waiting for a decision).
- */
+/** What a group changes: its changed nodes, leaving the ones decided in a group of their own (`roots`). */
 function changedNodesOf(params: {
 	group: DecisionGroup
 	roots: ReadonlySet<DiffNode>
 }): DiffNode[] {
-	const { group, roots } = params
-	return [group.primary, ...group.companions].flatMap((node) => changedIn({ node, roots }))
-}
-
-/** The changed nodes of a node and of what it holds. */
-function changedIn(params: { node: DiffNode; roots: ReadonlySet<DiffNode> }): DiffNode[] {
-	const { node, roots } = params
-	const own = node.change === 'unchanged' ? [] : [node]
-	const held = node.children
-		.filter(
-			(child) => child.change !== 'target-only' && !child.requiresDecision && !roots.has(child),
-		)
-		.flatMap((child) => changedIn({ node: child, roots }))
-	return [...own, ...held]
+	return groupNodes({
+		group: params.group,
+		wanted: (node) => node.change !== 'unchanged',
+		apart: params.roots,
+	})
 }
 
 /** Each node of a tree with the node above it. */

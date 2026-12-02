@@ -1,4 +1,4 @@
-import type { DecisionGroup, DiffNode } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type { DecisionGroup } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 
 /** What `markOtherIedBindings` takes. */
 export type MarkOtherIedBindingsParams = {
@@ -10,6 +10,3 @@ export type MarkOtherIedBindingsParams = {
 
 /** One group of a report. */
 export type GroupParams = { group: DecisionGroup }
-
-/** One node of a report's tree. */
-export type NodeParams = { node: DiffNode }

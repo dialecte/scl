@@ -1,11 +1,15 @@
 import fork1Xml from '../../integration/ied/fixtures/isd-bcu1-version-1.xml?raw'
 import forkBusXml from '../../integration/ied/fixtures/isd-bcu1-version-2-connection-on-bus-b.xml?raw'
+import describingInput from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-describing-the-disconnector-input.xml?raw'
+import describingInputOnRevision from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-revised-describing-the-disconnector-input.xml?raw'
 import renamingCtrl from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-revised-renaming-ctrl-to-ctl.xml?raw'
+import renumberingGoose from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-revised-renumbering-the-goose-application.xml?raw'
 import revised from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-revised.xml?raw'
 import thirdRevision from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-third-revision-sending-lphd.xml?raw'
 import projectNorthWithSub1 from '../../integration/ied/fixtures/project-north-with-bcu1-and-sub1-subscribing-to-it.xml?raw'
 import projectNorth from '../../integration/ied/fixtures/project-north-with-bcu1-placed-from-the-template-first-revision.xml?raw'
 import projectNorthSub1OnGoose from '../../integration/ied/fixtures/project-north-with-sub1-subscribed-to-ptrc-through-position-goose.xml?raw'
+import projectNorthRegisteringSub1 from '../../integration/ied/fixtures/project-north-with-the-goose-control-registering-sub1.xml?raw'
 import projectSouth from '../../integration/ied/fixtures/project-south-with-relay-r1-and-bay-q01-to-place-into.xml?raw'
 import icdVersion2 from '../../update/transaction/fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc.xml?raw'
 import projectWestReadingOwnLgos from '../../update/transaction/fixtures/project-west-with-bay1-p1-reading-its-own-lgos2.xml?raw'
@@ -118,6 +122,55 @@ describe('query.lifecycle.report - who owns the changes of an IED update', () =>
 				updates: 'BCU1',
 				expected: ['added FCDA: system-tool ! used-by-another-ied'],
 			},
+		'an input holding an internal address whose description alone changes, an ICD → ied-tool, no flag':
+			{
+				// the first revision describes the busbar disconnector input otherwise, and names no service as the project's input
+				sourceXml: describingInput,
+				targetXml: projectNorth,
+				sourceFileName: 'BCU_Template.icd',
+				sourceIed: 'SPECIFICATION',
+				updates: 'BCU1',
+				expected: ['modified ExtRef: ied-tool'],
+			},
+		'an input holding an internal address whose description and service change, an ICD → both owners, data-flow':
+			{
+				// the revision gives the input another service; its description changes with it
+				sourceXml: describingInputOnRevision,
+				targetXml: projectNorth,
+				sourceFileName: 'BCU_Template.icd',
+				sourceIed: 'SPECIFICATION',
+				updates: 'BCU1',
+				expected: ['modified ExtRef: ied-tool+system-tool ! data-flow'],
+			},
+		'a control block changed whose data set another IED subscribes to, an ICD → system-tool, used-by-another-ied':
+			{
+				// the revision renumbers the application of PositionGoose, whose data set SUB1 subscribes to
+				sourceXml: renumberingGoose,
+				targetXml: projectNorthSub1OnGoose,
+				sourceFileName: 'BCU_Template.icd',
+				sourceIed: 'SPECIFICATION',
+				updates: 'BCU1',
+				expected: ['modified GSEControl: system-tool ! used-by-another-ied'],
+			},
+		'a control block changed that registers another IED as its client, an ICD → system-tool, used-by-another-ied':
+			{
+				// SUB1 subscribes to nothing; PositionGoose names it in an IEDName
+				sourceXml: renumberingGoose,
+				targetXml: projectNorthRegisteringSub1,
+				sourceFileName: 'BCU_Template.icd',
+				sourceIed: 'SPECIFICATION',
+				updates: 'BCU1',
+				expected: ['modified GSEControl: system-tool ! used-by-another-ied'],
+			},
+		'a control block changed that no other IED uses, an ICD → ied-tool, no flag': {
+			// the same revision, the project without SUB1
+			sourceXml: renumberingGoose,
+			targetXml: projectNorth,
+			sourceFileName: 'BCU_Template.icd',
+			sourceIed: 'SPECIFICATION',
+			updates: 'BCU1',
+			expected: ['modified GSEControl: ied-tool'],
+		},
 		'the same entry added where no other IED subscribes, an ICD → ied-tool, no flag': {
 			// the same revision, the project without a subscriber
 			sourceXml: thirdRevision,
