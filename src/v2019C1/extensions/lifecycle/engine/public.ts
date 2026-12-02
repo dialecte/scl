@@ -22,4 +22,5 @@ export type {
 	ReportTargetField,
 	ReportWarning,
 } from './diff.types'
+export type { ChangeOwner, ChangeOwnership, IedToolRestriction } from './change-ownership.types'
 export type { DecisionPolicy } from './decision-policy.types'

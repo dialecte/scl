@@ -3,6 +3,7 @@ import type { IedCollisions, LifecycleScenario, LifecycleVerb } from '../contrac
 import type { OffLevel } from '../layers/topology/resolve-primary-placement.types'
 import type { ReportMapping } from '../mapping/mapping.types'
 import type { BasePairing } from './base-pairing.types'
+import type { ChangeOwnership } from './change-ownership.types'
 import type { ReferenceOutsideScope } from './contribution-scope.types'
 import type { DecisionPolicy } from './decision-policy.types'
 import type { KeyPairings } from './pair-by-key.types'
@@ -211,6 +212,8 @@ export type DiffNode = {
 	/** Present when a control block naming the data set cannot be raised (see `ConfRevNotRaised`): the report warns. */
 	confRevNotRaised?: ConfRevNotRaised[]
 	children: DiffNode[]
+	/** Present on a changed node of an IED update report: who owns the change, see `ChangeOwnership`. */
+	ownership?: ChangeOwnership
 }
 
 /** The order the template gives the entries of a data set: see `DiffNode.orderChange`. */
@@ -331,6 +334,8 @@ export type DecisionGroup = {
 	kind?: 'references'
 	/** The references a `kind: 'references'` group decides: each holder, what it names, and what a skip does to it. */
 	references?: OutsideReference[]
+	/** Present on a group of an IED update report: the owners and flags of its nodes together, see `ChangeOwnership`. */
+	ownership?: ChangeOwnership
 }
 
 /** A reference a copy carries out of what it copies: kept, or — skipped — its link cleared or its holder not written. */

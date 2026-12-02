@@ -712,6 +712,22 @@ or a function while keeping what depends on it is refused before anything is wri
 leaves out a group leaves out what depends on it in the same move — the decisions it passes to
 `apply` are then the ones the preview shows.
 
+#### Who owns a change of an IED update
+
+Each changed node of an IED update's report, and each of its groups, says which tool owns the change: `ownership`, `{ owners, iedToolMayNot? }`. `owners` is `'ied-tool'` (the IED's data model and its values, its internal addresses), `'system-tool'` (the communication section and its addresses, the data flow: the binding of an input to its source, the clients a control block allocates, the process specification) or both: a node changing both an input's binding and its internal address, and a group holding nodes of each, carry both. It is information only: no group is marked, suggested or made to wait for a decision by it.
+
+For an update from the file of an IED's own tool (an ICD or an IID), `iedToolMayNot` lists what that tool may not change in an IED the project configured, in this order:
+
+| Flag                  | The change                                                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `data-flow`           | an input's binding to its source, an input added or removed that holds no internal address, a client allocated to a control block                                  |
+| `communication`       | an address or a connection of the communication section                                                                                                            |
+| `name`                | the name of an element changes: an IED, a logical device, a logical node, a control block                                                                          |
+| `referenced-data`     | a removal of data another IED subscribes to, or an `LNode` of the substation section is bound to                                                                   |
+| `used-by-another-ied` | a data set with an entry another IED subscribes to (or sent by a control block another IED is a client of), or a control block another IED is a client of, changes |
+
+An update from any other file (a specification) says `owners` only: those limits are not the file's. The owner of a data set, a control block, an input or a removal is read from the project, not from its tag: a data set no other IED subscribes to is the IED tool's, one with an entry another IED subscribes to is the system tool's. An element of the process side (an `LNode` the file specifies) is the system tool's.
+
 ### Shared-element mappings
 
 Some elements are held once by the project and shared — an `AllocationRole` several applications refer to, a `FunctionCategory` classifying several functions. A template that brings such an element does not necessarily copy it: it **maps** it onto an element of the project, or creates a new one. `report` lists that decision for every shared element the template brings, and the consumer may change it.

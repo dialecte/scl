@@ -380,7 +380,7 @@ function mergeReferrers(
 }
 
 /** Whether the attribute changes a node lists give its element another path segment: it is renamed. */
-function renames(params: { record: AnyTreeRecord; node: DiffNode }): boolean {
+export function renames(params: { record: AnyRawRecord; node: DiffNode }): boolean {
 	const { record, node } = params
 	if (!TUPLE_TARGET_KINDS.has(record.tagName) || !node.attributeChanges?.length) return false
 	const changed = new Map(node.attributeChanges.map((change) => [change.name, change.after]))
