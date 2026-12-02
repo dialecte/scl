@@ -4,7 +4,6 @@ import {
 	DATA_SET_TAGS,
 	IED_TOOL_FILE_TYPES,
 	REGISTRATION_TAGS,
-	SPECIFICATION_TAGS,
 } from './change-ownership.constants'
 import { groupNodes } from './group-nodes'
 import { readSubscriptionsTo, renames } from './other-ied-impacts'
@@ -89,19 +88,33 @@ async function readOwnershipContext(
 	const registered = nodes.filter(
 		(record) => CONTROL_BLOCK_TAGS.has(record.tagName) && namesAnotherIed({ record, iedName }),
 	)
-	// a data set is used when an entry of it is subscribed to, or a control block another IED is a client of sends it
-	const usedDataSetNames = new Set([
-		...registered.map((record) => readAttribute({ record, name: 'datSet', defaults: 'none' })),
+	// a data set is used when an entry of it is subscribed to, or a control block another IED is a client of sends it;
+	// a control block names a data set of its own logical node, so a name counts there only
+	const parents = parentIdsOf({ root: tree })
+	const usedDataSetKeys = new Set([
+		...registered.flatMap((record) => dataSetKeysOf({ record, parents })),
 		...nodes.flatMap((record) =>
 			record.tagName === 'DataSet' && hasSubscribedEntry({ record, subscribedEntries })
-				? [readAttribute({ record, name: 'name', defaults: 'none' })]
+				? [
+						scopedName({
+							record,
+							name: readAttribute({ record, name: 'name', defaults: 'none' }),
+							parents,
+						}),
+					]
 				: [],
 		),
 	])
 	const usedDataSets = new Set(
 		nodes.flatMap((record) =>
 			record.tagName === 'DataSet' &&
-			usedDataSetNames.has(readAttribute({ record, name: 'name', defaults: 'none' }))
+			usedDataSetKeys.has(
+				scopedName({
+					record,
+					name: readAttribute({ record, name: 'name', defaults: 'none' }),
+					parents,
+				}),
+			)
 				? [record.id]
 				: [],
 		),
@@ -110,7 +123,7 @@ async function readOwnershipContext(
 		nodes.flatMap((record) =>
 			CONTROL_BLOCK_TAGS.has(record.tagName) &&
 			(registered.includes(record) ||
-				usedDataSetNames.has(readAttribute({ record, name: 'datSet', defaults: 'none' })))
+				dataSetKeysOf({ record, parents }).some((key) => usedDataSetKeys.has(key)))
 				? [record.id]
 				: [],
 		),
@@ -141,8 +154,7 @@ function referencedGroupsOf(params: {
 			impacted.has(group.id) ||
 			group.requiresDecision === 'unbinds-another-ied' ||
 			(group.sideEffects ?? []).some(
-				(effect) =>
-					SPECIFICATION_TAGS.has(effect.element.tagName) && !inside.has(effect.element.id),
+				(effect) => effect.element.tagName === 'LNode' && !inside.has(effect.element.id),
 			)
 				? [group.id]
 				: [],
@@ -182,6 +194,34 @@ async function readNodeRecords(params: {
 	for (const record of [...fromSource, ...fromProject])
 		if (record) records.set(record.id, record as AnyRawRecord)
 	return records
+}
+
+/** The id of each record's parent, for a tree. */
+function parentIdsOf(params: { root: AnyTreeRecord }): ReadonlyMap<string, string> {
+	const parents = new Map<string, string>()
+	for (const record of flatten(params.root))
+		for (const child of record.tree) parents.set(child.id, record.id)
+	return parents
+}
+
+/** A name of a data set, told with the logical node it lives in: names are unique within their level only. */
+function scopedName(params: {
+	record: AnyTreeRecord
+	name: string
+	parents: ReadonlyMap<string, string>
+}): string {
+	const { record, name, parents } = params
+	return `${parents.get(record.id) ?? ''}/${name}`
+}
+
+/** The data set a control block sends, as scoped names; none when it names none. */
+function dataSetKeysOf(params: {
+	record: AnyTreeRecord
+	parents: ReadonlyMap<string, string>
+}): string[] {
+	const { record, parents } = params
+	const name = readAttribute({ record, name: 'datSet', defaults: 'none' })
+	return name ? [scopedName({ record, name, parents })] : []
 }
 
 /** Whether a data set holds an entry another IED subscribes to. */
@@ -237,7 +277,7 @@ function baseDraft(params: Omit<ClassifyNodeParams, 'group'>): OwnershipDraft {
 	if (section === 'process') return system()
 	if (COMMUNICATION_TAGS.has(node.tagName)) return system(['communication'])
 	if (REGISTRATION_TAGS.has(node.tagName)) return system(['data-flow'])
-	if (SPECIFICATION_TAGS.has(node.tagName)) return system()
+	if (node.tagName === 'LNode') return system()
 	if (SOURCE_ATTRIBUTES_BY_TAG.has(node.tagName)) return inputDraft({ node, context })
 	if (usedByAnotherIed({ node, context, parents }))
 		return { owners: ['system-tool'], restrictions: ['used-by-another-ied'], dataModel: true }

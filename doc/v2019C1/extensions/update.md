@@ -733,7 +733,7 @@ For an update from the file of an IED's own tool (an ICD or an IID), `iedToolMay
 | `referenced-data`     | a removal of data another IED subscribes to, or an `LNode` of the substation section is bound to                                                                   |
 | `used-by-another-ied` | a data set with an entry another IED subscribes to (or sent by a control block another IED is a client of), or a control block another IED is a client of, changes |
 
-An update from any other file (a specification) says `owners` only: those limits are not the file's. The owner of a data set, a control block, an input or a removal is read from the project, not from its tag: a data set no other IED subscribes to is the IED tool's, one with an entry another IED subscribes to is the system tool's. An element of the process side (an `LNode` the file specifies) is the system tool's.
+An update from any other file (a specification) says `owners` only: those limits are not the file's. The owner of a data set, a control block, an input or a removal is read from the project, not from its tag: a data set that no other IED subscribes to or registers is read as the IED tool's (the document allows that reading; the file cannot show which data sets the IED tool created, which would limit it further), one that another IED subscribes to or registers is the system tool's. An element of the process side (an `LNode` the file specifies) is the system tool's.
 
 ### Shared-element mappings
 

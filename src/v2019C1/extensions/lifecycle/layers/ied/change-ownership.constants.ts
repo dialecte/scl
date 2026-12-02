@@ -21,9 +21,6 @@ export const COMMUNICATION_TAGS: ReadonlySet<string> = new Set([
 /** The elements allocating the clients of a control block: the system tool's data flow. */
 export const REGISTRATION_TAGS: ReadonlySet<string> = new Set(['ClientLN', 'IEDName'])
 
-/** The elements of the process section an IED's file refers to: the system tool's specification. */
-export const SPECIFICATION_TAGS: ReadonlySet<string> = new Set(['LNode'])
-
 /** The control blocks, the ones that carry a data set's name and the log control. */
 export const CONTROL_BLOCK_TAGS: ReadonlySet<string> = new Set([
 	...CONF_REV_CONTROL_TAG_NAMES,
