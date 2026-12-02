@@ -51,6 +51,7 @@ import type {
 	AttributeChange,
 	AttributeComparison,
 	DecisionGroup,
+	DecisionRequiredReason,
 	DiffNode,
 	DiffReads,
 	DiffReport,
@@ -61,6 +62,8 @@ import type {
 	RenamedNode,
 	ReportInstance,
 	SourceRefIdentities,
+	RemovedDecisionOfParams,
+	WithStaysDeletedParams,
 } from './diff.types'
 import type { PinnedMatches } from './match-child.types'
 import type { PlaceholderLineages } from './placeholder-lineages.types'
@@ -225,16 +228,20 @@ export async function diff(params: {
 	await collectUuids(sourceQuery, { node: sourceTree, out: sourceUuids })
 
 	const redirected = await indexRedirectedSourceUuids(targetQuery, params.redirectMappings)
-	// in an IED, what the template names by uuids the instance's lineages do not know, paired by key before the walk
-	const byKey = pairByKeyOnLineageMiss({
-		sourceTree,
-		instanceTree,
-		index,
-		sourceUuids,
-		matchKey,
-		// under a root the update starts from, an element the project made is never the source's
-		systemElementsPair: !(params.pinnedRoot ?? false),
-	})
+	// in an IED given the version it was placed from, the pairing of the three versions decides, the project-side key
+	// pass off; else what the template names by uuids the instance's lineages do not know is paired by key before the walk
+	const basePairing = removalBase.kind === 'template-base' ? removalBase.pairing : undefined
+	const byKey =
+		basePairing?.keyPairings ??
+		pairByKeyOnLineageMiss({
+			sourceTree,
+			instanceTree,
+			index,
+			sourceUuids,
+			matchKey,
+			// under a root the update starts from, an element the project made is never the source's
+			systemElementsPair: !(params.pinnedRoot ?? false),
+		})
 	// what the caller decided wins over the key pass
 	const redirectedSourceUuids = new Map([...byKey.redirectedSourceUuids, ...redirected])
 	// the template's control blocks, by uuid, from its tree as held: a data set change raises the project's against them
@@ -280,13 +287,18 @@ export async function diff(params: {
 		contributedChildren: params.contributedChildren,
 		redirectedSourceUuids,
 		templateBlocks,
-		pinnedMatches: new Map([...byKey.pinnedMatches, ...(params.pinnedMatches ?? [])]),
+		pinnedMatches: new Map([
+			...byKey.pinnedMatches,
+			...(basePairing?.pinned ?? []),
+			...(params.pinnedMatches ?? []),
+		]),
 		keyPairings: new Map(
 			[...byKey.keys].filter(([sourceId]) => !params.pinnedMatches?.has(sourceId)),
 		),
 		keyTwins: byKey.twins,
 		foreignInstanceIds: params.foreignInstanceIds,
-		notSelected,
+		// what the project deleted and the newer version left as the base had it is neither listed nor written
+		notSelected: withStaysDeleted({ notSelected, basePairing }),
 		typeComparison,
 		diffPolicy,
 		valueOwnership,
@@ -517,6 +529,11 @@ async function diffMatched(params: {
 			renamed.push({ node: matchedNode, child: matched })
 		} else if (!params.notSelected?.has(sourceChild.id)) {
 			let node = addedNode({ node: sourceChild, omit, notSelected: params.notSelected })
+			// the project deleted it and the newer version changed it: the project's deletion is not the user's to lose
+			if (params.removalBase.kind === 'template-base') {
+				const waits = params.removalBase.pairing?.deletedButChanged.has(sourceChild.id)
+				if (waits) node = { ...node, requiresDecision: 'deleted-but-changed' }
+			}
 			// what the added subtree holds that the instance holds elsewhere moves into it, never cloned a second time
 			for (const moved of findMovedInAdded({
 				node: sourceChild,
@@ -566,6 +583,24 @@ async function diffMatched(params: {
 		// a boundary tag is covered by another report - never flag it here
 		if (omit?.includes(instanceChild.tagName)) continue
 		const lineage = readAttribute({ record: instanceChild, name: matchKey, defaults: 'none' })
+		// given the version the IED was placed from, an element the newer version dropped is told by the pairing, whether
+		// or not the project's element carries a lineage
+		const droppedByBase =
+			removalBase.kind === 'template-base' &&
+			!lineage &&
+			classifyUnmatched({
+				tagName: instanceChild.tagName,
+				lineage,
+				inSource: false,
+				removalBase,
+				instanceId: instanceChild.id,
+			}) === 'removed'
+		if (droppedByBase) {
+			children.push(
+				removedNode(instanceChild, removedDecisionOf({ removalBase, node: instanceChild })),
+			)
+			continue
+		}
 		if (lineage) {
 			// in a project-owned element, an identified child the source does not know is another
 			// template's or the project's: not this template's to remove
@@ -575,8 +610,12 @@ async function diffMatched(params: {
 				lineage,
 				inSource: sourceUuids.has(lineage),
 				removalBase,
+				instanceId: instanceChild.id,
 			})
-			if (unmatched === 'removed') children.push(removedNode(instanceChild))
+			if (unmatched === 'removed')
+				children.push(
+					removedNode(instanceChild, removedDecisionOf({ removalBase, node: instanceChild })),
+				)
 			else if (unmatched === 'target-only') {
 				// it carries a lineage: the consumer's tags hide it only when the previous revision proves it is not the
 				// template's — else it may be the template's own the newer revision dropped (a level of the unit, a fork
@@ -698,9 +737,30 @@ function addedNode(params: {
 	return { change: 'added', tagName: instanceTagOf(node.tagName), sourceRef: toRef(node), children }
 }
 
-function removedNode(node: AnyTreeRecord): DiffNode {
+function removedNode(node: AnyTreeRecord, requiresDecision?: DecisionRequiredReason): DiffNode {
 	const children: DiffNode[] = node.tree.map((child) => removedNode(child))
-	return { change: 'removed', tagName: node.tagName, instanceRef: toRef(node), children }
+	return {
+		change: 'removed',
+		tagName: node.tagName,
+		instanceRef: toRef(node),
+		children,
+		...(requiresDecision ? { requiresDecision } : {}),
+	}
+}
+
+/** What an element the newer version dropped waits for: a decision when the project changed something inside it. */
+function removedDecisionOf(params: RemovedDecisionOfParams): DecisionRequiredReason | undefined {
+	const { removalBase, node } = params
+	return removalBase.kind === 'template-base' && removalBase.pairing?.removedButChanged.has(node.id)
+		? 'removed-but-changed'
+		: undefined
+}
+
+/** The elements the diff leaves out, with what the project deleted and the newer version left as the base had it. */
+function withStaysDeleted(params: WithStaysDeletedParams): ReadonlySet<string> | undefined {
+	const { notSelected, basePairing } = params
+	if (!basePairing || basePairing.staysDeleted.size === 0) return notSelected
+	return new Set([...(notSelected ?? []), ...basePairing.staysDeleted])
 }
 
 /** A kept, unchanged instance reference (a multi-instance sibling link — see {@link diffMatched}). */

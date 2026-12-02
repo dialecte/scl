@@ -1,3 +1,4 @@
+import type { BasePairing } from './base-pairing.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
@@ -10,7 +11,9 @@ import type { AnyTrackedRecord } from '@dialecte/core'
  *  - `lineage` — the lineage the element carries: the template no longer holds the element it was made from;
  *  - `revision` — the uuids of the previous revision of the file: it held the element, the newer one does not;
  *  - `no-revision` — a fork given no previous revision: nothing tells a dropped element from one the project added,
- *    so every element the newer revision lacks is the project's own.
+ *    so every element the newer revision lacks is the project's own;
+ *  - `template-base` — an IED template update given the version of the device file the IED was placed from: the
+ *    project's IED, that version and the newer one are paired, and the pairing tells what each side did.
  * A fork's `holds` (see `ForkHolds`) is the re-target scope; absent, nothing is re-targeted.
  */
 export type RemovalBase =
@@ -18,6 +21,7 @@ export type RemovalBase =
 	| { kind: 'lineage' }
 	| ({ kind: 'revision'; uuids: ReadonlySet<string> } & ForkHolds)
 	| ({ kind: 'no-revision' } & ForkHolds)
+	| { kind: 'template-base'; query: Core.Query<Config>; pairing?: BasePairing }
 
 /**
  * A fork of the file itself (its open document a version of the newer revision's file, see `readUpdateHolds`): the
@@ -61,6 +65,8 @@ export type ClassifyUnmatchedParams = {
 	/** The source holds an element of that uuid. */
 	inSource: boolean
 	removalBase: RemovalBase
+	/** The element's record id: a `template-base` tells by it (the pairing is by record id). */
+	instanceId?: string
 }
 
 export type ClassifyUnpairedReferenceParams = {
@@ -75,4 +81,24 @@ export type ClassifyUnpairedReferenceParams = {
 export type DroppedElement = {
 	element: AnyTrackedRecord
 	change: Exclude<UnmatchedClass, 'still-held'>
+}
+
+/** What names the device a document describes (see `assertSameDevice`). */
+export type DeviceIdentity = {
+	/** The file uuid of its Header, only when its edition gives its file one. */
+	fileUuid: string | undefined
+	/** The manufacturer and type of its IED named like the source's, else of its only IED. */
+	manufacturer: string | undefined
+	type: string | undefined
+}
+
+export type AssertSameDeviceParams = {
+	sourceQuery: Core.Query<Config>
+	baseQuery: Core.Query<Config>
+}
+
+export type ReadDeviceIdentityParams = {
+	query: Core.Query<Config>
+	/** The IED the identity is read of, by name; absent: the file's only IED. */
+	iedName: string | undefined
 }

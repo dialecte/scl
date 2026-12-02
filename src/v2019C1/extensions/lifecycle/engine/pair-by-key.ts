@@ -5,7 +5,7 @@ import { keyFieldsOf } from '@/v2019C1/extensions/identity/query/key-fields'
 import { isSingletonChild } from '@/v2019C1/extensions/identity/query/singleton-child'
 import { readAttribute } from '@/v2019C1/helpers'
 
-import type { KeyCounterpart, KeyPairings, PairByKeyParams } from './pair-by-key.types'
+import type { KeyCounterpart, KeyPassResult, PairByKeyParams } from './pair-by-key.types'
 import type { AnyTreeRecord } from '@dialecte/core'
 
 /**
@@ -21,13 +21,14 @@ import type { AnyTreeRecord } from '@dialecte/core'
  * pairs through `redirectedSourceUuids`. Never the root, never outside an IED: elsewhere a uuid is the element's
  * identity for its life. Reads the trees as held, no query.
  */
-export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPairings {
+export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPassResult {
 	const pinnedMatches = new Map<string, string>()
 	const redirectedSourceUuids = new Map<string, string>()
 	const keys = new Map<string, string>()
 	const twins = new Set<string>()
 	const displaced = new Map<string, string>()
-	const pairings = { pinnedMatches, redirectedSourceUuids, keys, twins, displaced }
+	const matches = new Map<string, string>()
+	const pairings = { pinnedMatches, redirectedSourceUuids, keys, twins, displaced, matches }
 	if (!KEY_PAIRING_ROOT_TAGS.has(params.sourceTree.tagName)) return pairings
 
 	const pending: [AnyTreeRecord, AnyTreeRecord][] = [[params.sourceTree, params.instanceTree]]
@@ -41,6 +42,7 @@ export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPairings {
 			if (counterpart?.displaced) displaced.set(sourceChild.id, counterpart.displaced.id)
 			if (!counterpart?.record) continue
 			taken.add(counterpart.record.id)
+			matches.set(sourceChild.id, counterpart.record.id)
 			if (counterpart.key !== undefined) {
 				pinnedMatches.set(sourceChild.id, counterpart.record.id)
 				keys.set(sourceChild.id, counterpart.key)

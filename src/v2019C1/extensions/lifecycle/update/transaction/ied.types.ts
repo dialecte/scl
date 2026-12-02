@@ -33,6 +33,8 @@ export type UpdateIedParams = {
 	 * open ISD, whose IED it updates by uuid, following the other version.
 	 */
 	scenario?: 'template' | 'fork'
+	/** The version of the template file the IED was placed from (`template` only): see `IedTemplateBase`. */
+	baseQuery?: Core.Query<Config>
 	/** The report the decisions answer. Absent: everything the revision brings is written. */
 	report?: DiffReport
 	decisions?: DecisionMap
@@ -88,5 +90,6 @@ export type SettleRevisionParams = ReconcileIedParams & {
 /** An IED update's parameters, the IED and its groups in the report: what gives way to the source is decided with them. */
 export type GiveWayParams = ReconcileIedParams & {
 	instanceRef: Scl.Ref<'IED'>
+	removalBase: RemovalBase
 	groups: DecisionGroup[]
 }

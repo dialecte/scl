@@ -55,7 +55,17 @@ export type SourceFunctionRef = FsdFunctionRef | Scl.Ref<'SubFunction'>
  * Discriminated on `verb` so `ref` narrows to the right element type, and on `scenario`: only a
  * fork takes the previous revision of the file ({@link LifecycleRevisionBase}).
  */
-export type LifecycleTarget = LifecycleVerbTarget & LifecycleRevisionBase
+export type LifecycleTarget =
+	| (LifecycleVerbTarget & LifecycleRevisionBase)
+	| (Extract<LifecycleVerbTarget, { verb: 'ied' }> & IedTemplateBase)
+
+/**
+ * An IED updated from a newer version of its device file, given the version of that file it was placed from
+ * (`baseQuery`): the project's IED, that version and the newer one are paired, and an element the newer version
+ * dropped or the project deleted is told from one either side changed. Without it the update compares the project
+ * with the newer version only.
+ */
+export type IedTemplateBase = { scenario?: 'template'; baseQuery?: Core.Query<Config> }
 
 /**
  * The previous revision of the file a fork reconciles from (`baseQuery`): an element the project

@@ -79,7 +79,7 @@ export async function ssd(
 		{ scopeRef: root, leftOut: scope.leftOut },
 	)
 
-	assertRevisionBaseFits({ scenario, baseQuery: params.baseQuery })
+	assertRevisionBaseFits({ verb: 'ssd', scenario, baseQuery: params.baseQuery })
 	const policy = scenarioPolicy({ scenario })
 	const { matchKey } = policy
 	const removalBase =

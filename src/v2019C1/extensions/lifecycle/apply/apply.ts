@@ -121,7 +121,11 @@ async function applyReport(
 		assertMappingsCoherent({ reportMappings: report.mappings, decisionMappings })
 
 	// a previous revision only a fork reads: refused whatever the track
-	assertRevisionBaseFits({ scenario: params.scenario, baseQuery: params.baseQuery })
+	assertRevisionBaseFits({
+		verb: params.verb,
+		scenario: params.scenario,
+		baseQuery: params.baseQuery,
+	})
 	// No decisions supplied: the full track waits for a human, nothing is written
 	if (!params.resolution?.decisions && report.needsDecisions) {
 		return { report, instances: emptyInstances(params.verb) }

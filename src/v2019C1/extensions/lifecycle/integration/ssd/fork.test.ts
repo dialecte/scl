@@ -183,10 +183,8 @@ describe('ssd fork: the newer revision of the same file, its uuids kept', () => 
 		target,
 	}: SclTest.ActParams<ForkTestCase>): Promise<SclTest.ActResult> {
 		if (!target) throw new Error('target required')
-		const { report } = await reportAndApply({
-			document: target,
-			lifecycle: await forkTarget({ sourceQuery: source.query, unit: testCase.unit }),
-		})
+		const lifecycle = await forkTarget({ sourceQuery: source.query, unit: testCase.unit })
+		const { report } = await reportAndApply({ document: target, lifecycle })
 		expect(listGroups(report)).toEqual(testCase.expectedGroups)
 
 		for (const next of testCase.nextForks) {
@@ -258,10 +256,11 @@ describe('ssd fork: the previous revision it is given', () => {
 			})
 		})
 		await expect(refused).rejects.toThrow()
-		const refusal = toDialecteError(await refused.catch((error: unknown) => error))
+		const refusedWith = await refused.catch((error: unknown) => error)
+		const refusal = toDialecteError(refusedWith)
 		expect({ key: refusal?.key, meta: refusal?.meta }).toEqual({
 			key: 'REVISION_BASE_WITHOUT_FORK',
-			meta: { scenario: 'template' },
+			meta: { scenario: 'template', verb: 'ssd' },
 		})
 	})
 

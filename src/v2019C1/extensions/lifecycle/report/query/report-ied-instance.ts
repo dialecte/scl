@@ -67,7 +67,8 @@ export async function reportIedInstance(
 	// how the IED was found: a started-from IED's key pairings are told once, as one warning; a logical node the system
 	// tool made gives way to the device file's of its key, renumbered in that node's group
 	const found = correlation ? { ...built, correlation } : built
-	if (correlation !== 'started-from') return found
+	// given a base the walk adds what the base does not pair, so a logical node the project made gives way in either case
+	if (correlation !== 'started-from' && removalBase.kind !== 'template-base') return found
 	const renumberings = await readSystemRenumbering(query, {
 		sourceQuery,
 		iedRef,
