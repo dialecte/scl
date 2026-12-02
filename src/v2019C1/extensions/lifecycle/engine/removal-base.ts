@@ -4,25 +4,22 @@ import { readUpdateHolds } from './reference-retargets'
 import { throwDialecteError } from '@dialecte/core'
 
 import { SCL_ERRORS } from '@/v2019C1/errors'
-import { compareFileIdentity } from '@/v2019C1/extensions/lifecycle/file-identity'
-import { BARE_TUPLE_REFERRER_TAGS } from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'
 import {
-	holdsOwnFileIdentity,
-	readSclEdition,
-} from '@/v2019C1/extensions/reference/transaction/source-file-edition'
+	compareDeviceIdentity,
+	compareFileIdentity,
+} from '@/v2019C1/extensions/lifecycle/file-identity'
+import { BARE_TUPLE_REFERRER_TAGS } from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'
 import { isTopologyLevel, readAttribute } from '@/v2019C1/helpers'
 
 import type { AcceptedIds } from './decide.types'
 import type {
 	ClassifyUnmatchedParams,
 	ClassifyUnpairedReferenceParams,
-	DeviceIdentity,
 	DroppedElement,
 	RemovalBase,
 	ResolveRemovalBaseParams,
 	UnmatchedClass,
 	AssertSameDeviceParams,
-	ReadDeviceIdentityParams,
 } from './removal-base.types'
 import type { Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
@@ -190,19 +187,17 @@ async function assertSameDevice(params: AssertSameDeviceParams): Promise<void> {
 	const sourceIedName = sourceIeds[0]
 		? readAttribute({ record: sourceIeds[0], name: 'name' })
 		: undefined
-	const [source, base] = await Promise.all([
-		readDeviceIdentity({ query: sourceQuery, iedName: sourceIedName }),
-		readDeviceIdentity({ query: baseQuery, iedName: sourceIedName }),
-	])
-	if (source.fileUuid && base.fileUuid) {
-		if (source.fileUuid === base.fileUuid) return
-	} else if (
-		source.manufacturer === base.manufacturer &&
-		source.type === base.type &&
-		(source.manufacturer || source.type)
-	) {
-		return
-	}
+	// one rule for what makes two device files one device, shared with the fork on an open ICD
+	const {
+		sameDevice,
+		identity: source,
+		otherIdentity: base,
+	} = await compareDeviceIdentity({
+		query: sourceQuery,
+		otherQuery: baseQuery,
+		iedName: sourceIedName,
+	})
+	if (sameDevice) return
 	throwDialecteError(SCL_ERRORS.REVISION_BASE_OTHER_FILE, {
 		meta: {
 			reason: 'template-base',
@@ -215,30 +210,6 @@ async function assertSameDevice(params: AssertSameDeviceParams): Promise<void> {
 		},
 		detail: `the version given as the base describes another device than the newer version`,
 	})
-}
-
-/** What names the device a document describes: its file uuid when its edition gives one, the manufacturer and type of its IED named like the source's (else its only IED). */
-async function readDeviceIdentity(params: ReadDeviceIdentityParams): Promise<DeviceIdentity> {
-	const { query, iedName } = params
-	const [root] = await query.getRecordsByTagName('SCL')
-	const [header] = await query.getRecordsByTagName('Header')
-	const ieds = await query.getRecordsByTagName('IED')
-	// by the identity the pairing has (the name), else the file's only IED: never by position
-	const ied =
-		ieds.find(
-			(candidate) => iedName && readAttribute({ record: candidate, name: 'name' }) === iedName,
-		) ?? (ieds.length === 1 ? ieds[0] : undefined)
-	const ownIdentity = root !== undefined && holdsOwnFileIdentity(readSclEdition(root))
-	return {
-		fileUuid:
-			ownIdentity && header
-				? readAttribute({ record: header, name: 'uuid' }) || undefined
-				: undefined,
-		manufacturer: ied
-			? readAttribute({ record: ied, name: 'manufacturer' }) || undefined
-			: undefined,
-		type: ied ? readAttribute({ record: ied, name: 'type' }) || undefined : undefined,
-	}
 }
 
 /** Every uuid an element of a document carries. */

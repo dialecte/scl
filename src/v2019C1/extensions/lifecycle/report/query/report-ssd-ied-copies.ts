@@ -55,7 +55,7 @@ export async function reportIedCopies(
 		target: query,
 	})
 	async function readCopy(copy: SsdIedCopy): Promise<ReportInstance> {
-		return reportIedInstance(query, {
+		const { reportInstance } = await reportIedInstance(query, {
 			sourceQuery,
 			iedRef: copy.source,
 			anchor: projectRoot,
@@ -68,6 +68,7 @@ export async function reportIedCopies(
 			removalBase,
 			fileCommunications: undefined,
 		})
+		return reportInstance
 	}
 
 	const instances: ReportInstance[] = []

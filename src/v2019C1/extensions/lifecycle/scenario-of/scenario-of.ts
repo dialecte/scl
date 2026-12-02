@@ -28,7 +28,8 @@ import type * as Core from '@dialecte/core'
  *  - placed: the IED of an instance file (an ISD instance, an IID) keeps its identity (`fork`), any other is a new IED
  *    (`instantiate`);
  *  - updated: on an open ISD, another version of its file or the IED of another ISD instance file is a `fork` of it,
- *    any other source is the template the IED was placed from (`template`).
+ *    any other source is the template the IED was placed from (`template`); on an open ICD, every update is a `fork`
+ *    (the other file is checked to be a version of it).
  *
  * The answer is `{ scenario, sameFile, correlation? }` (`sameFile`: both Headers name the same file, a fork of the file
  * itself; `correlation`: for an update of an IED of the open document, how that IED was found, see
@@ -62,6 +63,7 @@ export async function ied(
 		sourceIsIsdInstance: isIsdInstance({ fileType, iedName: source.name }),
 		sourceKeepsIdentity: instanceFileKind({ fileType, iedName: source.name }) !== undefined,
 		onOpenIsd: openFileType === 'ISD',
+		onOpenIcd: openFileType === 'ICD',
 		sameFile: identity.sameFile,
 	})
 	const answer = await checkIedScenario(query, {
@@ -94,7 +96,10 @@ export async function layer(
 
 /** The scenario of an IED operation, from what tells it apart: see {@link ied}. */
 function pickIedScenario(params: PickIedScenarioParams): LifecycleScenario {
-	const { updates, sourceIsIsdInstance, sourceKeepsIdentity, onOpenIsd, sameFile } = params
+	const { updates, sourceIsIsdInstance, sourceKeepsIdentity, onOpenIsd, onOpenIcd, sameFile } =
+		params
 	if (!updates) return sourceKeepsIdentity ? 'fork' : 'instantiate'
+	// an ICD holds the vendor's IED, no template of it: another file is refused by the version check, not a template
+	if (onOpenIcd) return 'fork'
 	return onOpenIsd && (sameFile || sourceIsIsdInstance) ? 'fork' : 'template'
 }

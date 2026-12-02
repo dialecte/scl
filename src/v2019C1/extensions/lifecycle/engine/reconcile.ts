@@ -565,6 +565,7 @@ async function reconcileChildren(
 					overrides,
 					namesFollow,
 					retargetUuids: params.retargetUuids,
+					redirected: params.redirectedSourceUuids,
 					typeFollowing: params.typeFollowing,
 					valueOwnership: params.valueOwnership,
 				})
@@ -676,6 +677,7 @@ async function reconcileChildren(
 				overrides,
 				namesFollow,
 				retargetUuids: params.retargetUuids,
+				redirected: params.redirectedSourceUuids,
 				typeFollowing: params.typeFollowing,
 				valueOwnership: params.valueOwnership,
 			})
@@ -911,12 +913,14 @@ async function updateMatchedAttributes(
 		overrides?: CollisionOverrides
 		namesFollow: NamesFollow
 		retargetUuids?: ReadonlySet<string>
+		/** What the walk paired by uuid or key: see `ReferenceRetargets.redirected`. */
+		redirected?: RedirectedSourceUuids
 		typeFollowing: TypeFollowing
 		valueOwnership: ValueOwnership
 	},
 ): Promise<boolean> {
 	const { sourceQuery, instanceRecord, sourceNode, accepted, overrides, namesFollow } = params
-	const { retargetUuids } = params
+	const { retargetUuids, redirected } = params
 	if (accepted && !accepted.sourceIds.has(sourceNode.id)) return false
 
 	// The template's attributes, with the user's value edits overlaid (so an in-place
@@ -929,7 +933,9 @@ async function updateMatchedAttributes(
 			attributes: sourceAttributes,
 			counterpartAttributes: instanceAttributes,
 			namesFollow,
-			...(retargetUuids ? { retargets: { uuids: retargetUuids, sourceIs: 'attributes' } } : {}),
+			...(retargetUuids
+				? { retargets: { uuids: retargetUuids, sourceIs: 'attributes', redirected } }
+				: {}),
 		}),
 		...overrides?.get(sourceNode.id),
 	}
@@ -938,7 +944,9 @@ async function updateMatchedAttributes(
 		attributes: instanceAttributes,
 		counterpartAttributes: sourceAttributes,
 		namesFollow,
-		...(retargetUuids ? { retargets: { uuids: retargetUuids, sourceIs: 'counterpart' } } : {}),
+		...(retargetUuids
+			? { retargets: { uuids: retargetUuids, sourceIs: 'counterpart', redirected } }
+			: {}),
 	})
 	// what the project owns on the element (a bound LNode's implementation and type) is never
 	// written, even when a user edit overlaid above lists it

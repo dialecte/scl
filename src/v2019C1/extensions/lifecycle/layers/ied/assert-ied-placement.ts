@@ -13,6 +13,7 @@ import { NAME_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import { findInstancesByTemplateUuid } from '@/v2019C1/extensions/lifecycle/instance'
 import { isRefused, orThrowRefusal, refuse } from '@/v2019C1/extensions/lifecycle/refusal'
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
+import { readDocumentFileType } from '@/v2019C1/extensions/lifecycle/source-file-type'
 import { IED_ROOT_TAG } from '@/v2019C1/extensions/lifecycle/source-root/source-root.constants'
 import { buildElementPath } from '@/v2019C1/extensions/reference/query/build'
 import { readAttribute } from '@/v2019C1/helpers'
@@ -63,6 +64,8 @@ export async function checkIedPlacement(
 	const { scenario, operation } = params
 	const source = await checkIedSource(params)
 	if (isRefused(source)) return source
+	const icdIsFull = await checkIcdHoldsOneIed(query, { operation })
+	if (icdIsFull) return icdIsFull
 	const { matchesInstances, matchKey } = scenarioPolicy({ scenario })
 	if (!matchesInstances) return undefined
 	const matched = await findInstancesByTemplateUuid(query, {
@@ -85,6 +88,25 @@ export async function checkIedPlacement(
 		reason: 'already-in-project',
 		meta: { option: 'scenario', value: scenario, held },
 		detail: `${operation}: "${scenario}" finds in the project the ${held.tagName} ${held.path ?? ''} holding a uuid of the IED or of its specification: into a project, only a first placement is offered`,
+	})
+}
+
+/**
+ * The refusal of an IED placed into an open ICD that already holds its IED, with `OPTION_NOT_AVAILABLE`
+ * (`meta: { option: 'target', value: 'icd' }`): an ICD holds exactly one IED (IEC 61850-6, the ICD's IED section).
+ * Another version of the ICD updates that IED, see `resolveIedScenario`.
+ */
+async function checkIcdHoldsOneIed(
+	query: Core.Query<Config>,
+	params: Pick<AssertIedPlacementParams, 'operation'>,
+): Promise<Refused | undefined> {
+	if ((await readDocumentFileType(query)) !== 'ICD') return undefined
+	if ((await query.getRecordsByTagName(IED_ROOT_TAG)).length === 0) return undefined
+	return refuse({
+		code: 'OPTION_NOT_AVAILABLE',
+		reason: 'target-holds-one-ied',
+		meta: { option: 'target', value: 'icd' },
+		detail: `${params.operation}: an ICD holds exactly one IED, the open ICD holds it: another version of the file updates it, a placement would add a second`,
 	})
 }
 

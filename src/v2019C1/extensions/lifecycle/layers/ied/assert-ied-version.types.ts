@@ -7,9 +7,17 @@ export type CheckIedVersionParams = {
 	sourceQuery: Core.Query<Config>
 	/** The uuid of the other file's IED, as `checkIedSource` reads it. */
 	otherIedUuid: string | undefined
+	/** The name of the other file's IED: the one an ICD's device is read of. */
+	iedName?: string | undefined
 	/** The operation refusing, named in the error's detail. */
 	operation: IedOperation
 }
 
 /** Why the other file is not a version of the open ISD, as `NOT_A_VERSION_OF_FILE` tells it in `meta.reason`. */
-export type NotAVersionReason = 'other-file' | 'other-ied'
+export type NotAVersionReason = 'other-file' | 'other-ied' | 'other-device'
+
+/**
+ * How an open ICD knows the other file is a version of it: `proven` by the file uuid both name (an edition giving the
+ * file its own identity), else, `not-proven`, by the same device (manufacturer and type).
+ */
+export type IcdVersion = { version: 'proven' | 'not-proven' }

@@ -10,7 +10,11 @@ import { assembleReport, diff } from '@/v2019C1/extensions/lifecycle/engine/diff
 import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference-retargets'
 import { specificationRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { describeCarriedIedPlacement } from '@/v2019C1/extensions/lifecycle/layers/ied/carried-ied-placement'
-import { readFileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication'
+import {
+	readFileCommunicationRedirects,
+	readFileCommunications,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication'
+import { readIcdForkWarnings } from '@/v2019C1/extensions/lifecycle/layers/ied/icd-fork-warnings'
 import { withNameClaim } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
 import { planIedOwnership } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership'
 import { linkSpecificationBindings } from '@/v2019C1/extensions/lifecycle/layers/ied/link-specification-bindings'
@@ -22,6 +26,7 @@ import { resolveIedScenario } from '@/v2019C1/extensions/lifecycle/layers/ied/re
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 
 import type {
+	ReportCommunicationInstancesParams,
 	ReportFileCommunicationParams,
 	ReportIedParams,
 	ReportIedUpdateParams,
@@ -68,7 +73,7 @@ export async function reportIed(
 ): Promise<DiffReport> {
 	const { sourceQuery, iedRef, scenario = 'template', fileType } = params
 	// the decision `query.lifecycle.scenarioOf` reads too: the IED updated, or a placement offered
-	const { instance, correlation } = await resolveIedScenario(query, {
+	const { instance, correlation, version } = await resolveIedScenario(query, {
 		sourceQuery,
 		iedRef,
 		scenario,
@@ -81,6 +86,7 @@ export async function reportIed(
 			...params,
 			instance,
 			correlation,
+			version,
 			policy: scenarioPolicy({ scenario }),
 		})
 	return reportIedPlacement(query, { ...params, scenario })
@@ -185,13 +191,12 @@ async function reportIedUpdate(
 	params: ReportIedUpdateParams,
 ): Promise<DiffReport> {
 	const { sourceQuery, instance, policy } = params
-	const { matchKey } = policy
 	// the specification beside the IED, read once: what of it the update leaves out is not what it holds
 	const iedSpecification = await readIedSpecification(query, {
 		sourceQuery,
 		fileType: params.fileType,
 		iedRef: toRef(instance) as Scl.Ref<'IED'>,
-		matchKey,
+		matchKey: policy.matchKey,
 	})
 	// what the update holds, read once: a fork of the file itself records its re-target scope
 	const held = await withUpdateHolds({
@@ -213,29 +218,38 @@ async function reportIedUpdate(
 		anchor: params.anchor,
 		policy,
 	})
-	const reportInstance = await reportIedInstance(query, {
+	const { reportInstance, keyPairings } = await reportIedInstance(query, {
 		...params,
 		removalBase,
 		fileCommunications,
 	})
-	const communicationInstances = fileCommunications
-		? [
-				await reportFileCommunication(query, {
-					...params,
-					removalBase,
-					communications: fileCommunications,
-				}),
-			]
-		: []
+	const communicationInstances = await reportCommunicationInstances(query, {
+		...params,
+		removalBase,
+		fileCommunications,
+		keyPairings,
+	})
+	const forkWarnings =
+		policy.placementIdentity === 'keep'
+			? await readIcdForkWarnings(query, {
+					sourceQuery,
+					instance: toRef(instance) as Scl.Ref<'IED'>,
+					version: params.version,
+					fileType: params.fileType,
+				})
+			: []
 	const specification = await reportSpecificationUpdate(query, {
 		...params,
 		removalBase: specificationRemovalBase(held),
 		specification: iedSpecification,
 	})
 	if (!specification) {
-		return assembleReport({
-			instances: [reportInstance, ...communicationInstances],
-			templateRoots: [reportInstance, ...communicationInstances],
+		return withWarnings({
+			report: assembleReport({
+				instances: [reportInstance, ...communicationInstances],
+				templateRoots: [reportInstance, ...communicationInstances],
+			}),
+			warnings: forkWarnings,
 		})
 	}
 	// an LNode the specification gains goes with the logical node the IED gains for it
@@ -243,7 +257,47 @@ async function reportIedUpdate(
 		iedGroups: reportInstance.groups,
 		specificationGroups: specification.instances.flatMap((instance) => instance.groups),
 	})
-	return withSpecification({ reportInstance, communicationInstances, specification })
+	return withWarnings({
+		report: withSpecification({ reportInstance, communicationInstances, specification }),
+		warnings: forkWarnings,
+	})
+}
+
+/**
+ * The file's Communication as the report instance of its own, a fork's: the other version's connections name its IED and
+ * access points, which stand for the open document's as the IED walk paired them. None when the update keeps no file
+ * Communication.
+ */
+async function reportCommunicationInstances(
+	query: Core.Query<Config>,
+	params: ReportCommunicationInstancesParams,
+): Promise<ReportInstance[]> {
+	const { fileCommunications, keyPairings } = params
+	if (!fileCommunications) return []
+	const redirectMappings = await readFileCommunicationRedirects(query, {
+		sourceQuery: params.sourceQuery,
+		iedRef: params.iedRef,
+		instance: params.instance,
+		matchKey: params.policy.matchKey,
+		keyPairings,
+	})
+	return [
+		await reportFileCommunication(query, {
+			...params,
+			communications: fileCommunications,
+			redirectMappings,
+		}),
+	]
+}
+
+/** A report that also tells `warnings`, after its own. */
+function withWarnings(params: {
+	report: DiffReport
+	warnings: readonly ReportWarning[]
+}): DiffReport {
+	const { report, warnings } = params
+	if (warnings.length === 0) return report
+	return { ...report, warnings: [...(report.warnings ?? []), ...warnings] }
 }
 
 /**
@@ -265,6 +319,8 @@ async function reportFileCommunication(
 		removalBase: params.removalBase,
 		diffPolicy: params.diffPolicy,
 		placeholderLineages: params.placeholderLineages,
+		redirectMappings: params.redirectMappings,
+		pinnedMatches: communications.pinnedMatches,
 	})
 	return buildReportInstance(query, {
 		instanceDiff,

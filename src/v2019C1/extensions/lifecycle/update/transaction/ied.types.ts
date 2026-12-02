@@ -15,6 +15,7 @@ import type { FileCommunications } from '@/v2019C1/extensions/lifecycle/layers/i
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { MatchKey, ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
+import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 import type * as Core from '@dialecte/core'
 import type { AnyTrackedRecord } from '@dialecte/core'
 
@@ -66,6 +67,8 @@ export type ReconcileIedParams = Omit<UpdateIedParams, 'fileType' | 'targetInsta
 /** An IED update's parameters and the Communication of both versions of the file. */
 export type ReconcileFileCommunicationParams = ReconcileIedParams & {
 	communications: FileCommunications
+	/** Where a connection of the other version lands: on the open document's IED and access points as paired. */
+	redirectMappings: readonly RedirectMapping[]
 }
 
 /** An IED update's parameters, the IED's ref, the scenario's key and what the walk's key pass paired. */

@@ -1,10 +1,17 @@
-import { compareFileIdentity } from '@/v2019C1/extensions/lifecycle/file-identity'
+import {
+	compareDeviceIdentity,
+	compareFileIdentity,
+} from '@/v2019C1/extensions/lifecycle/file-identity'
 import { refuse } from '@/v2019C1/extensions/lifecycle/refusal'
 import { readDocumentFileType } from '@/v2019C1/extensions/lifecycle/source-file-type'
 import { IED_ROOT_TAG } from '@/v2019C1/extensions/lifecycle/source-root/source-root.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
-import type { CheckIedVersionParams, NotAVersionReason } from './assert-ied-version.types'
+import type {
+	CheckIedVersionParams,
+	IcdVersion,
+	NotAVersionReason,
+} from './assert-ied-version.types'
 import type { Config } from '@/v2019C1/config'
 import type { Refused } from '@/v2019C1/extensions/lifecycle/refusal.types'
 import type * as Core from '@dialecte/core'
@@ -36,6 +43,7 @@ export async function checkIedVersion(
 			reason: 'other-file',
 			meta: definedOnly({ fileUuid, otherFileUuid }),
 			operation,
+			openFileType: 'ISD',
 		})
 	const iedUuids = (await query.getRecordsByTagName(IED_ROOT_TAG)).map(
 		(record) => readAttribute({ record, name: 'uuid' }) || undefined,
@@ -46,6 +54,49 @@ export async function checkIedVersion(
 		reason: 'other-ied',
 		meta: definedOnly({ iedUuid, otherIedUuid }),
 		operation,
+		openFileType: 'ISD',
+	})
+}
+
+/**
+ * The refusal of a fork on an open ICD of a file that is not a version of it, with `NOT_A_VERSION_OF_FILE`; how the
+ * other file is known to be one otherwise. An ICD holds one IED, whose uuid is optional and minted on import, so no
+ * IED uuid is compared (`other-ied` is the ISD's):
+ *  - both files hold their own file identity (2007 C 5 on): the Header uuids name one file (`proven`), else
+ *    `reason: 'other-file'`, `fileUuid`, `otherFileUuid`;
+ *  - otherwise the file uuids are no identity (an import mints them): the same manufacturer and type of the IED, at
+ *    least one given, make it a version that is `not-proven` (T5: one device type may have several ICD files), else
+ *    `reason: 'other-device'`, `manufacturer`, `type`, `otherManufacturer`, `otherType`, each when given.
+ * One read of each document's root, Header and IEDs.
+ */
+export async function checkIcdVersion(
+	query: Core.Query<Config> | Core.Transaction<Config>,
+	params: CheckIedVersionParams,
+): Promise<Refused | IcdVersion> {
+	const { sourceQuery, iedName, operation } = params
+	const { sameDevice, ownIdentity, identity, otherIdentity } = await compareDeviceIdentity({
+		query,
+		otherQuery: sourceQuery,
+		iedName,
+	})
+	if (sameDevice) return { version: ownIdentity ? 'proven' : 'not-proven' }
+	if (ownIdentity)
+		return notAVersion({
+			reason: 'other-file',
+			meta: definedOnly({ fileUuid: identity.fileUuid, otherFileUuid: otherIdentity.fileUuid }),
+			operation,
+			openFileType: 'ICD',
+		})
+	return notAVersion({
+		reason: 'other-device',
+		meta: definedOnly({
+			manufacturer: identity.manufacturer,
+			type: identity.type,
+			otherManufacturer: otherIdentity.manufacturer,
+			otherType: otherIdentity.type,
+		}),
+		operation,
+		openFileType: 'ICD',
 	})
 }
 
@@ -54,13 +105,15 @@ function notAVersion(params: {
 	reason: NotAVersionReason
 	meta: Record<string, string>
 	operation: CheckIedVersionParams['operation']
+	/** The type of the open document, named in the detail. */
+	openFileType: 'ISD' | 'ICD'
 }): Refused {
-	const { reason, meta, operation } = params
+	const { reason, meta, operation, openFileType } = params
 	return refuse({
 		code: 'NOT_A_VERSION_OF_FILE',
 		reason,
 		meta: { reason, ...meta },
-		detail: `${operation}: the file is not a version of the open ISD (${reason})`,
+		detail: `${operation}: the file is not a version of the open ${openFileType} (${reason})`,
 	})
 }
 

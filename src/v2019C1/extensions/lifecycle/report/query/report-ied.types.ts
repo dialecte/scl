@@ -9,6 +9,7 @@ import type {
 	InstanceCorrelation,
 	ReportInstance,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type { KeyPairings } from '@/v2019C1/extensions/lifecycle/engine/pair-by-key.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type { FileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication.types'
@@ -16,6 +17,7 @@ import type { IedSpecification } from '@/v2019C1/extensions/lifecycle/layers/ied
 import type { DecisionMappings, ReportPass } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
+import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 import type { AnyTrackedRecord } from '@dialecte/core'
 import type * as Core from '@dialecte/core'
 
@@ -45,6 +47,8 @@ export type ReportIedParams = {
 export type ReportFileCommunicationParams = ReportIedParams & {
 	policy: ScenarioPolicy
 	communications: FileCommunications
+	/** Where a connection of the other version lands: on the open document's IED and access points as paired. */
+	redirectMappings: readonly RedirectMapping[]
 }
 
 /** The IED's report instance, the Communication's when a fork reports it, and the specification's report. */
@@ -65,6 +69,8 @@ export type ReportSpecificationUpdateParams = ReportIedParams & {
 export type ReportIedUpdateParams = ReportIedParams & {
 	instance: AnyTrackedRecord
 	correlation: InstanceCorrelation | undefined
+	/** A fork on an open ICD whose other file is a version by its device only. */
+	version?: 'not-proven'
 	policy: ScenarioPolicy
 }
 
@@ -72,4 +78,17 @@ export type ReportIedUpdateParams = ReportIedParams & {
 export type ReportIedInstanceParams = ReportIedUpdateParams & {
 	removalBase: RemovalBase
 	fileCommunications: FileCommunications | undefined
+}
+
+/** The report instance of the IED an update changes, and the pairings its walk's key pass made. */
+export type ReportedIedInstance = {
+	reportInstance: ReportInstance
+	keyPairings: KeyPairings | undefined
+}
+
+/** An IED update's parameters, what it holds, the file's Communication when it keeps one, and what the IED walk paired. */
+export type ReportCommunicationInstancesParams = ReportIedUpdateParams & {
+	removalBase: RemovalBase
+	fileCommunications: FileCommunications | undefined
+	keyPairings: KeyPairings | undefined
 }

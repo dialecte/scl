@@ -15,7 +15,23 @@ export type ResolveIedInstanceParams = AssertIedPlacementParams & {
 export type ForkedIedParams = {
 	uuid: string | undefined
 	matchKey: MatchKey
+	/** The name of the source IED. */
+	iedName: string
+	/** The type of the open document; none for a document of no type. */
+	openFileType: SclFileType | undefined
 }
+
+/** What the version check of a fork reads. */
+export type CheckVersionParams = {
+	sourceQuery: ResolveIedInstanceParams['sourceQuery']
+	uuid: string | undefined
+	iedName: string
+	openFileType: SclFileType | undefined
+	operation: ResolveIedInstanceParams['operation']
+}
+
+/** What the version check of a fork tells of the version it accepts. */
+export type IedVersionAnswer = Pick<IedInstanceAnswer, 'version'>
 
 /**
  * The IED of the project an IED operation updates, and how it was found (`correlation`, an update only): `undefined` for
@@ -24,6 +40,8 @@ export type ForkedIedParams = {
 export type IedInstanceAnswer = {
 	instance: AnyTrackedRecord | undefined
 	correlation?: InstanceCorrelation
+	/** A fork on an open ICD whose other file is a version by its device only: the version is not proven. */
+	version?: 'not-proven'
 }
 
 /** The IED an update from a device file may start from, and the file type it reads. */

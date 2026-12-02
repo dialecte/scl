@@ -31,7 +31,10 @@ import {
 import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references'
 import { ied as instantiateIed } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
 import { bindConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/bind-connections'
-import { readFileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication'
+import {
+	readFileCommunicationRedirects,
+	readFileCommunications,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication'
 import { followSourceIedName } from '@/v2019C1/extensions/lifecycle/layers/ied/follow-source-ied-name'
 import { resolveIedCollisions } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
 import { readInstanceRedirects } from '@/v2019C1/extensions/lifecycle/layers/ied/instance-redirects'
@@ -125,6 +128,8 @@ async function reconcileFileCommunication(
 		removalBase: params.removalBase,
 		namesFollow: policy.namesFollow,
 		placeholderLineages: params.placeholderLineages,
+		redirectMappings: params.redirectMappings,
+		pinnedMatches: communications.pinnedMatches,
 	})
 	const reportInstance = reportInstanceById(report, communications.target.id ?? '')
 	if (reportInstance) annotateInstance({ reportInstance, added: sourceToTargetMap(cloneMappings) })
@@ -382,7 +387,19 @@ async function reconcileConnections(
 		policy: params.policy,
 	})
 	if (!fileCommunications) return connectAccessPoints(tx, params)
-	return reconcileFileCommunication(tx, { ...params, communications: fileCommunications })
+	// the other version's connections name its IED and access points: they land on the open document's as the walk paired them
+	const redirectMappings = await readFileCommunicationRedirects(tx, {
+		sourceQuery: params.sourceQuery,
+		iedRef: params.iedRef,
+		instance: params.instance,
+		matchKey: params.matchKey,
+		keyPairings: params.keyPairings,
+	})
+	return reconcileFileCommunication(tx, {
+		...params,
+		communications: fileCommunications,
+		redirectMappings,
+	})
 }
 
 /**

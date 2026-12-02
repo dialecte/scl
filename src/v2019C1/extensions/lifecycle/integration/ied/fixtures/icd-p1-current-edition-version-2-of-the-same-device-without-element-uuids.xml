@@ -1,0 +1,39 @@
+<!-- A 2007 C 5 ICD of device P1 (ACME) naming its file (the Header uuid of version 1) and no element: LPHD1 gained, bus 100 Mb/s. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="C" release="5">
+	<Header id="P1_ICD" version="1" revision="A" uuid="f0000000-0000-4000-8000-000000000001"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS">
+			<BitRate unit="b/s" multiplier="M">100</BitRate>
+			<ConnectedAP iedName="TEMPLATE" apName="AP1">
+				<Address>
+					<P type="IP">10.0.0.1</P>
+				</Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="TEMPLATE" manufacturer="ACME" type="P1">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD0">
+					<LN0 lnClass="LLN0" inst="" lnType="A_LLN0"/>
+					<LN lnClass="LPHD" inst="1" lnType="A_LPHD"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="A_LLN0" lnClass="LLN0">
+			<DO name="Beh" type="A_ENS"/>
+		</LNodeType>
+		<LNodeType id="A_LPHD" lnClass="LPHD">
+			<DO name="Beh" type="A_ENS"/>
+		</LNodeType>
+		<DOType id="A_ENS" cdc="ENS">
+			<DA name="stVal" bType="Enum" type="A_Beh" fc="ST"/>
+		</DOType>
+		<EnumType id="A_Beh">
+			<EnumVal ord="1">on</EnumVal>
+		</EnumType>
+	</DataTypeTemplates>
+</SCL>

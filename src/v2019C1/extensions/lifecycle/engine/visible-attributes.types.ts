@@ -5,6 +5,12 @@
 export type ReferenceRetargets = {
 	uuids: ReadonlySet<string>
 	sourceIs: 'attributes' | 'counterpart'
+	/**
+	 * The open document's uuids the walk paired with an element of the newer revision (`redirectedSourceUuids`: the open
+	 * element's uuid -> the uuid the newer revision gives it). A reference of the newer revision naming that uuid names
+	 * the open element, not another one.
+	 */
+	redirected?: ReadonlyMap<string, string>
 }
 
 /** An element's tag, its attributes and its counterpart's, and the fork's re-targets. */

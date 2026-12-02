@@ -101,6 +101,8 @@ function isRetargeted(params: IsRetargetedParams): boolean {
 		retargets.sourceIs === 'attributes' ? attributes[uuid] : counterpartAttributes[uuid]
 	const instanceValue =
 		retargets.sourceIs === 'attributes' ? counterpartAttributes[uuid] : attributes[uuid]
+	// the newer revision names the element the open reference names, under the uuid the walk paired it with: no re-target
+	if (instanceValue && retargets.redirected?.get(instanceValue) === sourceValue) return false
 	return (
 		Boolean(sourceValue) && sourceValue !== instanceValue && retargets.uuids.has(sourceValue ?? '')
 	)
