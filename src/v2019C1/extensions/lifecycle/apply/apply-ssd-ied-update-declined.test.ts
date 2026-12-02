@@ -135,3 +135,39 @@ describe('tx.lifecycle.apply (ssd) - the values the consumer takes over in an IE
 
 	runSclTestCases.withExport({ testCases, act })
 })
+
+// What is applied is what the report showed: a copy the report left out is not written.
+describe('tx.lifecycle.apply (ssd) - a copy the report does not list is not written', () => {
+	const testCases: SclTest.TestCases<SclTest.BaseXmlTestCase> = {
+		// the report handed to apply holds the topology's instances only (no group of the bay waits on the IED), every group accepted: S1 gains nothing
+		'a report without the IED instance, every group accepted → S1 holds no PDIS 1 and records no revision':
+			{
+				sourceXml: aBayTemplateWhoseS1GainsPdis1InADescribedBayXml,
+				targetXml: aProjectHoldingTheBayTemplatePlacedOnceXml,
+				unexpectedQueries: [
+					'//default:IED//default:LN[@lnClass="PDIS"]',
+					'//default:IED[@name="S1"]//*[contains(local-name(), "SourceFile")]',
+				],
+				expectedQueries: ['/default:SCL[count(default:IED)=1]'],
+			},
+	}
+
+	async function act({
+		source,
+		target,
+	}: SclTest.ActParams<SclTest.BaseXmlTestCase>): Promise<SclTest.ActResult> {
+		if (!target) throw new Error('target required')
+		const whole = await target.query.lifecycle.report(lifecycle(source))
+		const report = {
+			...whole,
+			instances: whole.instances.filter((instance) => instance.rootRef?.tagName !== 'IED'),
+		}
+		const decisions = new Map(allGroups(report).map((group) => [group.id, 'accept' as const]))
+		await target.transaction(async function applySsd(tx) {
+			return tx.lifecycle.apply({ ...lifecycle(source), report, resolution: { decisions } })
+		})
+		return { assertOn: 'target' }
+	}
+
+	runSclTestCases.withExport({ testCases, act })
+})

@@ -1,4 +1,5 @@
 import aBayTemplateWhoseS1GainsPdis1Xml from '../report/query/fixtures/a-bay-template-whose-s1-gains-pdis-1.xml?raw'
+import aProjectHoldingTheBayTemplatePlacedOnceWhoseS1HoldsPdis1ButNotTheBayXml from '../report/query/fixtures/a-project-holding-the-bay-template-placed-once-whose-s1-holds-pdis-1-but-not-the-bay.xml?raw'
 import aProjectHoldingTheBayTemplatePlacedOnceWhoseS1IsARealIedXml from '../report/query/fixtures/a-project-holding-the-bay-template-placed-once-whose-s1-is-a-real-ied.xml?raw'
 import aProjectHoldingTheBayTemplatePlacedOnceWithAFixS1Xml from '../report/query/fixtures/a-project-holding-the-bay-template-placed-once-with-a-fix-s1.xml?raw'
 import aProjectHoldingTheBayTemplatePlacedTwiceSharingOneS1Xml from '../report/query/fixtures/a-project-holding-the-bay-template-placed-twice-sharing-one-s1.xml?raw'
@@ -92,6 +93,16 @@ describe('tx.lifecycle.apply (ssd) - an update cascades to the IED copies of eac
 				'//default:Bay[@name="Q01_1"]/default:LNode[@lnClass="PDIS"][@iedName="S1"][@lnUuid=/default:SCL/default:IED[@name="S1"]//default:LN[@lnClass="PDIS"]/@uuid]',
 			],
 		},
+		// S1 holds the PDIS 1 the template gains, the bay lacks its LNode: no copy is written, the new LNode still binds to S1's
+		'S1 already holding PDIS 1, the bay lacking its LNode → the bay gains the LNode bound to S1 PDIS 1':
+			{
+				sourceXml: aBayTemplateWhoseS1GainsPdis1Xml,
+				targetXml: aProjectHoldingTheBayTemplatePlacedOnceWhoseS1HoldsPdis1ButNotTheBayXml,
+				expectedQueries: [
+					'//default:Bay[@name="Q01"]/default:LNode[@lnClass="PDIS"][@iedName="S1"][@lnUuid=/default:SCL/default:IED[@name="S1"]//default:LN[@lnClass="PDIS"]/@uuid]',
+				],
+				unexpectedQueries: ['//default:LNode[@iedName="None"]'],
+			},
 	}
 
 	async function act({

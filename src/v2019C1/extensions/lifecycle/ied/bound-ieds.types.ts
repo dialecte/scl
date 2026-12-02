@@ -56,3 +56,9 @@ export type SideOfParams = {
 	/** Which side of the scope a tie is kept for. */
 	keep: (tie: LNodeTie) => boolean
 }
+
+/** What `boundIedsOfEach` takes: the scopes read together, and the classification when the caller holds it. */
+export type BoundIedsOfEachParams = {
+	scopeRefs: readonly BoundIedsParams['scopeRef'][]
+	classifications?: readonly IedClassification[]
+}

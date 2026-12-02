@@ -3,7 +3,7 @@ import { checkFrozenIed } from './frozen-ied'
 
 import { toRef } from '@dialecte/core/helpers'
 
-import { boundIeds } from '@/v2019C1/extensions/lifecycle/ied/bound-ieds'
+import { boundIedsOfEach } from '@/v2019C1/extensions/lifecycle/ied/bound-ieds'
 import { classifyIeds } from '@/v2019C1/extensions/lifecycle/ied/classify-ieds'
 import { readAttribute } from '@/v2019C1/helpers'
 
@@ -62,11 +62,27 @@ export async function readSsdIedInstances(
 	}
 	// the document's IEDs classified once, for every frame
 	const classifications = await classifyIeds(query)
-	const first = new Map<string, SsdIedCopy>()
-	for (const frame of frames) {
-		const read = await readFrameCopies(query, {
-			frame,
+	// the ties of every frame read together, and the lineages of the real IEDs' LNodes in one batch
+	const tiedByFrame = (
+		await boundIedsOfEach(query, {
+			scopeRefs: frames as readonly BoundIedsParams['scopeRef'][],
 			classifications,
+		})
+	).map((bound) => bound.ieds)
+	const realByFrame = tiedByFrame.map((tied) =>
+		tied.filter((entry) => entry.kind === 'implemented'),
+	)
+	const realLineages = await readImplementedLineages(query, { real: realByFrame.flat() })
+	let offset = 0
+	const first = new Map<string, SsdIedCopy>()
+	for (const [position, frame] of frames.entries()) {
+		const real = realByFrame[position]
+		const lineagesOfFrame = realLineages.slice(offset, offset + real.length)
+		offset += real.length
+		const read = readFrameCopies({
+			frame,
+			tied: tiedByFrame[position],
+			realLineages: lineagesOfFrame,
 			templateIeds,
 			copiesByLineage,
 		})
@@ -115,17 +131,9 @@ async function readTemplateIeds(
 }
 
 /** What one instance of the frame holds of the template's IEDs: the copies it is tied to, and those it lacks. */
-async function readFrameCopies(
-	query: Core.Query<Config>,
-	params: ReadFrameCopiesParams,
-): Promise<FrameCopies> {
-	const { frame, classifications, templateIeds, copiesByLineage } = params
-	const { ieds: tied } = await boundIeds(query, {
-		scopeRef: frame as BoundIedsParams['scopeRef'],
-		classifications,
-	})
+function readFrameCopies(params: ReadFrameCopiesParams): FrameCopies {
+	const { frame, tied, realLineages, templateIeds, copiesByLineage } = params
 	const real = tied.filter((entry) => entry.kind === 'implemented')
-	const realLineages = await readImplementedLineages(query, { real })
 	const tiedIds = new Set(tied.map((entry) => entry.ied.id))
 	const copies: SsdIedCopy[] = []
 	const notInInstance: SsdIedInstances['notInInstance'] = []

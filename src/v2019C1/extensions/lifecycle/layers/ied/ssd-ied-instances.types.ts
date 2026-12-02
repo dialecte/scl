@@ -1,10 +1,7 @@
 import type { Config, Scl } from '@/v2019C1/config'
 import type { ReportedElement } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { BoundIed } from '@/v2019C1/extensions/lifecycle/ied/bound-ieds.types'
-import type {
-	IedClassification,
-	IedKind,
-} from '@/v2019C1/extensions/lifecycle/ied/classify-ieds.types'
+import type { IedKind } from '@/v2019C1/extensions/lifecycle/ied/classify-ieds.types'
 import type { ReadScopeBoundIedsParams } from '@/v2019C1/extensions/lifecycle/layers/ied/carried-ied-placement.types'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
@@ -89,8 +86,10 @@ export type ReadSsdIedInstancesParams = {
 /** What `readFrameCopies` takes: one instance of the frame and what the template ties to its IEDs. */
 export type ReadFrameCopiesParams = {
 	frame: Scl.Ref<Scl.ElementsOf>
-	/** The classification of the document's IEDs, read once for every frame. */
-	classifications: readonly IedClassification[]
+	/** The IEDs tied to the LNodes of the frame. */
+	tied: readonly BoundIed[]
+	/** The lineages of the LNodes each real IED tied to the frame implements. */
+	realLineages: readonly ImplementedLineages[]
 	/** The template's IEDs, each with its uuid and the uuids of the LNodes it is tied to. */
 	templateIeds: readonly TemplateIed[]
 	/** The IEDs of the project by the template uuid they carry as lineage. */

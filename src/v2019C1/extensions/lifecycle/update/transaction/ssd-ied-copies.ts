@@ -5,7 +5,7 @@ import { toRef } from '@dialecte/core/helpers'
 
 import { scopeToTargetInstance } from '@/v2019C1/extensions/lifecycle/instance'
 import { DEFAULT_SSD_FILE_TYPE } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/ssd.constants'
-import { readInstanceRedirects } from '@/v2019C1/extensions/lifecycle/layers/ied/instance-redirects'
+import { readInstanceRedirectsOfEach } from '@/v2019C1/extensions/lifecycle/layers/ied/instance-redirects'
 import { readSsdIedInstances } from '@/v2019C1/extensions/lifecycle/layers/ied/ssd-ied-instances'
 import { findFrameInstances } from '@/v2019C1/extensions/lifecycle/layers/topology'
 
@@ -16,6 +16,7 @@ import type {
 	WrittenInstances,
 } from './ssd-ied-copies.types'
 import type { Config, Scl } from '@/v2019C1/config'
+import type { SsdIedCopy } from '@/v2019C1/extensions/lifecycle/layers/ied/ssd-ied-instances.types'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 import type * as Core from '@dialecte/core'
 
@@ -54,6 +55,7 @@ export async function reconcileIedCopies(
 	const anchor = toRef(root) as Scl.Ref<'SCL'>
 	const ieds: ReconciledIedCopies['ieds'] = []
 	const redirectsByFrame = new Map<string, RedirectMapping[]>()
+	const reconciledCopies: SsdIedCopy[] = []
 	for (const copy of copies.updated) {
 		// the copy's own instance of the report: its groups alone decide whether it follows the new revision
 		const own = params.report?.instances.find(
@@ -84,12 +86,21 @@ export async function reconcileIedCopies(
 					placeholderLineages: params.placeholderLineages ?? new Set(),
 				})
 		ieds.push(...reconciled)
-		// what the copy holds now, the logical nodes it just gained included
-		const redirects = await readInstanceRedirects(tx, { instance: copy.instance, matchKey })
+		reconciledCopies.push(copy)
+	}
+	// what the copies hold now, the logical nodes they just gained included: every copy's tree read in one batch
+	const redirects = await readInstanceRedirectsOfEach(tx, {
+		instances: reconciledCopies.map((copy) => copy.instance),
+		matchKey,
+	})
+	for (const [position, copy] of reconciledCopies.entries()) {
 		// every instance the copy is tied to binds what it gains to it
 		for (const frame of copy.frames) {
 			const frameId = frame.id ?? ''
-			redirectsByFrame.set(frameId, [...(redirectsByFrame.get(frameId) ?? []), ...redirects])
+			redirectsByFrame.set(frameId, [
+				...(redirectsByFrame.get(frameId) ?? []),
+				...redirects[position],
+			])
 		}
 	}
 	return { ieds, frames, redirectsByFrame }

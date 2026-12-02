@@ -12,6 +12,7 @@ import { readAttribute } from '@/v2019C1/helpers'
 import type {
 	BoundIed,
 	BoundIeds,
+	BoundIedsOfEachParams,
 	BoundIedsParams,
 	BoundLNodes,
 	FoldBoundIedsParams,
@@ -43,24 +44,49 @@ export async function boundIeds(
 	query: Core.Query<Config>,
 	params: BoundIedsParams,
 ): Promise<BoundIeds> {
-	const { lnodes, carried } = await readCarriedLNodes(query, { scopeRef: params.scopeRef })
+	const [bound] = await boundIedsOfEach(query, {
+		scopeRefs: [params.scopeRef],
+		classifications: params.classifications,
+	})
+	return bound ?? { ieds: [] }
+}
+
+/**
+ * `boundIeds` of several scopes (the instances of a template's frame) in a fixed number of reads: the IEDs classified
+ * once, the implementations and the specified namings of every scope's LNodes read in one batch each, then split by
+ * scope in memory. What each scope's own LNodes are (`readCarriedLNodes`) is read once per scope.
+ *
+ * @internal
+ */
+export async function boundIedsOfEach(
+	query: Core.Query<Config>,
+	params: BoundIedsOfEachParams,
+): Promise<BoundIeds[]> {
+	const scopes: Awaited<ReturnType<typeof readCarriedLNodes>>[] = []
+	for (const scopeRef of params.scopeRefs) {
+		const scope = await readCarriedLNodes(query, { scopeRef })
+		scopes.push(scope)
+	}
 	const classifications = params.classifications ?? (await classifyIeds(query))
-	const { byLNode } = await readImplementations(query, { lnodes, classifications })
-	const namings = await readSpecNamings(query, { lnodes })
-	const specifiedOn = lnodes.map(function specifiedIedName(_lnode, position) {
-		const naming = namings[position]
-		return naming
-			? readAttribute({ record: naming, name: SPECIFIED_IED_NAME_ATTRIBUTE, defaults: 'none' })
-			: undefined
+	const allLNodes = scopes.flatMap((scope) => scope.lnodes)
+	const { byLNode } = await readImplementations(query, { lnodes: allLNodes, classifications })
+	const allNamings = await readSpecNamings(query, { lnodes: allLNodes })
+	let offset = 0
+	return scopes.map(function boundOfScope({ lnodes, carried }): BoundIeds {
+		const namings = allNamings.slice(offset, offset + lnodes.length)
+		offset += lnodes.length
+		const ties = lnodes.map(function tiesOf(lnode, position): LNodeTie {
+			const naming = namings[position]
+			return {
+				lnode: toRef(lnode) as Scl.Ref<'LNode'>,
+				implementer: byLNode.get(lnode.id)?.ied.id,
+				specifiedOn: naming
+					? readAttribute({ record: naming, name: SPECIFIED_IED_NAME_ATTRIBUTE, defaults: 'none' })
+					: undefined,
+			}
+		})
+		return { ieds: foldBoundIeds({ ties, carried, classifications }) }
 	})
-	const ties = lnodes.map(function tiesOf(lnode, position): LNodeTie {
-		return {
-			lnode: toRef(lnode) as Scl.Ref<'LNode'>,
-			implementer: byLNode.get(lnode.id)?.ied.id,
-			specifiedOn: specifiedOn[position],
-		}
-	})
-	return { ieds: foldBoundIeds({ ties, carried, classifications }) }
 }
 
 /**

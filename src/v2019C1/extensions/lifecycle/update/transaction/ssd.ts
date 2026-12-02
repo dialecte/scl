@@ -118,7 +118,7 @@ export async function ssd(
 		removalBase,
 	}
 	const written =
-		copies && copies.ieds.length > 0
+		copies && copies.redirectsByFrame.size > 0
 			? await updateEachInstance(tx, { process, copies })
 			: await updateProcessSection(tx, process)
 
