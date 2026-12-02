@@ -22,6 +22,7 @@
                             <GSEControl dev:db-id="p2-gcb" name="gcb1" appID="gcb1" uuid="p2-gcb-uuid">
                                 <IEDName dev:db-id="p2-names-device" apRef="AP1" apUuid="p1-ap1-uuid" ldInst="LD0" ldUuid="p1-ld-uuid">P1</IEDName>
                                 <IEDName dev:db-id="p2-names-by-uuid" apRef="AP1" apUuid="p1-ap1-uuid">P1</IEDName>
+                                <IEDName dev:db-id="p2-names-access-point" apRef="AP1">P1</IEDName>
                                 <IEDName dev:db-id="p2-other-access-point" apRef="AP2">P1</IEDName>
                             </GSEControl>
                             <ReportControl dev:db-id="p2-rcb" name="rcb1" confRev="1" uuid="p2-rcb-uuid">

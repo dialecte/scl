@@ -31,15 +31,16 @@ export async function followAccessPointRenameByName(
 ): Promise<Scl.Operation[]> {
 	const rename = await readAccessPointRename(query, params)
 	if (!rename) return []
-	const filter = { [REGISTRATION_ACCESS_POINT_ATTRIBUTE]: rename.oldName } as never // the attribute is named by the registry
-	const referrers = await Promise.all([
-		query.findByAttributes({ tagName: 'IEDName', attributes: filter }),
-		query.findByAttributes({ tagName: 'ClientLN', attributes: filter }),
-		query.findByAttributes({ tagName: 'Association', attributes: filter }),
+	const attributes = { [REGISTRATION_ACCESS_POINT_ATTRIBUTE]: rename.oldName } as never // the registry names the attribute
+	const [ieds, clients, associations] = await Promise.all([
+		query.findByAttributes({ tagName: 'IEDName', attributes }),
+		query.findByAttributes({ tagName: 'ClientLN', attributes }),
+		query.findByAttributes({ tagName: 'Association', attributes }),
 	])
-	return ACCESS_POINT_NAME_REFERRER_TAGS.flatMap(function operationsOfTag(tagName, index) {
+	const referrers = { IEDName: ieds, ClientLN: clients, Association: associations }
+	return ACCESS_POINT_NAME_REFERRER_TAGS.flatMap(function operationsOfTag(tagName) {
 		const pairs = TUPLE_REFERENCE_PAIRS[tagName] as readonly TupleReferencePair[]
-		return referrers[index].flatMap(function operationOf(referrer): Scl.Operation[] {
+		return referrers[tagName].flatMap(function operationOf(referrer): Scl.Operation[] {
 			const record = toRawRecord(referrer) as AnyRawRecord
 			return followsByName({ record, pairs, rename })
 				? [
@@ -90,6 +91,7 @@ function followsByName(params: {
 	rename: AccessPointRename
 }): boolean {
 	const { record, pairs, rename } = params
+	// no ancestry: an `iedName="@"` (the IED holding the reference) names no IED here, it never follows by name
 	if (iedNameOf({ role: pairs[0].tuple.ied, record, ancestry: [] }) !== rename.iedName) return false
 	// an `IEDName` naming the access point carries its uuid, which follows it
 	return !pairs.some(

@@ -1,6 +1,6 @@
 ### Added
 
-- A registration whose `apRef` names no access point of the subscriber's IED is listed in `implementation.dangling` of the input, the registration still resolved. An `apRef` naming an existing or `ServerAt` access point is not listed.
+- A registration whose `apRef` names no access point of the subscriber's IED is listed in `implementation.dangling` of the input, the registration still resolved. An `apRef` naming an existing access point of that IED is not listed.
 
 ### Fixed
 

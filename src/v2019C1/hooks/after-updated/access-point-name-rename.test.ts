@@ -12,6 +12,8 @@ type TestCase = SclTest.BaseXmlTestCase & {
 	renames: { tagName: 'IED' | 'AccessPoint'; id: string; attributes: Record<string, string> }[]
 	/** Records the transaction writes once: the number of its staged writes by id. */
 	writtenOnce?: string[]
+	/** The references the commit preview lists as left by a rename in an IED with the `fix` right, by id. */
+	keptByRenames?: string[]
 }
 
 describe('an access point renamed carries its name to the apRef of the references naming it by name only', () => {
@@ -23,6 +25,7 @@ describe('an access point renamed carries its name to the apRef of the reference
 				renames: [{ tagName: 'AccessPoint', id: 'p1-ap1', attributes: { name: 'AP7' } }],
 				expectedQueries: [
 					'//default:IEDName[@ldInst="LD0"][.="P1"][@apRef="AP7"]',
+					'//default:IEDName[not(@ldInst)][@apUuid="p1-ap1-uuid"][.="P1"][@apRef="AP7"]',
 					'//default:ClientLN[@iedName="P1"][@apRef="AP7"]',
 					'//default:Association[@iedName="P1"][@apRef="AP7"]',
 				],
@@ -36,7 +39,7 @@ describe('an access point renamed carries its name to the apRef of the reference
 			{
 				sourceXml: accessPointNamedByThreeSubscribers,
 				renames: [{ tagName: 'AccessPoint', id: 'p1-ap1', attributes: { name: 'AP7' } }],
-				writtenOnce: ['p2-names-by-uuid'],
+				writtenOnce: ['p2-names-by-uuid', 'p2-names-access-point'],
 				expectedQueries: [
 					'//default:IEDName[@apUuid="p1-ap1-uuid"][not(@ldInst)][@apRef="AP7"]',
 					'//default:IEDName[.="P1"][@apRef="AP2"]',
@@ -77,6 +80,19 @@ describe('an access point renamed carries its name to the apRef of the reference
 				'//default:ClientLN[@iedName="P1"][@apRef="AP1"]',
 			],
 		},
+		// AP2 takes the name AP1 first: AP1 then names AP2, no longer the access point renamed (the document stays valid)
+		'AP1 of P1 renamed AP7 while AP2 of P1 holds AP1 -> no reference follows by name': {
+			sourceXml: accessPointNamedByThreeSubscribers,
+			renames: [
+				{ tagName: 'AccessPoint', id: 'p1-ap2', attributes: { name: 'AP1' } },
+				{ tagName: 'AccessPoint', id: 'p1-ap1', attributes: { name: 'AP7' } },
+			],
+			expectedQueries: [
+				'//default:ClientLN[@iedName="P1"][@apRef="AP1"]',
+				'//default:Association[@iedName="P1"][@apRef="AP1"]',
+			],
+			unexpectedQueries: ['//default:ClientLN[@iedName="P1"][@apRef="AP7"]'],
+		},
 		'P1 renamed P9 then its AP1 renamed AP7 -> the references end naming P9 and AP7': {
 			sourceXml: accessPointNamedByThreeSubscribers,
 			renames: [
@@ -92,6 +108,7 @@ describe('an access point renamed carries its name to the apRef of the reference
 		'AP1 of P1 renamed AP7, the reference in an IED with the fix right -> left as it is': {
 			sourceXml: accessPointNamedByAFixIed,
 			renames: [{ tagName: 'AccessPoint', id: 'p1-ap1', attributes: { name: 'AP7' } }],
+			keptByRenames: ['p2-client-of-p1'],
 			expectedQueries: ['//default:IED[@name="P2"]//default:ClientLN[@iedName="P1"][@apRef="AP1"]'],
 		},
 	}
@@ -108,6 +125,10 @@ describe('an access point renamed carries its name to the apRef of the reference
 			for (const recordId of testCase.writtenOnce ?? []) {
 				expect(written.filter((writtenId) => writtenId === recordId)).toHaveLength(1)
 			}
+			const kept = (await tx.cleanUp.commitPrune()).fixedKept
+			expect(
+				kept.filter((write) => write.step === 'renames').map((write) => write.record.id),
+			).toEqual(testCase.keptByRenames ?? [])
 		})
 		return { assertOn: 'source' }
 	}

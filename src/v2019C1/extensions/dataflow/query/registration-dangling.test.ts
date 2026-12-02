@@ -60,6 +60,17 @@ describe('ofSourceRef — the apRef of the registration', () => {
 				dangling: [],
 			},
 		},
+		'IEDName naming an IED the document does not hold, its apRef naming no access point → no registration, nothing dangling':
+			{
+				sourceXml: buildScd({
+					signals: sourceRef('extRefUuid="uuid-ext-ref"'),
+					receiverLogicalNodes: xcbrWithExtRef(EXT_REF_BY_CONTROL_BLOCK_UUID),
+					controlBlocks: gooseControlBlock(
+						/* xml */ `<IEDName apRef="APX" ${CUSTOM_RECORD_ID_ATTRIBUTE}="iedname-unknown">NOIED</IEDName>`,
+					),
+				}),
+				expectedImplementation: { dangling: [] },
+			},
 		'ClientLN naming the subscriber logical node by its uuid, its apRef naming no access point of that IED → registration by logical node, the apRef dangling':
 			{
 				allowIncoherentReferences: 'the apRef names no access point of the subscriber',
