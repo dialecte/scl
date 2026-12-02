@@ -23,6 +23,9 @@ export type DiffChange = 'added' | 'removed' | 'modified' | 'moved' | 'unchanged
 
 export type AttributeChange = { name: string; before?: string; after?: string }
 
+/** A field naming an IED's device, as the IED of the project holds it and as the file's IED does. */
+export type DeviceIdentityChange = { before?: string; after?: string }
+
 /**
  * Why an update keeps the project's value of an attribute the template changes.
  * - `bound-logical-node`: the LNode is bound to a logical node of an IED and the consumer keeps the type of such an
@@ -603,6 +606,18 @@ export type ReportWarning =
 			count: number
 			/** The instance's elements paired among siblings of one key, in order: check each pairs as meant. */
 			twins: AnyRefOrRecord[]
+	  }
+	| {
+			/**
+			 * An IED update started from the IED the consumer names (`ReportInstance.correlation: 'started-from'`), whose
+			 * file's IED names another manufacturer or product type than that IED: nothing proves the file a version of its
+			 * device. Each differing field gives the IED's value (`before`) and the file's (`after`).
+			 */
+			code: 'device-identity-differs'
+			/** The IED of the project the update starts from. */
+			instance: AnyRefOrRecord
+			manufacturer?: DeviceIdentityChange
+			type?: DeviceIdentityChange
 	  }
 	| {
 			/**

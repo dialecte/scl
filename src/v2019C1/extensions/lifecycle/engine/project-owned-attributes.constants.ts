@@ -23,6 +23,31 @@ export const IED_PROJECT_STATE_OWNED_ATTRIBUTES: ProjectOwnedAttributes = {
 	listedAsKept: new Map(),
 }
 
+/** The edition of the device file an IED came from, recorded on the IED. */
+export const ORIGINAL_EDITION_ATTRIBUTES: readonly Scl.AttributesOf<'IED'>[] = [
+	'originalSclVersion',
+	'originalSclRevision',
+	'originalSclRelease',
+]
+
+/**
+ * An IED's engineering right and owner, and the edition of the device file it came from when the newer file states
+ * none: the edition of the first file of the device stays, kept silently.
+ */
+export const IED_KEEPING_ITS_ORIGINAL_EDITION: ProjectOwnedAttributes = {
+	attributes: new Set([
+		...IED_PROJECT_STATE_OWNED_ATTRIBUTES.attributes,
+		...ORIGINAL_EDITION_ATTRIBUTES,
+	]),
+	listedAsKept: new Map(),
+}
+
+/** The name the system tool gives a logical device of an IED that lets it name them: kept silently. */
+export const LOGICAL_DEVICE_NAMED_BY_THE_PROJECT: ProjectOwnedAttributes = {
+	attributes: new Set(['ldName' satisfies Scl.AttributesOf<'LDevice'>]),
+	listedAsKept: new Map(),
+}
+
 /** No attribute owned by the project: what a template compares and writes in full. */
 export const NO_PROJECT_OWNED_ATTRIBUTES: ProjectOwnedAttributes = {
 	attributes: new Set(),

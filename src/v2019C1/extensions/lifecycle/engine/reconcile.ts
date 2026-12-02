@@ -932,8 +932,10 @@ async function updateMatchedAttributes(
 		tagName: instanceRecord.tagName,
 		instanceAttributes,
 		sourceAttributes,
+		sourceRecord: sourceNode,
 		namesFollow,
 		bindingFollows: retargetUuids !== undefined,
+		projectNamesLogicalDevices: params.valueOwnership.projectNamesLogicalDevices,
 	})
 
 	// Union of both sides: a name present on the template overwrites, a name the
