@@ -56,7 +56,7 @@ export const SCL_ERRORS = defineErrors({
 	},
 	/**
 	 * The previous revision given to a fork is another file: its Header names another file than the newer
-	 * revision's. `meta: { fileUuid, baseFileUuid }`. The base given to an IED template update describes another device
+	 * revision's. `meta: { reason: 'revision', fileUuid, baseFileUuid }`. The base given to an IED template update describes another device
 	 * than the newer version: `meta: { reason: 'template-base', fileUuid?, baseFileUuid?, manufacturer?, type?,
 	 * baseManufacturer?, baseType? }`
 	 */
@@ -122,6 +122,14 @@ export const SCL_ERRORS = defineErrors({
 	NOT_A_VERSION_OF_FILE: {
 		code: 'SCL1015',
 		message: 'The file is not a version of the open file',
+	},
+	/**
+	 * The device file an IED template update reads (an ICD or an IID) holds several IEDs: it carries exactly one.
+	 * `meta: { iedNames }`
+	 */
+	DEVICE_FILE_HOLDS_SEVERAL_IEDS: {
+		code: 'SCL1016',
+		message: 'The device file holds several IEDs',
 	},
 	/** The template file holds nothing that can be instantiated, or not the element an SSD operation names. */
 	TEMPLATE_ROOT_NOT_FOUND: {

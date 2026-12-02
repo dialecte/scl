@@ -152,7 +152,7 @@ async function assertSameFile(params: {
 	const { fileUuid, otherFileUuid: baseFileUuid, sameFile } = identity
 	if (!fileUuid || !baseFileUuid || sameFile) return
 	throwDialecteError(SCL_ERRORS.REVISION_BASE_OTHER_FILE, {
-		meta: { fileUuid, baseFileUuid },
+		meta: { reason: 'revision', fileUuid, baseFileUuid },
 		detail: `the previous revision given names the file "${baseFileUuid}", the newer revision "${fileUuid}"`,
 	})
 }
@@ -166,9 +166,20 @@ async function assertSameDevice(params: {
 	baseQuery: Core.Query<Config>
 }): Promise<void> {
 	const { sourceQuery, baseQuery } = params
+	// the source is an ICD or an IID: exactly one IED; the base may be a file of several, its IED named like the source's
+	const sourceIeds = await sourceQuery.getRecordsByTagName('IED')
+	if (sourceIeds.length > 1) {
+		throwDialecteError(SCL_ERRORS.DEVICE_FILE_HOLDS_SEVERAL_IEDS, {
+			meta: { iedNames: sourceIeds.map((ied) => readAttribute({ record: ied, name: 'name' })) },
+			detail: `the device file holds ${sourceIeds.length} IEDs, an ICD or an IID holds one`,
+		})
+	}
+	const sourceIedName = sourceIeds[0]
+		? readAttribute({ record: sourceIeds[0], name: 'name' })
+		: undefined
 	const [source, base] = await Promise.all([
-		readDeviceIdentity(sourceQuery),
-		readDeviceIdentity(baseQuery),
+		readDeviceIdentity(sourceQuery, sourceIedName),
+		readDeviceIdentity(baseQuery, sourceIedName),
 	])
 	if (source.fileUuid && base.fileUuid) {
 		if (source.fileUuid === base.fileUuid) return
@@ -193,11 +204,19 @@ async function assertSameDevice(params: {
 	})
 }
 
-/** What names the device a document describes: its file uuid when its edition gives one, its first IED's manufacturer and type. */
-async function readDeviceIdentity(query: Core.Query<Config>): Promise<DeviceIdentity> {
+/** What names the device a document describes: its file uuid when its edition gives one, the manufacturer and type of its IED named like the source's (else its only IED). */
+async function readDeviceIdentity(
+	query: Core.Query<Config>,
+	iedName: string | undefined,
+): Promise<DeviceIdentity> {
 	const [root] = await query.getRecordsByTagName('SCL')
 	const [header] = await query.getRecordsByTagName('Header')
-	const [ied] = await query.getRecordsByTagName('IED')
+	const ieds = await query.getRecordsByTagName('IED')
+	// by the identity the pairing has (the name), else the file's only IED: never by position
+	const ied =
+		ieds.find(
+			(candidate) => iedName && readAttribute({ record: candidate, name: 'name' }) === iedName,
+		) ?? (ieds.length === 1 ? ieds[0] : undefined)
 	const ownIdentity = root !== undefined && holdsOwnFileIdentity(readSclEdition(root))
 	return {
 		fileUuid:

@@ -38,7 +38,7 @@ export function assertRevisionBaseFits(params: {
 	if (!baseQuery || SCENARIO_POLICIES[scenario].removalBase === 'revision') return
 	if (scenario === 'template' && TEMPLATE_BASE_VERBS.has(verb)) return
 	throwDialecteError(SCL_ERRORS.REVISION_BASE_WITHOUT_FORK, {
-		meta: { scenario },
+		meta: { scenario, verb },
 		detail: `a base is given to "${scenario}" of "${verb}": only a fork, or an IED template update, reads one`,
 	})
 }

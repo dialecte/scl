@@ -618,7 +618,7 @@ describe('fsd fork: the previous revision it is given', () => {
 		const refusal = toDialecteError(caught)
 		expect({ key: refusal?.key, meta: refusal?.meta }).toEqual({
 			key: 'REVISION_BASE_OTHER_FILE',
-			meta: { fileUuid: 'function-file-uuid', baseFileUuid: 'other-file-uuid' },
+			meta: { reason: 'revision', fileUuid: 'function-file-uuid', baseFileUuid: 'other-file-uuid' },
 		})
 	})
 
@@ -671,7 +671,7 @@ describe('fsd fork: the previous revision it is given', () => {
 		const refusal = toDialecteError(caught)
 		expect({ key: refusal?.key, meta: refusal?.meta }).toEqual({
 			key: 'REVISION_BASE_WITHOUT_FORK',
-			meta: { scenario: 'template' },
+			meta: { scenario: 'template', verb: 'fsd' },
 		})
 	})
 
@@ -718,7 +718,7 @@ describe('fsd fork: the previous revision it is given', () => {
 		const refusal = toDialecteError(caught)
 		expect({ key: refusal?.key, meta: refusal?.meta }).toEqual({
 			key: 'REVISION_BASE_WITHOUT_FORK',
-			meta: { scenario: 'template' },
+			meta: { scenario: 'template', verb: 'fsd' },
 		})
 	})
 

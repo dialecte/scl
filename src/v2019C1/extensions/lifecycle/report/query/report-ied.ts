@@ -4,7 +4,7 @@ import { reportSsd } from './report-ssd'
 
 import { toRef } from '@dialecte/core/helpers'
 
-import { withBasePairing } from '@/v2019C1/extensions/lifecycle/engine/base-pairing'
+import { displacedOf, withBasePairing } from '@/v2019C1/extensions/lifecycle/engine/base-pairing'
 import { assembleReport, diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference-retargets'
 import {
@@ -312,6 +312,7 @@ async function reportIedInstance(
 		iedRef,
 		instanceRef: toRef(instance) as Scl.Ref<'IED'>,
 		matchKey,
+		displaced: displacedOf(removalBase),
 	})
 	const reportInstance = withSystemRenumbering({ reportInstance: found, renumberings })
 	return reportInstance

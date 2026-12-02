@@ -144,7 +144,7 @@ function keyFieldsOnMiss(params: { tagName: string; record: AnyTreeRecord }): re
 }
 
 /** A record's key as one string: each key field `name=value`, an absent one empty. */
-function keyOf(params: { record: AnyTreeRecord; fields: readonly string[] }): string {
+export function keyOf(params: { record: AnyTreeRecord; fields: readonly string[] }): string {
 	return params.fields
 		.map(
 			(field) =>

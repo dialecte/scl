@@ -1,0 +1,39 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1" dev:db-id="source">
+	<Substation name="TEMPLATE" dev:db-id="source-substation">
+		<VoltageLevel name="TEMPLATE" dev:db-id="source-voltage-level">
+			<Bay name="TEMPLATE" uuid="bay-uuid" dev:db-id="source-bay">
+				<Private type="eIEC61850-6-100" dev:db-id="source-bay-private">
+					<eIEC61850-6-100:Application name="HMI" type="DCS" uuid="application-uuid"  dev:db-id="source-application">
+						<eIEC61850-6-100:FunctionRole name="ROOT" uuid="role-uuid" dev:db-id="source-role">
+							<eIEC61850-6-100:FunctionRoleContent dev:db-id="source-role-content">
+								<eIEC61850-6-100:FunctionRef function="TEMPLATE/TEMPLATE/TEMPLATE/Prot" functionUuid="function-uuid" dev:db-id="source-function-ref"/>
+								
+							</eIEC61850-6-100:FunctionRoleContent>
+						</eIEC61850-6-100:FunctionRole>
+						<eIEC61850-6-100:AllocationRoleRef allocationRole="TEMPLATE/TEMPLATE/TEMPLATE/BCU" allocationRoleUuid="role-bcu-uuid" dev:db-id="source-BCU-ref"/>
+					</eIEC61850-6-100:Application>
+					
+	<eIEC61850-6-100:AllocationRole name="BCU" uuid="role-bcu-uuid" dev:db-id="source-BCU">
+<eIEC61850-6-100:FunctionRef function="TEMPLATE/TEMPLATE/TEMPLATE/Prot" functionUuid="function-uuid" dev:db-id="source-BCU-function-ref"/>
+	</eIEC61850-6-100:AllocationRole>
+
+				</Private>
+				<Function name="Prot" uuid="function-uuid"  dev:db-id="source-function">
+					<LNode iedName="None" lnClass="CSWI" lnInst="1" lnType="CSWI_Type" uuid="lnode-uuid"  dev:db-id="source-lnode"/>
+				</Function>
+				
+			</Bay>
+		</VoltageLevel>
+	</Substation>
+	
+	<DataTypeTemplates>
+<LNodeType id="CSWI_Type" lnClass="CSWI">
+	<DO name="Pos" type="DPC_Type"/>
+</LNodeType>
+<DOType id="DPC_Type" cdc="DPC">
+	<DA name="stVal" bType="BOOLEAN" fc="ST"/>
+</DOType>
+	</DataTypeTemplates>
+
+</SCL>
+	

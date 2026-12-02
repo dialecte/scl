@@ -1,8 +1,9 @@
 import { indexByMatchKey, collectUuids } from './match-key'
-import { pairByKeyOnLineageMiss } from './pair-by-key'
+import { keyOf, pairByKeyOnLineageMiss } from './pair-by-key'
 
 import { throwDialecteError } from '@dialecte/core'
 
+import { keyFieldsOf } from '@/v2019C1/extensions/identity/query/key-fields'
 import { visibleAttributes } from '@/v2019C1/extensions/lifecycle/engine/visible-attributes'
 import { readAttribute, readAttributes } from '@/v2019C1/helpers'
 import { SOURCE_ATTRIBUTES_BY_TAG } from '@/v2019C1/hooks/shared/input-source.constants'
@@ -41,10 +42,17 @@ export async function withBasePairing(
 	return { ...removalBase, pairing }
 }
 
+/** The elements the pairing says give way to what the newer version adds; undefined without a pairing. */
+export function displacedOf(removalBase: RemovalBase): ReadonlyMap<string, string> | undefined {
+	return removalBase.kind === 'template-base'
+		? removalBase.pairing?.keyPairings.displaced
+		: undefined
+}
+
 /**
  * Pair the project's IED, the version of the device file it was placed from and the newer version, once for one report
  * or apply: the three trees are read here and held, never per element. The base IED is the one the project's lineage names,
- * else the one named like the newer version's, else the first of the base's file.
+ * else the one named like the newer version's, else the only one of the base's file.
  */
 export async function readBasePairing(
 	reader: Reader,
@@ -87,7 +95,7 @@ export async function readBasePairing(
 	})
 }
 
-/** The IED of the base the project's IED was placed from: by lineage, else by the newer version's name, else the first. */
+/** The IED of the base the project's IED was placed from: by lineage, else by the newer version's name, else the file's only IED. */
 async function findBaseIed(params: {
 	baseQuery: Core.Query<Config>
 	lineage: string
@@ -101,7 +109,7 @@ async function findBaseIed(params: {
 		ieds.find(
 			(ied) => params.name && readAttribute({ record: ied, name: 'name' }) === params.name,
 		) ??
-		ieds[0]
+		(ieds.length === 1 ? ieds[0] : undefined)
 	return found && { tagName: 'IED', id: found.id }
 }
 
@@ -160,6 +168,15 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 		}
 	}
 
+	const displaced = composeDisplaced({
+		pinned,
+		theirsById,
+		projectById,
+		baseToProject,
+		projectToBase,
+		theirsToBase,
+	})
+
 	const removedByTheirs = new Set<string>()
 	const removedButChanged = new Set<string>()
 	const pendingProject = [projectTree]
@@ -191,6 +208,7 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 			baseToTheirs,
 			projectLeg,
 			theirsLeg,
+			displaced,
 		}),
 		redirects: composeRedirects({ pinned, theirsById, projectById }),
 		removedByTheirs,
@@ -198,6 +216,45 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 		staysDeleted,
 		deletedButChanged,
 	}
+}
+
+/**
+ * The project's elements that give way to an element the newer version adds: one the project holds that no base element
+ * stands for (it carries no lineage: the system tool's own), under the project element the new element's parent is
+ * pinned to, holding the key of the new element. Read from the pairing, so the renumbering agrees with the walk.
+ */
+function composeDisplaced(params: {
+	pinned: ReadonlyMap<string, string | undefined>
+	theirsById: ReadonlyMap<string, AnyTreeRecord>
+	projectById: ReadonlyMap<string, AnyTreeRecord>
+	baseToProject: ReadonlyMap<string, string>
+	projectToBase: ReadonlyMap<string, string>
+	theirsToBase: ReadonlyMap<string, string>
+}): Map<string, string> {
+	const { pinned, theirsById, projectById, projectToBase, theirsToBase } = params
+	const displaced = new Map<string, string>()
+	const pairedProject = new Set([...pinned.values()].filter((id): id is string => Boolean(id)))
+	for (const [parentId, parentProjectId] of [...pinned].filter(([, id]) => id)) {
+		const parent = theirsById.get(parentId)
+		const projectParent = parentProjectId ? projectById.get(parentProjectId) : undefined
+		if (!parent || !projectParent) continue
+		for (const child of parent.tree) {
+			if (pinned.get(child.id) !== undefined || theirsToBase.has(child.id)) continue
+			const fields = keyFieldsOf(child.tagName)
+			if (fields.length === 0) continue
+			const key = keyOf({ record: child, fields })
+			const holder = projectParent.tree.find(
+				(candidate) =>
+					candidate.tagName === child.tagName &&
+					!projectToBase.has(candidate.id) &&
+					!pairedProject.has(candidate.id) &&
+					!readAttribute({ record: candidate, name: 'templateUuid', defaults: 'none' }) &&
+					keyOf({ record: candidate, fields }) === key,
+			)
+			if (holder) displaced.set(child.id, holder.id)
+		}
+	}
+	return displaced
 }
 
 /** What an element of the newer version stands for in the project, by its uuid: for the references the update adds. */
@@ -232,8 +289,9 @@ function composeKeyPairings(params: {
 	baseToTheirs: ReadonlyMap<string, string>
 	projectLeg: ReturnType<typeof pairByKeyOnLineageMiss>
 	theirsLeg: ReturnType<typeof pairByKeyOnLineageMiss>
+	displaced: ReadonlyMap<string, string>
 }): BasePairing['keyPairings'] {
-	const { pinned, theirsById, projectById, theirsToBase, projectLeg, theirsLeg } = params
+	const { pinned, theirsById, projectById, theirsToBase, projectLeg, theirsLeg, displaced } = params
 	const pinnedMatches = new Map<string, string>()
 	const redirectedSourceUuids = new Map<string, string>()
 	const keys = new Map<string, string>()
@@ -261,7 +319,7 @@ function composeKeyPairings(params: {
 		redirectedSourceUuids,
 		keys,
 		twins,
-		displaced: new Map(),
+		displaced,
 		matches: pinnedMatches,
 	}
 }

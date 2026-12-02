@@ -31,6 +31,8 @@ export async function readSystemRenumbering(
 	const sourceTree = await sourceQuery.any.getTree(iedRef)
 	const instanceTree = await reader.any.getTree(instanceRef)
 	if (!sourceTree || !instanceTree) return []
+	if (params.displaced)
+		return planSystemRenumbering({ sourceTree, instanceTree, displaced: params.displaced })
 	const index = new Map<string, AnyTreeRecord>()
 	await indexByMatchKey(reader, { node: instanceTree, index, matchKey })
 	const sourceUuids = new Set<string>()

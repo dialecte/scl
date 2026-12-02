@@ -79,6 +79,8 @@ export type ConnectAccessPointsParams = ReconcileIedParams & {
 export type ReconcileIedTreeParams = ReconcileIedParams & {
 	removalBase: RemovalBase
 	groups: DecisionGroup[]
+	/** Given a base: the elements its pairing found give way to what the newer version adds. */
+	displaced?: ReadonlyMap<string, string>
 }
 
 /** An IED update that wrote something of the file: the IED, and what the update added. */
@@ -91,4 +93,6 @@ export type SettleRevisionParams = ReconcileIedParams & {
 export type GiveWayParams = ReconcileIedParams & {
 	instanceRef: Scl.Ref<'IED'>
 	groups: DecisionGroup[]
+	/** Given a base: the elements its pairing found give way to what the newer version adds. */
+	displaced?: ReadonlyMap<string, string>
 }
