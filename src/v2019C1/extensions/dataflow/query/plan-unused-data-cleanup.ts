@@ -41,16 +41,12 @@ export async function planUnusedDataCleanup(
 		deletedRegistrations,
 	})
 	const dataSets = unusedData.dataSets.filter((dataSet) =>
-		[...affected.values()].some(
-			(controlBlock) =>
-				controlBlock.ln?.id === dataSet.ln?.id && dataSetNamed({ controlBlock, dataSet }),
-		),
+		[...affected.values()].some((controlBlock) => dataSetNamed({ controlBlock, dataSet })),
 	)
 	const readersByDataSet = new Map<string, IedNode<'ExtRef'>[]>()
 	for (const dataSet of dataSets) {
 		const readers = [...section.controlBlocks.values()].flatMap((controlBlock) => {
-			if (controlBlock.ln?.id !== dataSet.ln?.id || !dataSetNamed({ controlBlock, dataSet }))
-				return []
+			if (!dataSetNamed({ controlBlock, dataSet })) return []
 			return (byControlBlock.get(controlBlock.record.id) ?? []).filter(
 				(extRef) => !endingIds.has(extRef.record.id),
 			)
@@ -231,10 +227,8 @@ function planControlBlocks(params: {
 			kept.push({ element: controlBlock.ref, why: capability })
 			continue
 		}
-		const dataSet = unusedData.dataSets.find(
-			(candidate) =>
-				candidate.ln?.id === controlBlock.ln?.id &&
-				dataSetNamed({ controlBlock, dataSet: candidate }),
+		const dataSet = unusedData.dataSets.find((candidate) =>
+			dataSetNamed({ controlBlock, dataSet: candidate }),
 		)
 		const bound = (byControlBlock.get(controlBlock.record.id) ?? []).some(
 			(extRef) => !endingIds.has(extRef.record.id),
@@ -272,9 +266,8 @@ function planConfRevs(params: {
 			removedDataSets.has(dataSet.record.id) ||
 			dataSet.record.children.some((child) => removedFcdas.has(child.id))
 		if (!structureChanged) continue
-		const blocks = sectionControlBlocks.filter(
-			(controlBlock) =>
-				controlBlock.ln?.id === dataSet.ln?.id && dataSetNamed({ controlBlock, dataSet }),
+		const blocks = sectionControlBlocks.filter((controlBlock) =>
+			dataSetNamed({ controlBlock, dataSet }),
 		)
 		const raises = confRevRaisesOf({
 			dataSetName: readAttribute({
@@ -302,14 +295,16 @@ function planConfRevs(params: {
 	return [...changes.values()]
 }
 
+/** Whether the control block sends the data set: it names it, and both sit in the same logical node (names are unique only there). */
 function dataSetNamed(params: {
 	controlBlock: ControlBlockNode
 	dataSet: IedNode<'DataSet'>
 }): boolean {
 	const { controlBlock, dataSet } = params
 	return (
+		controlBlock.ln?.id === dataSet.ln?.id &&
 		readAttribute({ record: controlBlock.record, name: 'datSet', defaults: 'none' }) ===
-		readAttribute({ record: dataSet.record, name: 'name', defaults: 'none' })
+			readAttribute({ record: dataSet.record, name: 'name', defaults: 'none' })
 	)
 }
 

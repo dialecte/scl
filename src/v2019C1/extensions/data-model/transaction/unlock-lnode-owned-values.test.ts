@@ -20,7 +20,9 @@ const ns = ALL_XMLNS_NAMESPACES
  * `silent` none, `setKind` `valKind="Set"` only, `withDefault` `valImport="true"` and a default `Val` 4.
  */
 describe('unlockLNode: what it answers', () => {
-	type TestCase = SclTest.BaseXmlTestCase & { expected: UnlockLNodeResult }
+	type TestCase = SclTest.BaseXmlTestCase & {
+		expected: Omit<UnlockLNodeResult, 'unlinkedControls'>
+	}
 
 	const testCases: SclTest.TestCases<TestCase> = {
 		// every DOS of removed-values.xml; Missing names no DOI
@@ -119,6 +121,7 @@ describe('unlockLNode: what it answers', () => {
 				removed: expect.arrayContaining(removed),
 				kept: expect.arrayContaining(keptValues),
 				unsubscribe: testCase.expected.unsubscribe,
+				unlinkedControls: [],
 			})
 			expect(result.removed).toHaveLength(removed.length)
 			expect(result.kept).toHaveLength(keptValues.length)
@@ -174,6 +177,7 @@ describe('unlockLNode: the data it walks to', () => {
 					controlBlocks: [],
 					confRevs: [],
 				},
+				unlinkedControls: [],
 			})
 			const start = result.removed.findIndex((entry) => entry.id === testCase.removed[0].id)
 			expect(result.removed.slice(start, start + testCase.removed.length)).toEqual(testCase.removed)
@@ -183,7 +187,9 @@ describe('unlockLNode: the data it walks to', () => {
 })
 
 describe('unlockLNode: an LNode assigned to no IED', () => {
-	type TestCase = SclTest.BaseXmlTestCase & { expected: UnlockLNodeResult }
+	type TestCase = SclTest.BaseXmlTestCase & {
+		expected: Omit<UnlockLNodeResult, 'unlinkedControls'>
+	}
 
 	const testCases: SclTest.TestCases<TestCase> = {
 		'nothing to unlock -> nothing removed, nothing listed, its values stay': {
@@ -239,7 +245,7 @@ describe('unlockLNode: an LNode assigned to no IED', () => {
 			const result = await source.transaction((tx) =>
 				unlockLNode(tx, { lnode: { tagName: 'LNode', id: 'lnode' } }),
 			)
-			expect(result).toEqual(testCase.expected)
+			expect(result).toEqual({ ...testCase.expected, unlinkedControls: [] })
 			return { assertOn: 'source' }
 		},
 	})

@@ -120,8 +120,16 @@ In one transaction, in this order:
 2. Its input subscriptions are ended with `dataflow.unsubscribe`, including the other `ExtRef`s that
    implement the same data-object-level signal. An `ExtRef` holding an internal address stays and
    loses its subscription binding; one without an internal address is removed. Registration and
-   supervision bookkeeping follows the unsubscribe result. `unsubscribeOthers` defaults to `false`;
-   when `true`, `ExtRef`s of other LNodes subscribing to the unlocked LNode's data end too. Its
+   supervision bookkeeping follows the unsubscribe result. `cleanup` (`'subscriptions'` by default, or
+   `'unused-data'`) is passed to `dataflow.unsubscribe`: with `'unused-data'`, the publisher data no
+   remaining subscriber reads goes where the publisher's capabilities and engineering right allow it,
+   else it is listed in `unsubscribe.kept`. The unlock ends what the specification linked to the
+   LNode, and nothing else: `unsubscribeOthers` defaults to `false`; when `true`, the specified and
+   implemented inputs of other LNodes naming the unlocked LNode end too (with the `ExtRef`s that
+   implement the same data object through the same control block, even when no `SourceRef` links
+   them), and the implemented `ControlRef`s of other LNodes controlling it are unlinked
+   (`extCtrlUuid` / `extCtrlAddr` removed, the `ExtCtrl` kept), listed in `unlinkedControls`. An input
+   of another IED reading the unlocked LNode that no `SourceRef` links stays subscribed. Its own
    `ControlRef` and any dangling input link are unlinked, with the same `ExtCtrl` / input behavior as
    an ordinary unlock.
 3. It goes back to its specification, kept by its `LNodeSpecNaming`, which is left as it is. Specified on a specification IED (an IED with no ICD or IID among its source files) holding the logical node its specified naming names, no other LNode bound to that logical node, and not unlocked from that IED itself: bound to that logical node, `iedName`, `ldInst`, `prefix`, `lnClass`, `lnInst` from its specified naming and `lnUuid` that logical node's uuid. Otherwise assigned to no IED: `iedName="None"`, `lnUuid` cleared; `ldInst`, `prefix`, `lnClass`, `lnInst` are those of its `LNodeSpecNaming` (`ldInst` removed when it names no logical device). `lnType` stays.
@@ -132,6 +140,7 @@ It answers what it did to the LN's data and subscriptions, for a consumer to sho
 
 - `removed`: each element removed, a `Val` then the `DAI` / `SDI` / `DOI` it left empty, walking up (values in no set order).
 - `kept`: per `DAI` a `DAS` names whose value stays, `{ dai, specification, reason }`, `reason` one of `not-imported`, `not-one-value`, `setting-group`, `no-specified-value` (no single plain value specified: the `DAS` holds several, blank or setting-group `Val`, or none and its type default is not one plain `Val`), `value-changed` (checked in that order). A `DAS` naming no `DAI` is in neither list.
+- `unlinkedControls`: the other LNodes' `ControlRef`s the unlock unlinked (empty without `unsubscribeOthers`).
 - `unsubscribe`: the result of `dataflow.unsubscribe` (`unbound`, `removed`, `unlinked`, `registrations`,
   `supervisions`, `kept`, `fcdas`, `dataSets`, `controlBlocks`, `confRevs`).
 
@@ -177,7 +186,7 @@ import type {
 | `LogicalNodeRecord` | A logical node whose closure is imported: an `LNode`, `LN` or `LN0` record.                                                                   |
 | `TypeFollower`      | A logical node of the target taking the type its source names: `{ source, target }`.                                                          |
 | `KeepNameTypesFrom` | On a dedup, which side keeps the type name — `'source' \| 'target'`.                                                                          |
-| `UnlockLNodeParams` | Parameters of `unlockLNode` (`lnode`, `unsubscribeOthers?`).                                                                                  |
-| `UnlockLNodeResult` | Result of `unlockLNode` (`removed`, `kept`, `unsubscribe`).                                                                                   |
+| `UnlockLNodeParams` | Parameters of `unlockLNode` (`lnode`, `unsubscribeOthers?`, `cleanup?`).                                                                      |
+| `UnlockLNodeResult` | Result of `unlockLNode` (`removed`, `kept`, `unsubscribe`, `unlinkedControls`).                                                               |
 | `KeptValue`         | A `DAI` whose value an unlock keeps: `{ dai, specification, reason }`.                                                                        |
 | `KeptValueReason`   | Why: `'not-imported' \| 'not-one-value' \| 'setting-group' \| 'no-specified-value' \| 'value-changed'`.                                       |
