@@ -4,11 +4,14 @@ import {
 } from './template-identity.constants'
 
 import { TEMPLATE_NAME } from '@/v2019C1/constants'
-import { PROCESS_ROOT_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import { finalizeClonedIdentity } from '@/v2019C1/extensions/lifecycle/cross-cutting/finalize-cloned-identity'
 import { TEMPLATE_ISD_IED_NAME } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-placement.constants'
 
-import type { TemplateIdentityParams, TemplateNamingParams } from './template-identity.types'
+import type {
+	ProcessIcdNamingParams,
+	TemplateIdentityParams,
+	TemplateNamingParams,
+} from './template-identity.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 
@@ -95,20 +98,14 @@ export async function writeProcessIcdIdentity(
  */
 export async function nameProcessIcd(
 	tx: Core.Transaction<Config>,
-	params: TemplateNamingParams,
+	params: ProcessIcdNamingParams,
 ): Promise<void> {
 	await tx.update(params.ied, { attributes: { name: TEMPLATE_NAME } })
-	const cloned = await readClonedRecords(tx, {
-		refs: params.processMappings.map((mapping) => mapping.target),
-	})
-	// the highest level only: a level a process holds keeps its name, and a name is unique among those of its level
-	const topLevels = cloned.filter(
-		(record) =>
-			PROCESS_ROOT_TAG_SET.has(record.tagName) &&
-			!PROCESS_ROOT_TAG_SET.has(record.parent?.tagName ?? ''),
-	)
-	if (topLevels.length !== 1) return
-	await tx.update(topLevels[0], { attributes: { name: TEMPLATE_NAME } })
+	// a name is unique among those of its level: several top levels side by side keep theirs
+	const [only, ...others] = params.topLevels
+	if (!only || others.length > 0) return
+	const mapping = params.processMappings.find((candidate) => candidate.source.id === only.id)
+	if (mapping) await tx.any.update(mapping.target, { attributes: { name: TEMPLATE_NAME } })
 }
 
 /** The process targets (record ids) keeping their lineage: a function or an application, and what it holds. */

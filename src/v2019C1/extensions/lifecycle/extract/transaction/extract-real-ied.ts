@@ -10,12 +10,14 @@ import {
 	NO_SENDERS,
 	REAL_IED_EXPORT_FILES,
 } from './ied.constants'
+import { readProcessTopLevels } from './process-top-levels'
 import { readIedSourceFileType } from './read-ied-source-file-type'
 import { refuseTargetNotEmpty } from './refuse-ied-export'
 import { nameProcessIcd, writeProcessIcdIdentity } from './template-identity'
 
 import { throwDialecteError } from '@dialecte/core'
 
+import { TEMPLATE_NAME } from '@/v2019C1/constants'
 import { SCL_ERRORS } from '@/v2019C1/errors'
 import { readProcessSection } from '@/v2019C1/extensions/dataflow/query/process-section'
 import { startFile } from '@/v2019C1/extensions/history/transaction/start-file'
@@ -27,6 +29,7 @@ import { readProjectHeaderId } from '@/v2019C1/extensions/lifecycle/extract/quer
 import { readSelectedIedName } from '@/v2019C1/extensions/lifecycle/extract/query/read-selected-ied-name'
 import { applyRecordEdits } from '@/v2019C1/extensions/lifecycle/layers/ied/apply-record-edits'
 import { cloneIedProcess } from '@/v2019C1/extensions/lifecycle/layers/ied/clone-ied-process'
+import { followCarriedNames } from '@/v2019C1/extensions/lifecycle/layers/ied/follow-carried-names'
 import { indexProcessSection } from '@/v2019C1/extensions/lifecycle/layers/ied/index-process-section'
 import { planIedProcess } from '@/v2019C1/extensions/lifecycle/layers/ied/plan-ied-process'
 import { readCarriedCommunication } from '@/v2019C1/extensions/lifecycle/layers/ied/read-carried-communication'
@@ -345,13 +348,9 @@ function readUnnamedTopLevels(params: {
 	process: IedProcessPlan
 }): ExtractWarning[] {
 	const { fileType, process } = params
-	if (fileType !== 'ICD' || process.roots.length < 2) return []
-	return [
-		{
-			code: 'top-levels-not-named',
-			levels: process.roots as Scl.Ref<'Substation' | 'Line' | 'Process'>[],
-		},
-	]
+	if (fileType !== 'ICD') return []
+	const levels = readProcessTopLevels({ roots: process.roots })
+	return levels.length < 2 ? [] : [{ code: 'top-levels-not-named', levels }]
 }
 
 /**
@@ -519,26 +518,48 @@ async function writeRealIedExport(
 	}
 	const clonedIed = { tagName: 'IED', id: cloned.record.id } as const
 	if (fileType === 'ICD') {
-		await writeProcessIcd(tx, { sourceQuery, read, iedMappings: cloneMappings, ied: clonedIed })
-	} else {
-		const senderMappings = await writeSenders(tx, {
+		await writeProcessIcd(tx, {
 			sourceQuery,
-			targetParent,
-			senders: read.senders,
+			read,
+			iedRef,
+			iedName,
+			iedMappings: cloneMappings,
+			ied: clonedIed,
 		})
-		await finalizeClonedIdentity(tx, {
-			cloneMappings: [...cloneMappings, ...senderMappings],
-			mode: 'keep',
-		})
-		// the substation part comes once the IED holds its own uuids: what it maps to is then there to keep
-		if (read.process) await writeProcessPart(tx, { sourceQuery, process: read.process })
-		if (read.owner) await tx.update(clonedIed, { attributes: { owner: read.owner } })
+	} else {
+		await writeCidOrIid(tx, { sourceQuery, targetParent, read, cloneMappings, ied: clonedIed })
 	}
 	await rewriteMinimumScdFiles(tx, { sourceQuery, ied: clonedIed, sources: read.minimumScdFiles })
 	await writeProvenance(tx, {
 		sourceQuery: provenanceQuery,
 		target: { anchor: 'document', fileType: read.sourceFileType },
 	})
+}
+
+/** The senders and the substation part of a CID or an IID, written once the IED and its connections are: identity first, then the owner. */
+async function writeCidOrIid(
+	tx: Core.Transaction<Config>,
+	params: {
+		sourceQuery: Core.Query<Config>
+		targetParent: Parameters<typeof deep>[1]['targetParent']
+		read: RealIedExport
+		cloneMappings: readonly Scl.CloneMapping[]
+		ied: Scl.Ref<'IED'>
+	},
+): Promise<void> {
+	const { sourceQuery, targetParent, read, cloneMappings, ied } = params
+	const senderMappings = await writeSenders(tx, {
+		sourceQuery,
+		targetParent,
+		senders: read.senders,
+	})
+	await finalizeClonedIdentity(tx, {
+		cloneMappings: [...cloneMappings, ...senderMappings],
+		mode: 'keep',
+	})
+	// the substation part comes once the IED holds its own uuids: what it maps to is then there to keep
+	if (read.process) await writeProcessPart(tx, { sourceQuery, process: read.process })
+	if (read.owner) await tx.update(ied, { attributes: { owner: read.owner } })
 }
 
 /**
@@ -551,11 +572,14 @@ async function writeProcessIcd(
 	params: {
 		sourceQuery: Core.Query<Config>
 		read: RealIedExport
+		/** The IED in the source, and its name there. */
+		iedRef: Scl.Ref<'IED'>
+		iedName: string
 		iedMappings: readonly Scl.CloneMapping[]
 		ied: Scl.Ref<'IED'>
 	},
 ): Promise<void> {
-	const { sourceQuery, read, iedMappings, ied } = params
+	const { sourceQuery, read, iedRef, iedName, iedMappings, ied } = params
 	const processMappings = read.process
 		? await cloneIedProcess(tx, { sourceQuery, plan: read.process })
 		: []
@@ -565,7 +589,26 @@ async function writeProcessIcd(
 	await tx.update(ied, {
 		attributes: Object.fromEntries(ICD_PROJECT_ATTRIBUTES.map((name) => [name, undefined])),
 	})
-	await nameProcessIcd(tx, { ied, processMappings })
+	await nameProcessIcd(tx, {
+		ied,
+		processMappings,
+		topLevels: readProcessTopLevels({ roots: read.process?.roots ?? [] }),
+	})
+	// the values naming a logical device of the IED by its name follow the rename: a clone written under its name is no rename for the commit
+	await followCarriedNames(tx, {
+		sourceQuery,
+		placed: [
+			{
+				source: iedRef,
+				placed: ied,
+				sourceName: iedName,
+				name: TEMPLATE_NAME,
+				cloneMappings: iedMappings,
+				connections: [],
+			},
+		],
+		cloneMappings: [],
+	})
 }
 
 /** The substation part related to the IED: its frames cloned with the project's identifiers, its cut references applied. */

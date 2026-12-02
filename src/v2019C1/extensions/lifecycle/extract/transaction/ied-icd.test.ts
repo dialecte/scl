@@ -3,6 +3,8 @@
 import RealIedInAProcessHoldingASubstationXml from './fixtures/icd-real-ied-in-a-process-holding-a-substation.xml?raw'
 import RealIedInTwoSubstationsXml from './fixtures/icd-real-ied-in-two-substations.xml?raw'
 import RealIedMappedAndConnectedXml from './fixtures/icd-real-ied-mapped-and-connected.xml?raw'
+import RealIedOnABreakerWithPathsXml from './fixtures/icd-real-ied-on-a-breaker-with-paths.xml?raw'
+import RealIedSupervisingControlBlocksXml from './fixtures/icd-real-ied-supervising-control-blocks.xml?raw'
 import RealIedWithBindingsAndTiesXml from './fixtures/icd-real-ied-with-bindings-and-ties.xml?raw'
 import RealIedOwnFixXml from './fixtures/ied-real-ied-own-fix.xml?raw'
 
@@ -175,6 +177,44 @@ describe('extract IED as ICD - the device type of an implemented IED', () => {
 						iedName: 'Other',
 					},
 				],
+			},
+		// Real supervises its own GOOSE block, one GOOSE block and one sampled value block of Other
+		"supervisions of Real's own block and of blocks of Other -> the own one following the rename, those of Other cleared and said":
+			{
+				sourceXml: RealIedSupervisingControlBlocksXml,
+				targetXml: emptyTarget,
+				expectedQueries: [
+					'//default:LN[@lnClass="LGOS"][@inst="1"]//default:Val[.="TEMPLATELD1/LLN0.GooseOut"]',
+					'//default:LN[@lnClass="LGOS"][@inst="2"]//default:DAI[@name="setSrcRef"]/default:Val[.=""]',
+					'//default:LN[@lnClass="LSVS"]//default:DAI[@name="setSrcRef"]/default:Val[.=""]',
+				],
+				unexpectedQueries: [
+					'//default:Val[contains(., "Other")]',
+					'//default:Val[contains(., "Real")]',
+				],
+				expectedWarnings: [
+					{
+						code: 'supervision-source-absent',
+						source: { tagName: 'LN', id: expect.any(String) },
+						reference: 'OtherOLD/LLN0.OtherGoose',
+					},
+					{
+						code: 'supervision-source-absent',
+						source: { tagName: 'LN', id: expect.any(String) },
+						reference: 'OtherOLD/LLN0.OtherSv',
+					},
+				],
+			},
+		// QA1 of bay B1 holds an equipment function of Real; its terminal and CN1 name each other by the path S1/V1/B1/CN1
+		'a connectivity node and a terminal under the renamed top level -> the paths and part names following, no S1 left':
+			{
+				sourceXml: RealIedOnABreakerWithPathsXml,
+				targetXml: emptyTarget,
+				expectedQueries: [
+					'//default:ConnectivityNode[@name="CN1"][@pathName="TEMPLATE/V1/B1/CN1"]',
+					'//default:Terminal[@connectivityNode="TEMPLATE/V1/B1/CN1"][@substationName="TEMPLATE"][@voltageLevelName="V1"][@bayName="B1"][@cNodeName="CN1"]',
+				],
+				unexpectedQueries: ['//@*[.="S1"]', '//@*[contains(., "S1/")]'],
 			},
 		// S1 and S2 sit side by side at the top, each holding a function with an LNode of Real
 		'two substations at the top -> both keeping their names, listed as not named': {

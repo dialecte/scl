@@ -378,7 +378,8 @@ function decideNamedReferences(params: {
 /**
  * Supervising logical nodes (LGOS / LSVS) of the roots and the control block their reference names: inside when it is a
  * control block of the closure, else outside (a supervision names a control block, never an IED by itself). A blank
- * reference names nothing yet: not a reference. Their values are the device's data model: kept, at most listed. Which
+ * reference names nothing yet: not a reference. Their values are the device's data model: kept, at most listed, or
+ * cleared when the policy reduces them (a reference to a block the file does not hold). Which
  * control block a value names is answered by the dataflow's supervision index (every form a reference takes), read once.
  */
 async function decideSupervisions(params: {
@@ -426,9 +427,9 @@ async function decideSupervisions(params: {
 		if (reference === '') return []
 		const referenceClass: ReferenceClass = insideReferences.has(reference) ? 'inside' : 'absent'
 		const action = policy.supervision[referenceClass]
-		invariant(action === 'keep' || action === 'keep-listed', {
+		invariant(action === 'keep' || action === 'keep-listed' || action === 'reduce', {
 			key: 'ASSERTION_FAILED',
-			detail: 'planReferences: a supervision is the device data model, kept',
+			detail: 'planReferences: a supervision is kept, listed, or has its reference cleared',
 		})
 		return [
 			{
@@ -440,6 +441,7 @@ async function decideSupervisions(params: {
 					action,
 				}),
 				reference,
+				valueRecord: value,
 			},
 		]
 	})
@@ -565,9 +567,13 @@ function contributionOf(decision: Decision & { reference?: string }): PlanContri
 		decision.action === 'keep-names' && decision.iedName === undefined ? 'reduce' : decision.action
 	if (action === 'keep') return { leaveOut: [], edits: [], warnings: [] }
 	if (family === 'supervision') {
+		const { valueRecord } = decision
 		return {
 			leaveOut: [],
-			edits: [],
+			edits:
+				action === 'reduce' && valueRecord
+					? [{ ref: { tagName: 'Val', id: valueRecord.id }, attributes: {}, value: '' }]
+					: [],
 			warnings: [
 				{
 					code: 'supervision-source-absent',
@@ -720,6 +726,6 @@ function emptiedWrappers(params: {
 }
 
 function withoutRecord(decision: Decision): ClassifiedReference {
-	const { record: _record, ...classified } = decision
+	const { record: _record, valueRecord: _valueRecord, ...classified } = decision
 	return classified
 }
