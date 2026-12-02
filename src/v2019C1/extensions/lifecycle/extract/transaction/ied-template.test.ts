@@ -165,6 +165,12 @@ describe('an ISD template holds identifiers of its own and no link to the projec
 			targetXml: emptyIsd,
 			unexpectedQueries: ['//default:SclFileReference', '//default:IEDSourceFiles'],
 		},
+		// the fixture: A renamed by the export, the rename stamping the current file on an IED
+		'A renamed by the export → no minimum project file entry left on the IED': {
+			sourceXml: AOnOneBayWithLineageAndProvenanceXml,
+			targetXml: emptyIsd,
+			unexpectedQueries: ['//default:MinRequestedSCDFiles'],
+		},
 	}
 
 	runSclTestCases.withExport({ testCases, act: exportTemplate })

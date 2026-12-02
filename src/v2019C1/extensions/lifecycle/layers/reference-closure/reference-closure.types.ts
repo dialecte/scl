@@ -43,21 +43,27 @@ export type ReferenceFamily = (typeof REFERENCE_FAMILIES)[number]
  * What is done with a reference: written as it is (`'keep'`), written and listed (`'keep-listed'`), an input or output
  * written with its source names and without their uuids, and listed (`'keep-names'`), reduced to the only form a
  * system tool may write (`'reduce'`: an input without internal address left out, any other input or output written without
- * its source), or its holder left out (`'remove'`: never an input with an internal address, never an output).
+ * its source, a supervision written with its reference cleared), or its holder left out (`'remove'`: never an input with an internal address, never an output).
  */
 export type ReferenceAction = (typeof REFERENCE_ACTIONS)[number]
 
 /** The action per family and class a caller asks for; the standard's limits still apply (see `planReferences`). */
 export type ReferencePolicy = Readonly<
-	Record<ReferenceFamily, Readonly<Record<ReferenceClass, ReferenceAction>>>
+	Record<ReferenceFamily, Readonly<Record<ReferenceClass, ReferenceAction>>> & {
+		input: { readonly unbound?: UnboundInputAction }
+	}
 >
+
+/** What a cut does with an input naming nothing and holding no internal address: kept (the default), or left out. */
+export type UnboundInputAction = 'keep' | 'remove'
 
 /** One reference a written record makes, classified before any action. */
 export type ClassifiedReference = {
 	holder: Scl.Ref<Scl.ElementsOf>
 	family: ReferenceFamily | ProcessReferenceFamily
 	direction: 'outgoing' | 'incoming'
-	class: ReferenceClass
+	/** `'unbound'`: an input naming nothing, which only a policy asking for it classifies. */
+	class: ReferenceClass | 'unbound'
 	/** The IED the reference names, when it names one by name. */
 	iedName?: string
 	/** The reference value a supervision holds, for a supervision. */
@@ -105,7 +111,11 @@ export type Landing = {
 }
 
 /** One decision of the cut, before it becomes edits, left-out records and warnings. */
-export type Decision = ClassifiedReference & { record: Core.AnyRawRecord }
+export type Decision = ClassifiedReference & {
+	record: Core.AnyRawRecord
+	/** The `Val` holding the reference text, for a supervision: what a reduction clears. */
+	valueRecord?: Core.AnyRawRecord
+}
 
 /** A kind of process reference a copy reads: one pair of the reference-pair registry, see `PROCESS_REFERENCE_FAMILIES`. */
 export type ProcessReferenceFamily = (typeof PROCESS_REFERENCE_FAMILY_NAMES)[number]

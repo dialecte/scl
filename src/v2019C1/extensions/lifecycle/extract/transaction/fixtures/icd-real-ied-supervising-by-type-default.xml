@@ -1,0 +1,55 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" dev:db-id="source-root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<!-- Real supervises its own GOOSE block, one of Other, and a sampled value block of Other; Other holds the blocks -->
+	<Header id="Project" fileType="SCD" uuid="10000000-0000-4000-8000-000000000001" version="1" revision="A"/>
+	<IED name="Other" uuid="20000000-0000-4000-8000-000000000002" dev:db-id="other-ied">
+		<AccessPoint name="AP1" uuid="30000000-0000-4000-8000-000000000003">
+			<Server>
+				<Authentication/>
+				<LDevice inst="OLD" uuid="40000000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type" uuid="50000000-0000-4000-8000-000000000003">
+						<DataSet name="OtherSet"><FCDA ldInst="OLD" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" fc="ST"/></DataSet>
+						<GSEControl name="OtherGoose" datSet="OtherSet" appID="OtherApp" confRev="1" uuid="60000000-0000-4000-8000-000000000003"/>
+						<SampledValueControl name="OtherSv" datSet="OtherSet" smvID="OtherSmv" smpRate="80" nofASDU="1" confRev="1" uuid="60000000-0000-4000-8000-000000000004"><SmvOpts/></SampledValueControl>
+					</LN0>
+					<LN lnClass="GGIO" inst="1" lnType="GGIO_Type" uuid="50000000-0000-4000-8000-000000000004"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="Real" uuid="20000000-0000-4000-8000-000000000001" dev:db-id="selected-ied">
+		<AccessPoint name="AP1" uuid="30000000-0000-4000-8000-000000000001">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" uuid="40000000-0000-4000-8000-000000000001">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type" uuid="50000000-0000-4000-8000-000000000001">
+						<DataSet name="OutSet"><FCDA ldInst="LD1" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" fc="ST"/></DataSet>
+						<GSEControl name="GooseOut" datSet="OutSet" appID="OutApp" confRev="1" uuid="60000000-0000-4000-8000-000000000001"/>
+					</LN0>
+					<LN lnClass="GGIO" inst="1" lnType="GGIO_Type" uuid="50000000-0000-4000-8000-000000000002"/>
+					<LN lnClass="LGOS" inst="1" lnType="LGOS_Type" uuid="50000000-0000-4000-8000-000000000005">
+						<DOI name="GoCBRef"><DAI name="setSrcRef"><Val dev:db-id="val-own">RealLD1/LLN0.GooseOut</Val></DAI></DOI>
+					</LN>
+					<LN lnClass="LGOS" inst="2" lnType="LGOS_Type" uuid="50000000-0000-4000-8000-000000000006">
+						<DOI name="GoCBRef"><DAI name="setSrcRef"><Val dev:db-id="val-goose-other">OtherOLD/LLN0.OtherGoose</Val></DAI></DOI>
+					</LN>
+					<LN lnClass="LSVS" inst="1" lnType="LSVS_Type" uuid="50000000-0000-4000-8000-000000000007">
+						<DOI name="SvCBRef"><DAI name="setSrcRef"><Val dev:db-id="val-sv-other">OtherOLD/LLN0.OtherSv</Val></DAI></DOI>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<IEDSourceFiles><SclFileReference fileType="ICD" fileName="vendor" fileUuid="10000000-0000-4000-8000-000000000003" version="1" revision="0"/></IEDSourceFiles>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_Type" lnClass="LLN0"/>
+		<LNodeType id="GGIO_Type" lnClass="GGIO"><DO name="Ind" type="Status_Type"/></LNodeType>
+		<LNodeType id="LGOS_Type" lnClass="LGOS"><DO name="GoCBRef" type="ORG_Type"/></LNodeType>
+		<LNodeType id="LSVS_Type" lnClass="LSVS"><DO name="SvCBRef" type="ORG_Type"/></LNodeType>
+		<DOType id="Status_Type" cdc="SPS">
+			<DA name="stVal" bType="BOOLEAN" fc="ST"/>
+		</DOType>
+		<DOType id="ORG_Type" cdc="ORG">
+			<DA name="setSrcRef" bType="ObjRef" fc="SP" valImport="true"><Val>OtherOLD/LLN0.OtherGoose</Val></DA>
+		</DOType>
+	</DataTypeTemplates>
+</SCL>

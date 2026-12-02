@@ -1,0 +1,46 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" dev:db-id="source-root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<!-- A holds an input naming nothing and no internal address (alone in the Inputs of LN0), an input naming nothing with an internal address (in the Inputs of PTRC1), an association and a key distribution entry naming B -->
+	<Header id="Project" fileType="SCD" uuid="10000000-0000-4000-8000-000000000001" version="1" revision="A"/>
+	<IED name="A" dev:db-id="a">
+		<AccessPoint name="AP1" dev:db-id="a-ap1">
+			<Server dev:db-id="a-server">
+				<Authentication/>
+				<LDevice inst="LD1" dev:db-id="a-ld1">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type" dev:db-id="a-ln0">
+						<Inputs dev:db-id="a-ln0-inputs">
+							<ExtRef pDO="Op" dev:db-id="extref-without-address"/>
+						</Inputs>
+					</LN0>
+					<LN lnClass="PTRC" inst="1" lnType="PTRC_Type" dev:db-id="a-ptrc1">
+						<Inputs dev:db-id="a-ptrc1-inputs">
+							<ExtRef intAddr="Trip" pDO="Op" dev:db-id="extref-with-address"/>
+						</Inputs>
+					</LN>
+				</LDevice>
+				<Association kind="predefined" iedName="B" apRef="AP1" ldInst="LD1" prefix="" lnClass="IHMI" lnInst="1" associationID="A1" dev:db-id="association-b"/>
+			</Server>
+			<KDC iedName="B" apName="AP1" dev:db-id="kdc-b"/>
+		</AccessPoint>
+	</IED>
+	<IED name="B" dev:db-id="b">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_Type" lnClass="LLN0">
+			<DO name="Status" type="SPS_Type"/>
+		</LNodeType>
+		<LNodeType id="PTRC_Type" lnClass="PTRC">
+			<DO name="Op" type="SPS_Type"/>
+		</LNodeType>
+		<DOType id="SPS_Type" cdc="SPS">
+			<DA name="stVal" bType="BOOLEAN" fc="ST"/>
+		</DOType>
+	</DataTypeTemplates>
+</SCL>

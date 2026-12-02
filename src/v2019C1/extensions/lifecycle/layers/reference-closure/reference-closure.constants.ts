@@ -159,6 +159,21 @@ export const IID_ADD_REFERENCE_POLICY: ReferencePolicy = {
 	supervision: { inside: 'keep', present: 'keep-listed', absent: 'keep-listed' },
 }
 
+/**
+ * The process ICD of a real IED, the device type of no project: every binding cut (an input or output written without its
+ * source, an input without internal address left out, an input naming nothing and holding no internal address left out),
+ * receivers and report clients left out, associations and key distribution entries naming another IED left out (those naming
+ * the IED itself describe the device type and stay); supervisions of a block of the IED kept, those of any other block
+ * written with their reference cleared, and listed.
+ */
+export const ICD_REFERENCE_POLICY: ReferencePolicy = {
+	input: { inside: 'reduce', present: 'reduce', absent: 'reduce', unbound: 'remove' },
+	output: { inside: 'reduce', present: 'reduce', absent: 'reduce' },
+	'client-list': { inside: 'remove', present: 'remove', absent: 'remove' },
+	association: { inside: 'keep', present: 'remove', absent: 'remove' },
+	supervision: { inside: 'keep', present: 'reduce', absent: 'reduce' },
+}
+
 /** The kinds of process reference a copy reads. */
 export const PROCESS_REFERENCE_FAMILY_NAMES = [
 	'source-signal',

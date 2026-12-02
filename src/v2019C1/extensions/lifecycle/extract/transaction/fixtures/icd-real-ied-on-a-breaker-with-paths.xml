@@ -1,0 +1,30 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" dev:db-id="source-root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<!-- Real is the LNode of an equipment function of the breaker QA1 on the connectivity node CN1 of bay B1, the terminal naming CN1 by path and parts -->
+	<Header id="Project" fileType="SCD" uuid="10000000-0000-4000-8000-000000000001" version="1" revision="A"/>
+	<Substation name="S1" uuid="11000000-0000-4000-8000-000000000001">
+		<VoltageLevel name="V1" uuid="11000000-0000-4000-8000-000000000002">
+			<Bay name="B1" uuid="11000000-0000-4000-8000-000000000003">
+				<ConductingEquipment name="QA1" type="CBR" uuid="14000000-0000-4000-8000-000000000001">
+					<Terminal name="T1" connectivityNode="S1/V1/B1/CN1" substationName="S1" voltageLevelName="V1" bayName="B1" cNodeName="CN1"/>
+					<EqFunction name="EF1" uuid="12000000-0000-4000-8000-000000000001">
+						<LNode iedName="Real" ldInst="LD1" prefix="" lnClass="PTRC" lnInst="1" lnUuid="50000000-0000-4000-8000-000000000002" uuid="80000000-0000-4000-8000-000000000001"/>
+					</EqFunction>
+				</ConductingEquipment>
+				<ConnectivityNode name="CN1" pathName="S1/V1/B1/CN1" uuid="13000000-0000-4000-8000-000000000001"/>
+			</Bay>
+		</VoltageLevel>
+	</Substation>
+	<IED name="Real" uuid="20000000-0000-4000-8000-000000000001" dev:db-id="selected-ied">
+		<AccessPoint name="AP1" uuid="31000000-0000-4000-8000-000000000001"><Server><Authentication/>
+			<LDevice inst="LD1" uuid="40000000-0000-4000-8000-000000000001">
+				<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type" uuid="50000000-0000-4000-8000-000000000001"/>
+				<LN lnClass="PTRC" inst="1" lnType="PTRC_Type" uuid="50000000-0000-4000-8000-000000000002"/>
+			</LDevice>
+		</Server></AccessPoint>
+		<IEDSourceFiles><SclFileReference fileType="ICD" fileName="vendor" fileUuid="10000000-0000-4000-8000-000000000003" version="1" revision="0"/></IEDSourceFiles>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_Type" lnClass="LLN0"/>
+		<LNodeType id="PTRC_Type" lnClass="PTRC"/>
+	</DataTypeTemplates>
+</SCL>

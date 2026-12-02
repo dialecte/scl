@@ -281,13 +281,14 @@ async function finishIedExport(
 		plan: supervisionDependencies,
 		cloneMappings: [...params.cloneMappings],
 	})
-	// Clone/update hooks may stamp the current file while content is written; an extracted specification records none.
-	const minimumScdFiles = await tx.getChildren(clonedIed, 'MinRequestedSCDFiles')
-	for (const wrapper of minimumScdFiles) await tx.delete(wrapper)
 	if (labels === false) await removeLabels(tx)
 	if (kind === 'template') {
 		await nameTemplate(tx, { ied: clonedIed, processMappings: params.processMappings })
 	}
+	// Clone/update hooks, the template's rename included, may stamp the current file while content is written; an
+	// extracted specification records none, so this is the last write.
+	const minimumScdFiles = await tx.getChildren(clonedIed, 'MinRequestedSCDFiles')
+	for (const wrapper of minimumScdFiles) await tx.delete(wrapper)
 }
 
 /** The file name of an ISD: `ISD_` and the IED's name, or the template's IED name for a template. */

@@ -106,6 +106,15 @@ export type ExtractWarning =
 			reference: string
 	  }
 	| {
+			/**
+			 * A type default of the supervision reference an IED's supervising logical node uses, naming a control block: the type is
+			 * shared, so it is written as it is.
+			 */
+			code: 'supervision-default-not-cleared'
+			source: Scl.Ref<'Val'>
+			reference: string
+	  }
+	| {
 			code: 'ied-reference-left-out'
 			source: Scl.Ref<'IEDName' | 'ClientLN' | 'Association' | 'KDC'>
 			iedName: string
@@ -133,6 +142,14 @@ export type ExtractWarning =
 	| {
 			/** An SCD written without the addresses of its connections (`addresses: 'drop'`): not a complete SCD. */
 			code: 'scd-incomplete'
+	  }
+	| {
+			/**
+			 * The substations, lines and processes side by side at the top of a process ICD's section: each keeps its name, the
+			 * file carrying one section whose highest level is named for no project.
+			 */
+			code: 'top-levels-not-named'
+			levels: Scl.Ref<'Substation' | 'Line' | 'Process'>[]
 	  }
 	| {
 			/** A connection, GSE or SMV of a carried IED whose address is not written. */

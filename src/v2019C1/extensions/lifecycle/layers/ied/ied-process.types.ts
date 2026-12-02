@@ -86,10 +86,12 @@ export type ProcessScope = {
 /** Ids left out by a step, with what it says about them. */
 export type ProcessStepResult = { leaveOut: ReadonlySet<string>; warnings: ExtractWarning[] }
 
-/** An attribute change on a written element, by its source record. */
+/** An attribute change, and the text change of an element holding a value, on a written element, by its source record. */
 export type RecordEdit = {
 	ref: Scl.Ref<Scl.ElementsOf>
 	attributes: Readonly<Record<string, string | undefined>>
+	/** The text the element is written with, in place of its own. */
+	value?: string
 }
 
 /** The specified naming a written LNode gets: its own naming, on its `LNodeSpecNaming` when it has one. */
