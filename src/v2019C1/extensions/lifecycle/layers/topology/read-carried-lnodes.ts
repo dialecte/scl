@@ -10,6 +10,8 @@ import { isNativeNode } from '@/v2019C1/extensions/reference/query/find/is-nativ
 
 import type {
 	CarriedLNodes,
+	CarriedLNodesOfEach,
+	ReadCarriedLNodesOfEachParams,
 	ReadCarriedLNodesParams,
 	WrittenByFrameParams,
 } from './read-carried-lnodes.types'
@@ -30,28 +32,52 @@ export async function readCarriedLNodes(
 	query: Core.Query<Config>,
 	params: ReadCarriedLNodesParams,
 ): Promise<CarriedLNodes> {
-	const { scopeRef } = params
-	const { applications } = await primariesUnderScope(query, { scopeRef })
-	const unit = await resolveUnitPlacement(query, { scopeRef, applicationRefs: applications })
+	const { lnodes, carried } = await readCarriedLNodesOfEach(query, { scopeRefs: [params.scopeRef] })
+	return { lnodes, carried: carried[0] ?? new Set() }
+}
+
+/**
+ * `readCarriedLNodes` of several scopes (the instances of a template's frame): the LNode sections of the document are
+ * read once for all of them (the LNodes are the document's, whatever the scope), what each scope's extract writes is
+ * decided per scope in memory. What a scope's applications compose is read per scope: that walk is the scope's own.
+ *
+ * @internal
+ */
+export async function readCarriedLNodesOfEach(
+	query: Core.Query<Config>,
+	params: ReadCarriedLNodesOfEachParams,
+): Promise<CarriedLNodesOfEach> {
 	const { records, ancestryOf } = await collectWithAncestry(query, {
 		select: LNODE_SECTIONS_SELECT,
 	})
-	const levelsAbove = new Set(
-		ancestryOf(scopeRef.id).flatMap(function levelId(ancestor) {
-			return isLevel(ancestor) ? [ancestor.id] : []
-		}),
-	)
 	const lnodes = records.filter(function isOwnLNode(record) {
 		return record.tagName === 'LNode' && isNativeNode({ record, ancestry: ancestryOf(record.id) })
 	}) as Scl.TrackedRecord<'LNode'>[]
-	const carried = new Set(
-		lnodes.flatMap(function carriedId(lnode) {
-			const written =
-				unit.functionContentIds.has(lnode.id) ||
-				writtenByFrame({ lnode, ancestry: ancestryOf(lnode.id), scopeId: scopeRef.id, levelsAbove })
-			return written ? [lnode.id] : []
-		}),
-	)
+	const carried: Set<string>[] = []
+	for (const scopeRef of params.scopeRefs) {
+		const { applications } = await primariesUnderScope(query, { scopeRef })
+		const unit = await resolveUnitPlacement(query, { scopeRef, applicationRefs: applications })
+		const levelsAbove = new Set(
+			ancestryOf(scopeRef.id).flatMap(function levelId(ancestor) {
+				return isLevel(ancestor) ? [ancestor.id] : []
+			}),
+		)
+		carried.push(
+			new Set(
+				lnodes.flatMap(function carriedId(lnode) {
+					const written =
+						unit.functionContentIds.has(lnode.id) ||
+						writtenByFrame({
+							lnode,
+							ancestry: ancestryOf(lnode.id),
+							scopeId: scopeRef.id,
+							levelsAbove,
+						})
+					return written ? [lnode.id] : []
+				}),
+			),
+		)
+	}
 	return { lnodes, carried }
 }
 

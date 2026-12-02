@@ -22,3 +22,14 @@ export type WrittenByFrameParams = {
 	/** The ids of the structural levels above the scope. */
 	levelsAbove: ReadonlySet<string>
 }
+
+/** What `readCarriedLNodesOfEach` takes: the scopes whose extracts are read together. */
+export type ReadCarriedLNodesOfEachParams = {
+	scopeRefs: readonly Scl.Ref<TopologyStructuralTag>[]
+}
+
+/** The LNodes of the document, once, and the ids each scope's extract writes (in the order of the scopes). */
+export type CarriedLNodesOfEach = {
+	lnodes: readonly Scl.TrackedRecord<'LNode'>[]
+	carried: readonly ReadonlySet<string>[]
+}
