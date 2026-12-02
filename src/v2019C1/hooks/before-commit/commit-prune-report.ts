@@ -1,5 +1,5 @@
 import { COMMIT_PRUNE_REPORT, DATA_TYPE_TAGS } from './commit-prune-report.constants'
-import { readRenameKept, readStampKept } from './fixed-ieds'
+import { readRenameKept, readRenameNotFollowed, readStampKept } from './fixed-ieds'
 
 import { throwDialecteError } from '@dialecte/core'
 import { toRef } from '@dialecte/core/helpers'
@@ -35,6 +35,7 @@ export async function describeCommitPrune(params: {
 	const { query, operations, planned } = params
 	const renameKept = await readRenameKept(query, { operations })
 	const stampKept = await readStampKept(query, { operations })
+	const notFollowed = await readRenameNotFollowed(query, { operations })
 	const containers = await describeContainers(query, { containers: planned.containers })
 	return {
 		stagedCount: operations.length,
@@ -45,6 +46,7 @@ export async function describeCommitPrune(params: {
 		refusals: planned.refusals,
 		normalised: planned.normalised,
 		fixedKept: [...planned.fixedKept, ...renameKept, ...stampKept],
+		notFollowed,
 	}
 }
 

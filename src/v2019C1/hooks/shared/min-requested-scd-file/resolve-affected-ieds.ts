@@ -60,7 +60,7 @@ export async function resolveAncestorIed(
  * The `IED` named `iedName`, or `null` when none carries that name, or several do (a name two IEDs hold, as while an
  * IED placed beside one of its name is not numbered yet, names neither).
  *
- * @stopgap Finds the IED by the `iedName` string: what a `ConnectedAP` without `apUuid`, or a former name, gives.
+ * Finds the IED by the `iedName` string: what a `ConnectedAP` without `apUuid`, or a former name, gives.
  */
 export async function resolveIedByName(
 	query: Core.Query<Config>,

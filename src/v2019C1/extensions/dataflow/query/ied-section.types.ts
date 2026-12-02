@@ -25,6 +25,8 @@ export type IedSection = {
 	logicalNodes: readonly IedNode<'LN' | 'LN0'>[]
 	/** Every ExtRef and ExtCtrl, by id. */
 	implementations: ReadonlyMap<string, IedNode<'ExtRef' | 'ExtCtrl'>>
+	/** The names of the access points of each IED, by IED id. */
+	accessPointNamesByIed: ReadonlyMap<string, ReadonlySet<string>>
 	/** The uuids of the access points of each IED, by IED id. */
 	accessPointUuidsByIed: ReadonlyMap<string, ReadonlySet<string>>
 	/** The uuid of each access point, logical device and logical node that has one, by id. */

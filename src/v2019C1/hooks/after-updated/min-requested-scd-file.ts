@@ -22,10 +22,8 @@ import type * as Core from '@dialecte/core'
  * reassigning a `ConnectedAP` to another IED (its `apUuid` or, without one, its `iedName` changed) syncs both the
  * former and the new IED.
  *
- * @stopgap Stamps at edit time with the Header version current during the edit, so the entry is one
- * version behind when the version is bumped after editing. Remove once a Header version change
- * stamps the IEDs changed since the previous version change (needs the store to list the records
- * changed since then).
+ * Stamps at edit time with the Header version current during the edit, so the entry is one version behind when the
+ * version is bumped after editing.
  */
 export async function syncMinRequestedScdFileOnUpdate<GenericElement extends Scl.ElementsOf>(
 	query: Core.Query<Config>,

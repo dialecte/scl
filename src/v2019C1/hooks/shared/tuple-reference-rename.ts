@@ -1,3 +1,4 @@
+import { followAccessPointRenameByName } from './access-point-name-rename'
 import { splitFixedIedWrites } from './fixed-ied-writes'
 import { inTagReadOrder } from './in-tag-read-order'
 import { namedTargetUuids, partsOf } from './named-target-uuids'
@@ -51,7 +52,10 @@ async function tupleRenameOperations(
 	const ref = toRef(newRecord) as Scl.Ref<Scl.ElementsOf>
 	const { partsByUuid, targetTagByUuid } = await readTargetParts(query, { root: ref })
 	const targetTags = new Set(targetTagByUuid.values())
-	const operations = await followNamesOnlyIedRename(query, { oldRecord, newRecord })
+	const operations = [
+		...(await followNamesOnlyIedRename(query, { oldRecord, newRecord })),
+		...(await followAccessPointRenameByName(query, { oldRecord, newRecord })),
+	]
 	if (partsByUuid.size === 0) return operations
 
 	const named = Object.entries(TUPLE_REFERENCE_PAIRS).flatMap(([tagName, tagPairs]) => {
