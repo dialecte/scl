@@ -1,6 +1,7 @@
 import type { Config } from '@/v2019C1/config'
 import type {
 	DecisionGroup,
+	DiffReport,
 	OtherIedImpact,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type * as Core from '@dialecte/core'
@@ -49,3 +50,9 @@ export type OwningIedsParams = {
 
 /** The IED a record of another IED sits in, or names through its LNode: its name, and whether it holds the fix right. */
 export type OwningIed = { name: string; fixed: boolean }
+
+/** What `listOtherIedImpacts` takes: the report and the verb it is for. */
+export type ListOtherIedImpactsParams = {
+	report: DiffReport
+	verb: 'fsd' | 'asd' | 'ssd' | 'ied'
+}

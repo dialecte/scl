@@ -1,6 +1,8 @@
+import aBayTemplateWhoseS1GainsPdis1AndSetsADelayXml from '../report/query/fixtures/a-bay-template-whose-s1-gains-pdis-1-and-sets-a-delay.xml?raw'
 import aBayTemplateWhoseS1GainsPdis1InADescribedBayXml from '../report/query/fixtures/a-bay-template-whose-s1-gains-pdis-1-in-a-described-bay.xml?raw'
 import aBayTemplateWhoseS1GainsPdis1Xml from '../report/query/fixtures/a-bay-template-whose-s1-gains-pdis-1.xml?raw'
 import aProjectHoldingTheBayTemplatePlacedOnceAlreadyHoldingPdis1Xml from '../report/query/fixtures/a-project-holding-the-bay-template-placed-once-already-holding-pdis-1.xml?raw'
+import aProjectHoldingTheBayTemplatePlacedOnceWithADelayOf100Xml from '../report/query/fixtures/a-project-holding-the-bay-template-placed-once-with-a-delay-of-100.xml?raw'
 import aProjectHoldingTheBayTemplatePlacedOnceXml from '../report/query/fixtures/a-project-holding-the-bay-template-placed-once.xml?raw'
 
 import { describe } from 'vitest'
@@ -93,6 +95,40 @@ describe('tx.lifecycle.apply (ssd) - an update that changes nothing writes nothi
 		const decisions = new Map(allGroups(report).map((group) => [group.id, 'accept' as const]))
 		await target.transaction(async function applySsd(tx) {
 			return tx.lifecycle.apply({ ...lifecycle(source), report, resolution: { decisions } })
+		})
+		return { assertOn: 'target' }
+	}
+
+	runSclTestCases.withExport({ testCases, act })
+})
+
+// What the project sets in an IED copy is kept against the template's value, unless the consumer takes the template's over.
+describe('tx.lifecycle.apply (ssd) - the values the consumer takes over in an IED copy', () => {
+	const testCases: SclTest.TestCases<SclTest.BaseXmlTestCase> = {
+		// the project's S1 sets the operate delay to 100, the template to 150: every value taken over, 150 written to the copy
+		'a delay of 100 in S1, the template giving 150, every value taken over → 150 written': {
+			sourceXml: aBayTemplateWhoseS1GainsPdis1AndSetsADelayXml,
+			targetXml: aProjectHoldingTheBayTemplatePlacedOnceWithADelayOf100Xml,
+			expectedQueries: [
+				'//default:IED[@name="S1"]//default:LN[@lnClass="PTOC"]/default:DOI[@name="OpDlTmms"]/default:DAI[@name="setVal"]/default:Val[.="150"]',
+			],
+		},
+	}
+
+	async function act({
+		source,
+		target,
+	}: SclTest.ActParams<SclTest.BaseXmlTestCase>): Promise<SclTest.ActResult> {
+		if (!target) throw new Error('target required')
+		const resolution = { takeOver: 'all' } as const
+		const report = await target.query.lifecycle.report({ ...lifecycle(source), resolution })
+		const decisions = new Map(allGroups(report).map((group) => [group.id, 'accept' as const]))
+		await target.transaction(async function applySsd(tx) {
+			return tx.lifecycle.apply({
+				...lifecycle(source),
+				report,
+				resolution: { ...resolution, decisions },
+			})
 		})
 		return { assertOn: 'target' }
 	}

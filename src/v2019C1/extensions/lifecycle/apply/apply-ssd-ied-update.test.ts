@@ -1,5 +1,7 @@
 import aBayTemplateWhoseS1GainsPdis1Xml from '../report/query/fixtures/a-bay-template-whose-s1-gains-pdis-1.xml?raw'
+import aProjectHoldingTheBayTemplatePlacedOnceWhoseS1IsARealIedXml from '../report/query/fixtures/a-project-holding-the-bay-template-placed-once-whose-s1-is-a-real-ied.xml?raw'
 import aProjectHoldingTheBayTemplatePlacedOnceWithAFixS1Xml from '../report/query/fixtures/a-project-holding-the-bay-template-placed-once-with-a-fix-s1.xml?raw'
+import aProjectHoldingTheBayTemplatePlacedTwiceSharingOneS1Xml from '../report/query/fixtures/a-project-holding-the-bay-template-placed-twice-sharing-one-s1.xml?raw'
 import aProjectHoldingTheBayTemplatePlacedTwiceXml from '../report/query/fixtures/a-project-holding-the-bay-template-placed-twice.xml?raw'
 import aProjectWhoseQ01LostItsS1ToTheRealP1Xml from '../report/query/fixtures/a-project-whose-q01-lost-its-s1-to-the-real-p1.xml?raw'
 import aProjectWhoseQ01S1IsReplacedByTheRealP1Xml from '../report/query/fixtures/a-project-whose-q01-s1-is-replaced-by-the-real-p1.xml?raw'
@@ -72,6 +74,23 @@ describe('tx.lifecycle.apply (ssd) - an update cascades to the IED copies of eac
 			targetXml: aProjectHoldingTheBayTemplatePlacedOnceWithAFixS1Xml,
 			expectedQueries: ['/default:SCL/default:IED[@name="S1"][@engRight="fix"]'],
 			unexpectedQueries: ['//default:IED//default:LN[@lnClass="PDIS"]'],
+		},
+		// the project's S1 carries an ICD source: a real device, never written by the template
+		'a copy that is itself a real IED → left as it is, no PDIS 1 written to it': {
+			sourceXml: aBayTemplateWhoseS1GainsPdis1Xml,
+			targetXml: aProjectHoldingTheBayTemplatePlacedOnceWhoseS1IsARealIedXml,
+			expectedQueries: ['/default:SCL/default:IED[@name="S1"]/default:IEDSourceFiles'],
+			unexpectedQueries: ['//default:IED//default:LN[@lnClass="PDIS"]'],
+		},
+		// one S1 serves both bays: it gains its PDIS 1 once, and each bay's new LNode names it
+		'both bays tied to one shared S1 → S1 gains one PDIS 1, both bays bind it': {
+			sourceXml: aBayTemplateWhoseS1GainsPdis1Xml,
+			targetXml: aProjectHoldingTheBayTemplatePlacedTwiceSharingOneS1Xml,
+			expectedQueries: [
+				'/default:SCL[count(default:IED)=1]/default:IED[@name="S1"][count(.//default:LN[@lnClass="PDIS"])=1]',
+				'//default:Bay[@name="Q01"]/default:LNode[@lnClass="PDIS"][@iedName="S1"][@lnUuid=/default:SCL/default:IED[@name="S1"]//default:LN[@lnClass="PDIS"]/@uuid]',
+				'//default:Bay[@name="Q01_1"]/default:LNode[@lnClass="PDIS"][@iedName="S1"][@lnUuid=/default:SCL/default:IED[@name="S1"]//default:LN[@lnClass="PDIS"]/@uuid]',
+			],
 		},
 	}
 

@@ -412,17 +412,14 @@ export async function reportSsd(
 	// an update of the template cascades to the IED copies of each instance it covers: what an instance gains and binds
 	// to a logical node its copy gains goes with the copy
 	const iedCopies = await reportUpdatedIedCopies(query, {
-		carriesIeds:
-			params.carriesIeds === true && !firstPlacement && (scenario ?? 'template') === 'template',
-		sourceQuery,
+		...params,
 		scopeRef: root,
 		leftOut: scope.leftOut,
+		firstPlacement,
 		frameInstances,
 		primaryInstances,
 		policy,
 		removalBase,
-		diffPolicy: params.diffPolicy,
-		placeholderLineages: params.placeholderLineages,
 	})
 
 	// a primary the revision puts on another level is one move, waiting for the level it lands in
@@ -688,9 +685,10 @@ async function reportUpdatedIedCopies(
 	query: Core.Query<Config>,
 	params: ReportUpdatedIedCopiesParams,
 ): Promise<IedCopiesReport> {
-	const { carriesIeds, frameInstances, primaryInstances, ...read } = params
+	const { carriesIeds, firstPlacement, scenario, frameInstances, primaryInstances, ...read } =
+		params
 	const none: IedCopiesReport = { instances: [], byFrame: new Map(), warnings: [] }
-	if (!carriesIeds) return none
+	if (carriesIeds !== true || firstPlacement || (scenario ?? 'template') !== 'template') return none
 	const frames = frameInstances.flatMap((instance) =>
 		instance.rootRef ? [instance.rootRef as Scl.Ref<Scl.ElementsOf>] : [],
 	)

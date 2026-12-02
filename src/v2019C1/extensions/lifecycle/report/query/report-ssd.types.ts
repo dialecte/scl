@@ -2,6 +2,7 @@ import type { PlacementListing } from './placement-listing.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
 import type { IedCollisions } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { LifecycleScenario } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type { ReportInstance } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
@@ -50,8 +51,10 @@ export type AssertNoCarriedIedsParams = { carriedIeds: readonly BoundIed[] }
 
 /** What `reportUpdatedIedCopies` takes: whether the report carries the IEDs, and what the update reads of the template. */
 export type ReportUpdatedIedCopiesParams = {
-	/** The report carries IEDs and the update is a template's: the IED copies of each instance are read. */
-	carriesIeds: boolean
+	/** The report carries IEDs: with a template's update, the IED copies of each instance are read. */
+	carriesIeds?: boolean
+	firstPlacement: boolean
+	scenario?: LifecycleScenario
 	sourceQuery: Core.Query<Config>
 	scopeRef: Scl.Ref<TopologyStructuralTag>
 	leftOut: ReadonlySet<string>

@@ -5,6 +5,8 @@ import type { SsdExtractScope } from '@/v2019C1/extensions/lifecycle/extract/tra
 export type BoundIedsParams = {
 	/** The scope an SSD extract writes: a Substation, a VoltageLevel or a Bay. */
 	scopeRef: SsdExtractScope
+	/** The classification of the document's IEDs when the caller holds it already: read once for many scopes. */
+	classifications?: readonly IedClassification[]
 }
 
 /** The LNodes on one side of the scope tied to an IED, in document order. */

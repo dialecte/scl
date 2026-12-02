@@ -4,19 +4,25 @@ import { checkFrozenIed } from './frozen-ied'
 import { toRef } from '@dialecte/core/helpers'
 
 import { boundIeds } from '@/v2019C1/extensions/lifecycle/ied/bound-ieds'
+import { classifyIeds } from '@/v2019C1/extensions/lifecycle/ied/classify-ieds'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type {
+	FrameCopies,
+	ImplementedLineages,
+	ImplementersOfParams,
+	LineageOfParams,
 	ReadFrameCopiesParams,
+	ReadImplementedLineagesParams,
 	ReadSsdIedInstancesParams,
 	SsdIedCopy,
 	SsdIedInstances,
+	StandingForParams,
 	TemplateIed,
 	CopyKind,
-	ImplementedLineages,
 } from './ssd-ied-instances.types'
 import type { Config, Scl } from '@/v2019C1/config'
-import type { BoundIed } from '@/v2019C1/extensions/lifecycle/ied/bound-ieds.types'
+import type { BoundIedsParams } from '@/v2019C1/extensions/lifecycle/ied/bound-ieds.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRefOrRecord, AnyTrackedRecord } from '@dialecte/core'
 
@@ -27,9 +33,10 @@ import type { AnyRefOrRecord, AnyTrackedRecord } from '@dialecte/core'
  *
  * A copy of an S-IED is `updated`, unless a real IED now implements what it specifies (`left`: it is the specification
  * the real IED replaced) or its engineering right freezes it (`frozen`). The copy of an IED that is a real one in the
- * template is `left`. An IED the template is bound to that the instance holds no copy of, or several, is `notInInstance`
- * with the real IEDs implementing what the template ties to it: it is never added again. A copy tied to several
- * instances is read for the first.
+ * template is `left`, as is a copy that is itself a real IED's (an ICD/IID source). An IED the template is bound to that
+ * the instance holds no copy of (`absent`) is `notInInstance` with the real IEDs implementing what the template ties to
+ * it: it is never added again; one it holds several copies of is `notInInstance` too (`ambiguous`), none is chosen. A
+ * copy tied to several instances is read once, for all of them (`frames`).
  *
  * Why not `checkIedInstance`: it resolves ONE IED by name for the IED verb's scenario (refusal R1: `resolveIedScenario`);
  * here the instances come from the frames' LNode ties and the lineage of the template's IEDs, all read once for every
@@ -46,16 +53,30 @@ export async function readSsdIedInstances(
 	if (templateIeds.length === 0) return result
 
 	const projectIeds = await query.getRecordsByTagName('IED')
-	const copiesByLineage = Map.groupBy(
-		projectIeds.filter((record) => lineageOf({ record, matchKey }) !== undefined),
-		(record) => lineageOf({ record, matchKey }) as string,
-	)
-	const seen = new Set<string>()
+	// each IED's lineage read once
+	const copiesByLineage = new Map<string, AnyTrackedRecord[]>()
+	for (const record of projectIeds) {
+		const lineage = lineageOf({ record, matchKey })
+		if (lineage !== undefined)
+			copiesByLineage.set(lineage, [...(copiesByLineage.get(lineage) ?? []), record])
+	}
+	// the document's IEDs classified once, for every frame
+	const classifications = await classifyIeds(query)
+	const first = new Map<string, SsdIedCopy>()
 	for (const frame of frames) {
-		const read = await readFrameCopies(query, { frame, templateIeds, copiesByLineage })
+		const read = await readFrameCopies(query, {
+			frame,
+			classifications,
+			templateIeds,
+			copiesByLineage,
+		})
 		for (const copy of read.copies) {
-			if (seen.has(copy.instance.id)) continue
-			seen.add(copy.instance.id)
+			const known = first.get(copy.instance.id)
+			if (known) {
+				known.frames.push(frame)
+				continue
+			}
+			first.set(copy.instance.id, copy)
 			const kept = classifyCopy(copy)
 			if (kept.kind === 'updated') result.updated.push(copy)
 			else if (kept.kind === 'frozen') result.frozen.push(copy)
@@ -97,10 +118,11 @@ async function readTemplateIeds(
 async function readFrameCopies(
 	query: Core.Query<Config>,
 	params: ReadFrameCopiesParams,
-): Promise<{ copies: SsdIedCopy[]; notInInstance: SsdIedInstances['notInInstance'] }> {
-	const { frame, templateIeds, copiesByLineage } = params
+): Promise<FrameCopies> {
+	const { frame, classifications, templateIeds, copiesByLineage } = params
 	const { ieds: tied } = await boundIeds(query, {
-		scopeRef: frame as Parameters<typeof boundIeds>[1]['scopeRef'],
+		scopeRef: frame as BoundIedsParams['scopeRef'],
+		classifications,
 	})
 	const real = tied.filter((entry) => entry.kind === 'implemented')
 	const realLineages = await readImplementedLineages(query, { real })
@@ -117,13 +139,16 @@ async function readFrameCopies(
 				source,
 				instance,
 				frame,
+				frames: [frame],
 				template: template.bound.kind,
+				copyKind: copyTies?.kind ?? 'specification',
 				implementedBy: implementersOf({ specified: copyTies, real }),
 			})
 			continue
 		}
 		notInInstance.push({
 			code: 'ied-not-in-instance',
+			reason: held.length === 0 ? 'absent' : 'ambiguous',
 			source,
 			instance: frame,
 			implementedBy: held.length === 0 ? standingFor({ template, realLineages }) : [],
@@ -133,10 +158,7 @@ async function readFrameCopies(
 }
 
 /** The real IEDs implementing an LNode the S-IED copy is only specified on: those that replaced it. */
-function implementersOf(params: {
-	specified: BoundIed | undefined
-	real: readonly BoundIed[]
-}): Scl.Ref<'IED'>[] {
+function implementersOf(params: ImplementersOfParams): Scl.Ref<'IED'>[] {
 	const { specified, real } = params
 	if (!specified || specified.inside.implements.length > 0) return []
 	const specifiedIds = new Set(specified.inside.specifies.map((lnode) => lnode.id))
@@ -148,7 +170,7 @@ function implementersOf(params: {
 /** The lineages of the LNodes each real IED of the instance implements, the LNodes read in one query. */
 async function readImplementedLineages(
 	query: Core.Query<Config>,
-	params: { real: readonly BoundIed[] },
+	params: ReadImplementedLineagesParams,
 ): Promise<ImplementedLineages[]> {
 	const lnodes = params.real.flatMap((entry) => [...entry.inside.implements])
 	const records = await query.any.getRecords(lnodes)
@@ -172,10 +194,7 @@ async function readImplementedLineages(
 }
 
 /** The real IEDs of the instance implementing an LNode that stands for one the template ties to its IED. */
-function standingFor(params: {
-	template: TemplateIed
-	realLineages: readonly ImplementedLineages[]
-}): AnyRefOrRecord[] {
+function standingFor(params: StandingForParams): AnyRefOrRecord[] {
 	const { template } = params
 	return params.realLineages
 		.filter((entry) => [...entry.lineages].some((lineage) => template.lnodeUuids.has(lineage)))
@@ -184,17 +203,15 @@ function standingFor(params: {
 
 /** What the update does with a copy: write it, leave it for the real IED that replaced it, or leave it frozen. */
 function classifyCopy(copy: SsdIedCopy): CopyKind {
-	if (copy.template === 'implemented') return { kind: 'left', reason: 'real-ied' }
+	if (copy.template === 'implemented' || copy.copyKind === 'implemented')
+		return { kind: 'left', reason: 'real-ied' }
 	if (copy.implementedBy.length > 0) return { kind: 'left', reason: 'replaced-by-real-ied' }
 	const refused = checkFrozenIed({ instance: copy.instance, operation: 'update (ssd)' })
 	return refused ? { kind: 'frozen' } : { kind: 'updated' }
 }
 
 /** The lineage an IED of the project carries under the scenario's key. */
-function lineageOf(params: {
-	record: AnyTrackedRecord
-	matchKey: ReadSsdIedInstancesParams['matchKey']
-}): string | undefined {
+function lineageOf(params: LineageOfParams): string | undefined {
 	return readAttribute({ record: params.record, name: params.matchKey, defaults: 'none' })
 }
 

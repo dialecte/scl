@@ -7,6 +7,8 @@ import { linkSpecificationBindings } from '@/v2019C1/extensions/lifecycle/layers
 import { readSsdIedInstances } from '@/v2019C1/extensions/lifecycle/layers/ied/ssd-ied-instances'
 
 import type {
+	BelongsToFrameParams,
+	ChangesNotAppliedParams,
 	IedCopiesReport,
 	LinkIedCopiesParams,
 	ReportIedCopiesParams,
@@ -17,11 +19,9 @@ import type {
 	ReportInstance,
 	ReportWarning,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
-import type {
-	IedChangesNotAppliedReason,
-	SsdIedCopy,
-} from '@/v2019C1/extensions/lifecycle/layers/ied/ssd-ied-instances.types'
+import type { SsdIedCopy } from '@/v2019C1/extensions/lifecycle/layers/ied/ssd-ied-instances.types'
 import type * as Core from '@dialecte/core'
+import type { AnyTreeRecord } from '@dialecte/core'
 
 /**
  * What an update of a substation template changes in the IED copies of the instances it covers: one instance per S-IED
@@ -76,8 +76,10 @@ export async function reportIedCopies(
 	for (const copy of copies.updated) {
 		const reportInstance = await readCopy(copy)
 		instances.push(reportInstance)
-		const frameId = copy.frame.id ?? ''
-		byFrame.set(frameId, [...(byFrame.get(frameId) ?? []), reportInstance])
+		for (const frame of copy.frames) {
+			const frameId = frame.id ?? ''
+			byFrame.set(frameId, [...(byFrame.get(frameId) ?? []), reportInstance])
+		}
 	}
 	const warnings: ReportWarning[] = [...copies.notInInstance]
 	const notApplied = [
@@ -94,11 +96,7 @@ export async function reportIedCopies(
 }
 
 /** The warning of a copy the update leaves as it is, with what it would have changed in it. */
-function changesNotApplied(params: {
-	copy: SsdIedCopy
-	reason: IedChangesNotAppliedReason
-	changes: ReportedElement[]
-}): ReportWarning {
+function changesNotApplied(params: ChangesNotAppliedParams): ReportWarning {
 	const { copy, reason, changes } = params
 	return {
 		code: 'ied-changes-not-applied',
@@ -136,14 +134,13 @@ export async function linkIedCopies(
 	const { sourceQuery, copies, frameInstances, primaryInstances } = params
 	for (const [frameId, iedInstances] of copies.byFrame) {
 		const frameInstance = frameInstances.find((instance) => instance.rootRef?.id === frameId)
-		const specificationInstances = [frameInstance, ...primaryInstances]
-		const belonging: ReportInstance[] = []
-		for (const instance of specificationInstances) {
-			if (!instance) continue
-			if (instance === frameInstance || (await belongsToFrame(query, { instance, frameId }))) {
-				belonging.push(instance)
-			}
-		}
+		// what the frame instance holds, read once: its tree
+		const held = await idsHeldBy(query, frameInstance)
+		const belonging = [frameInstance, ...primaryInstances].filter(
+			(instance): instance is ReportInstance =>
+				instance !== undefined &&
+				(instance === frameInstance || belongsToFrame({ instance, frameId, held })),
+		)
 		await linkSpecificationBindings(sourceQuery, {
 			iedGroups: iedInstances.flatMap((instance) => instance.groups),
 			specificationGroups: belonging.flatMap((instance) => instance.groups),
@@ -151,14 +148,23 @@ export async function linkIedCopies(
 	}
 }
 
-/** Whether a primary's instance is placed for the frame instance, or held under it. */
-async function belongsToFrame(
+/** The record ids a frame instance holds, itself included: one read of its tree. */
+async function idsHeldBy(
 	query: Core.Query<Config>,
-	params: { instance: ReportInstance; frameId: string },
-): Promise<boolean> {
-	const { instance, frameId } = params
+	frameInstance: ReportInstance | undefined,
+): Promise<ReadonlySet<string>> {
+	if (!frameInstance?.rootRef) return new Set()
+	const tree = await query.any.getTree(frameInstance.rootRef as Scl.Ref<Scl.ElementsOf>)
+	return new Set(tree ? flatten(tree).map((node) => node.id) : [])
+}
+
+function flatten(node: AnyTreeRecord): AnyTreeRecord[] {
+	return [node, ...node.tree.flatMap(flatten)]
+}
+
+/** Whether a primary's instance is placed for the frame instance, or held under it. */
+function belongsToFrame(params: BelongsToFrameParams): boolean {
+	const { instance, frameId, held } = params
 	if (instance.placedFor) return instance.placedFor.id === frameId
-	if (!instance.rootRef) return false
-	const ancestors = await query.findAncestors(instance.rootRef as Scl.Ref<Scl.ElementsOf>)
-	return ancestors.some((ancestor) => ancestor.id === frameId)
+	return instance.rootRef?.id !== undefined && held.has(instance.rootRef.id)
 }

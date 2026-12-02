@@ -44,7 +44,7 @@ export async function boundIeds(
 	params: BoundIedsParams,
 ): Promise<BoundIeds> {
 	const { lnodes, carried } = await readCarriedLNodes(query, { scopeRef: params.scopeRef })
-	const classifications = await classifyIeds(query)
+	const classifications = params.classifications ?? (await classifyIeds(query))
 	const { byLNode } = await readImplementations(query, { lnodes, classifications })
 	const namings = await readSpecNamings(query, { lnodes })
 	const specifiedOn = lnodes.map(function specifiedIedName(_lnode, position) {

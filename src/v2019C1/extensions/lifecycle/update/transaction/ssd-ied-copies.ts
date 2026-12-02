@@ -59,29 +59,38 @@ export async function reconcileIedCopies(
 		const own = params.report?.instances.find(
 			(instance) => instance.rootRef?.id === copy.instance.id,
 		)
+		// a copy the report did not list is not written: what is applied is what was shown
+		if (params.report && !own) continue
 		const copyReport = params.report && own ? { ...params.report, instances: [own] } : params.report
-		const reconciled = await reconcileIed(tx, {
-			sourceQuery,
-			iedRef: copy.source,
-			anchor,
-			fileType: params.fileType ?? DEFAULT_SSD_FILE_TYPE,
-			scenario: 'template',
-			report: copyReport,
-			decisions: params.decisions,
-			keepNameTypesFrom: params.keepNameTypesFrom,
-			takeOver: params.takeOver,
-			decisionMappings: params.decisionMappings,
-			instance: copy.instance,
-			correlation: 'lineage',
-			policy,
-			removalBase,
-			placeholderLineages: params.placeholderLineages ?? new Set(),
-		})
+		// a copy the report lists with nothing to change is read for its redirects only: nothing is written to it, nothing recorded
+		const unchanged = own !== undefined && own.groups.length === 0
+		const reconciled = unchanged
+			? []
+			: await reconcileIed(tx, {
+					sourceQuery,
+					iedRef: copy.source,
+					anchor,
+					fileType: params.fileType ?? DEFAULT_SSD_FILE_TYPE,
+					scenario: 'template',
+					report: copyReport,
+					decisions: params.decisions,
+					keepNameTypesFrom: params.keepNameTypesFrom,
+					takeOver: params.takeOver,
+					decisionMappings: params.decisionMappings,
+					instance: copy.instance,
+					correlation: 'lineage',
+					policy,
+					removalBase,
+					placeholderLineages: params.placeholderLineages ?? new Set(),
+				})
 		ieds.push(...reconciled)
 		// what the copy holds now, the logical nodes it just gained included
 		const redirects = await readInstanceRedirects(tx, { instance: copy.instance, matchKey })
-		const frameId = copy.frame.id ?? ''
-		redirectsByFrame.set(frameId, [...(redirectsByFrame.get(frameId) ?? []), ...redirects])
+		// every instance the copy is tied to binds what it gains to it
+		for (const frame of copy.frames) {
+			const frameId = frame.id ?? ''
+			redirectsByFrame.set(frameId, [...(redirectsByFrame.get(frameId) ?? []), ...redirects])
+		}
 	}
 	return { ieds, frames, redirectsByFrame }
 }

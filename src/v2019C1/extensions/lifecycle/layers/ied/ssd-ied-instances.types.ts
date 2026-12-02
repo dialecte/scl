@@ -1,7 +1,10 @@
 import type { Config, Scl } from '@/v2019C1/config'
 import type { ReportedElement } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { BoundIed } from '@/v2019C1/extensions/lifecycle/ied/bound-ieds.types'
-import type { IedKind } from '@/v2019C1/extensions/lifecycle/ied/classify-ieds.types'
+import type {
+	IedClassification,
+	IedKind,
+} from '@/v2019C1/extensions/lifecycle/ied/classify-ieds.types'
 import type { ReadScopeBoundIedsParams } from '@/v2019C1/extensions/lifecycle/layers/ied/carried-ied-placement.types'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
@@ -10,9 +13,14 @@ import type { AnyRefOrRecord, AnyTrackedRecord } from '@dialecte/core'
 /** Why the update of an IED copy is listed and not written. */
 export type IedChangesNotAppliedReason = 'replaced-by-real-ied' | 'real-ied' | 'ied-frozen'
 
+/** Why no copy stands for a template's IED in an instance: the instance holds none, or holds several (ambiguous). */
+export type IedNotInInstanceReason = 'absent' | 'ambiguous'
+
 /** A carried IED of the template whose copy an instance does not hold (skipped, deleted): never added again. */
 export type IedNotInInstance = {
 	code: 'ied-not-in-instance'
+	/** `absent`: the instance holds no copy; `ambiguous`: it holds several, none is chosen for it. */
+	reason: IedNotInInstanceReason
 	/** The template's IED. */
 	source: AnyRefOrRecord
 	/** The instance of the template's frame that holds no copy of it. */
@@ -43,10 +51,14 @@ export type SsdIedCopy = {
 	source: Scl.Ref<'IED'>
 	/** The project's copy of it. */
 	instance: AnyTrackedRecord
-	/** The instance of the template's frame the copy belongs to. */
+	/** The first instance of the template's frame the copy belongs to. */
 	frame: Scl.Ref<Scl.ElementsOf>
+	/** Every instance of the template's frame the copy is tied to (the first included): each binds what it gains to it. */
+	frames: Scl.Ref<Scl.ElementsOf>[]
 	/** Whether the template's IED is a real device's or a specification. */
 	template: IedKind
+	/** Whether the project's copy itself is a real device's (an ICD/IID source) or a specification. */
+	copyKind: IedKind
 	/** The real IEDs of the project implementing what the template ties to the copy. */
 	implementedBy: Scl.Ref<'IED'>[]
 }
@@ -77,6 +89,8 @@ export type ReadSsdIedInstancesParams = {
 /** What `readFrameCopies` takes: one instance of the frame and what the template ties to its IEDs. */
 export type ReadFrameCopiesParams = {
 	frame: Scl.Ref<Scl.ElementsOf>
+	/** The classification of the document's IEDs, read once for every frame. */
+	classifications: readonly IedClassification[]
 	/** The template's IEDs, each with its uuid and the uuids of the LNodes it is tied to. */
 	templateIeds: readonly TemplateIed[]
 	/** The IEDs of the project by the template uuid they carry as lineage. */
@@ -100,4 +114,28 @@ export type CopyKind =
 export type ImplementedLineages = {
 	ied: Scl.Ref<'IED'>
 	lineages: ReadonlySet<string>
+}
+
+/** What one instance of the frame holds of the template's IEDs: the copies it is tied to, and those it lacks. */
+export type FrameCopies = { copies: SsdIedCopy[]; notInInstance: SsdIedInstances['notInInstance'] }
+
+/** What `implementersOf` takes: the copy's ties and the real IEDs of the instance. */
+export type ImplementersOfParams = {
+	specified: BoundIed | undefined
+	real: readonly BoundIed[]
+}
+
+/** What `standingFor` takes: a template's IED and the lineages the real IEDs of the instance implement. */
+export type StandingForParams = {
+	template: TemplateIed
+	realLineages: readonly ImplementedLineages[]
+}
+
+/** What `readImplementedLineages` takes: the real IEDs of an instance. */
+export type ReadImplementedLineagesParams = { real: readonly BoundIed[] }
+
+/** What `lineageOf` takes: an IED of the project and the key a lineage is read under. */
+export type LineageOfParams = {
+	record: AnyTrackedRecord
+	matchKey: MatchKey
 }

@@ -2,11 +2,16 @@ import type { Config, Scl } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type {
+	ReportedElement,
 	ReportInstance,
 	ReportWarning,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
+import type {
+	IedChangesNotAppliedReason,
+	SsdIedCopy,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/ssd-ied-instances.types'
 import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
 
@@ -38,4 +43,18 @@ export type LinkIedCopiesParams = {
 	copies: IedCopiesReport
 	frameInstances: readonly ReportInstance[]
 	primaryInstances: readonly ReportInstance[]
+}
+
+/** What `changesNotApplied` takes: the copy left as it is, why, and what the update would have changed in it. */
+export type ChangesNotAppliedParams = {
+	copy: SsdIedCopy
+	reason: IedChangesNotAppliedReason
+	changes: ReportedElement[]
+}
+
+/** What `belongsToFrame` takes: a primary's instance, the frame instance, and the record ids the frame holds. */
+export type BelongsToFrameParams = {
+	instance: ReportInstance
+	frameId: string
+	held: ReadonlySet<string>
 }

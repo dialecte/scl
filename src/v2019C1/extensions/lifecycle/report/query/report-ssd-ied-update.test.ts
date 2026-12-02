@@ -3,8 +3,11 @@ import aBayTemplateWhoseS1GainsPdis1Xml from './fixtures/a-bay-template-whose-s1
 import aBayTemplateWhoseS1SwapsPtoc1ForPdis1Xml from './fixtures/a-bay-template-whose-s1-swaps-ptoc-1-for-pdis-1.xml?raw'
 import aProjectHoldingTheBayTemplateCarryingTheRealP1PlacedOnceXml from './fixtures/a-project-holding-the-bay-template-carrying-the-real-p1-placed-once.xml?raw'
 import aProjectHoldingTheBayTemplatePlacedOnceAlreadyHoldingPdis1Xml from './fixtures/a-project-holding-the-bay-template-placed-once-already-holding-pdis-1.xml?raw'
+import aProjectHoldingTheBayTemplatePlacedOnceWhoseS1IsARealIedXml from './fixtures/a-project-holding-the-bay-template-placed-once-whose-s1-is-a-real-ied.xml?raw'
 import aProjectHoldingTheBayTemplatePlacedOnceWithAFixS1Xml from './fixtures/a-project-holding-the-bay-template-placed-once-with-a-fix-s1.xml?raw'
 import aProjectHoldingTheBayTemplatePlacedOnceWithAnIedNamingItsS1Xml from './fixtures/a-project-holding-the-bay-template-placed-once-with-an-ied-naming-its-s1.xml?raw'
+import aProjectHoldingTheBayTemplatePlacedOnceWithTwoCopiesOfItsS1Xml from './fixtures/a-project-holding-the-bay-template-placed-once-with-two-copies-of-its-s1.xml?raw'
+import aProjectHoldingTheBayTemplatePlacedTwiceSharingOneS1Xml from './fixtures/a-project-holding-the-bay-template-placed-twice-sharing-one-s1.xml?raw'
 import aProjectHoldingTheBayTemplatePlacedTwiceXml from './fixtures/a-project-holding-the-bay-template-placed-twice.xml?raw'
 import aProjectWhoseQ01LostItsS1ToTheRealP1Xml from './fixtures/a-project-whose-q01-lost-its-s1-to-the-real-p1.xml?raw'
 import aProjectWhoseQ01S1IsReplacedByTheRealP1Xml from './fixtures/a-project-whose-q01-s1-is-replaced-by-the-real-p1.xml?raw'
@@ -118,6 +121,7 @@ describe('query.lifecycle.report (ssd) - an update cascades to the IED copies of
 					warnings: [
 						{
 							code: 'ied-not-in-instance',
+							reason: 'absent',
 							ied: 'carried-ied',
 							implementedBy: ['real-ied'],
 						},
@@ -197,6 +201,61 @@ describe('query.lifecycle.report (ssd) - an update cascades to the IED copies of
 					waitsForAnotherIed: false,
 				},
 			},
+		// the project's S1 carries the template's lineage and an ICD source: a real device, never written by the template
+		'a copy that is itself a real IED (an ICD source) → no instance, listed as not applied because it is a real IED':
+			{
+				sourceXml: aBayTemplateWhoseS1GainsPdis1Xml,
+				targetXml: aProjectHoldingTheBayTemplatePlacedOnceWhoseS1IsARealIedXml,
+				expected: {
+					iedInstances: [],
+					warnings: [
+						{
+							code: 'ied-changes-not-applied',
+							reason: 'real-ied',
+							ied: 'first-ied',
+							implementedBy: [],
+							changes: ['LN:carried-pdis'],
+						},
+					],
+					lnodeWaitsOn: { 'first-bay': [] },
+					otherIedImpacts: [],
+					waitsForAnotherIed: false,
+				},
+			},
+		// the bay is tied to two copies of the template's S1 (S1 for the PTOC 1, S1_2 for the PDIS 1): none is chosen
+		'a bay tied to two copies of the template S1 → no instance, listed as not in the instance because ambiguous':
+			{
+				sourceXml: aBayTemplateWhoseS1GainsPdis1Xml,
+				targetXml: aProjectHoldingTheBayTemplatePlacedOnceWithTwoCopiesOfItsS1Xml,
+				expected: {
+					iedInstances: [],
+					warnings: [
+						{
+							code: 'ied-not-in-instance',
+							reason: 'ambiguous',
+							ied: 'carried-ied',
+							implementedBy: [],
+						},
+					],
+					lnodeWaitsOn: {},
+					otherIedImpacts: [],
+					waitsForAnotherIed: false,
+				},
+			},
+		// one S1 serves both bays: it is updated once and each bay's gained LNode waits on that one copy
+		'both bays tied to one shared S1 → one instance for S1, each bay LNode waiting on it': {
+			sourceXml: aBayTemplateWhoseS1GainsPdis1Xml,
+			targetXml: aProjectHoldingTheBayTemplatePlacedTwiceSharingOneS1Xml,
+			expected: {
+				iedInstances: [
+					{ root: 'first-ied', correlation: 'lineage', groups: ['LN:carried-pdis:added'] },
+				],
+				warnings: [],
+				lnodeWaitsOn: { 'first-bay': ['first-ied'], 'second-bay': ['first-ied'] },
+				otherIedImpacts: [],
+				waitsForAnotherIed: false,
+			},
+		},
 	}
 
 	async function act({
@@ -230,6 +289,7 @@ describe('query.lifecycle.report (ssd) - an update cascades to the IED copies of
 				return [
 					{
 						code: warning.code,
+						reason: warning.reason,
 						ied: warning.source.id,
 						implementedBy: warning.implementedBy.map((ref) => ref.id ?? ''),
 					},
