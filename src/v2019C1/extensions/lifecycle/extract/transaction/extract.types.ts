@@ -106,6 +106,15 @@ export type ExtractWarning =
 			reference: string
 	  }
 	| {
+			/**
+			 * A type default of the supervision reference an IED's supervising logical node uses, naming a control block: the type is
+			 * shared, so it is written as it is.
+			 */
+			code: 'supervision-default-not-cleared'
+			source: Scl.Ref<'Val'>
+			reference: string
+	  }
+	| {
 			code: 'ied-reference-left-out'
 			source: Scl.Ref<'IEDName' | 'ClientLN' | 'Association' | 'KDC'>
 			iedName: string

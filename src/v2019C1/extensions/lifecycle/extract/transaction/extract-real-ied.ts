@@ -27,6 +27,7 @@ import { IED_EXTRACT_PROGRESS_PHASES } from '@/v2019C1/extensions/lifecycle/cros
 import { readIedExportRefusals } from '@/v2019C1/extensions/lifecycle/extract/query/read-ied-export-refusals'
 import { readProjectHeaderId } from '@/v2019C1/extensions/lifecycle/extract/query/read-project-header-id'
 import { readSelectedIedName } from '@/v2019C1/extensions/lifecycle/extract/query/read-selected-ied-name'
+import { readSupervisionTypeDefaults } from '@/v2019C1/extensions/lifecycle/extract/query/read-supervision-type-defaults'
 import { applyRecordEdits } from '@/v2019C1/extensions/lifecycle/layers/ied/apply-record-edits'
 import { cloneIedProcess } from '@/v2019C1/extensions/lifecycle/layers/ied/clone-ied-process'
 import { followCarriedNames } from '@/v2019C1/extensions/lifecycle/layers/ied/follow-carried-names'
@@ -225,6 +226,10 @@ async function readRealIedExport(
 		senders: senders.roots,
 	})
 	const description = await readIedCommunication(sourceQuery, { iedRef, iedName })
+	const typeDefaults =
+		params.params.fileType === 'ICD'
+			? await readSupervisionTypeDefaults(sourceQuery, { iedRef })
+			: []
 	const addresses = await readConnectionsWithoutAddress(sourceQuery, {
 		fileType: params.params.fileType,
 		iedRef,
@@ -260,6 +265,7 @@ async function readRealIedExport(
 					source: { tagName: 'FCDA', id },
 				})),
 				...addresses.warnings,
+				...typeDefaults,
 				...processPart.warnings,
 			],
 		},

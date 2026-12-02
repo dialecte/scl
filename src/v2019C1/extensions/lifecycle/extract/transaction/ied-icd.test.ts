@@ -1,9 +1,11 @@
 /// <reference types="vite/client" />
 
 import RealIedInAProcessHoldingASubstationXml from './fixtures/icd-real-ied-in-a-process-holding-a-substation.xml?raw'
+import RealIedInApplicationsAndRolesXml from './fixtures/icd-real-ied-in-applications-and-roles.xml?raw'
 import RealIedInTwoSubstationsXml from './fixtures/icd-real-ied-in-two-substations.xml?raw'
 import RealIedMappedAndConnectedXml from './fixtures/icd-real-ied-mapped-and-connected.xml?raw'
 import RealIedOnABreakerWithPathsXml from './fixtures/icd-real-ied-on-a-breaker-with-paths.xml?raw'
+import RealIedSupervisingByTypeDefaultXml from './fixtures/icd-real-ied-supervising-by-type-default.xml?raw'
 import RealIedSupervisingControlBlocksXml from './fixtures/icd-real-ied-supervising-control-blocks.xml?raw'
 import RealIedWithBindingsAndTiesXml from './fixtures/icd-real-ied-with-bindings-and-ties.xml?raw'
 import RealIedOwnFixXml from './fixtures/ied-real-ied-own-fix.xml?raw'
@@ -215,6 +217,37 @@ describe('extract IED as ICD - the device type of an implemented IED', () => {
 					'//default:Terminal[@connectivityNode="TEMPLATE/V1/B1/CN1"][@substationName="TEMPLATE"][@voltageLevelName="V1"][@bayName="B1"][@cNodeName="CN1"]',
 				],
 				unexpectedQueries: ['//@*[.="S1"]', '//@*[contains(., "S1/")]'],
+			},
+		// an application composes F1 (Real's LNode) and F3 (Other's), another composes F3 only, a role names F1 and F3
+		'applications and allocation roles -> the application of F1 kept without its reference to F3, the application of F3 alone left out, the role naming F1 only':
+			{
+				sourceXml: RealIedInApplicationsAndRolesXml,
+				targetXml: emptyTarget,
+				expectedQueries: [
+					'//v2019C1:Application[@name="Protection"]//v2019C1:FunctionRef[@function="TEMPLATE/V1/B1/F1"]',
+					'//v2019C1:AllocationRole[@name="BayController"]/v2019C1:FunctionRef[@function="TEMPLATE/V1/B1/F1"]',
+				],
+				unexpectedQueries: [
+					'//v2019C1:Application[@name="Remote"]',
+					'//v2019C1:FunctionRef[contains(@function, "F3")]',
+					'//default:Function[@name="F3"]',
+				],
+			},
+		// the type of the supervising node of Real holds a default naming a block of Other
+		'a supervision type default naming a block of Other -> written as the shared type holds it and told':
+			{
+				sourceXml: RealIedSupervisingByTypeDefaultXml,
+				targetXml: emptyTarget,
+				expectedQueries: [
+					'//default:DOType[@id="ORG_Type"]/default:DA[@name="setSrcRef"]/default:Val[.="OtherOLD/LLN0.OtherGoose"]',
+				],
+				expectedWarnings: [
+					{
+						code: 'supervision-default-not-cleared',
+						source: { tagName: 'Val', id: expect.any(String) },
+						reference: 'OtherOLD/LLN0.OtherGoose',
+					},
+				],
 			},
 		// S1 and S2 sit side by side at the top, each holding a function with an LNode of Real
 		'two substations at the top -> both keeping their names, listed as not named': {

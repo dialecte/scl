@@ -61,21 +61,20 @@ describe('planReferences - what a policy may leave out beyond bindings', () => {
 			},
 	}
 
-	runSclTestCases.withoutExport<TestCase>({
-		testCases,
-		act: async ({ source, testCase }) => {
-			const planned = planReferences({
-				roots: [{ ref: a, depth: 'whole' }],
-				sourceQuery: source.query,
-				destinationQuery: source.query,
-				policy: testCase.policy,
-			})
-			await expect(planned.then((plan) => [...plan.leaveOut].sort())).resolves.toEqual(
-				[...testCase.leftOut].sort(),
-			)
-			const { warnings } = await planned
-			expect(warnings).toHaveLength(testCase.warnings.length)
-			for (const warning of testCase.warnings) expect(warnings).toContainEqual(warning)
-		},
-	})
+	async function act({ source, testCase }: SclTest.ActParams<TestCase>): Promise<void> {
+		const planned = planReferences({
+			roots: [{ ref: a, depth: 'whole' }],
+			sourceQuery: source.query,
+			destinationQuery: source.query,
+			policy: testCase.policy,
+		})
+		await expect(planned.then((plan) => [...plan.leaveOut].sort())).resolves.toEqual(
+			[...testCase.leftOut].sort(),
+		)
+		const { warnings } = await planned
+		expect(warnings).toHaveLength(testCase.warnings.length)
+		for (const warning of testCase.warnings) expect(warnings).toContainEqual(warning)
+	}
+
+	runSclTestCases.withoutExport<TestCase>({ testCases, act })
 })
