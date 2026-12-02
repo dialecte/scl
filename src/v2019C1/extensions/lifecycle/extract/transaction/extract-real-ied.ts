@@ -67,7 +67,6 @@ import type {
 	IedExtractProgressPhaseKey,
 } from '@/v2019C1/extensions/lifecycle/cross-cutting/progress-phases.types'
 import type { IedProcessPlan } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-process.types'
-import type { IedCommunicationDescription } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-communication.types'
 import type { ReferencePolicy } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/reference-closure.types'
 import type * as Core from '@dialecte/core'
 
@@ -227,7 +226,6 @@ async function readRealIedExport(
 		fileType: params.params.fileType,
 		iedRef,
 		iedName,
-		description,
 	})
 	const communicationLeaveOut = withSenderConnections({
 		leaveOut: new Set([...description.leaveOut, ...addresses.leaveOut]),
@@ -273,8 +271,8 @@ async function readRealIedExport(
 }
 
 /**
- * What an ICD leaves out of its IED's own connections: every `Address` (the connection's, its GSE's and SMV's, each listed)
- * and the physical connections; nothing for another file type.
+ * What an ICD leaves out of its IED's own connections: every `Address` (the connection's, its GSE's and SMV's), each listed;
+ * nothing for another file type.
  */
 async function readConnectionsWithoutAddress(
 	query: Core.Query<Config>,
@@ -282,22 +280,15 @@ async function readConnectionsWithoutAddress(
 		fileType: RealIedExtractParams['fileType']
 		iedRef: Scl.Ref<'IED'>
 		iedName: string
-		description: IedCommunicationDescription
 	},
 ): Promise<{ leaveOut: ReadonlySet<string>; warnings: readonly ExtractWarning[] }> {
-	const { fileType, iedRef, iedName, description } = params
+	const { fileType, iedRef, iedName } = params
 	if (fileType !== 'ICD') return { leaveOut: new Set(), warnings: [] }
 	const carried = await readCarriedCommunication(query, {
 		ieds: [{ ied: iedRef, name: iedName }],
 		addresses: 'drop',
 	})
-	const physical = (await query.getRecordsByTagName('PhysConn')).filter(
-		(record) => record.parent && description.connections.has(record.parent.id),
-	)
-	return {
-		leaveOut: new Set([...carried.leaveOut, ...physical.map((record) => record.id)]),
-		warnings: carried.warnings,
-	}
+	return { leaveOut: carried.leaveOut, warnings: carried.warnings }
 }
 
 /** What the file does with each reference to what it does not hold: a CID by its client references, an IID keeps them all, an ICD cuts them all. */
@@ -336,10 +327,31 @@ async function readProcessPart(
 			iedLeaveOut: params.iedLeaveOut,
 			options: fileType === 'ICD' ? ICD_PROCESS_OPTIONS : CID_PROCESS_OPTIONS,
 		})
-		return { process, warnings: [...process.warnings] }
+		return {
+			process,
+			warnings: [...process.warnings, ...readUnnamedTopLevels({ fileType, process })],
+		}
 	}
 	if (!listed) return { process: undefined, warnings: [] }
 	return { process: undefined, warnings: await readBoundLNodesWarnings(query, { iedRef }) }
+}
+
+/**
+ * The top levels of an ICD's substation part when several sit side by side: an ICD carries one section whose highest level is
+ * named for no project, so none is renamed and one warning names them; none when one level, or another file type.
+ */
+function readUnnamedTopLevels(params: {
+	fileType: RealIedExtractParams['fileType']
+	process: IedProcessPlan
+}): ExtractWarning[] {
+	const { fileType, process } = params
+	if (fileType !== 'ICD' || process.roots.length < 2) return []
+	return [
+		{
+			code: 'top-levels-not-named',
+			levels: process.roots as Scl.Ref<'Substation' | 'Line' | 'Process'>[],
+		},
+	]
 }
 
 /**

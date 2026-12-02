@@ -135,6 +135,14 @@ export type ExtractWarning =
 			code: 'scd-incomplete'
 	  }
 	| {
+			/**
+			 * The substations, lines and processes side by side at the top of a process ICD's section: each keeps its name, the
+			 * file carrying one section whose highest level is named for no project.
+			 */
+			code: 'top-levels-not-named'
+			levels: Scl.Ref<'Substation' | 'Line' | 'Process'>[]
+	  }
+	| {
 			/** A connection, GSE or SMV of a carried IED whose address is not written. */
 			code: 'address-not-carried'
 			source: Scl.Ref<'ConnectedAP' | 'GSE' | 'SMV'>

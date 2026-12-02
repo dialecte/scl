@@ -1,5 +1,5 @@
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" dev:db-id="source-root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
-	<!-- Real: inputs bound to Other and to itself with an internal address, one bound to Other without, one naming nothing without; an output bound to Other; receivers and a report client naming Other and itself; an Association and a KDC naming Other -->
+	<!-- Real: inputs bound to Other and to itself with an internal address, one bound to Other without, one naming nothing without; an output bound to Other; receivers and a report client naming Other and itself; an Association and a KDC naming Other, and ones naming itself -->
 	<Header id="Project" fileType="SCD" uuid="10000000-0000-4000-8000-000000000001" version="1" revision="A"/>
 	<IED name="Other" uuid="20000000-0000-4000-8000-000000000002" dev:db-id="other-ied">
 		<AccessPoint name="AP1" uuid="30000000-0000-4000-8000-000000000003">
@@ -56,9 +56,11 @@
 					</LN>
 				</LDevice>
 				<Association kind="predefined" iedName="Other" apRef="AP1" ldInst="OLD" prefix="" lnClass="IHMI" lnInst="1" associationID="A1" dev:db-id="association-other"/>
+				<Association kind="predefined" iedName="Real" apRef="AP1" ldInst="LD1" prefix="" lnClass="LLN0" lnInst="" associationID="A2" dev:db-id="association-self"/>
 			</Server>
 		</AccessPoint>
 		<KDC iedName="Other" apName="AP1" dev:db-id="kdc-other"/>
+		<KDC iedName="Real" apName="AP1" dev:db-id="kdc-self"/>
 		<IEDSourceFiles><SclFileReference fileType="ICD" fileName="vendor" fileUuid="10000000-0000-4000-8000-000000000003" version="1" revision="0"/></IEDSourceFiles>
 	</IED>
 	<DataTypeTemplates>

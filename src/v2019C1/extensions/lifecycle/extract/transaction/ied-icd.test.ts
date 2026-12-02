@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 import RealIedInAProcessHoldingASubstationXml from './fixtures/icd-real-ied-in-a-process-holding-a-substation.xml?raw'
+import RealIedInTwoSubstationsXml from './fixtures/icd-real-ied-in-two-substations.xml?raw'
 import RealIedMappedAndConnectedXml from './fixtures/icd-real-ied-mapped-and-connected.xml?raw'
 import RealIedWithBindingsAndTiesXml from './fixtures/icd-real-ied-with-bindings-and-ties.xml?raw'
 import RealIedOwnFixXml from './fixtures/ied-real-ied-own-fix.xml?raw'
@@ -81,19 +82,16 @@ describe('extract IED as ICD - the device type of an implemented IED', () => {
 				unexpectedQueries: ['//*[@name="S1"]'],
 			},
 		// Real on N1 with an address, a GSE with an address and a minimum time, a physical connection; Other on N1 too
-		'Real connected with addresses -> its connection TEMPLATE on the new access point, no address, no physical connection, the GSE keeping its times, each address listed':
+		'Real connected with addresses -> its connection TEMPLATE on the new access point, no address, its physical connection and the GSE times kept, each address listed':
 			{
 				sourceXml: RealIedMappedAndConnectedXml,
 				targetXml: emptyTarget,
 				expectedQueries: [
 					'/default:SCL/default:Communication/default:SubNetwork[@name="N1"]/default:ConnectedAP[@iedName="TEMPLATE"][@apName="AP1"][@apUuid=//default:AccessPoint/@uuid]',
 					'//default:ConnectedAP/default:GSE[@cbName="GooseOut"][@cbUuid=//default:GSEControl/@uuid]/default:MinTime',
+					'//default:ConnectedAP[@iedName="TEMPLATE"]/default:PhysConn[@type="Connection"]',
 				],
-				unexpectedQueries: [
-					'//default:Address',
-					'//default:PhysConn',
-					'//default:ConnectedAP[@iedName="Other"]',
-				],
+				unexpectedQueries: ['//default:Address', '//default:ConnectedAP[@iedName="Other"]'],
 				expectedWarnings: [
 					{
 						code: 'address-not-carried',
@@ -134,16 +132,21 @@ describe('extract IED as ICD - the device type of an implemented IED', () => {
 					}),
 				],
 			},
-		// Real: receivers naming Other and itself, a report client naming Other, an association and a key distribution entry naming Other
-		'receivers, report client, association and key distribution entry naming Other or Real -> all left out and said':
+		// Real: receivers naming Other and itself, a report client naming Other, an association and a key distribution entry naming Other, and ones naming Real
+		'receivers, report client, association and key distribution entry naming Other -> left out and said, those naming Real itself kept naming TEMPLATE':
 			{
 				sourceXml: RealIedWithBindingsAndTiesXml,
 				targetXml: emptyTarget,
+				expectedQueries: [
+					'//default:Association[@iedName="TEMPLATE"][@associationID="A2"]',
+					'//default:KDC[@iedName="TEMPLATE"]',
+				],
 				unexpectedQueries: [
 					'//default:IEDName',
 					'//default:ClientLN',
-					'//default:Association',
-					'//default:KDC',
+					'//default:Association[@iedName="Other"]',
+					'//default:KDC[@iedName="Other"]',
+					'//*[@iedName="Real"]',
 				],
 				expectedWarnings: [
 					{
@@ -173,6 +176,25 @@ describe('extract IED as ICD - the device type of an implemented IED', () => {
 					},
 				],
 			},
+		// S1 and S2 sit side by side at the top, each holding a function with an LNode of Real
+		'two substations at the top -> both keeping their names, listed as not named': {
+			sourceXml: RealIedInTwoSubstationsXml,
+			targetXml: emptyTarget,
+			expectedQueries: [
+				'/default:SCL/default:Substation[@name="S1"]',
+				'/default:SCL/default:Substation[@name="S2"]',
+			],
+			unexpectedQueries: ['//default:Substation[@name="TEMPLATE"]'],
+			expectedWarnings: [
+				{
+					code: 'top-levels-not-named',
+					levels: [
+						{ tagName: 'Substation', id: 'substation-s1' },
+						{ tagName: 'Substation', id: 'substation-s2' },
+					],
+				},
+			],
+		},
 		// the process Plant holds the substation S1
 		'process holding a substation -> only the process named TEMPLATE, the substation inside keeping its name':
 			{
