@@ -7,6 +7,7 @@ import { toRef } from '@dialecte/core/helpers'
 import { displacedOf, withBasePairing } from '@/v2019C1/extensions/lifecycle/engine/base-pairing'
 import { assembleReport, diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference-retargets'
+import { specificationRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import {
 	describeCarriedIedPlacement,
 	withCompanion,
@@ -238,7 +239,7 @@ async function reportIedUpdate(
 	// the specification beside the IED is not paired with the base: the lineage tells what it loses
 	const specification = await reportSpecificationUpdate(query, {
 		...params,
-		removalBase: held,
+		removalBase: specificationRemovalBase(held),
 		specification: iedSpecification,
 	})
 	if (!specification) {

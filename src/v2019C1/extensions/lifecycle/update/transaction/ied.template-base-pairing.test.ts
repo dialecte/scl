@@ -15,7 +15,7 @@ import type { SclTest } from '@/v2019C1/test'
 
 const BAY1_P1: Scl.Ref<'IED'> = { tagName: 'IED', id: 'bay1-p1' }
 
-// Every group accepted, the update of BAY1_P1 from the case's version of the file, given version 1 as its base.
+// Every group at its suggested action, the update of BAY1_P1 from the case's version of the file, given version 1 as its base.
 async function actWithBase(
 	params: SclTest.ActParams<SclTest.BaseXmlTestCase>,
 ): Promise<SclTest.ActResult> {

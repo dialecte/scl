@@ -1,7 +1,7 @@
 import asdNewerRevisionAllocationRoleBcuWithoutItsRef from './fixtures/fork/asd-newer-revision-allocation-role-bcu-without-its-ref.xml?raw'
 import asdNewerRevisionAllocationRoleBcu from './fixtures/fork/asd-newer-revision-allocation-role-bcu.xml?raw'
 import asdNewerRevisionDescRev2AllocationRoleBcu from './fixtures/fork/asd-newer-revision-desc-rev2-allocation-role-bcu.xml?raw'
-import asdNewerRevisionDescRev2OnApplicationAndFunction from './fixtures/fork/asd-newer-revision-desc-rev2-on-application-and-function.xml?raw'
+import asdNewerRevisionDescRev2OnApplication from './fixtures/fork/asd-newer-revision-desc-rev2-on-application.xml?raw'
 import asdNewerRevisionDescRev2SignalRoleLnodeLineage from './fixtures/fork/asd-newer-revision-desc-rev2-signal-role-lnode-lineage.xml?raw'
 import asdNewerRevision from './fixtures/fork/asd-newer-revision.xml?raw'
 import asdPreviousRevisionAllocationRoleBcu from './fixtures/fork/asd-previous-revision-allocation-role-bcu.xml?raw'
@@ -57,7 +57,7 @@ describe('asd fork: allocation roles and references across revisions', () => {
 			},
 		'an allocation role the previous revision held and the newer one dropped goes with the change of the application':
 			{
-				sourceXml: asdNewerRevisionDescRev2OnApplicationAndFunction,
+				sourceXml: asdNewerRevisionDescRev2OnApplication,
 				targetXml: asdProjectAllocationRoleBcu,
 				baseXml: asdPreviousRevisionAllocationRoleBcu,
 				applicationUuid: 'application-uuid',
@@ -69,7 +69,7 @@ describe('asd fork: allocation roles and references across revisions', () => {
 			},
 		"without the previous revision, an allocation role the newer one lacks stays a decision of its own beside the application's change":
 			{
-				sourceXml: asdNewerRevisionDescRev2OnApplicationAndFunction,
+				sourceXml: asdNewerRevisionDescRev2OnApplication,
 				targetXml: asdProjectAllocationRoleBcu,
 				applicationUuid: 'application-uuid',
 				anchor: { id: 'project-bay' },

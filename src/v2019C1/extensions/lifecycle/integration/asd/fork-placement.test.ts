@@ -1,5 +1,5 @@
 import asdNewerRevisionDescRev2OnApplicationAndFunction from './fixtures/fork/asd-newer-revision-desc-rev2-on-application-and-function.xml?raw'
-import asdNewerRevisionDescRev2 from './fixtures/fork/asd-newer-revision-desc-rev2.xml?raw'
+import asdNewerRevisionDescRev2OnApplication from './fixtures/fork/asd-newer-revision-desc-rev2-on-application.xml?raw'
 import asdNewerRevisionGainedFunction from './fixtures/fork/asd-newer-revision-gained-function.xml?raw'
 import asdNewerRevision from './fixtures/fork/asd-newer-revision.xml?raw'
 import asdProjectDescRev1 from './fixtures/fork/asd-project-desc-rev1.xml?raw'
@@ -18,7 +18,7 @@ import type { SclTest } from '@/v2019C1/test'
 describe('asd fork: the newer revision of the same file, its uuids kept: where it lands', () => {
 	const testCases: SclTest.TestCases<ForkTestCase> = {
 		'the application and its composed function are reconciled in place, their uuids kept': {
-			sourceXml: asdNewerRevisionDescRev2,
+			sourceXml: asdNewerRevisionDescRev2OnApplicationAndFunction,
 			targetXml: asdProjectDescRev1,
 			applicationUuid: 'application-uuid',
 			anchor: { id: 'project-bay' },
@@ -77,7 +77,7 @@ describe('asd fork: the newer revision of the same file, its uuids kept: where i
 			},
 		'scoped to a bay that lacks it, an application the project holds in another bay is reconciled where it sits, not placed beside it':
 			{
-				sourceXml: asdNewerRevisionDescRev2OnApplicationAndFunction,
+				sourceXml: asdNewerRevisionDescRev2OnApplication,
 				targetXml: asdProjectWithASecondEmptyBay,
 				applicationUuid: 'application-uuid',
 				anchor: { id: 'project-empty-bay' },

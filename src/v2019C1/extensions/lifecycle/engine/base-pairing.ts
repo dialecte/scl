@@ -10,6 +10,12 @@ import { SOURCE_ATTRIBUTES_BY_TAG } from '@/v2019C1/hooks/shared/input-source.co
 
 import type {
 	BasePairing,
+	ComposeDisplacedParams,
+	ComposeKeyPairingsParams,
+	ComposeRedirectsParams,
+	ContentOfParams,
+	DiffersInContentParams,
+	FindBaseIedParams,
 	PairWithBaseParams,
 	ReadBasePairingParams,
 	SubtreeChangedParams,
@@ -96,11 +102,9 @@ export async function readBasePairing(
 }
 
 /** The IED of the base the project's IED was placed from: by lineage, else by the newer version's name, else the file's only IED. */
-async function findBaseIed(params: {
-	baseQuery: Core.Query<Config>
-	lineage: string
-	name: string
-}): Promise<{ tagName: 'IED'; id: string } | undefined> {
+async function findBaseIed(
+	params: FindBaseIedParams,
+): Promise<{ tagName: 'IED'; id: string } | undefined> {
 	const ieds = await params.baseQuery.getRecordsByTagName('IED')
 	const found =
 		ieds.find(
@@ -223,14 +227,7 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
  * stands for (it carries no lineage: the system tool's own), under the project element the new element's parent is
  * pinned to, holding the key of the new element. Read from the pairing, so the renumbering agrees with the walk.
  */
-function composeDisplaced(params: {
-	pinned: ReadonlyMap<string, string | undefined>
-	theirsById: ReadonlyMap<string, AnyTreeRecord>
-	projectById: ReadonlyMap<string, AnyTreeRecord>
-	baseToProject: ReadonlyMap<string, string>
-	projectToBase: ReadonlyMap<string, string>
-	theirsToBase: ReadonlyMap<string, string>
-}): Map<string, string> {
+function composeDisplaced(params: ComposeDisplacedParams): Map<string, string> {
 	const { pinned, theirsById, projectById, projectToBase, theirsToBase } = params
 	const displaced = new Map<string, string>()
 	const pairedProject = new Set([...pinned.values()].filter((id): id is string => Boolean(id)))
@@ -258,11 +255,7 @@ function composeDisplaced(params: {
 }
 
 /** What an element of the newer version stands for in the project, by its uuid: for the references the update adds. */
-function composeRedirects(params: {
-	pinned: ReadonlyMap<string, string | undefined>
-	theirsById: ReadonlyMap<string, AnyTreeRecord>
-	projectById: ReadonlyMap<string, AnyTreeRecord>
-}): RedirectMapping[] {
+function composeRedirects(params: ComposeRedirectsParams): RedirectMapping[] {
 	const { pinned, theirsById, projectById } = params
 	return [...pinned].flatMap(([theirsId, projectId]): RedirectMapping[] => {
 		const theirs = theirsById.get(theirsId)
@@ -281,16 +274,7 @@ function composeRedirects(params: {
 }
 
 /** The two legs' pairs composed as one key pass's result: the redirects, the keys and the twins of the walk's pairs. */
-function composeKeyPairings(params: {
-	pinned: ReadonlyMap<string, string | undefined>
-	theirsById: ReadonlyMap<string, AnyTreeRecord>
-	projectById: ReadonlyMap<string, AnyTreeRecord>
-	theirsToBase: ReadonlyMap<string, string>
-	baseToTheirs: ReadonlyMap<string, string>
-	projectLeg: ReturnType<typeof pairByKeyOnLineageMiss>
-	theirsLeg: ReturnType<typeof pairByKeyOnLineageMiss>
-	displaced: ReadonlyMap<string, string>
-}): BasePairing['keyPairings'] {
+function composeKeyPairings(params: ComposeKeyPairingsParams): BasePairing['keyPairings'] {
 	const { pinned, theirsById, projectById, theirsToBase, projectLeg, theirsLeg, displaced } = params
 	const pinnedMatches = new Map<string, string>()
 	const redirectedSourceUuids = new Map<string, string>()
@@ -357,7 +341,7 @@ function isCompared(node: AnyTreeRecord): boolean {
 }
 
 /** Whether the visible attributes or the text of two paired elements differ. */
-function differsInContent(params: { from: AnyTreeRecord; to: AnyTreeRecord }): boolean {
+function differsInContent(params: DiffersInContentParams): boolean {
 	const { from, to } = params
 	if (from.value.trim() !== to.value.trim()) return true
 	const fromAttributes = contentOf({ node: from, counterpart: to })
@@ -367,10 +351,7 @@ function differsInContent(params: { from: AnyTreeRecord; to: AnyTreeRecord }): b
 }
 
 /** The attributes of an element that are its content, as written. */
-function contentOf(params: {
-	node: AnyTreeRecord
-	counterpart: AnyTreeRecord
-}): Record<string, string> {
+function contentOf(params: ContentOfParams): Record<string, string> {
 	const { node, counterpart } = params
 	const attributes = readAttributes({ record: node, defaults: 'none' })
 	const visible = visibleAttributes({

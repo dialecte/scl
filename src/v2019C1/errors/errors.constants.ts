@@ -52,7 +52,8 @@ export const SCL_ERRORS = defineErrors({
 	 */
 	REVISION_BASE_WITHOUT_FORK: {
 		code: 'SCL1007',
-		message: 'A previous revision is given to an operation that is not a fork',
+		message:
+			'A previous revision is given to an operation that reads none (only a fork, or an IED update from an ICD, does)',
 	},
 	/**
 	 * The previous revision given to a fork is another file: its Header names another file than the newer

@@ -1,4 +1,6 @@
+import type { Scl } from '@/v2019C1/config'
 import type { LifecycleScenario } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { SclTest } from '@/v2019C1/test'
 
 export type ForkTestCase = SclTest.BaseXmlTestCase & {
@@ -23,4 +25,9 @@ export type ForkTestCase = SclTest.BaseXmlTestCase & {
 	scenario?: Exclude<LifecycleScenario, 'fork'>
 	/** The one bay the update is scoped to, by record id, when the case says. */
 	targetInstance?: string
+}
+
+export type ReadInstanceUuidsParams = {
+	query: Scl.Query
+	report: DiffReport
 }

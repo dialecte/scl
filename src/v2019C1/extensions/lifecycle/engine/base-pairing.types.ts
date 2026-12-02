@@ -75,3 +75,42 @@ export type WithBasePairingParams = {
 	/** The IED of the project the update starts from. */
 	instanceRef: Scl.Ref<'IED'>
 }
+
+export type FindBaseIedParams = {
+	baseQuery: Core.Query<Config>
+	lineage: string
+	name: string
+}
+
+export type ComposeDisplacedParams = {
+	pinned: ReadonlyMap<string, string | undefined>
+	theirsById: ReadonlyMap<string, AnyTreeRecord>
+	projectById: ReadonlyMap<string, AnyTreeRecord>
+	baseToProject: ReadonlyMap<string, string>
+	projectToBase: ReadonlyMap<string, string>
+	theirsToBase: ReadonlyMap<string, string>
+}
+
+export type ComposeRedirectsParams = {
+	pinned: ReadonlyMap<string, string | undefined>
+	theirsById: ReadonlyMap<string, AnyTreeRecord>
+	projectById: ReadonlyMap<string, AnyTreeRecord>
+}
+
+export type ComposeKeyPairingsParams = {
+	pinned: ReadonlyMap<string, string | undefined>
+	theirsById: ReadonlyMap<string, AnyTreeRecord>
+	projectById: ReadonlyMap<string, AnyTreeRecord>
+	theirsToBase: ReadonlyMap<string, string>
+	baseToTheirs: ReadonlyMap<string, string>
+	projectLeg: KeyPairings
+	theirsLeg: KeyPairings
+	displaced: ReadonlyMap<string, string>
+}
+
+export type DiffersInContentParams = { from: AnyTreeRecord; to: AnyTreeRecord }
+
+export type ContentOfParams = {
+	node: AnyTreeRecord
+	counterpart: AnyTreeRecord
+}

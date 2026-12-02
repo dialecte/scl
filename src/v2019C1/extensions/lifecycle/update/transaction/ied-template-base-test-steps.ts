@@ -11,25 +11,28 @@ import type {
 	GroupLine,
 	TemplateBaseUpdateParams,
 } from './ied-template-base-test-steps.types'
+import type { LifecycleTarget } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DecisionMap, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 
 /** The steps the tests of an IED update given its base share: the update's descriptor, its report, one decision for all. */
 
 /** The update of the IED from the newer version of the file, given the version it was placed from when the case has one. */
-export async function templateBaseUpdate(params: TemplateBaseUpdateParams) {
+export async function templateBaseUpdate(
+	params: TemplateBaseUpdateParams,
+): Promise<Extract<LifecycleTarget, { verb: 'ied' }>> {
 	const { project, target, sourceXml, baseXml, targetInstance } = params
 	const sourceQuery = await importSource({ project, xml: sourceXml, fileName: 'P1.icd' })
 	const baseQuery = baseXml
 		? await importSource({ project, xml: baseXml, fileName: 'P1-version-1.icd' })
 		: undefined
 	return {
-		verb: 'ied',
+		verb: 'ied' as const,
 		sourceQuery,
 		ref: await onlyIed({ sourceQuery }),
 		anchor: await projectRoot(target.query),
 		targetInstance,
 		...(baseQuery ? { baseQuery } : {}),
-	} as const
+	}
 }
 
 /** The report, or the case fails on the refusal it got instead. */

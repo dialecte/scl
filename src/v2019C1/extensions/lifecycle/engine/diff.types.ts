@@ -2,9 +2,11 @@ import type { EditableAttribute, IdentityCollision } from '../constraints'
 import type { IedCollisions, LifecycleScenario, LifecycleVerb } from '../contract.types'
 import type { OffLevel } from '../layers/topology/resolve-primary-placement.types'
 import type { ReportMapping } from '../mapping/mapping.types'
+import type { BasePairing } from './base-pairing.types'
 import type { ReferenceOutsideScope } from './contribution-scope.types'
 import type { DecisionPolicy } from './decision-policy.types'
 import type { KeyPairings } from './pair-by-key.types'
+import type { RemovalBase } from './removal-base.types'
 import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-key-taken.types'
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { IedOwnershipTaken } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership.types'
@@ -726,3 +728,13 @@ export type LeftoverRefPolicy = (instanceChild: AnyTreeRecord) => Promise<'keep'
  * naming data an update may delete, by tag, read once whatever the number of instances.
  */
 export type DiffReads = { referrersByTag: Map<string, readonly AnyRawRecord[]> }
+
+export type RemovedDecisionOfParams = {
+	removalBase: RemovalBase
+	node: AnyTreeRecord
+}
+
+export type WithStaysDeletedParams = {
+	notSelected: ReadonlySet<string> | undefined
+	basePairing: BasePairing | undefined
+}

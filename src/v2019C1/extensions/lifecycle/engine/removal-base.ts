@@ -21,6 +21,8 @@ import type {
 	RemovalBase,
 	ResolveRemovalBaseParams,
 	UnmatchedClass,
+	AssertSameDeviceParams,
+	ReadDeviceIdentityParams,
 } from './removal-base.types'
 import type { Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
@@ -58,6 +60,14 @@ export async function resolveRemovalBase(params: ResolveRemovalBaseParams): Prom
 }
 
 /**
+ * The removal base of the part of an IED update the pairing does not cover (the specification beside the IED): the
+ * lineage tells what it loses, as for an update given no base.
+ */
+export function specificationRemovalBase(removalBase: RemovalBase): RemovalBase {
+	return removalBase.kind === 'template-base' ? { kind: 'lineage' } : removalBase
+}
+
+/**
  * Classify an element of the project that matched no source element. Every place that decides a removal — the
  * report's diff and the apply's reconcile, of an element and of a shared satellite — reads this one predicate, so the
  * report lists what the apply removes.
@@ -78,8 +88,14 @@ export function classifyUnmatched(params: ClassifyUnmatchedParams): UnmatchedCla
 			// the project's own; what the base held and the newer version holds elsewhere is not this element's to remove.
 			// Read by a part of the update the pairing does not cover (the specification beside an IED): the lineage tells
 			const { pairing } = removalBase
-			if (!pairing || params.instanceId === undefined)
+			if (!pairing || params.instanceId === undefined) {
+				if (params.instanceId !== undefined)
+					return throwDialecteError('ASSERTION_FAILED', {
+						detail:
+							'classifyUnmatched: an element of the IED is classified by a template base with no pairing',
+					})
 				return isTopologyLevel(tagName) ? 'target-only' : 'removed'
+			}
 			if (pairing.removedByTheirs.has(params.instanceId)) return 'removed'
 			return pairing.projectToBase.has(params.instanceId) ? 'still-held' : 'target-only'
 		}
@@ -159,12 +175,9 @@ async function assertSameFile(params: {
 
 /**
  * Refuse a base of another device than the newer version: when both Headers hold their own file uuid (an edition
- * that gives one) the names differ, else the device the first IED of each describes differs by manufacturer or type.
+ * that gives one) the names differ, else the device the IED of each (named like the source's, else its only IED) describes differs by manufacturer or type.
  */
-async function assertSameDevice(params: {
-	sourceQuery: Core.Query<Config>
-	baseQuery: Core.Query<Config>
-}): Promise<void> {
+async function assertSameDevice(params: AssertSameDeviceParams): Promise<void> {
 	const { sourceQuery, baseQuery } = params
 	// the source is an ICD or an IID: exactly one IED; the base may be a file of several, its IED named like the source's
 	const sourceIeds = await sourceQuery.getRecordsByTagName('IED')
@@ -178,8 +191,8 @@ async function assertSameDevice(params: {
 		? readAttribute({ record: sourceIeds[0], name: 'name' })
 		: undefined
 	const [source, base] = await Promise.all([
-		readDeviceIdentity(sourceQuery, sourceIedName),
-		readDeviceIdentity(baseQuery, sourceIedName),
+		readDeviceIdentity({ query: sourceQuery, iedName: sourceIedName }),
+		readDeviceIdentity({ query: baseQuery, iedName: sourceIedName }),
 	])
 	if (source.fileUuid && base.fileUuid) {
 		if (source.fileUuid === base.fileUuid) return
@@ -205,10 +218,8 @@ async function assertSameDevice(params: {
 }
 
 /** What names the device a document describes: its file uuid when its edition gives one, the manufacturer and type of its IED named like the source's (else its only IED). */
-async function readDeviceIdentity(
-	query: Core.Query<Config>,
-	iedName: string | undefined,
-): Promise<DeviceIdentity> {
+async function readDeviceIdentity(params: ReadDeviceIdentityParams): Promise<DeviceIdentity> {
+	const { query, iedName } = params
 	const [root] = await query.getRecordsByTagName('SCL')
 	const [header] = await query.getRecordsByTagName('Header')
 	const ieds = await query.getRecordsByTagName('IED')

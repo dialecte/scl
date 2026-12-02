@@ -24,7 +24,10 @@ import {
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { reconcile } from '@/v2019C1/extensions/lifecycle/engine/reconcile'
 import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference-retargets'
-import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
+import {
+	resolveRemovalBase,
+	specificationRemovalBase,
+} from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references'
 import { ied as instantiateIed } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
 import { bindConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/bind-connections'
@@ -287,7 +290,7 @@ export async function reconcileIed(
 		// the specification is not paired with the base: the lineage tells what it loses
 		await reconcileIedSpecification(tx, {
 			...params,
-			removalBase: held,
+			removalBase: specificationRemovalBase(held),
 			instanceRef,
 			specification,
 		})

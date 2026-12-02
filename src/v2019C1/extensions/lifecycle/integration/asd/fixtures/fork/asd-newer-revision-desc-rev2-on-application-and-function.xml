@@ -14,7 +14,7 @@
 					</eIEC61850-6-100:Application>
 					
 				</Private>
-				<Function name="Prot" uuid="function-uuid"  dev:db-id="source-function">
+				<Function name="Prot" uuid="function-uuid" desc="rev2" dev:db-id="source-function">
 					<LNode iedName="None" lnClass="CSWI" lnInst="1" lnType="CSWI_Type" uuid="lnode-uuid"  dev:db-id="source-lnode"/>
 				</Function>
 				

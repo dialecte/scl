@@ -12,10 +12,9 @@ import { readAttribute } from '@/v2019C1/helpers'
 import { openSclDocument } from '@/v2019C1/test'
 import { treeEntriesOf } from '@/v2019C1/test/tree-entries'
 
-import type { ForkTestCase } from './fork-test-steps.types'
+import type { ForkTestCase, ReadInstanceUuidsParams } from './fork-test-steps.types'
 import type { Scl } from '@/v2019C1/config'
 import type { LifecycleTarget } from '@/v2019C1/extensions/lifecycle/contract.types'
-import type { DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { SclTest } from '@/v2019C1/test'
 
 /** The act of a fork case: report and apply the update, forks after it, then the instances and groups the case says. */
@@ -92,10 +91,7 @@ export async function forkAct({
 }
 
 /** The uuid of the element each report instance matched in the project, none for a first placement. */
-async function readInstanceUuids(params: {
-	query: Scl.Query
-	report: DiffReport
-}): Promise<(string | undefined)[]> {
+async function readInstanceUuids(params: ReadInstanceUuidsParams): Promise<(string | undefined)[]> {
 	const { query, report } = params
 	const tree = await query.getSnapshot({ as: 'tree' })
 	const entries = treeEntriesOf(tree)

@@ -45,7 +45,6 @@ import { DISPOSABLE_REFERENCE_TAGS } from '@/v2019C1/extensions/reference/consta
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type { ReportMapping } from '../mapping/mapping.types'
-import type { BasePairing } from './base-pairing.types'
 import type { DiffPolicy } from './diff-policy.types'
 import type {
 	AddedChild,
@@ -63,6 +62,8 @@ import type {
 	RenamedNode,
 	ReportInstance,
 	SourceRefIdentities,
+	RemovedDecisionOfParams,
+	WithStaysDeletedParams,
 } from './diff.types'
 import type { PinnedMatches } from './match-child.types'
 import type { PlaceholderLineages } from './placeholder-lineages.types'
@@ -748,10 +749,7 @@ function removedNode(node: AnyTreeRecord, requiresDecision?: DecisionRequiredRea
 }
 
 /** What an element the newer version dropped waits for: a decision when the project changed something inside it. */
-function removedDecisionOf(params: {
-	removalBase: RemovalBase
-	node: AnyTreeRecord
-}): DecisionRequiredReason | undefined {
+function removedDecisionOf(params: RemovedDecisionOfParams): DecisionRequiredReason | undefined {
 	const { removalBase, node } = params
 	return removalBase.kind === 'template-base' && removalBase.pairing?.removedButChanged.has(node.id)
 		? 'removed-but-changed'
@@ -759,10 +757,7 @@ function removedDecisionOf(params: {
 }
 
 /** The elements the diff leaves out, with what the project deleted and the newer version left as the base had it. */
-function withStaysDeleted(params: {
-	notSelected: ReadonlySet<string> | undefined
-	basePairing: BasePairing | undefined
-}): ReadonlySet<string> | undefined {
+function withStaysDeleted(params: WithStaysDeletedParams): ReadonlySet<string> | undefined {
 	const { notSelected, basePairing } = params
 	if (!basePairing || basePairing.staysDeleted.size === 0) return notSelected
 	return new Set([...(notSelected ?? []), ...basePairing.staysDeleted])

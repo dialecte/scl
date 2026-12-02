@@ -87,7 +87,18 @@ export type DroppedElement = {
 export type DeviceIdentity = {
 	/** The file uuid of its Header, only when its edition gives its file one. */
 	fileUuid: string | undefined
-	/** The manufacturer and type of its first IED. */
+	/** The manufacturer and type of its IED named like the source's, else of its only IED. */
 	manufacturer: string | undefined
 	type: string | undefined
+}
+
+export type AssertSameDeviceParams = {
+	sourceQuery: Core.Query<Config>
+	baseQuery: Core.Query<Config>
+}
+
+export type ReadDeviceIdentityParams = {
+	query: Core.Query<Config>
+	/** The IED the identity is read of, by name; absent: the file's only IED. */
+	iedName: string | undefined
 }
