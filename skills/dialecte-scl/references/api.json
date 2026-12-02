@@ -640,7 +640,7 @@
 				"decisions to review before a template update",
 				"what placing an IED from an ISD/ICD/IID would add"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/report/report.ts:67"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/report/report.ts:68"
 		},
 		{
 			"path": "doc.query.lifecycle.scenarioOf.fsd",
