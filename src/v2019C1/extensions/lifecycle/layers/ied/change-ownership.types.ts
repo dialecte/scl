@@ -10,7 +10,7 @@ import type {
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type * as Core from '@dialecte/core'
-import type { AnyRawRecord } from '@dialecte/core'
+import type { AnyRawRecord, AnyTreeRecord } from '@dialecte/core'
 
 /** What `markChangeOwnership` takes. */
 export type MarkChangeOwnershipParams = {
@@ -56,4 +56,22 @@ export type ClassifyNodeParams = {
 	parents: ReadonlyMap<DiffNode, DiffNode>
 	/** The group the node is decided in. */
 	group: DecisionGroup
+}
+
+/** The tree whose records' parents are read. */
+export type ParentIdsOfParams = {
+	root: AnyTreeRecord
+}
+
+/** A data set's name, with the record it is told for and the parent of each record of the tree. */
+export type ScopedNameParams = {
+	record: AnyTreeRecord
+	name: string
+	parents: ReadonlyMap<string, string>
+}
+
+/** A control block, with the parent of each record of the tree. */
+export type DataSetKeysOfParams = {
+	record: AnyTreeRecord
+	parents: ReadonlyMap<string, string>
 }

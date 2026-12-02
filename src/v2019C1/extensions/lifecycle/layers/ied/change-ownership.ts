@@ -21,10 +21,13 @@ import { SOURCE_ATTRIBUTES_BY_TAG } from '@/v2019C1/hooks/shared/input-source.co
 
 import type {
 	ClassifyNodeParams,
+	DataSetKeysOfParams,
 	InstanceSection,
 	MarkChangeOwnershipParams,
 	OwnershipContext,
 	OwnershipDraft,
+	ParentIdsOfParams,
+	ScopedNameParams,
 } from './change-ownership.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type {
@@ -200,7 +203,7 @@ async function readNodeRecords(params: {
 }
 
 /** The id of each record's parent, for a tree. */
-function parentIdsOf(params: { root: AnyTreeRecord }): ReadonlyMap<string, string> {
+function parentIdsOf(params: ParentIdsOfParams): ReadonlyMap<string, string> {
 	const parents = new Map<string, string>()
 	for (const record of flatten(params.root))
 		for (const child of record.tree) parents.set(child.id, record.id)
@@ -208,20 +211,13 @@ function parentIdsOf(params: { root: AnyTreeRecord }): ReadonlyMap<string, strin
 }
 
 /** A name of a data set, told with the logical node it lives in: names are unique within their level only. */
-function scopedName(params: {
-	record: AnyTreeRecord
-	name: string
-	parents: ReadonlyMap<string, string>
-}): string {
+function scopedName(params: ScopedNameParams): string {
 	const { record, name, parents } = params
 	return `${parents.get(record.id) ?? ''}/${name}`
 }
 
 /** The data set a control block sends, as scoped names; none when it names none. */
-function dataSetKeysOf(params: {
-	record: AnyTreeRecord
-	parents: ReadonlyMap<string, string>
-}): string[] {
+function dataSetKeysOf(params: DataSetKeysOfParams): string[] {
 	const { record, parents } = params
 	const name = readAttribute({ record, name: 'datSet', defaults: 'none' })
 	return name ? [scopedName({ record, name, parents })] : []
