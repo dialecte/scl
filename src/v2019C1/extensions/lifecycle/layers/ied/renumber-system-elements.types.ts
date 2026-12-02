@@ -20,8 +20,6 @@ export type ReadSystemRenumberingParams = {
 	iedRef: Scl.Ref<'IED'>
 	instanceRef: Scl.Ref<'IED'>
 	matchKey: MatchKey
-	/** Given a base: the displaced elements its pairing found; else the update's own key pass tells. */
-	displaced?: ReadonlyMap<string, string>
 }
 
 export type PlanSystemRenumberingParams = {

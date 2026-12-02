@@ -48,13 +48,6 @@ export async function withBasePairing(
 	return { ...removalBase, pairing }
 }
 
-/** The elements the pairing says give way to what the newer version adds; undefined without a pairing. */
-export function displacedOf(removalBase: RemovalBase): ReadonlyMap<string, string> | undefined {
-	return removalBase.kind === 'template-base'
-		? removalBase.pairing?.keyPairings.displaced
-		: undefined
-}
-
 /**
  * Pair the project's IED, the version of the device file it was placed from and the newer version, once for one report
  * or apply: the three trees are read here and held, never per element. The base IED is the one the project's lineage names,

@@ -8,7 +8,7 @@
 ### Changed
 
 - `REVISION_BASE_WITHOUT_FORK` carries `meta.verb`; `REVISION_BASE_OTHER_FILE` of a fork carries `meta.reason: 'revision'`.
-- An element the system tool made that gives way to one the newer version adds is renumbered from the base pairing, so the report and the apply agree.
+- An element the system tool made that gives way to one the newer version adds gives way (renumbered) in an update given its base, whether the IED is started from or found by lineage: the walk adds what the base does not pair.
 - The device identity and the base IED are found by the IED's name, else the file's only IED, never by position.
 - `REVISION_BASE_WITHOUT_FORK` no longer refuses a base given to an IED template update; the other verbs still refuse it.
 - `update.ied` given a base and no decisions refuses `DECISION_REQUIRED` (`meta.elementIds`) when the project and the newer version both changed an element.

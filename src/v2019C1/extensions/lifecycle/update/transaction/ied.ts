@@ -6,7 +6,7 @@ import { toRef } from '@dialecte/core/helpers'
 import { SCL_ERRORS } from '@/v2019C1/errors'
 import { assertReportCollisions } from '@/v2019C1/extensions/lifecycle/apply/assert-report-fits'
 import { finalizeClonedIdentity } from '@/v2019C1/extensions/lifecycle/cross-cutting/finalize-cloned-identity'
-import { displacedOf, withBasePairing } from '@/v2019C1/extensions/lifecycle/engine/base-pairing'
+import { withBasePairing } from '@/v2019C1/extensions/lifecycle/engine/base-pairing'
 import {
 	annotateInstance,
 	sourceToTargetMap,
@@ -258,7 +258,7 @@ export async function reconcileIed(
 	const subscriptions = before ? await readSubscriptionsTo(tx, { instance: before }) : []
 
 	// a logical node the system tool made gives way to the device file's of its key, before the walk adds it
-	await giveWayToSource(tx, { ...params, instanceRef, groups, displaced: displacedOf(removalBase) })
+	await giveWayToSource(tx, { ...params, instanceRef, groups, removalBase })
 	const { cloneMappings, keyPairings } = await reconcileIedTree(tx, {
 		...params,
 		removalBase,
@@ -307,13 +307,12 @@ export async function reconcileIed(
  * the next free `inst`, each with the group of the source node it gives way to (all of them without decisions).
  */
 async function giveWayToSource(tx: Core.Transaction<Config>, params: GiveWayParams): Promise<void> {
-	if (params.correlation !== 'started-from') return
+	if (params.correlation !== 'started-from' && params.removalBase.kind !== 'template-base') return
 	const renumberings = await readSystemRenumbering(tx, {
 		sourceQuery: params.sourceQuery,
 		iedRef: params.iedRef,
 		instanceRef: params.instanceRef,
 		matchKey: params.policy.matchKey,
-		displaced: params.displaced,
 	})
 	const { decisions, groups } = params
 	await writeSystemRenumbering(tx, {
