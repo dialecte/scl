@@ -160,7 +160,6 @@ function holdsDataInstance(node: AnyTreeRecord): boolean {
 	return node.tagName === VALUE_TAGS.object || node.tree.some(holdsDataInstance)
 }
 
-/** Whether a subtree holds a value. */
 /** Whether a template's IED lets the system tool name its logical devices: its `Services` hold `ConfLdName`. */
 function letsTheSystemToolNameDevices(sourceTree: AnyTreeRecord): boolean {
 	if (sourceTree.tagName !== ('IED' satisfies Scl.ElementsOf)) return false
@@ -172,6 +171,7 @@ function letsTheSystemToolNameDevices(sourceTree: AnyTreeRecord): boolean {
 	})
 }
 
+/** Whether a subtree holds a value. */
 function holdsValue(node: AnyTreeRecord): boolean {
 	return node.tagName === VALUE_TAGS.value || node.tree.some(holdsValue)
 }

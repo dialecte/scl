@@ -98,7 +98,12 @@ export function projectOwnedAttributes(params: {
 	return INSTANCE_CONFIGURATION_OWNED_ATTRIBUTES.get(tagName) ?? NO_PROJECT_OWNED_ATTRIBUTES
 }
 
-/** Whether a template's IED states the edition of its device file: none read when the template is not at hand. */
+/**
+ * Whether a template's IED states the edition of its device file, any of the three attributes: they are followed or
+ * kept together, never one by one, as together they name one edition (a release counts within its version and
+ * revision): mixing the file's with the project's would record an edition no file was written in. None read when the
+ * template is not at hand.
+ */
 function statesOriginalEdition(record: AnyTreeRecord | undefined): boolean {
 	if (!record) return true
 	return ORIGINAL_EDITION_ATTRIBUTES.some(function stated(name) {

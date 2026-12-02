@@ -1,5 +1,6 @@
 import icdVersion2 from './fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc.xml?raw'
 import icdVersion2OfferingConfLdName from './fixtures/icd-p1-version-2-offering-conf-ld-name.xml?raw'
+import icdVersion2StatingItsOriginalEdition from './fixtures/icd-p1-version-2-stating-its-original-edition-2007-a-1.xml?raw'
 import projectWestNamingItsLogicalDevice from './fixtures/project-west-with-bay1-p1-naming-its-logical-device.xml?raw'
 import projectWest from './fixtures/project-west-with-p1-placed-as-bay1-p1-and-bay2-p1-an-s-ied-and-a-copy.xml?raw'
 
@@ -44,6 +45,15 @@ describe('tx.lifecycle.update.ied - what the system tool gives an IED updated fr
 				targetXml: projectWest,
 				expectedQueries: [
 					'/default:SCL/default:IED[@name="BAY1_P1"][@configVersion="2"][@originalSclVersion="2007"][@originalSclRevision="B"][@originalSclRelease="4"]',
+				],
+			},
+		'version 2 stating its original edition 2007 A 1, BAY1_P1 of 2007 B 4 → 2007 A 1, the file followed':
+			{
+				// version 2's IED states the edition of the device's first file
+				sourceXml: icdVersion2StatingItsOriginalEdition,
+				targetXml: projectWest,
+				expectedQueries: [
+					'/default:SCL/default:IED[@name="BAY1_P1"][@configVersion="2"][@originalSclVersion="2007"][@originalSclRevision="A"][@originalSclRelease="1"]',
 				],
 			},
 	}

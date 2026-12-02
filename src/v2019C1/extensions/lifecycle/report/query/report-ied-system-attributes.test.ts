@@ -1,5 +1,7 @@
 import icdVersion2 from '../../update/transaction/fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc.xml?raw'
+import icdOfAnotherManufacturer from '../../update/transaction/fixtures/icd-p1-version-2-of-another-manufacturer.xml?raw'
 import icdVersion2OfferingConfLdName from '../../update/transaction/fixtures/icd-p1-version-2-offering-conf-ld-name.xml?raw'
+import icdOfAnotherProductTypeCarryingTheUuid from '../../update/transaction/fixtures/icd-p1x-version-2-its-ied-carrying-the-uuid-bay1-p1-names.xml?raw'
 import icdOfAnotherProductType from '../../update/transaction/fixtures/icd-p1x-version-2-of-another-product-type.xml?raw'
 import projectWestNamingItsLogicalDevice from '../../update/transaction/fixtures/project-west-with-bay1-p1-naming-its-logical-device.xml?raw'
 import projectWest from '../../update/transaction/fixtures/project-west-with-p1-placed-as-bay1-p1-and-bay2-p1-an-s-ied-and-a-copy.xml?raw'
@@ -68,14 +70,33 @@ describe('query.lifecycle.report - the device of an IED updated from an ICD with
 					},
 				],
 			},
+		'version 2 of manufacturer OTHER, from BAY1_P1 of ACME → warning device-identity-differs naming the manufacturer':
+			{
+				// the file's IED is OTHER P1; BAY1_P1 is ACME P1
+				sourceXml: icdOfAnotherManufacturer,
+				targetXml: projectWest,
+				expected: [
+					{
+						code: 'device-identity-differs',
+						instance: expect.objectContaining({ id: 'bay1-p1' }),
+						manufacturer: { before: 'ACME', after: 'OTHER' },
+					},
+				],
+			},
+		'version 2 of product type P1X whose IED carries the uuid BAY1_P1 names → no device-identity-differs, found by lineage':
+			{
+				// the file's IED carries BAY1_P1's templateUuid: the lineage proves the device
+				sourceXml: icdOfAnotherProductTypeCarryingTheUuid,
+				targetXml: projectWest,
+				expected: [],
+			},
 	}
 
 	async function act({ project, target, testCase }: SclTest.ActParams<ReportCase>): Promise<void> {
 		if (!target) throw new Error('target required')
 		const report = await reportOfBay1({ project, target, sourceXml: testCase.sourceXml })
 		const identity = (report.warnings ?? []).filter(
-			// a code the report may not name yet is read as text
-			(warning) => String(warning.code) === 'device-identity-differs',
+			(warning) => warning.code === 'device-identity-differs',
 		)
 		expect(identity).toEqual(testCase.expected)
 	}

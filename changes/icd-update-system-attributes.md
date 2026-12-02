@@ -5,7 +5,7 @@
 
 ### Changed
 
-- An update of an IED holding the `fix` right is refused with `OPTION_NOT_AVAILABLE` (`ied-frozen`) before the report, instead of `IED_FIXED_WRITTEN` at the commit.
+- **Breaking: an update of an IED holding the `fix` right is refused with `OPTION_NOT_AVAILABLE` (reason `ied-frozen`), no longer with `IED_FIXED_WRITTEN`.** It comes before anything is written, and `report` and `scenarioOf.ied` refuse it too (`scenarioOf` returns it as `refused`). Code that caught `IED_FIXED_WRITTEN` from an IED update catches `OPTION_NOT_AVAILABLE` and reads `meta.option === 'engRight'`. `IED_FIXED_WRITTEN` stays for any other write into a `fix` IED.
 - An IED update keeps the `ldName` of the IED's logical devices when the source IED lets the system tool name them (`Services/ConfLdName`); without it, the name follows the source. Nothing is listed for it.
 
 ### Fixed

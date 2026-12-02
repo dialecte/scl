@@ -29,9 +29,9 @@ import type { AnyTrackedRecord } from '@dialecte/core'
 
 /**
  * What an IED operation of a scenario does, or why it is refused, before anything is read further: the IED of the
- * project it updates (`checkIedInstance`), refused when its engineering right freezes it (`checkFrozenIed`), or, when the project holds none, the refusal of a first placement it does
- * not offer (`assertIedPlacementOffered`). The one decision `query.lifecycle.scenarioOf` and the IED verbs share: a
- * verb throws its refusal, the query returns it.
+ * project it updates (`checkIedInstance`), refused when its engineering right freezes it (`checkFrozenIed`), or, when
+ * the project holds none, the refusal of a first placement it does not offer (`assertIedPlacementOffered`). The one
+ * decision `query.lifecycle.scenarioOf` and the IED verbs share: a verb throws its refusal, the query returns it.
  */
 export async function checkIedScenario(
 	query: Core.Query<Config>,

@@ -7,10 +7,12 @@ import type { FrozenIedParams } from './frozen-ied.types'
 import type { Refused } from '@/v2019C1/extensions/lifecycle/refusal.types'
 
 /**
- * The refusal of an update of an IED frozen in this project by its engineering right, with `OPTION_NOT_AVAILABLE`
- * (reason `ied-frozen`, `meta: { option: 'engRight', value }`): `fix`, another project's IED, never changed here;
- * `dataflow`, its data flow engineered by another project until it comes back. `undefined` for an IED with the `full`
- * right (stated or by default).
+ * The refusal of an update of an IED whose engineering right freezes its data model in this project, with
+ * `OPTION_NOT_AVAILABLE` (reason `ied-frozen`, `meta: { option: 'engRight', value }`): only the project holding the `full`
+ * right changes it. `fix`: a referenced IED, never changed here. `dataflow`: in the project that received it, only data
+ * flow may be added; in the project that handed it out, nothing changes until it comes back. A new device file
+ * replaces the data model, so neither project takes it. `undefined` for an IED with the `full` right (stated or by
+ * default).
  */
 export function checkFrozenIed(params: FrozenIedParams): Refused | undefined {
 	const { instance, operation } = params
@@ -27,6 +29,6 @@ export function checkFrozenIed(params: FrozenIedParams): Refused | undefined {
 		code: 'OPTION_NOT_AVAILABLE',
 		reason: 'ied-frozen',
 		meta: { option: ENGINEERING_RIGHT_ATTRIBUTE, value: frozen },
-		detail: `${operation}: the IED holds the ${frozen} engineering right, frozen in this project: it is not updated`,
+		detail: `${operation}: the IED holds the ${frozen} engineering right: its data model is frozen in this project, only the project with the full right updates it`,
 	})
 }
