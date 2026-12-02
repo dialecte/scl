@@ -30,6 +30,10 @@ import type { AnyRefOrRecord, AnyTrackedRecord } from '@dialecte/core'
  * template is `left`. An IED the template is bound to that the instance holds no copy of, or several, is `notInInstance`
  * with the real IEDs implementing what the template ties to it: it is never added again. A copy tied to several
  * instances is read for the first.
+ *
+ * Why not `checkIedInstance`: it resolves ONE IED by name for the IED verb's scenario (refusal R1: `resolveIedScenario`);
+ * here the instances come from the frames' LNode ties and the lineage of the template's IEDs, all read once for every
+ * frame, which one-IED-at-a-time resolution cannot share.
  */
 export async function readSsdIedInstances(
 	query: Core.Query<Config>,

@@ -57,6 +57,8 @@ export type ReportUpdatedIedCopiesParams = {
 	leftOut: ReadonlySet<string>
 	/** The instances of the template's frame the update covers. */
 	frameInstances: readonly ReportInstance[]
+	/** The primaries' instances: what they gain and bind to a logical node a copy gains waits on it. */
+	primaryInstances: readonly ReportInstance[]
 	policy: ScenarioPolicy
 	removalBase: RemovalBase
 	diffPolicy: DiffPolicy

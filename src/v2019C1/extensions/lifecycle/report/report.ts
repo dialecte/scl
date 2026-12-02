@@ -36,6 +36,7 @@ import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-poli
 import type {
 	DecisionGroup,
 	DiffReport,
+	OtherIedImpact,
 	ReportTarget,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
@@ -169,26 +170,10 @@ export async function report(
 
 	// what a removal makes the delete hooks do outside it, read before anything is decided
 	await listRemovalSideEffects(query, { groups: allGroups(report) })
-	// what an IED update would change in another IED is listed before the decision, the groups bringing it waiting for
-	// one (a group already waiting keeps its reason)
-	// an ssd update reads it per IED copy it cascades to: each instance on its own, the groups it holds the only ones
-	const impactReports =
-		target.verb === 'ied'
-			? [report]
-			: target.verb === 'ssd'
-				? report.instances.map((instance) => ({ ...report, instances: [instance] }))
-				: []
-	for (const impactReport of impactReports) {
-		const { impacts, decidingGroupIds } = await readOtherIedImpacts(query, { report: impactReport })
-		for (const group of allGroups(impactReport)) {
-			if (!decidingGroupIds.has(group.id)) continue
-			group.requiresDecision ??= 'changes-another-ied'
-			group.suggestedAction = 'skip'
-		}
-		if (impacts.length > 0) {
-			report.otherIedImpacts = [...(report.otherIedImpacts ?? []), ...impacts]
-			report.needsDecisions = true
-		}
+	const otherIedImpacts = await listOtherIedImpacts(query, { report, verb: target.verb })
+	if (otherIedImpacts.length > 0) {
+		report.otherIedImpacts = otherIedImpacts
+		report.needsDecisions = true
 	}
 
 	// a mapping nothing is decided for is the consumer's to choose before anything is written
@@ -205,6 +190,35 @@ export async function report(
 
 	// how its changes are decided, once every group is listed: the report says which policy it ran
 	return withDecisionPolicy({ report, decisionPolicy: target.decisionPolicy })
+}
+
+/**
+ * What an IED update would change in another IED is listed before the decision, the groups bringing it waiting for one
+ * (a group already waiting keeps its reason). An ssd update reads it per IED copy it cascades to: each instance on its
+ * own, the groups it holds the only ones.
+ */
+async function listOtherIedImpacts(
+	query: Core.Query<Config>,
+	params: { report: DiffReport; verb: LifecycleReportParams['verb'] },
+): Promise<OtherIedImpact[]> {
+	const { report, verb } = params
+	const listed: OtherIedImpact[] = []
+	const impactReports =
+		verb === 'ied'
+			? [report]
+			: verb === 'ssd'
+				? report.instances.map((instance) => ({ ...report, instances: [instance] }))
+				: []
+	for (const impactReport of impactReports) {
+		const { impacts, decidingGroupIds } = await readOtherIedImpacts(query, { report: impactReport })
+		for (const group of allGroups(impactReport)) {
+			if (!decidingGroupIds.has(group.id)) continue
+			group.requiresDecision ??= 'changes-another-ied'
+			group.suggestedAction = 'skip'
+		}
+		listed.push(...impacts)
+	}
+	return listed
 }
 
 /**

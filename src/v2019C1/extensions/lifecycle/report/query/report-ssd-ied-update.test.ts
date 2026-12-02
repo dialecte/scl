@@ -2,6 +2,7 @@ import aBayTemplateCarryingTheRealP1WhichGainsPdis1Xml from './fixtures/a-bay-te
 import aBayTemplateWhoseS1GainsPdis1Xml from './fixtures/a-bay-template-whose-s1-gains-pdis-1.xml?raw'
 import aBayTemplateWhoseS1SwapsPtoc1ForPdis1Xml from './fixtures/a-bay-template-whose-s1-swaps-ptoc-1-for-pdis-1.xml?raw'
 import aProjectHoldingTheBayTemplateCarryingTheRealP1PlacedOnceXml from './fixtures/a-project-holding-the-bay-template-carrying-the-real-p1-placed-once.xml?raw'
+import aProjectHoldingTheBayTemplatePlacedOnceAlreadyHoldingPdis1Xml from './fixtures/a-project-holding-the-bay-template-placed-once-already-holding-pdis-1.xml?raw'
 import aProjectHoldingTheBayTemplatePlacedOnceWithAFixS1Xml from './fixtures/a-project-holding-the-bay-template-placed-once-with-a-fix-s1.xml?raw'
 import aProjectHoldingTheBayTemplatePlacedOnceWithAnIedNamingItsS1Xml from './fixtures/a-project-holding-the-bay-template-placed-once-with-an-ied-naming-its-s1.xml?raw'
 import aProjectHoldingTheBayTemplatePlacedTwiceXml from './fixtures/a-project-holding-the-bay-template-placed-twice.xml?raw'
@@ -181,6 +182,19 @@ describe('query.lifecycle.report (ssd) - an update cascades to the IED copies of
 					lnodeWaitsOn: { 'first-bay': ['first-ied'] },
 					otherIedImpacts: ['P9:deleted'],
 					waitsForAnotherIed: true,
+				},
+			},
+		// the project's S1 already holds PDIS 1: the update brings it nothing, so nothing is listed for it
+		'the template S1 gains PDIS 1, the instance already holding it → no group in the IED copy, nothing warned':
+			{
+				sourceXml: aBayTemplateWhoseS1GainsPdis1Xml,
+				targetXml: aProjectHoldingTheBayTemplatePlacedOnceAlreadyHoldingPdis1Xml,
+				expected: {
+					iedInstances: [{ root: 'first-ied', correlation: 'lineage', groups: [] }],
+					warnings: [],
+					lnodeWaitsOn: {},
+					otherIedImpacts: [],
+					waitsForAnotherIed: false,
 				},
 			},
 	}

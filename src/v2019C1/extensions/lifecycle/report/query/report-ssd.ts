@@ -390,20 +390,6 @@ export async function reportSsd(
 			})
 		: []
 
-	// an update of the template cascades to the IED copies of each instance it covers
-	const iedCopies = await reportUpdatedIedCopies(query, {
-		carriesIeds:
-			params.carriesIeds === true && !firstPlacement && (scenario ?? 'template') === 'template',
-		sourceQuery,
-		scopeRef: root,
-		leftOut: scope.leftOut,
-		frameInstances,
-		policy,
-		removalBase,
-		diffPolicy: params.diffPolicy,
-		placeholderLineages: params.placeholderLineages,
-	})
-
 	// what lands in a level the placement adds goes with it, a reference with what it points at
 	const placementScopes = listPlacementScopes({
 		firstPlacement,
@@ -423,12 +409,20 @@ export async function reportSsd(
 		),
 	})
 
-	// an LNode an instance gains bound to a logical node its IED copy gains goes with the copy
-	await linkIedCopies(query, {
+	// an update of the template cascades to the IED copies of each instance it covers: what an instance gains and binds
+	// to a logical node its copy gains goes with the copy
+	const iedCopies = await reportUpdatedIedCopies(query, {
+		carriesIeds:
+			params.carriesIeds === true && !firstPlacement && (scenario ?? 'template') === 'template',
 		sourceQuery,
-		copies: iedCopies,
+		scopeRef: root,
+		leftOut: scope.leftOut,
 		frameInstances,
 		primaryInstances,
+		policy,
+		removalBase,
+		diffPolicy: params.diffPolicy,
+		placeholderLineages: params.placeholderLineages,
 	})
 
 	// a primary the revision puts on another level is one move, waiting for the level it lands in
@@ -686,18 +680,28 @@ async function reportCarriedIeds(
 	return instances
 }
 
-/** The IED copies of the instances an update covers: none unless the report carries IEDs and the update is a template's. */
+/**
+ * The IED copies of the instances an update covers, linked to what the instances gain: none unless the report carries
+ * IEDs and the update is a template's. Why not `reportIedUpdate` / `reportSpecificationUpdate`: see `reportIedCopies`.
+ */
 async function reportUpdatedIedCopies(
 	query: Core.Query<Config>,
 	params: ReportUpdatedIedCopiesParams,
 ): Promise<IedCopiesReport> {
-	const { carriesIeds, frameInstances, ...read } = params
+	const { carriesIeds, frameInstances, primaryInstances, ...read } = params
 	const none: IedCopiesReport = { instances: [], byFrame: new Map(), warnings: [] }
 	if (!carriesIeds) return none
 	const frames = frameInstances.flatMap((instance) =>
 		instance.rootRef ? [instance.rootRef as Scl.Ref<Scl.ElementsOf>] : [],
 	)
-	return reportIedCopies(query, { ...read, frames })
+	const copies = await reportIedCopies(query, { ...read, frames })
+	await linkIedCopies(query, {
+		sourceQuery: read.sourceQuery,
+		copies,
+		frameInstances,
+		primaryInstances,
+	})
+	return copies
 }
 
 /** Whether a carried IED's group waits for the name it is placed under. */

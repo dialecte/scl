@@ -30,6 +30,10 @@ import type * as Core from '@dialecte/core'
  * A copy a real IED replaced, a copy of a real IED the template carries and a copy frozen by its engineering right are no
  * instance: the changes the update would have made in each are told of (`ied-changes-not-applied`), as an IED the
  * template carries that an instance holds no copy of (`ied-not-in-instance`): it is never added again.
+ *
+ * Why not `reportIed` / `reportIedUpdate`: they resolve the scenario and the placement offered for one IED (refusals R1 and
+ * R2) and read the specification of an ISD (R3); a copy is found by lineage from the frames, the cascade places no IED and
+ * reads no ISD, so only the per-copy instance read (`reportIedInstance`) is shared.
  */
 export async function reportIedCopies(
 	query: Core.Query<Config>,
@@ -121,6 +125,9 @@ function changesOf(reportInstance: ReportInstance): ReportedElement[] {
  * logical node the copy gains goes with the group adding it, never with another instance's copy (the template's uuids
  * are the same in every instance). The groups of a frame instance are its own, those of the primaries placed for it and
  * those of the primaries it holds.
+ *
+ * Why not `linkCarriedIedBindings`: that one links a first placement's carried IEDs to every placement group of the unit;
+ * here each frame instance links to its own copies only, so another instance's copy never carries its LNode.
  */
 export async function linkIedCopies(
 	query: Core.Query<Config>,
