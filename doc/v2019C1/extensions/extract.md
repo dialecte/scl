@@ -143,7 +143,7 @@ Returns the file type written and the warnings gathered while extracting (`Extra
 
 ### `ied`
 
-Extracts one `IED` into a new document, by the type of the file (`fileType`): a specification IED into an ISD (the IED with the data types it uses, its connections, and the part of the specification it implements), or a real IED into a CID ([below](#cid-of-a-real-ied)) or an IID ([below](#iid-of-a-real-ied)). Which types an IED can be exported as, and why not: [`exportOptions`](#exportoptions).
+Extracts one `IED` into a new document, by the type of the file (`fileType`): a specification IED into an ISD (the IED with the data types it uses, its connections, and the part of the specification it implements), or a real IED into a CID ([below](#cid-of-a-real-ied)), an IID ([below](#iid-of-a-real-ied)) or a process ICD ([below](#process-icd-of-a-real-ied)). Which types an IED can be exported as, and why not: [`exportOptions`](#exportoptions).
 
 ```ts
 tx.lifecycle.extract.ied(params: {
@@ -342,15 +342,52 @@ Returns `fileName` (`<IED>.iid`), no sender (`senders: []`: an IID holds the IED
 { code: 'process-reference-cut', ... }  // with includeSubstation, as for a CID
 ```
 
+#### Process ICD of a real IED
+
+A process ICD is the device type of a real IED the project holds, as a template: the IED named `TEMPLATE` with uuids of its own, bound to nothing, its connections without addresses, the data types it needs, and the part of the specification it implements with the project's identity, so that a project can place it again and tie it to that specification.
+
+```ts
+tx.lifecycle.extract.ied(params: {
+  sourceQuery: Scl.Query
+  provenanceQuery?: Scl.Query        // the document recorded as its source; default sourceQuery
+  iedRef: Scl.Ref<'IED'>
+  fileType: 'ICD'
+  tool: string
+  who: string
+  nameStructure?: string
+  as?: 'new' | 'revision'           // default 'new'; 'revision' is refused
+}): Promise<{ warnings: ExtractWarning[]; fileName: string; senders: CidSenderAdded[] }>
+```
+
+Steps:
+
+1. Refuse before anything is written, in this order: an option an ICD does not take (`interactingIeds`, `clientRefs`, `includeSubstation`: `OPTION_NOT_AVAILABLE`, `meta: { option, value }`); an IED the source does not hold (`ELEMENT_NOT_FOUND`) or one without a name (`ASSERTION_FAILED`); a specification IED (`IED_NOT_IMPLEMENTED`); an IED the project holds only partly (`IED_PARTIAL`, as for a CID); a target already holding an `IED`, a `Substation`, a `Line` or a `Process` (`EXTRACTION_TARGET_NOT_EMPTY`); a source with an extension other than `.ssd`, `.scd`, `.xml` or none, and `as: 'revision'` (`OPTION_NOT_AVAILABLE`). An IED with no address is written.
+2. Write the ICD history header (`fileType: 'ICD'`, a uuid of its own) and record the project in the `Header`, as for a CID.
+3. Write the IED named `TEMPLATE`, every element of it and of its connections with a uuid of its own and no `templateUuid` or `originUuid`, with its values, data sets, control blocks, services and original version as the project holds them. The project's state on the IED is not written: no `IEDSourceFiles`, no `MinRequestedSCDFiles`, no `owner`, no `engRight`.
+4. Cut every binding: an `ExtRef` or `ExtCtrl` bound to any IED, the IED itself included, is written without its source; an `ExtRef` with no internal address (bound, or naming nothing) is left out with its `Inputs` once empty (`input-removed`). `IEDName`, `ClientLN`, `Association` and `KDC` are left out (`ied-reference-left-out`). An `LGOS` or `LSVS` whose reference names a control block the file does not hold is kept (`supervision-source-absent`).
+5. Write the `Communication` holding the IED's own connections, named `TEMPLATE`, without any address (the connection's, its GSE's and its SMV's, each told by `address-not-carried`) and without physical connections; the GSE and SMV keep their times.
+6. Write the part of the substation the IED implements, as for a CID with `includeSubstation`, applications, allocation roles and power system relations included: its elements keep the project's names, uuids and lineage, apart from the substation, line or process holding it, named `TEMPLATE` when it is the only one of its tag; the logical nodes name the IED `TEMPLATE` and its new uuids.
+
+Returns `fileName` (`<IED>.icd`, the project's name for the IED), no sender and the warnings of a CID and an IID:
+
+```ts
+{ code: 'input-removed', source: Ref<'ExtRef'>, iedName?: string }
+{ code: 'input-unbound', source: Ref<'ExtRef' | 'ExtCtrl'>, iedName?: string, attributes: string[] }
+{ code: 'ied-reference-left-out', source: Ref<'IEDName' | 'ClientLN' | 'Association' | 'KDC'>, iedName: string }
+{ code: 'address-not-carried', source: Ref<'ConnectedAP' | 'GSE' | 'SMV'> }
+{ code: 'supervision-source-absent', source: Ref<'LN'>, reference: string }
+{ code: 'process-reference-cut', ... }  // as for a CID
+```
+
 #### `exportOptions`
 
 ```ts
 query.lifecycle.exportOptions(params: { iedRef: Scl.Ref<'IED'> }): Promise<IedExportOption[]>
-// IedExportOption = { fileType: 'ISD' | 'CID' | 'IID', offered: true } | { fileType, offered: false, refusal: IedExportRefusal }
+// IedExportOption = { fileType: 'ISD' | 'CID' | 'IID' | 'ICD', offered: true } | { fileType, offered: false, refusal: IedExportRefusal }
 // IedExportRefusal = { key, meta: { ied } } | { key: 'IED_PARTIAL', meta: { ied, engRight, owner?, project? } }
 ```
 
-The file types `extract.ied` writes for the IED, ISD, CID then IID, each offered or refused with the key and data of the error the export would throw (`IED_NOT_SPECIFICATION` for an ISD of a real IED, `IED_NOT_IMPLEMENTED`, `IED_PARTIAL` or `IED_NOT_CONNECTED` for a CID, `IED_NOT_IMPLEMENTED` or `IED_PARTIAL` for an IID; the project is the document's own `Header` id): a menu shows the entries from it without deriving the rule again. An IED the document does not hold is refused as by the export (`ELEMENT_NOT_FOUND`), and so is a document naming itself in no `Header` id when an owner must be compared (`ASSERTION_FAILED`).
+The file types `extract.ied` writes for the IED, ISD, CID, IID then ICD, each offered or refused with the key and data of the error the export would throw (`IED_NOT_SPECIFICATION` for an ISD of a real IED, `IED_NOT_IMPLEMENTED`, `IED_PARTIAL` or `IED_NOT_CONNECTED` for a CID, `IED_NOT_IMPLEMENTED` or `IED_PARTIAL` for an IID or an ICD; the project is the document's own `Header` id): a menu shows the entries from it without deriving the rule again. An IED the document does not hold is refused as by the export (`ELEMENT_NOT_FOUND`), and so is a document naming itself in no `Header` id when an owner must be compared (`ASSERTION_FAILED`).
 
 ### Options
 

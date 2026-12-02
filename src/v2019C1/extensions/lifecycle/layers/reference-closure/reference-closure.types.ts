@@ -49,15 +49,21 @@ export type ReferenceAction = (typeof REFERENCE_ACTIONS)[number]
 
 /** The action per family and class a caller asks for; the standard's limits still apply (see `planReferences`). */
 export type ReferencePolicy = Readonly<
-	Record<ReferenceFamily, Readonly<Record<ReferenceClass, ReferenceAction>>>
+	Record<ReferenceFamily, Readonly<Record<ReferenceClass, ReferenceAction>>> & {
+		input: { readonly unbound?: UnboundInputAction }
+	}
 >
+
+/** What a cut does with an input naming nothing and holding no internal address: kept (the default), or left out. */
+export type UnboundInputAction = 'keep' | 'remove'
 
 /** One reference a written record makes, classified before any action. */
 export type ClassifiedReference = {
 	holder: Scl.Ref<Scl.ElementsOf>
 	family: ReferenceFamily | ProcessReferenceFamily
 	direction: 'outgoing' | 'incoming'
-	class: ReferenceClass
+	/** `'unbound'`: an input naming nothing, which only a policy asking for it classifies. */
+	class: ReferenceClass | 'unbound'
 	/** The IED the reference names, when it names one by name. */
 	iedName?: string
 	/** The reference value a supervision holds, for a supervision. */

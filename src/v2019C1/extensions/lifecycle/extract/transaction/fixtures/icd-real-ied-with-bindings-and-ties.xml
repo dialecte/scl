@@ -1,0 +1,82 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" dev:db-id="source-root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<!-- Real: inputs bound to Other and to itself with an internal address, one bound to Other without, one naming nothing without; an output bound to Other; receivers and a report client naming Other and itself; an Association and a KDC naming Other -->
+	<Header id="Project" fileType="SCD" uuid="10000000-0000-4000-8000-000000000001" version="1" revision="A"/>
+	<IED name="Other" uuid="20000000-0000-4000-8000-000000000002" dev:db-id="other-ied">
+		<AccessPoint name="AP1" uuid="30000000-0000-4000-8000-000000000003">
+			<Server>
+				<Authentication/>
+				<LDevice inst="OLD" uuid="40000000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type" uuid="50000000-0000-4000-8000-000000000003">
+						<DataSet name="OtherSet"><FCDA ldInst="OLD" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" fc="ST"/></DataSet>
+						<GSEControl name="OtherGoose" datSet="OtherSet" appID="OtherApp" confRev="1" uuid="60000000-0000-4000-8000-000000000003"/>
+					</LN0>
+					<LN lnClass="GGIO" inst="1" lnType="GGIO_Type" uuid="50000000-0000-4000-8000-000000000004"/>
+					<LN lnClass="IHMI" inst="1" lnType="IHMI_Type" uuid="50000000-0000-4000-8000-000000000006"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="Real" uuid="20000000-0000-4000-8000-000000000001" dev:db-id="selected-ied">
+		<AccessPoint name="AP1" uuid="30000000-0000-4000-8000-000000000001">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" uuid="40000000-0000-4000-8000-000000000001">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type" uuid="50000000-0000-4000-8000-000000000001">
+						<DataSet name="OutSet">
+							<FCDA ldInst="LD1" prefix="" lnClass="PTOC" lnInst="1" doName="Op" fc="ST"/>
+						</DataSet>
+						<ReportControl name="Rpt" datSet="OutSet" confRev="1" uuid="60000000-0000-4000-8000-000000000002">
+							<RptEnabled max="2">
+								<ClientLN iedName="Other" apRef="AP1" ldInst="OLD" prefix="" lnClass="IHMI" lnInst="1" lnUuid="50000000-0000-4000-8000-000000000006" dev:db-id="clientln-other"/>
+							</RptEnabled>
+						</ReportControl>
+						<GSEControl name="GooseOut" datSet="OutSet" appID="OutApp" confRev="1" uuid="60000000-0000-4000-8000-000000000001">
+							<IEDName apRef="AP1" apUuid="30000000-0000-4000-8000-000000000003" ldInst="OLD" prefix="" lnClass="GGIO" lnInst="1" lnUuid="50000000-0000-4000-8000-000000000004" dev:db-id="iedname-other">Other</IEDName>
+							<IEDName apRef="AP1" dev:db-id="iedname-self">Real</IEDName>
+						</GSEControl>
+					</LN0>
+					<LN lnClass="PTOC" inst="1" lnType="PTOC_Type" uuid="50000000-0000-4000-8000-000000000002">
+						<Inputs>
+							<ExtRef desc="foreign" intAddr="foreign" pDO="Ind" iedName="Other" ldInst="OLD" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" serviceType="GOOSE" srcLDInst="OLD" srcLNClass="LLN0" srcCBName="OtherGoose" lnUuid="50000000-0000-4000-8000-000000000004" srcCBUuid="60000000-0000-4000-8000-000000000003" dev:db-id="extref-foreign"/>
+							<ExtRef desc="self" intAddr="self" pDO="Op" iedName="Real" ldInst="LD1" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="stVal" lnUuid="50000000-0000-4000-8000-000000000002" dev:db-id="extref-self"/>
+						</Inputs>
+						<Outputs>
+							<ExtCtrl desc="output to other" intAddr="TripOut" pDO="Op" apRef="AP1" iedName="Other" ldInst="OLD" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" lnUuid="50000000-0000-4000-8000-000000000004" dev:db-id="extctrl-other"/>
+						</Outputs>
+					</LN>
+					<LN lnClass="GGIO" inst="1" lnType="GGIO_Type" uuid="50000000-0000-4000-8000-000000000005">
+						<Inputs>
+							<ExtRef desc="bound without internal address" pDO="Ind" iedName="Other" ldInst="OLD" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" dev:db-id="extref-bound-without-address"/>
+						</Inputs>
+					</LN>
+					<LN lnClass="IHMI" inst="1" lnType="IHMI_Type" uuid="50000000-0000-4000-8000-000000000007">
+						<Inputs>
+							<ExtRef desc="naming nothing" pDO="Status" dev:db-id="extref-naming-nothing"/>
+						</Inputs>
+					</LN>
+				</LDevice>
+				<Association kind="predefined" iedName="Other" apRef="AP1" ldInst="OLD" prefix="" lnClass="IHMI" lnInst="1" associationID="A1" dev:db-id="association-other"/>
+			</Server>
+		</AccessPoint>
+		<KDC iedName="Other" apName="AP1" dev:db-id="kdc-other"/>
+		<IEDSourceFiles><SclFileReference fileType="ICD" fileName="vendor" fileUuid="10000000-0000-4000-8000-000000000003" version="1" revision="0"/></IEDSourceFiles>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_Type" lnClass="LLN0">
+			<DO name="Status" type="Status_Type"/>
+		</LNodeType>
+		<LNodeType id="PTOC_Type" lnClass="PTOC">
+			<DO name="Op" type="Status_Type"/>
+		</LNodeType>
+		<LNodeType id="GGIO_Type" lnClass="GGIO">
+			<DO name="Ind" type="Status_Type"/>
+		</LNodeType>
+		<LNodeType id="IHMI_Type" lnClass="IHMI">
+			<DO name="Status" type="Status_Type"/>
+		</LNodeType>
+		<DOType id="Status_Type" cdc="SPS">
+			<DA name="stVal" bType="BOOLEAN" fc="ST"/>
+			<DA name="q" bType="Quality" fc="ST"/>
+		</DOType>
+	</DataTypeTemplates>
+</SCL>

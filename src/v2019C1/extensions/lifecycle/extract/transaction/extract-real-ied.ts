@@ -2,12 +2,17 @@ import {
 	CID_ONLY_OPTIONS,
 	CID_PROCESS_OPTIONS,
 	CLIENT_REFS,
+	ICD_OMITTED_LISTS,
+	ICD_PROCESS_OPTIONS,
+	ICD_PROJECT_ATTRIBUTES,
+	ICD_REFUSED_OPTIONS,
 	INTERACTING_IEDS,
 	NO_SENDERS,
 	REAL_IED_EXPORT_FILES,
 } from './ied.constants'
 import { readIedSourceFileType } from './read-ied-source-file-type'
 import { refuseTargetNotEmpty } from './refuse-ied-export'
+import { nameProcessIcd, writeProcessIcdIdentity } from './template-identity'
 
 import { throwDialecteError } from '@dialecte/core'
 
@@ -24,6 +29,7 @@ import { applyRecordEdits } from '@/v2019C1/extensions/lifecycle/layers/ied/appl
 import { cloneIedProcess } from '@/v2019C1/extensions/lifecycle/layers/ied/clone-ied-process'
 import { indexProcessSection } from '@/v2019C1/extensions/lifecycle/layers/ied/index-process-section'
 import { planIedProcess } from '@/v2019C1/extensions/lifecycle/layers/ied/plan-ied-process'
+import { readCarriedCommunication } from '@/v2019C1/extensions/lifecycle/layers/ied/read-carried-communication'
 import { readIedCommunication } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-communication'
 import { readIedProcessSource } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-process-source'
 import { selectProcessLNodes } from '@/v2019C1/extensions/lifecycle/layers/ied/select-process-lnodes'
@@ -35,6 +41,7 @@ import {
 } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/closure'
 import {
 	CID_REFERENCE_POLICIES,
+	ICD_REFERENCE_POLICY,
 	IID_REFERENCE_POLICY,
 } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/reference-closure.constants'
 import { readLinkedSections } from '@/v2019C1/extensions/lifecycle/linked-sections/read'
@@ -50,6 +57,7 @@ import type {
 	CidSender,
 	CidSenders,
 	IedExtractResult,
+	IidExtractParams,
 	RealIedExport,
 	RealIedExtractParams,
 } from './ied.types'
@@ -59,16 +67,20 @@ import type {
 	IedExtractProgressPhaseKey,
 } from '@/v2019C1/extensions/lifecycle/cross-cutting/progress-phases.types'
 import type { IedProcessPlan } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-process.types'
+import type { IedCommunicationDescription } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-communication.types'
 import type { ReferencePolicy } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/reference-closure.types'
 import type * as Core from '@dialecte/core'
 
 /**
- * Export one real IED into a CID or an IID: the IED as the project holds it (its identifiers, values, control blocks, data
+ * Export one real IED into a CID, an IID or an ICD: the IED as the project holds it (its identifiers, values, control blocks, data
  * sets and the lists of files it came from), its own connections with their addresses, and the data types its logical nodes
  * use; the project recorded at the Header. A CID reduces the IED's bindings to what it does not hold and may hold the IEDs
  * sending to it; an IID holds the IED alone, keeps every binding and lists those to what it does not hold, and writes the
  * IED's owner as the project when the IED holds none. What the content selection reduces or keeps is listed in the
- * warnings. Refused before any write: options not offered, a specification IED, for a CID an IED with no network address,
+ * warnings. An ICD is the device type of the IED, a template of no project: the IED named `TEMPLATE` with uuids of its own and
+ * none of the project's lists, owner or right, every binding cut, receivers, clients, associations and key distribution entries
+ * left out, its connections without addresses, the substation part it implements always written with the project's identity and
+ * its top level named `TEMPLATE`. Refused before any write: options not offered, a specification IED, for a CID an IED with no network address,
  * a target already holding an IED or a process part, and a revision start.
  */
 export async function extractRealIed(
@@ -113,14 +125,14 @@ async function refuseRealIedExport(
 	params: RealIedExtractParams,
 ): Promise<string> {
 	const { sourceQuery, provenanceQuery = sourceQuery, iedRef, fileType } = params
-	if (fileType === 'CID') refuseCidOptions(params)
-	else refuseCidOnlyOptions(params)
-	if (params.includeSubstation !== undefined && typeof params.includeSubstation !== 'boolean') {
-		throwDialecteError(SCL_ERRORS.OPTION_NOT_AVAILABLE, {
-			meta: { option: 'includeSubstation', value: String(params.includeSubstation) },
-			detail: 'extract.ied: includeSubstation is true or false',
+	if (params.fileType === 'CID') refuseCidOptions(params)
+	else {
+		refuseOptionsGiven({
+			params,
+			options: params.fileType === 'ICD' ? ICD_REFUSED_OPTIONS : CID_ONLY_OPTIONS,
 		})
 	}
+	if (params.fileType !== 'ICD') refuseSubstationPartNotBoolean(params)
 	const iedName = await readSelectedIedName(sourceQuery, { iedRef })
 	const refusal = (
 		await readIedExportRefusals(sourceQuery, {
@@ -153,11 +165,23 @@ function refuseCidOptions(params: CidExtractParams): void {
 	}
 }
 
-/** An option only a CID takes given to another file: refused, with the option and the value given, rather than ignored. */
-function refuseCidOnlyOptions(params: RealIedExtractParams): void {
-	const given = CID_ONLY_OPTIONS.find(
-		(option) => (params as Record<string, unknown>)[option] !== undefined,
-	)
+/** `includeSubstation` of a CID or an IID: true or false, nothing else. */
+function refuseSubstationPartNotBoolean(params: CidExtractParams | IidExtractParams): void {
+	if (params.includeSubstation === undefined || typeof params.includeSubstation === 'boolean')
+		return
+	throwDialecteError(SCL_ERRORS.OPTION_NOT_AVAILABLE, {
+		meta: { option: 'includeSubstation', value: String(params.includeSubstation) },
+		detail: 'extract.ied: includeSubstation is true or false',
+	})
+}
+
+/** An option the file does not take, given: refused, with the option and the value given, rather than ignored. */
+function refuseOptionsGiven(args: {
+	params: RealIedExtractParams
+	options: readonly string[]
+}): void {
+	const { params, options } = args
+	const given = options.find((option) => (params as Record<string, unknown>)[option] !== undefined)
 	if (given === undefined) return
 	refuseOptionNotOffered({
 		option: given,
@@ -199,15 +223,23 @@ async function readRealIedExport(
 		senders: senders.roots,
 	})
 	const description = await readIedCommunication(sourceQuery, { iedRef, iedName })
+	const addresses = await readConnectionsWithoutAddress(sourceQuery, {
+		fileType: params.params.fileType,
+		iedRef,
+		iedName,
+		description,
+	})
 	const communicationLeaveOut = withSenderConnections({
-		leaveOut: description.leaveOut,
+		leaveOut: new Set([...description.leaveOut, ...addresses.leaveOut]),
 		connections: senders.connections,
 	})
 	const processPart = await readProcessPart(sourceQuery, {
 		params: params.params,
 		iedLeaveOut: selection.leaveOut,
 	})
-	const minimumScdFiles = await readMinimumScdFiles(sourceQuery, { iedRef })
+	// an ICD records no project file its IED needs; the ones its writes stamp are deleted last
+	const minimumScdFiles =
+		params.params.fileType === 'ICD' ? [] : await readMinimumScdFiles(sourceQuery, { iedRef })
 	const owner = await readWrittenOwner(sourceQuery, { params: params.params })
 	const linked = await readLinkedSections(tx, {
 		sourceQuery,
@@ -226,6 +258,7 @@ async function readRealIedExport(
 					code: 'data-set-member-unresolved',
 					source: { tagName: 'FCDA', id },
 				})),
+				...addresses.warnings,
 				...processPart.warnings,
 			],
 		},
@@ -239,11 +272,38 @@ async function readRealIedExport(
 	}
 }
 
-/** What the file does with each reference to what it does not hold: a CID by its client references, an IID keeps them all. */
+/**
+ * What an ICD leaves out of its IED's own connections: every `Address` (the connection's, its GSE's and SMV's, each listed)
+ * and the physical connections; nothing for another file type.
+ */
+async function readConnectionsWithoutAddress(
+	query: Core.Query<Config>,
+	params: {
+		fileType: RealIedExtractParams['fileType']
+		iedRef: Scl.Ref<'IED'>
+		iedName: string
+		description: IedCommunicationDescription
+	},
+): Promise<{ leaveOut: ReadonlySet<string>; warnings: readonly ExtractWarning[] }> {
+	const { fileType, iedRef, iedName, description } = params
+	if (fileType !== 'ICD') return { leaveOut: new Set(), warnings: [] }
+	const carried = await readCarriedCommunication(query, {
+		ieds: [{ ied: iedRef, name: iedName }],
+		addresses: 'drop',
+	})
+	const physical = (await query.getRecordsByTagName('PhysConn')).filter(
+		(record) => record.parent && description.connections.has(record.parent.id),
+	)
+	return {
+		leaveOut: new Set([...carried.leaveOut, ...physical.map((record) => record.id)]),
+		warnings: carried.warnings,
+	}
+}
+
+/** What the file does with each reference to what it does not hold: a CID by its client references, an IID keeps them all, an ICD cuts them all. */
 function referencePolicyOf(params: RealIedExtractParams): ReferencePolicy {
-	return params.fileType === 'CID'
-		? CID_REFERENCE_POLICIES[params.clientRefs ?? 'keep']
-		: IID_REFERENCE_POLICY
+	if (params.fileType === 'CID') return CID_REFERENCE_POLICIES[params.clientRefs ?? 'keep']
+	return params.fileType === 'ICD' ? ICD_REFERENCE_POLICY : IID_REFERENCE_POLICY
 }
 
 /** The IEDs sending to the IED a CID holds with `interactingIeds: 'publishers'`; none otherwise, an IID holding the IED alone. */
@@ -258,14 +318,15 @@ async function readFileSenders(
 }
 
 /**
- * The substation part related to the IED, planned when asked (`includeSubstation`); else, for a file listing them, the LNodes
+ * The substation part related to the IED, planned when asked (`includeSubstation`) and always for an ICD; else, for a file listing them, the LNodes
  * the IED implements, said in one warning.
  */
 async function readProcessPart(
 	query: Core.Query<Config>,
 	params: { params: RealIedExtractParams; iedLeaveOut: ReadonlySet<string> },
 ): Promise<{ process: IedProcessPlan | undefined; warnings: ExtractWarning[] }> {
-	const { iedRef, includeSubstation, fileType } = params.params
+	const { iedRef, fileType } = params.params
+	const includeSubstation = fileType === 'ICD' || params.params.includeSubstation
 	const listed = REAL_IED_EXPORT_FILES[fileType].listsBoundLNodes
 	if (includeSubstation) {
 		const source = await readIedProcessSource(query, { iedRef })
@@ -273,7 +334,7 @@ async function readProcessPart(
 			source,
 			iedRef,
 			iedLeaveOut: params.iedLeaveOut,
-			options: CID_PROCESS_OPTIONS,
+			options: fileType === 'ICD' ? ICD_PROCESS_OPTIONS : CID_PROCESS_OPTIONS,
 		})
 		return { process, warnings: [...process.warnings] }
 	}
@@ -429,6 +490,8 @@ async function writeRealIedExport(
 		targetParent,
 		leaveOut: read.selection.leaveOut,
 		withTypes: { keepNameFrom: 'source' },
+		// an ICD records no file the IED came from
+		...(fileType === 'ICD' ? { omit: [...ICD_OMITTED_LISTS] } : {}),
 	})
 	await applyRecordEdits(tx, { edits: read.selection.edits, cloneMappings: cloned.cloneMappings })
 	const cloneMappings: Scl.CloneMapping[] = [...cloned.cloneMappings]
@@ -442,24 +505,55 @@ async function writeRealIedExport(
 		})
 		cloneMappings.push(...communication.cloneMappings)
 	}
-	const senderMappings = await writeSenders(tx, {
-		sourceQuery,
-		targetParent,
-		senders: read.senders,
-	})
-	await finalizeClonedIdentity(tx, {
-		cloneMappings: [...cloneMappings, ...senderMappings],
-		mode: 'keep',
-	})
-	// the substation part comes once the IED holds its own uuids: what it maps to is then there to keep
-	if (read.process) await writeProcessPart(tx, { sourceQuery, process: read.process })
 	const clonedIed = { tagName: 'IED', id: cloned.record.id } as const
-	if (read.owner) await tx.update(clonedIed, { attributes: { owner: read.owner } })
+	if (fileType === 'ICD') {
+		await writeProcessIcd(tx, { sourceQuery, read, iedMappings: cloneMappings, ied: clonedIed })
+	} else {
+		const senderMappings = await writeSenders(tx, {
+			sourceQuery,
+			targetParent,
+			senders: read.senders,
+		})
+		await finalizeClonedIdentity(tx, {
+			cloneMappings: [...cloneMappings, ...senderMappings],
+			mode: 'keep',
+		})
+		// the substation part comes once the IED holds its own uuids: what it maps to is then there to keep
+		if (read.process) await writeProcessPart(tx, { sourceQuery, process: read.process })
+		if (read.owner) await tx.update(clonedIed, { attributes: { owner: read.owner } })
+	}
 	await rewriteMinimumScdFiles(tx, { sourceQuery, ied: clonedIed, sources: read.minimumScdFiles })
 	await writeProvenance(tx, {
 		sourceQuery: provenanceQuery,
 		target: { anchor: 'document', fileType: read.sourceFileType },
 	})
+}
+
+/**
+ * The IED of a process ICD and its substation part: the IED takes uuids of its own, the substation part keeps the project's
+ * with its links to the IED on them, and the IED loses the project state it holds before it is named, the rename of an
+ * IED holding an engineering right leaving the references inside it as they are.
+ */
+async function writeProcessIcd(
+	tx: Core.Transaction<Config>,
+	params: {
+		sourceQuery: Core.Query<Config>
+		read: RealIedExport
+		iedMappings: readonly Scl.CloneMapping[]
+		ied: Scl.Ref<'IED'>
+	},
+): Promise<void> {
+	const { sourceQuery, read, iedMappings, ied } = params
+	const processMappings = read.process
+		? await cloneIedProcess(tx, { sourceQuery, plan: read.process })
+		: []
+	await writeProcessIcdIdentity(tx, { iedMappings, processMappings })
+	if (read.process)
+		await applyRecordEdits(tx, { edits: read.process.edits, cloneMappings: processMappings })
+	await tx.update(ied, {
+		attributes: Object.fromEntries(ICD_PROJECT_ATTRIBUTES.map((name) => [name, undefined])),
+	})
+	await nameProcessIcd(tx, { ied, processMappings })
 }
 
 /** The substation part related to the IED: its frames cloned with the project's identifiers, its cut references applied. */

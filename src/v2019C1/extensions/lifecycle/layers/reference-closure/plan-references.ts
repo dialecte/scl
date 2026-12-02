@@ -43,7 +43,7 @@ import type * as Core from '@dialecte/core'
  * blocks, associations and key distribution entries, supervisions of a control block — as `inside` (it names what the closure
  * holds), `present` (it names an IED of the destination outside the closure) or `absent`, then act on each as the policy says
  * for its family and class. Whatever the policy, the standard's limits hold: an input with an internal address is never left
- * out, an output never; a reduction removes the names and uuids of the source together, so no half reference is written.
+ * out, an output never (one naming nothing and holding no internal address is left out only when the policy's `input.unbound` says so); a reduction removes the names and uuids of the source together, so no half reference is written.
  * An input reduced keeps its internal address, expected data and description; one left without what a later binding needs
  * is listed. An `Inputs` or `Outputs` whose every child is left out goes with them. Reads each root's records by tag once and
  * the destination's IEDs once; the source is not written.
@@ -263,7 +263,9 @@ function decideBindings(params: {
 				return uuid ? [uuid] : []
 			},
 		)
-		if (!iedName && uuids.length === 0) return []
+		if (!iedName && uuids.length === 0) {
+			return decideUnbound({ record, family, policy })
+		}
 		// a uuid names its target whatever the names say (a homonym of another project names something else)
 		const referenceClass =
 			uuids.length > 0
@@ -282,6 +284,31 @@ function decideBindings(params: {
 			}),
 		]
 	})
+}
+
+/**
+ * An input or output naming nothing: no reference, unless the policy leaves out the inputs naming nothing and holding no
+ * internal address (one with an internal address is a later binding's input, never left out).
+ */
+function decideUnbound(params: {
+	record: Core.AnyRawRecord
+	family: 'input' | 'output'
+	policy: ReferencePolicy
+}): Decision[] {
+	const { record, family, policy } = params
+	const hasInternalAddress = Boolean(
+		readAttribute({ record, name: INTERNAL_ADDRESS_ATTRIBUTE, defaults: 'none' }),
+	)
+	if (family !== 'input' || policy.input.unbound !== 'remove' || hasInternalAddress) return []
+	return [
+		decisionOf({
+			record,
+			family,
+			direction: 'outgoing',
+			referenceClass: 'unbound',
+			action: 'remove',
+		}),
+	]
 }
 
 /** The standard's limits on inputs and outputs: an input with an internal address is never left out, an output never. */
@@ -328,11 +355,17 @@ function decideNamedReferences(params: {
 		if (!iedName) return []
 		const referenceClass = classOfIedName({ iedName, landing })
 		const action = policy[family][referenceClass]
-		invariant(family !== 'association' || action === 'keep' || action === 'keep-listed', {
-			key: 'ASSERTION_FAILED',
-			detail:
-				'planReferences: an association or a key distribution entry is device configuration, kept',
-		})
+		invariant(
+			family !== 'association' ||
+				action === 'keep' ||
+				action === 'keep-listed' ||
+				action === 'remove',
+			{
+				key: 'ASSERTION_FAILED',
+				detail:
+					'planReferences: an association or a key distribution entry is kept, listed or left out',
+			},
+		)
 		invariant(action !== 'keep-names', {
 			key: 'ASSERTION_FAILED',
 			detail:
@@ -491,7 +524,7 @@ function decisionOf(params: {
 	record: Core.AnyRawRecord
 	family: ReferenceFamily
 	direction: 'outgoing' | 'incoming'
-	referenceClass: ReferenceClass
+	referenceClass: ReferenceClass | 'unbound'
 	iedName?: string
 	action: ReferenceAction
 }): Decision {
@@ -625,7 +658,7 @@ function namedContribution(params: {
 				warnings: [
 					{
 						code: 'ied-reference-left-out',
-						source: source as Scl.Ref<'IEDName' | 'ClientLN'>,
+						source,
 						iedName,
 					},
 				],

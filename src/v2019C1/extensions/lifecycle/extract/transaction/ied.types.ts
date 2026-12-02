@@ -42,13 +42,17 @@ export type IedExtractBase = {
 }
 
 /**
- * Parameters of `extract.ied`, by the type of the file written: an ISD of a specification IED, a CID or an IID of a real
- * IED.
+ * Parameters of `extract.ied`, by the type of the file written: an ISD of a specification IED, a CID, an IID or an ICD of a
+ * real IED.
  */
-export type IedExtractParams = IsdExtractParams | CidExtractParams | IidExtractParams
+export type IedExtractParams =
+	| IsdExtractParams
+	| CidExtractParams
+	| IidExtractParams
+	| IcdExtractParams
 
-/** Parameters of `extract.ied` writing the file of one real IED: a CID or an IID. */
-export type RealIedExtractParams = CidExtractParams | IidExtractParams
+/** Parameters of `extract.ied` writing the file of one real IED: a CID, an IID or an ICD. */
+export type RealIedExtractParams = CidExtractParams | IidExtractParams | IcdExtractParams
 
 /**
  * Which IEDs a CID holds besides the selected one: none (`'none'`), or the IEDs its inputs are bound to, each with only the
@@ -91,6 +95,15 @@ export type IidExtractParams = IedExtractBase & {
 	 * project. Off by default: the LNodes it implements are then listed.
 	 */
 	includeSubstation?: boolean
+}
+
+/**
+ * Parameters of `extract.ied` writing the process ICD of one real IED: the device type as a template, its names and
+ * connections of no project.
+ */
+export type IcdExtractParams = IedExtractBase & {
+	/** Initializes an ICD Header with a fresh file UUID and initial history. */
+	fileType: 'ICD'
 }
 
 /** Parameters of `extract.ied` writing the ISD of one specification IED. */

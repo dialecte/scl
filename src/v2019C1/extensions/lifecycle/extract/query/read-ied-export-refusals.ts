@@ -1,4 +1,4 @@
-import { PARTIAL_ENGINEERING_RIGHTS } from './export-options.constants'
+import { PARTIAL_ENGINEERING_RIGHTS, REAL_IED_FILE_TYPES } from './export-options.constants'
 import { readProjectHeaderId } from './read-project-header-id'
 
 import { classifyIeds } from '@/v2019C1/extensions/lifecycle/ied/classify-ieds'
@@ -15,7 +15,7 @@ import type * as Core from '@dialecte/core'
 
 /**
  * Why `extract.ied` refuses each file type for an IED, `undefined` when it writes it: an ISD is written for a specification
- * IED only; a CID or an IID for a real IED the project holds whole, not one with the `fix` or `dataflow` right whose
+ * IED only; a CID, an IID or an ICD for a real IED the project holds whole, not one with the `fix` or `dataflow` right whose
  * `owner` is absent or not the project's Header id, which the project may hold only in part; a CID only for one
  * with a network address (one of its connections holds an `Address`), an IID whatever its addresses. One rule for the
  * export and for the options a tool reads.
@@ -39,14 +39,13 @@ export async function readIedExportRefusals(
 	})
 	if (!implemented) {
 		const notImplemented: IedExportRefusal = { key: 'IED_NOT_IMPLEMENTED', meta }
-		return { CID: notImplemented, IID: notImplemented }
+		return { CID: notImplemented, IID: notImplemented, ICD: notImplemented }
 	}
 	const notSpecification: IedExportRefusal = { key: 'IED_NOT_SPECIFICATION', meta }
-	const partial =
-		fileTypes.includes('CID') || fileTypes.includes('IID')
-			? await readPartialHolding(query, { iedRef, projectQuery })
-			: undefined
-	if (partial) return { ISD: notSpecification, CID: partial, IID: partial }
+	const partial = fileTypes.some((fileType) => REAL_IED_FILE_TYPES.includes(fileType))
+		? await readPartialHolding(query, { iedRef, projectQuery })
+		: undefined
+	if (partial) return { ISD: notSpecification, CID: partial, IID: partial, ICD: partial }
 	const connected = fileTypes.includes('CID')
 		? await holdsAnAddress(query, { iedRef, iedName })
 		: true
