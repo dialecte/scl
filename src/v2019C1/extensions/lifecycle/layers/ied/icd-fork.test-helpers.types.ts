@@ -13,6 +13,13 @@ export type OpenIcdForkParams = {
 	otherXml: string
 }
 
+/** One ICD imported into the project. */
+export type ImportIcdParams = {
+	project: IcdForkProject
+	xml: string
+	fileName: string
+}
+
 /** The open ICD, the other version of it and what a fork of the other onto the open one is asked with. */
 export type IcdFork = {
 	open: ReturnType<IcdForkProject['openDocument']>

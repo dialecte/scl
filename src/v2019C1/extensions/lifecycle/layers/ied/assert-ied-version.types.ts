@@ -1,5 +1,6 @@
 import type { IedOperation } from './assert-ied-placement.types'
 import type { Config } from '@/v2019C1/config'
+import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type * as Core from '@dialecte/core'
 
 export type CheckIedVersionParams = {
@@ -11,6 +12,8 @@ export type CheckIedVersionParams = {
 	iedName?: string | undefined
 	/** The operation refusing, named in the error's detail. */
 	operation: IedOperation
+	/** The type of the open file, read once by the caller: only an open ISD is checked by `checkIedVersion`. */
+	openFileType?: SclFileType | undefined
 }
 
 /** Why the other file is not a version of the open ISD, as `NOT_A_VERSION_OF_FILE` tells it in `meta.reason`. */

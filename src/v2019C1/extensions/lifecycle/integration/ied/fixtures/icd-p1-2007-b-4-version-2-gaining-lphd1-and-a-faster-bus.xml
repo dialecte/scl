@@ -1,6 +1,6 @@
 <!-- Version 2 of the ICD of device P1 (ACME), edition 2007 B 4, no uuid: LPHD1 gained, bus 100 Mb/s. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="B" release="4">
-	<Header id="P1_ICD" version="1" revision="A"/>
+	<Header id="P1_ICD" version="1" revision="B"/>
 	<Communication>
 		<SubNetwork name="W1" type="8-MMS">
 			<BitRate unit="b/s" multiplier="M">100</BitRate>

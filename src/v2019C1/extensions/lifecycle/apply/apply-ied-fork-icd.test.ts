@@ -36,7 +36,7 @@ describe('tx.lifecycle.apply - a fork of another version of the open ICD', () =>
 					'//default:ConnectedAP/default:Address/default:P[@type="IP"][.="10.0.0.2"]',
 					'/default:SCL[count(default:Communication/default:SubNetwork) = 1]',
 					'//default:ConnectedAP[@apUuid="b0000000-0000-4000-8000-000000000002"]',
-					'/default:SCL/default:Header[@uuid="f0000000-0000-4000-8000-000000000001"][@version="1"]',
+					'/default:SCL/default:Header[@uuid="f0000000-0000-4000-8000-000000000001"][@version="1"][@revision="A"]',
 				],
 				unexpectedQueries: ['//default:SclFileReference'],
 			},
@@ -90,11 +90,23 @@ describe('tx.lifecycle.update.ied - a fork of another version of the open ICD', 
 			expectedQueries: [
 				'/default:SCL[count(default:IED) = 1]',
 				'/default:SCL[count(default:Communication/default:SubNetwork) = 1]',
-				'//default:SubNetwork/default:ConnectedAP[@iedName="TEMPLATE"]',
+				'//default:SubNetwork[count(default:ConnectedAP) = 1]/default:ConnectedAP[@iedName="TEMPLATE"]',
 				'//default:LN[@lnClass="LPHD"]',
 				'//default:BitRate[.="100"]',
 			],
 		},
+		// the other version names only its Header and its IED: its access point's uuid is minted, the connection names the open one
+		'v2 naming only its file and its IED, no report → the connection keeps the open access point’s uuid':
+			{
+				sourceXml: currentVersion1,
+				otherXml: currentNamingOnlyItsIed,
+				expectedQueries: [
+					'//default:LN[@lnClass="LPHD"]',
+					'//default:SubNetwork[@name="W1"]/default:BitRate[.="100"]',
+					'/default:SCL[count(default:Communication/default:SubNetwork/default:ConnectedAP) = 1]',
+					'//default:ConnectedAP[@apUuid="b0000000-0000-4000-8000-000000000002"]',
+				],
+			},
 		'the report, every group accepted → as without': {
 			sourceXml: currentVersion1,
 			otherXml: currentVersion2,

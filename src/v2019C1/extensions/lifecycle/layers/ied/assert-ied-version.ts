@@ -3,7 +3,6 @@ import {
 	compareFileIdentity,
 } from '@/v2019C1/extensions/lifecycle/file-identity'
 import { refuse } from '@/v2019C1/extensions/lifecycle/refusal'
-import { readDocumentFileType } from '@/v2019C1/extensions/lifecycle/source-file-type'
 import { IED_ROOT_TAG } from '@/v2019C1/extensions/lifecycle/source-root/source-root.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
@@ -33,7 +32,7 @@ export async function checkIedVersion(
 	params: CheckIedVersionParams,
 ): Promise<Refused | undefined> {
 	const { sourceQuery, otherIedUuid, operation } = params
-	if ((await readDocumentFileType(query)) !== 'ISD') return undefined
+	if (params.openFileType !== 'ISD') return undefined
 	const { fileUuid, otherFileUuid, sameFile } = await compareFileIdentity({
 		query,
 		otherQuery: sourceQuery,
@@ -65,7 +64,7 @@ export async function checkIedVersion(
  *  - both files hold their own file identity (2007 C 5 on): the Header uuids name one file (`proven`), else
  *    `reason: 'other-file'`, `fileUuid`, `otherFileUuid`;
  *  - otherwise the file uuids are no identity (an import mints them): the same manufacturer and type of the IED, at
- *    least one given, make it a version that is `not-proven` (T5: one device type may have several ICD files), else
+ *    least one given, make it a version that is `not-proven` (one device type may have several ICD files), else
  *    `reason: 'other-device'`, `manufacturer`, `type`, `otherManufacturer`, `otherType`, each when given.
  * One read of each document's root, Header and IEDs.
  */

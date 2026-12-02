@@ -8,6 +8,7 @@ import type {
 	DiffReport,
 	InstanceCorrelation,
 	ReportInstance,
+	ReportWarning,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { KeyPairings } from '@/v2019C1/extensions/lifecycle/engine/pair-by-key.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
@@ -91,4 +92,10 @@ export type ReportCommunicationInstancesParams = ReportIedUpdateParams & {
 	removalBase: RemovalBase
 	fileCommunications: FileCommunications | undefined
 	keyPairings: KeyPairings | undefined
+}
+
+/** A report and the warnings it also tells. */
+export type WithWarningsParams = {
+	report: DiffReport
+	warnings: readonly ReportWarning[]
 }

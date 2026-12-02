@@ -58,10 +58,12 @@ async function pinSubNetworks(
 		reader.any.getTree(params.target),
 	])
 	const targetNets = (targetTree?.tree ?? []).filter(isSubNetwork)
-	const targetUuids = new Set(targetNets.map((net) => uuidOf(net)))
+	const targetUuids = new Set(
+		targetNets.map((net) => uuidOf(net)).filter((uuid) => uuid !== undefined),
+	)
 	const pairs = (sourceTree?.tree ?? [])
 		.filter(isSubNetwork)
-		.filter((net) => !targetUuids.has(uuidOf(net)))
+		.filter((net) => !targetUuids.has(uuidOf(net) ?? ''))
 		.flatMap(function pinOntoSameName(net) {
 			const same = targetNets.find((candidate) => nameOf(candidate) === nameOf(net))
 			return same ? [[net.id, same.id] as const] : []

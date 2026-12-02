@@ -32,6 +32,7 @@ import type {
 	ReportIedUpdateParams,
 	ReportSpecificationUpdateParams,
 	WithSpecificationParams,
+	WithWarningsParams,
 } from './report-ied.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { LifecycleScenario } from '@/v2019C1/extensions/lifecycle/contract.types'
@@ -291,10 +292,7 @@ async function reportCommunicationInstances(
 }
 
 /** A report that also tells `warnings`, after its own. */
-function withWarnings(params: {
-	report: DiffReport
-	warnings: readonly ReportWarning[]
-}): DiffReport {
+function withWarnings(params: WithWarningsParams): DiffReport {
 	const { report, warnings } = params
 	if (warnings.length === 0) return report
 	return { ...report, warnings: [...(report.warnings ?? []), ...warnings] }

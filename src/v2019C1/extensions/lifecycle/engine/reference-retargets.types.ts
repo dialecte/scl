@@ -33,6 +33,4 @@ export type UnresolvedRetargetsParams = {
 	sourceAttributes: Readonly<Record<string, string | undefined>>
 	instanceAttributes: Readonly<Record<string, string | undefined>>
 	uuids: ReadonlySet<string>
-	/** The open document's uuids the walk paired with an element of the newer revision, see `ReferenceRetargets`. */
-	redirected?: ReadonlyMap<string, string>
 }

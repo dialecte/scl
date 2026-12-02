@@ -1,4 +1,4 @@
-import type { IcdFork, IcdForkProject, OpenIcdForkParams } from './icd-fork.test-helpers.types'
+import type { IcdFork, ImportIcdParams, OpenIcdForkParams } from './icd-fork.test-helpers.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 
@@ -19,7 +19,7 @@ export async function openIcdFork(params: OpenIcdForkParams): Promise<IcdFork> {
 	}
 }
 
-async function importIcd(params: { project: IcdForkProject; xml: string; fileName: string }) {
+async function importIcd(params: ImportIcdParams) {
 	const { project, xml, fileName } = params
 	const { documentId } = await project.importFile(new File([xml], fileName, { type: 'text/xml' }))
 	return project.openDocument(documentId)

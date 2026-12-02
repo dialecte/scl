@@ -75,8 +75,6 @@ export function unresolvedRetargets(params: UnresolvedRetargetsParams): Retarget
 		function unresolvedOf(reference): RetargetUnresolved[] {
 			const uuid = sourceAttributes[reference.uuid]
 			if (!uuid || uuid === instanceAttributes[reference.uuid] || uuids.has(uuid)) return []
-			// named under the uuid the walk paired the open element with: it names that element
-			if (params.redirected?.get(instanceAttributes[reference.uuid] ?? '') === uuid) return []
 			return [{ attribute: reference.uuid, uuid }]
 		},
 	)

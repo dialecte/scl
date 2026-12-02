@@ -1,6 +1,6 @@
 <!-- Version 2 of the file of version 1 naming only its Header and its IED by uuid; the access point, logical device and logical nodes carry none (an import gives them one): LPHD1 gained, bus 100 Mb/s. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="C" release="5">
-	<Header id="P1_ICD" version="1" revision="A" uuid="f0000000-0000-4000-8000-000000000001"/>
+	<Header id="P1_ICD" version="1" revision="B" uuid="f0000000-0000-4000-8000-000000000001"/>
 	<Communication>
 		<SubNetwork name="W1" type="8-MMS">
 			<BitRate unit="b/s" multiplier="M">100</BitRate>

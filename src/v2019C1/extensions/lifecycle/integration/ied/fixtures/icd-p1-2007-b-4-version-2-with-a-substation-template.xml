@@ -1,6 +1,6 @@
 <!-- Version 2 of the ICD of device P1 (ACME), edition 2007 B 4, no uuid, carrying a process part (Substation TEMPLATE). -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="B" release="4">
-	<Header id="P1_ICD" version="1" revision="A"/>
+	<Header id="P1_ICD" version="1" revision="B"/>
 	<Substation name="TEMPLATE">
 		<VoltageLevel name="TEMPLATE">
 			<Bay name="TEMPLATE"/>

@@ -72,13 +72,13 @@ export async function resolveIedScenario(
  *    lineage whose own source files list a file of the source's type. Never found by its name: two IEDs placed from one
  *    file are each updated from one opened newer version.
  *
- * For a `fork` on an open ISD, the IED of the source IED's uuid (another version of the file updates it; `targetInstance`
- * is not read). `undefined` when the project holds none, for `instantiate`, or for a fork into a project (a first
+ * For a `fork` on an open ISD, the IED of the source IED's uuid; on an open ICD, the IED of that uuid, else of the
+ * source IED's name, else the only IED (another version of the file updates it; `targetInstance` is not read). `undefined` when the project holds none, for `instantiate`, or for a fork into a project (a first
  * placement, see `assertIedPlacementOffered`).
  *
  * Refused, as data, before anything is read further:
  *  - a source an IED is not read from (`checkIedSource`);
- *  - a fork on an open ISD document of a file that is not a version of it, with `NOT_A_VERSION_OF_FILE`
+ *  - a fork on an open ISD or ICD document of a file that is not a version of it, with `NOT_A_VERSION_OF_FILE`
  *    (`checkIedVersion`);
  *  - the IED of a file no IED is updated from found in the project, with `OPTION_NOT_AVAILABLE`
  *    (`meta: { option: 'source', value }`, the file type in lower case): an IED is updated from an ISD or an ICD;
@@ -214,7 +214,7 @@ async function checkVersion(
 	params: CheckVersionParams,
 ): Promise<Refused | IedVersionAnswer> {
 	const { sourceQuery, uuid, iedName, openFileType, operation } = params
-	const check = { sourceQuery, otherIedUuid: uuid, iedName, operation }
+	const check = { sourceQuery, otherIedUuid: uuid, iedName, operation, openFileType }
 	if (openFileType === 'ICD') {
 		const icd = await checkIcdVersion(query, check)
 		if (isRefused(icd)) return icd

@@ -928,7 +928,6 @@ async function computeAttributeChanges(params: {
 				sourceAttributes,
 				instanceAttributes,
 				uuids: retargetUuids,
-				redirected,
 			})
 		: []
 	if (unresolved.length > 0) comparison.unresolvedRetargets = unresolved
