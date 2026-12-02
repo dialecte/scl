@@ -1,11 +1,13 @@
 import isdTemplateRevised from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-revised.xml?raw'
 import isdTemplateFirst from '../../integration/ied/fixtures/isd-template-of-a-bay-controller.xml?raw'
-import projectNorthOwnLNode from '../../integration/ied/fixtures/project-north-with-an-own-lnode-of-line-protection-bound-to-bcu2.xml?raw'
+import projectNorthOwnLNode from './fixtures/project-north-with-an-own-lnode-of-line-protection-bound-to-no-ied.xml?raw'
+import { groupLines } from './ied-template-base-test-steps'
 
-import { describe } from 'vitest'
+import { describe, expect } from 'vitest'
 
 import { runSclTestCases } from '@/v2019C1/test'
 
+import type { IedNamedParams, OpenIsdParams } from './ied.template-base-specification.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { SclTest } from '@/v2019C1/test'
 import type * as Core from '@dialecte/core'
@@ -50,6 +52,10 @@ describe('tx.lifecycle.apply - an S-IED update given the first revision of its t
 			targetInstance: await iedNamed({ query: target.query, name: 'BCU1' }),
 		} as const
 		const report = await target.query.lifecycle.report(lifecycle)
+		// the revision drops one LNode of its own lineage; the project's own is listed as the project's, never as removed
+		const lines = groupLines(report).filter((line) => line.tagName === 'LNode')
+		expect(lines.filter((line) => line.change === 'removed')).toHaveLength(1)
+		expect(lines.filter((line) => line.change === 'target-only')).toHaveLength(1)
 		const groups = report.instances.flatMap((instance) => instance.groups)
 		const decisions = new Map(groups.map((group) => [group.id, group.suggestedAction] as const))
 		await target.transaction(async function applyUpdate(tx) {
@@ -62,21 +68,14 @@ describe('tx.lifecycle.apply - an S-IED update given the first revision of its t
 })
 
 /** Import an ISD of the case into the project and open it. */
-async function openIsd(params: {
-	project: SclTest.ActParams<SclTest.BaseXmlTestCase>['project']
-	xml: string
-	fileName: string
-}): Promise<Core.Query<Config>> {
+async function openIsd(params: OpenIsdParams): Promise<Core.Query<Config>> {
 	const { project, xml, fileName } = params
 	const imported = await project.importFile(new File([xml], fileName, { type: 'text/xml' }))
 	return project.openDocument(imported.documentId).query
 }
 
 /** The IED of a document named so. */
-async function iedNamed(params: {
-	query: Core.Query<Config>
-	name: string
-}): Promise<Scl.Ref<'IED'>> {
+async function iedNamed(params: IedNamedParams): Promise<Scl.Ref<'IED'>> {
 	const [ied] = await params.query.findByAttributes({
 		tagName: 'IED',
 		attributes: { name: params.name },

@@ -5,7 +5,7 @@ import { keyFieldsOf } from '@/v2019C1/extensions/identity/query/key-fields'
 import { isSingletonChild } from '@/v2019C1/extensions/identity/query/singleton-child'
 import { readAttribute } from '@/v2019C1/helpers'
 
-import type { KeyCounterpart, KeyPairings, PairByKeyParams } from './pair-by-key.types'
+import type { KeyCounterpart, KeyPassResult, PairByKeyParams } from './pair-by-key.types'
 import type { AnyTreeRecord } from '@dialecte/core'
 
 /**
@@ -21,7 +21,7 @@ import type { AnyTreeRecord } from '@dialecte/core'
  * pairs through `redirectedSourceUuids`. Never the root, never outside an IED: elsewhere a uuid is the element's
  * identity for its life. Reads the trees as held, no query.
  */
-export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPairings {
+export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPassResult {
 	const pinnedMatches = new Map<string, string>()
 	const redirectedSourceUuids = new Map<string, string>()
 	const keys = new Map<string, string>()
@@ -144,7 +144,7 @@ function keyFieldsOnMiss(params: { tagName: string; record: AnyTreeRecord }): re
 }
 
 /** A record's key as one string: each key field `name=value`, an absent one empty. */
-export function keyOf(params: { record: AnyTreeRecord; fields: readonly string[] }): string {
+function keyOf(params: { record: AnyTreeRecord; fields: readonly string[] }): string {
 	return params.fields
 		.map(
 			(field) =>

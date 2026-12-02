@@ -31,3 +31,9 @@ export type ReadInstanceUuidsParams = {
 	query: Scl.Query
 	report: DiffReport
 }
+
+export type LifecycleFromParams = {
+	sourceQuery: Scl.Query
+	/** The previous revision, given as the base; absent: none is given. */
+	baseQuery: Scl.Query | undefined
+}

@@ -12,7 +12,11 @@ import { readAttribute } from '@/v2019C1/helpers'
 import { openSclDocument } from '@/v2019C1/test'
 import { treeEntriesOf } from '@/v2019C1/test/tree-entries'
 
-import type { ForkTestCase, ReadInstanceUuidsParams } from './fork-test-steps.types'
+import type {
+	ForkTestCase,
+	LifecycleFromParams,
+	ReadInstanceUuidsParams,
+} from './fork-test-steps.types'
 import type { Scl } from '@/v2019C1/config'
 import type { LifecycleTarget } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { SclTest } from '@/v2019C1/test'
@@ -29,10 +33,7 @@ export async function forkAct({
 		'uuid' in testCase.anchor
 			? await findByUuid(target.query, { tagName: 'Bay', uuid: testCase.anchor.uuid })
 			: ({ tagName: 'Bay', id: testCase.anchor.id } as Scl.Ref<'Bay'>)
-	async function lifecycleFrom(params: {
-		sourceQuery: Scl.Query
-		baseQuery: Scl.Query | undefined
-	}): Promise<LifecycleTarget> {
+	async function lifecycleFrom(params: LifecycleFromParams): Promise<LifecycleTarget> {
 		const applicationRef = await findByUuid(params.sourceQuery, {
 			tagName: 'Application',
 			uuid: testCase.applicationUuid,

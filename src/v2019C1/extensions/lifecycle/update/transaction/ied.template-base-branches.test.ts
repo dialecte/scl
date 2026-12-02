@@ -13,7 +13,6 @@ import projectWestPtrc1BoundInput from './fixtures/project-west-with-bay1-p1-ptr
 import projectWestPtrc1SystemInput from './fixtures/project-west-with-bay1-p1-ptrc1-subscribed-by-the-system-tool.xml?raw'
 import projectWestPtrc1NamedByInput from './fixtures/project-west-with-bay1-p1-ptrc1-without-lineage-and-an-input-of-bay2-p1-naming-it.xml?raw'
 import projectWestPtrc1WithoutLineage from './fixtures/project-west-with-bay1-p1-ptrc1-without-lineage.xml?raw'
-import projectWestPlain from './fixtures/project-west-with-p1-placed-as-bay1-p1-and-bay2-p1-an-s-ied-and-a-copy.xml?raw'
 import projectWest from './fixtures/project-west-with-p1-placed-as-bay1-p1-and-bay2-p1-an-s-ied-and-a-copy.xml?raw'
 import {
 	atSuggestedAction,
@@ -262,7 +261,7 @@ describe('tx.lifecycle.apply - a logical node the project made holding the key o
 		'version 2 gaining LGOS2 carrying a uuid, BAY1_P1 holding its own LGOS2 → the project s LGOS renumbered LGOS3, the version s LGOS2 added':
 			{
 				sourceXml: icdVersion2Uuids,
-				targetXml: projectWestPlain,
+				targetXml: projectWest,
 				baseXml: baseP1,
 				expectedQueries: [
 					'//default:IED[@name="BAY1_P1"]//default:LDevice[@inst="LD0"]/default:LN[@lnClass="LGOS"][@inst="3"][@uuid="b1000000-0000-4000-8000-00000000000a"]',
@@ -281,7 +280,7 @@ describe('tx.lifecycle.apply - a logical node the project made holding the key o
 			targetInstance: BAY1_P1,
 		})
 		const report = await reportOrFail(target.query.lifecycle.report(lifecycle))
-		await target.transaction(async function a(tx) {
+		await target.transaction(async function applyTheUpdate(tx) {
 			await tx.lifecycle.apply({
 				...lifecycle,
 				report,

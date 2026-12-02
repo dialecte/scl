@@ -111,6 +111,10 @@ report is the update of one IED of the project: one instance rooted at it, its t
   logical device. The report lists it in the group of the added logical node (a `modified` companion, its `inst`
   change in `attributeChanges`, `givesWayTo` naming the source node), written with that group; what names it by name
   follows the new name (object reference values included).
+  Given a base, an IED found by lineage (not started from) gives way the same: the walk adds what the base does not
+  pair, so the project's logical node holding that key takes the next free `inst` instead of colliding. The
+  specification beside the IED is judged by lineage under a base, not paired with it: an element the project made in it
+  (no `templateUuid`) is the project's own and stays.
 - The IED keeps its project name and its identity; a logical node the revision gains is added, one it drops removed —
   the `LNode`s bound to it are released at the commit (`iedName` back to its specification, else `None`); a logical node
   whose type changes follows the template's type, and a data instance (`DOI`, `SDI`, `DAI`) naming data the template's

@@ -14,17 +14,20 @@ export type KeyPairings = {
 	/** The source elements paired among siblings of one key, in order (by record id): the report warns of each. */
 	twins: ReadonlySet<string>
 	/**
-	 * The instance elements the system tool made (no lineage) that a source element would have paired with by its key,
-	 * left out because `systemElementsPair` is false: by source record id, the instance record id. The source element is
-	 * added beside it.
-	 */
-	displaced: ReadonlyMap<string, string>
-	/**
 	 * Every source element the pass landed on an instance element, by lineage, by key or in order (by source record id,
 	 * the instance record id; the roots left out): what `pinnedMatches` holds for the pairs made by key, and those
 	 * the lineage found.
 	 */
 	matches: ReadonlyMap<string, string>
+}
+
+/**
+ * What the key pass decided, and the instance elements the system tool made (no lineage) that a source element would have
+ * paired with by its key, left out because `systemElementsPair` is false (`displaced`): by source record id, the instance
+ * record id. The source element is added beside it.
+ */
+export type KeyPassResult = KeyPairings & {
+	displaced: ReadonlyMap<string, string>
 }
 
 export type PairByKeyParams = {

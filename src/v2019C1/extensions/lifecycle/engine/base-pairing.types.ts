@@ -82,15 +82,6 @@ export type FindBaseIedParams = {
 	name: string
 }
 
-export type ComposeDisplacedParams = {
-	pinned: ReadonlyMap<string, string | undefined>
-	theirsById: ReadonlyMap<string, AnyTreeRecord>
-	projectById: ReadonlyMap<string, AnyTreeRecord>
-	baseToProject: ReadonlyMap<string, string>
-	projectToBase: ReadonlyMap<string, string>
-	theirsToBase: ReadonlyMap<string, string>
-}
-
 export type ComposeRedirectsParams = {
 	pinned: ReadonlyMap<string, string | undefined>
 	theirsById: ReadonlyMap<string, AnyTreeRecord>
@@ -105,7 +96,6 @@ export type ComposeKeyPairingsParams = {
 	baseToTheirs: ReadonlyMap<string, string>
 	projectLeg: KeyPairings
 	theirsLeg: KeyPairings
-	displaced: ReadonlyMap<string, string>
 }
 
 export type DiffersInContentParams = { from: AnyTreeRecord; to: AnyTreeRecord }
