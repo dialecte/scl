@@ -1,4 +1,5 @@
 import { withoutLeftOut } from './prune-left-out'
+import { reportIedInstance } from './report-ied-instance'
 import { buildReportInstance } from './report-instance'
 import { reportSsd } from './report-ssd'
 
@@ -8,31 +9,21 @@ import { withBasePairing } from '@/v2019C1/extensions/lifecycle/engine/base-pair
 import { assembleReport, diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference-retargets'
 import { specificationRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
-import {
-	describeCarriedIedPlacement,
-	withCompanion,
-} from '@/v2019C1/extensions/lifecycle/layers/ied/carried-ied-placement'
+import { describeCarriedIedPlacement } from '@/v2019C1/extensions/lifecycle/layers/ied/carried-ied-placement'
 import { readFileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication'
 import { withNameClaim } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
 import { planIedOwnership } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership'
-import { readInstanceRedirects } from '@/v2019C1/extensions/lifecycle/layers/ied/instance-redirects'
 import { linkSpecificationBindings } from '@/v2019C1/extensions/lifecycle/layers/ied/link-specification-bindings'
 import { markOtherIedBindings } from '@/v2019C1/extensions/lifecycle/layers/ied/mark-other-ied-bindings'
-import { describeIedCommunication } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
 import { planPlacementReferences } from '@/v2019C1/extensions/lifecycle/layers/ied/placement-references'
 import { readProcessSectionWarning } from '@/v2019C1/extensions/lifecycle/layers/ied/process-section-warning'
 import { readIedSpecification } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-specification'
-import {
-	readSystemRenumbering,
-	withSystemRenumbering,
-} from '@/v2019C1/extensions/lifecycle/layers/ied/renumber-system-elements'
 import { resolveIedScenario } from '@/v2019C1/extensions/lifecycle/layers/ied/resolve-ied-instance'
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 
 import type {
 	ReportFileCommunicationParams,
 	ReportIedParams,
-	ReportIedInstanceParams,
 	ReportIedUpdateParams,
 	ReportSpecificationUpdateParams,
 	WithSpecificationParams,
@@ -236,7 +227,6 @@ async function reportIedUpdate(
 				}),
 			]
 		: []
-	// the specification beside the IED is not paired with the base: the lineage tells what it loses
 	const specification = await reportSpecificationUpdate(query, {
 		...params,
 		removalBase: specificationRemovalBase(held),
@@ -254,69 +244,6 @@ async function reportIedUpdate(
 		specificationGroups: specification.instances.flatMap((instance) => instance.groups),
 	})
 	return withSpecification({ reportInstance, communicationInstances, specification })
-}
-
-/**
- * The report instance of the IED an update changes: its tree diffed with the source's (the root held when the update
- * starts from it), with what the source's Communication part adds for it as companions of the IED's group (not for a
- * fork's own Communication), and how the IED was found.
- */
-async function reportIedInstance(
-	query: Core.Query<Config>,
-	params: ReportIedInstanceParams,
-): Promise<ReportInstance> {
-	const { sourceQuery, iedRef, instance, policy, correlation, removalBase, fileCommunications } =
-		params
-	const { matchKey, namesFollow } = policy
-	const iedDiff = await diff({
-		sourceQuery,
-		targetQuery: query,
-		sourceRootRef: iedRef,
-		instanceRootRef: instance,
-		matchKey,
-		namesFollow,
-		removalBase,
-		diffPolicy: params.diffPolicy,
-		placeholderLineages: params.placeholderLineages,
-		// an IED the update starts from is the source IED's counterpart by decision
-		pinnedRoot: correlation === 'started-from',
-	})
-	// a connection of an access point the IED holds is the project's, as its lineage or the walk's key pass pairs it: the
-	// template's lands on it (read only when the IED's connections are described, not for a fork's own Communication)
-	const redirectMappings = fileCommunications
-		? []
-		: await readInstanceRedirects(query, { instance, matchKey, keyPairings: iedDiff.keyPairings })
-	const communication = fileCommunications
-		? undefined
-		: await describeIedCommunication(query, {
-				sourceQuery,
-				iedRef,
-				anchor: params.anchor,
-				matchKey,
-				diffPolicy: params.diffPolicy,
-				placeholderLineages: params.placeholderLineages,
-				redirectMappings,
-			})
-	const instanceDiff = withCompanion({ instanceDiff: iedDiff, iedRef, companion: communication })
-	const built = await buildReportInstance(query, {
-		instanceDiff,
-		instance,
-		sourceQuery,
-		sourceRef: iedRef,
-	})
-	// how the IED was found: a started-from IED's key pairings are told once, as one warning; a logical node the system
-	// tool made gives way to the device file's of its key, renumbered in that node's group
-	const found = correlation ? { ...built, correlation } : built
-	// given a base the walk adds what the base does not pair, so a logical node the project made gives way in either case
-	if (correlation !== 'started-from' && removalBase.kind !== 'template-base') return found
-	const renumberings = await readSystemRenumbering(query, {
-		sourceQuery,
-		iedRef,
-		instanceRef: toRef(instance) as Scl.Ref<'IED'>,
-		matchKey,
-	})
-	const reportInstance = withSystemRenumbering({ reportInstance: found, renumberings })
-	return reportInstance
 }
 
 /**

@@ -212,7 +212,12 @@ export async function updateProcessSection(
 	// the references the frame gained can point at anything the cascade placed above; a terminal it gained on the
 	// predefined grounded node names the grounded node of its level in that instance
 	for (const [index, { instanceRootRef, cloneMappings }] of frameAdditions.entries()) {
-		await repointAddedReferences(tx, { cloneMappings, instanceRootRef, matchKey })
+		await repointAddedReferences(tx, {
+			cloneMappings,
+			instanceRootRef,
+			matchKey,
+			redirectMappings: params.redirectMappings,
+		})
 		const placedLevels = new Map([
 			...(instanceLevelsList[index] ?? []),
 			[root.id, toRef(instanceRootRef) as Scl.Ref<Scl.ElementsOf>],

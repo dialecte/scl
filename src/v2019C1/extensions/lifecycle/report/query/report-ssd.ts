@@ -4,6 +4,7 @@ import { withPrimaryMoves } from './primary-moves'
 import { reportAsd } from './report-asd'
 import { reportFsd } from './report-fsd'
 import { buildReportInstance } from './report-instance'
+import { linkIedCopies, reportIedCopies } from './report-ssd-ied-copies'
 import { reportTopologyFrame } from './report-topology-frame'
 
 import { throwDialecteError } from '@dialecte/core'
@@ -50,10 +51,12 @@ import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 
 import type { SatelliteFoldTarget } from './cross-cutting-satellites.types'
 import type { PlacementListing } from './placement-listing.types'
+import type { IedCopiesReport } from './report-ssd-ied-copies.types'
 import type {
 	AssertNoCarriedIedsParams,
 	FoldFrameSatellitesParams,
 	ReportCarriedIedsParams,
+	ReportUpdatedIedCopiesParams,
 } from './report-ssd.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
@@ -97,7 +100,9 @@ import type * as Core from '@dialecte/core'
  * instance per IED, after the frame and the primaries, as `report.ied` reports a first placement of an IED (no root,
  * every element added, its connections as companions, a taken name asked for under `collisions: 'refuse'`, which
  * needs decisions); an LNode such an IED implements depends on the IED's group (see `linkCarriedIedBindings`). An
- * update places none. A fork of a scope whose own LNodes are bound to IEDs is refused with `OPTION_NOT_AVAILABLE`
+ * update places none: a template's update (`carriesIeds`) reports the IED copy of each instance it covers as an instance of
+ * its own, after the primaries, and tells of the copies it leaves as they are and the IEDs an instance lacks, never
+ * added again (see `reportIedCopies`). A fork of a scope whose own LNodes are bound to IEDs is refused with `OPTION_NOT_AVAILABLE`
  * (`meta: { option: 'scenario', value: 'fork' }`).
  */
 export async function reportSsd(
@@ -404,12 +409,32 @@ export async function reportSsd(
 		),
 	})
 
+	// an update of the template cascades to the IED copies of each instance it covers: what an instance gains and binds
+	// to a logical node its copy gains goes with the copy
+	const iedCopies = await reportUpdatedIedCopies(query, {
+		...params,
+		scopeRef: root,
+		leftOut: scope.leftOut,
+		firstPlacement,
+		frameInstances,
+		primaryInstances,
+		policy,
+		removalBase,
+	})
+
 	// a primary the revision puts on another level is one move, waiting for the level it lands in
 	const moved = withPrimaryMoves({ frameInstances, primaryInstances, moves: primaryMoves })
 	const report = assembleReport({
-		instances: [...moved.frameInstances, ...moved.primaryInstances, ...carriedInstances],
+		instances: [
+			...moved.frameInstances,
+			...moved.primaryInstances,
+			...carriedInstances,
+			...iedCopies.instances,
+		],
 		templateRoots: moved.frameInstances,
 	})
+	if (iedCopies.warnings.length > 0)
+		report.warnings = [...(report.warnings ?? []), ...iedCopies.warnings]
 	// a level nothing is decided for is the consumer's to choose before anything is written
 	if (placementLevels.some((level) => level.undecided)) report.needsDecisions = true
 	// a carried IED waiting for a name is the consumer's to name before anything is written
@@ -650,6 +675,31 @@ async function reportCarriedIeds(
 		)
 	}
 	return instances
+}
+
+/**
+ * The IED copies of the instances an update covers, linked to what the instances gain: none unless the report carries
+ * IEDs and the update is a template's. Why not `reportIedUpdate` / `reportSpecificationUpdate`: see `reportIedCopies`.
+ */
+async function reportUpdatedIedCopies(
+	query: Core.Query<Config>,
+	params: ReportUpdatedIedCopiesParams,
+): Promise<IedCopiesReport> {
+	const { carriesIeds, firstPlacement, scenario, frameInstances, primaryInstances, ...read } =
+		params
+	const none: IedCopiesReport = { instances: [], byFrame: new Map(), warnings: [] }
+	if (carriesIeds !== true || firstPlacement || (scenario ?? 'template') !== 'template') return none
+	const frames = frameInstances.flatMap((instance) =>
+		instance.rootRef ? [instance.rootRef as Scl.Ref<Scl.ElementsOf>] : [],
+	)
+	const copies = await reportIedCopies(query, { ...read, frames })
+	await linkIedCopies(query, {
+		sourceQuery: read.sourceQuery,
+		copies,
+		frameInstances,
+		primaryInstances,
+	})
+	return copies
 }
 
 /** Whether a carried IED's group waits for the name it is placed under. */

@@ -1,0 +1,64 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" dev:db-id="source-root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<!-- Real is implemented (it lists the file it came from, owned by the project, held with the full right) and connected on N1 with addresses; its PTRC is the LNode of F1 in bay B1, fed by an unbound input -->
+	<Header id="Project" fileType="SCD" uuid="10000000-0000-4000-8000-000000000001" version="1" revision="A"/>
+	<Substation name="S1" uuid="11000000-0000-4000-8000-000000000001">
+		<VoltageLevel name="V1" uuid="11000000-0000-4000-8000-000000000002">
+			<Bay name="B1" uuid="11000000-0000-4000-8000-000000000003">
+				<Function name="F1" uuid="12000000-0000-4000-8000-000000000001" templateUuid="f0000000-0000-4000-8000-000000000001">
+					<LNode iedName="Real" ldInst="LD1" prefix="" lnClass="PTRC" lnInst="1" lnUuid="50000000-0000-4000-8000-000000000002" uuid="80000000-0000-4000-8000-000000000001" templateUuid="81000000-0000-4000-8000-000000000001" dev:db-id="lnode-real">
+						<Private type="eIEC61850-6-100">
+							<eIEC61850-6-100:LNodeSpecNaming sPrefix="Old" sLnClass="PTRC" sLnInst="9"/>
+							<eIEC61850-6-100:LNodeInputs>
+								<eIEC61850-6-100:SourceRef input="Trip" service="GOOSE" pDO="Op" extRefUuid="70000000-0000-4000-8000-000000000001"/>
+							</eIEC61850-6-100:LNodeInputs>
+						</Private>
+					</LNode>
+				</Function>
+			</Bay>
+		</VoltageLevel>
+	</Substation>
+	<Communication>
+		<SubNetwork name="N1" type="8-MMS">
+			<ConnectedAP iedName="Real" apName="AP1" apUuid="31000000-0000-4000-8000-000000000001" dev:db-id="connection-real">
+				<Address><P type="IP">10.0.0.1</P></Address>
+				<GSE ldInst="LD1" cbName="GooseOut" cbUuid="60000000-0000-4000-8000-000000000001" dev:db-id="gse-real">
+					<Address><P type="MAC-Address">01-0C-CD-01-00-01</P></Address>
+					<MinTime>10</MinTime>
+				</GSE>
+				<PhysConn type="Connection"><P type="Port">1</P></PhysConn>
+			</ConnectedAP>
+			<ConnectedAP iedName="Other" apName="AP1">
+				<Address><P type="IP">10.0.0.2</P></Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="Real" owner="Project" engRight="full" originalSclVersion="2007" originalSclRevision="B" originalSclRelease="4" uuid="20000000-0000-4000-8000-000000000001" templateUuid="2a000000-0000-4000-8000-000000000001" dev:db-id="selected-ied">
+		<Services/>
+		<AccessPoint name="AP1" uuid="31000000-0000-4000-8000-000000000001"><Server><Authentication/>
+			<LDevice inst="LD1" uuid="40000000-0000-4000-8000-000000000001">
+				<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type" uuid="50000000-0000-4000-8000-000000000001">
+					<GSEControl name="GooseOut" appID="GooseOut" uuid="60000000-0000-4000-8000-000000000001"/>
+				</LN0>
+				<LN lnClass="PTRC" inst="1" lnType="PTRC_Type" uuid="50000000-0000-4000-8000-000000000002">
+					<Inputs>
+						<ExtRef intAddr="Trip" pDO="Op" pServT="GOOSE" uuid="70000000-0000-4000-8000-000000000001"/>
+					</Inputs>
+				</LN>
+			</LDevice>
+		</Server></AccessPoint>
+		<IEDSourceFiles><SclFileReference fileType="ICD" fileName="vendor" fileUuid="10000000-0000-4000-8000-000000000003" version="1" revision="0"/></IEDSourceFiles>
+		<MinRequestedSCDFiles><SclFileReference fileType="SCD" fileName="project" fileUuid="10000000-0000-4000-8000-000000000001" version="1" revision="A"/></MinRequestedSCDFiles>
+	</IED>
+	<IED name="Other" uuid="20000000-0000-4000-8000-000000000002">
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD1">
+			<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type"/>
+		</LDevice></Server></AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_Type" lnClass="LLN0"><DO name="Mod" type="ENC_Type"/></LNodeType>
+		<LNodeType id="PTRC_Type" lnClass="PTRC"><DO name="Op" type="ACT_Type"/></LNodeType>
+		<DOType id="ENC_Type" cdc="ENC"><DA name="stVal" bType="Enum" type="Beh_Enum" fc="ST"/></DOType>
+		<DOType id="ACT_Type" cdc="ACT"><DA name="general" bType="BOOLEAN" fc="ST"/></DOType>
+		<EnumType id="Beh_Enum"><EnumVal ord="1">on</EnumVal></EnumType>
+	</DataTypeTemplates>
+</SCL>

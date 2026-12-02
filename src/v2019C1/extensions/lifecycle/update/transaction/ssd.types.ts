@@ -7,6 +7,7 @@ import type {
 	IedCollisions,
 	InputProposals,
 	LifecycleScenario,
+	TakeOvers,
 } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type {
 	DecisionGroup,
@@ -48,6 +49,8 @@ export type UpdateSsdParams = {
 	collisions?: IedCollisions
 	/** Which inputs of the carried IEDs the report proposes are bound: see `InputProposals`. Default `'none'`. */
 	inputProposals?: InputProposals
+	/** The values the project keeps that the consumer takes the template's for (`Resolution.takeOver`). */
+	takeOver?: TakeOvers
 	/** The type of file the template is, as the report read it: recorded in the provenance. Default `SSD`. */
 	fileType?: SclFileType
 }

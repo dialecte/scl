@@ -18,9 +18,10 @@ import type * as Core from '@dialecte/core'
  *   a source); receivers and report clients by `clientRefs`; the source unchanged;
  * - `'IID'`: a real IED for its configuration tool to change and hand back: the IED alone as the project holds it, every
  *   binding kept as it is and those to an IED the file does not hold listed, its own communication with its addresses, the
- *   data types it needs, its owner written as the project when it holds none; the source unchanged.
+ *   data types it needs, its owner written as the project when it holds none; the source unchanged;
+ * - `'ICD'`: a real IED as a process ICD, the device type of a project's IED as a template (see `extractRealIed`).
  *
- * @intent export an IED into an ISD, export an IED into a CID, export an IED into an IID, write a CID for one IED, write an IID for one IED, extract a real IED for its configuration tool, export the
+ * @intent export an IED into an ISD, export an IED into a CID, export an IED into an IID, export an IED into a process ICD, write a CID for one IED, write an IID for one IED, extract a real IED for its configuration tool, export the
  * communication part of one IED
  */
 export async function ied(
@@ -32,11 +33,12 @@ export async function ied(
 			return extractIsd(tx, params)
 		case 'CID':
 		case 'IID':
+		case 'ICD':
 			return extractRealIed(tx, params)
 		default:
 			throwDialecteError(SCL_ERRORS.OPTION_NOT_AVAILABLE, {
 				meta: { option: 'fileType', value: String((params as { fileType?: unknown }).fileType) },
-				detail: 'extract.ied: an ISD, a CID or an IID is written',
+				detail: 'extract.ied: an ISD, a CID, an IID or an ICD is written',
 			})
 	}
 }

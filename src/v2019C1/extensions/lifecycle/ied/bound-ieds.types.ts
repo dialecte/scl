@@ -5,6 +5,8 @@ import type { SsdExtractScope } from '@/v2019C1/extensions/lifecycle/extract/tra
 export type BoundIedsParams = {
 	/** The scope an SSD extract writes: a Substation, a VoltageLevel or a Bay. */
 	scopeRef: SsdExtractScope
+	/** The classification of the document's IEDs when the caller holds it already: read once for many scopes. */
+	classifications?: readonly IedClassification[]
 }
 
 /** The LNodes on one side of the scope tied to an IED, in document order. */
@@ -53,4 +55,10 @@ export type SideOfParams = {
 	specified: readonly LNodeTie[]
 	/** Which side of the scope a tie is kept for. */
 	keep: (tie: LNodeTie) => boolean
+}
+
+/** What `boundIedsOfEach` takes: the scopes read together, and the classification when the caller holds it. */
+export type BoundIedsOfEachParams = {
+	scopeRefs: readonly BoundIedsParams['scopeRef'][]
+	classifications?: readonly IedClassification[]
 }

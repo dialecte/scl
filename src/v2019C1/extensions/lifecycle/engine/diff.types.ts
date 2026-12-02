@@ -11,6 +11,10 @@ import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { IedOwnershipTaken } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership.types'
 import type { PlacementCutWarning } from '@/v2019C1/extensions/lifecycle/layers/ied/placement-references.types'
+import type {
+	IedChangesNotApplied,
+	IedNotInInstance,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/ssd-ied-instances.types'
 import type { ProcessReferenceFamily } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/reference-closure.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type { CommitRefusal } from '@/v2019C1/hooks/before-commit/commit-plan.types'
@@ -684,6 +688,10 @@ export type ReportWarning =
 			attribute: string
 			uuid: string
 	  }
+	/** An update of a substation template: an IED of an instance the template's IED has no copy of (never added again). */
+	| IedNotInInstance
+	/** An update of a substation template: an IED copy it leaves as it is, with what it would have changed in it. */
+	| IedChangesNotApplied
 
 /**
  * A user's choice on one decision group. Either a plain accept/skip, or an object

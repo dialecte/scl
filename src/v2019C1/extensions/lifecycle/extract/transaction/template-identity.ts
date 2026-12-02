@@ -7,7 +7,11 @@ import { TEMPLATE_NAME } from '@/v2019C1/constants'
 import { finalizeClonedIdentity } from '@/v2019C1/extensions/lifecycle/cross-cutting/finalize-cloned-identity'
 import { TEMPLATE_ISD_IED_NAME } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-placement.constants'
 
-import type { TemplateIdentityParams, TemplateNamingParams } from './template-identity.types'
+import type {
+	ProcessIcdNamingParams,
+	TemplateIdentityParams,
+	TemplateNamingParams,
+} from './template-identity.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 
@@ -59,6 +63,49 @@ export async function nameTemplate(
 		if (besideCount.get(siblingKey({ record: level })) !== 1) continue
 		await tx.update(level, { attributes: { name: TEMPLATE_NAME } })
 	}
+}
+
+/**
+ * The identity of a process ICD: the IED and its connections a uuid of their own, no lineage; the process part keeping the
+ * project's identifiers and lineage, the references it holds to the IED repointed onto the IED's new uuids.
+ */
+export async function writeProcessIcdIdentity(
+	tx: Core.Transaction<Config>,
+	params: TemplateIdentityParams,
+): Promise<void> {
+	const { iedMappings, processMappings } = params
+	await finalizeClonedIdentity(tx, {
+		cloneMappings: iedMappings,
+		mode: 'strip',
+		unlinked: new Set(iedMappings.map((mapping) => mapping.source.id ?? '')),
+	})
+	await finalizeClonedIdentity(tx, {
+		cloneMappings: processMappings,
+		mode: 'keep',
+		redirectMappings: iedMappings.flatMap(function redirectOf(mapping) {
+			const sourceUuid = mapping.source.attributes.find(
+				(attribute) => attribute.name === 'uuid',
+			)?.value
+			return sourceUuid ? [{ sourceUuid, target: mapping.target }] : []
+		}),
+	})
+}
+
+/**
+ * Name a process ICD for no project: its IED `TEMPLATE`, and the top level of its process part (the substation, line or
+ * process) `TEMPLATE` when it is the only one at the top; the levels below keep their names. The references naming them
+ * follow at the commit.
+ */
+export async function nameProcessIcd(
+	tx: Core.Transaction<Config>,
+	params: ProcessIcdNamingParams,
+): Promise<void> {
+	await tx.update(params.ied, { attributes: { name: TEMPLATE_NAME } })
+	// a name is unique among those of its level: several top levels side by side keep theirs
+	const [only, ...others] = params.topLevels
+	if (!only || others.length > 0) return
+	const mapping = params.processMappings.find((candidate) => candidate.source.id === only.id)
+	if (mapping) await tx.any.update(mapping.target, { attributes: { name: TEMPLATE_NAME } })
 }
 
 /** The process targets (record ids) keeping their lineage: a function or an application, and what it holds. */

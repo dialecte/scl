@@ -1,0 +1,59 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" dev:db-id="source-root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<!-- Real is implemented; its PTRC is the LNode of F1 in bay B1; an application composes F1 and F3 of Other, another F3 only; a role names F1 and F3 -->
+	<Header id="Project" fileType="SCD" uuid="10000000-0000-4000-8000-000000000001" version="1" revision="A"/>
+	<Substation name="S1" uuid="11000000-0000-4000-8000-000000000001">
+		<VoltageLevel name="V1" uuid="11000000-0000-4000-8000-000000000002">
+			<Bay name="B1" uuid="11000000-0000-4000-8000-000000000003">
+				<Private type="eIEC61850-6-100">
+					<eIEC61850-6-100:Application name="Protection" uuid="16000000-0000-4000-8000-000000000001">
+						<eIEC61850-6-100:FunctionRole name="Main">
+							<eIEC61850-6-100:FunctionRoleContent>
+								<eIEC61850-6-100:FunctionRef function="S1/V1/B1/F1" functionUuid="12000000-0000-4000-8000-000000000001"/>
+								<eIEC61850-6-100:FunctionRef function="S1/V1/B2/F3" functionUuid="12000000-0000-4000-8000-000000000003" dev:db-id="application-reference-to-f3"/>
+							</eIEC61850-6-100:FunctionRoleContent>
+						</eIEC61850-6-100:FunctionRole>
+					</eIEC61850-6-100:Application>
+					<eIEC61850-6-100:Application name="Remote" uuid="16000000-0000-4000-8000-000000000002" dev:db-id="application-of-f3-only">
+						<eIEC61850-6-100:FunctionRole name="Main">
+							<eIEC61850-6-100:FunctionRoleContent>
+								<eIEC61850-6-100:FunctionRef function="S1/V1/B2/F3" functionUuid="12000000-0000-4000-8000-000000000003"/>
+							</eIEC61850-6-100:FunctionRoleContent>
+						</eIEC61850-6-100:FunctionRole>
+					</eIEC61850-6-100:Application>
+					<eIEC61850-6-100:AllocationRole name="BayController" uuid="17000000-0000-4000-8000-000000000001">
+						<eIEC61850-6-100:FunctionRef function="S1/V1/B1/F1" functionUuid="12000000-0000-4000-8000-000000000001"/>
+						<eIEC61850-6-100:FunctionRef function="S1/V1/B2/F3" functionUuid="12000000-0000-4000-8000-000000000003" dev:db-id="role-reference-to-f3"/>
+					</eIEC61850-6-100:AllocationRole>
+				</Private>
+				<Function name="F1" uuid="12000000-0000-4000-8000-000000000001">
+					<LNode iedName="Real" ldInst="LD1" prefix="" lnClass="PTRC" lnInst="1" lnUuid="50000000-0000-4000-8000-000000000002"/>
+				</Function>
+			</Bay>
+			<Bay name="B2" uuid="11000000-0000-4000-8000-000000000004">
+				<Function name="F3" uuid="12000000-0000-4000-8000-000000000003">
+					<LNode iedName="Other" ldInst="LD1" prefix="" lnClass="CILO" lnInst="1" lnUuid="5b000000-0000-4000-8000-000000000001"/>
+				</Function>
+			</Bay>
+		</VoltageLevel>
+	</Substation>
+	<IED name="Real" uuid="20000000-0000-4000-8000-000000000001" dev:db-id="selected-ied">
+		<AccessPoint name="AP1" uuid="31000000-0000-4000-8000-000000000001"><Server><Authentication/>
+			<LDevice inst="LD1" uuid="40000000-0000-4000-8000-000000000001">
+				<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type" uuid="50000000-0000-4000-8000-000000000001"/>
+				<LN lnClass="PTRC" inst="1" lnType="PTRC_Type" uuid="50000000-0000-4000-8000-000000000002"/>
+			</LDevice>
+		</Server></AccessPoint>
+		<IEDSourceFiles><SclFileReference fileType="ICD" fileName="vendor" fileUuid="10000000-0000-4000-8000-000000000003" version="1" revision="0"/></IEDSourceFiles>
+	</IED>
+	<IED name="Other" uuid="20000000-0000-4000-8000-000000000002">
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD1">
+			<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type"/>
+			<LN lnClass="CILO" inst="1" lnType="CILO_Type" uuid="5b000000-0000-4000-8000-000000000001"/>
+		</LDevice></Server></AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_Type" lnClass="LLN0"/>
+		<LNodeType id="PTRC_Type" lnClass="PTRC"/>
+		<LNodeType id="CILO_Type" lnClass="CILO"/>
+	</DataTypeTemplates>
+</SCL>

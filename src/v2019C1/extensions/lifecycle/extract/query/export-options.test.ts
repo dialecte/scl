@@ -27,7 +27,7 @@ const partialRefusal = {
 describe('query.lifecycle.exportOptions - the files an IED can be exported as', () => {
 	const testCases: SclTest.TestCases<TestCase> = {
 		// Selected is a real IED whose connection holds an address
-		'real IED with an address -> CID and IID offered, ISD refused as for an implemented IED': {
+		'real IED with an address -> CID, IID and ICD offered, ISD refused as for an implemented IED': {
 			sourceXml: RealIedConnectedXml,
 			expected: [
 				{
@@ -37,27 +37,30 @@ describe('query.lifecycle.exportOptions - the files an IED can be exported as', 
 				},
 				{ fileType: 'CID', offered: true },
 				{ fileType: 'IID', offered: true },
+				{ fileType: 'ICD', offered: true },
 			],
 		},
 		// Selected is a real IED whose only connection holds no address
-		'real IED whose connection holds no address -> CID refused as not connected, IID offered': {
-			sourceXml: RealIedConnectionWithoutAddressXml,
-			expected: [
-				{
-					fileType: 'ISD',
-					offered: false,
-					refusal: { key: 'IED_NOT_SPECIFICATION', meta: { ied: selectedIedRef } },
-				},
-				{
-					fileType: 'CID',
-					offered: false,
-					refusal: { key: 'IED_NOT_CONNECTED', meta: { ied: selectedIedRef } },
-				},
-				{ fileType: 'IID', offered: true },
-			],
-		},
+		'real IED whose connection holds no address -> CID refused as not connected, IID and ICD offered':
+			{
+				sourceXml: RealIedConnectionWithoutAddressXml,
+				expected: [
+					{
+						fileType: 'ISD',
+						offered: false,
+						refusal: { key: 'IED_NOT_SPECIFICATION', meta: { ied: selectedIedRef } },
+					},
+					{
+						fileType: 'CID',
+						offered: false,
+						refusal: { key: 'IED_NOT_CONNECTED', meta: { ied: selectedIedRef } },
+					},
+					{ fileType: 'IID', offered: true },
+					{ fileType: 'ICD', offered: true },
+				],
+			},
 		// Selected is connected with an address, engRight fix, owned by OtherProject; the document's Header id is ProjectSource
-		'IED received with the fix right, owned by another project -> CID and IID refused as held partly':
+		'IED received with the fix right, owned by another project -> CID, IID and ICD refused as held partly':
 			{
 				sourceXml: RealIedReceivedFixXml,
 				expected: [
@@ -68,10 +71,11 @@ describe('query.lifecycle.exportOptions - the files an IED can be exported as', 
 					},
 					{ fileType: 'CID', offered: false, refusal: partialRefusal },
 					{ fileType: 'IID', offered: false, refusal: partialRefusal },
+					{ fileType: 'ICD', offered: false, refusal: partialRefusal },
 				],
 			},
 		// Selected is a specification IED
-		'specification IED -> ISD offered, CID and IID refused as not a real IED': {
+		'specification IED -> ISD offered, CID, IID and ICD refused as not a real IED': {
 			sourceXml: SpecificationIedConnectedXml,
 			expected: [
 				{ fileType: 'ISD', offered: true },
@@ -85,10 +89,15 @@ describe('query.lifecycle.exportOptions - the files an IED can be exported as', 
 					offered: false,
 					refusal: { key: 'IED_NOT_IMPLEMENTED', meta: { ied: selectedIedRef } },
 				},
+				{
+					fileType: 'ICD',
+					offered: false,
+					refusal: { key: 'IED_NOT_IMPLEMENTED', meta: { ied: selectedIedRef } },
+				},
 			],
 		},
 		// Selected is a specification IED with engRight fix, owned by OtherProject
-		'specification IED with the fix right, owned by another project -> ISD offered, CID and IID refused as not a real IED':
+		'specification IED with the fix right, owned by another project -> ISD offered, CID, IID and ICD refused as not a real IED':
 			{
 				sourceXml: SpecificationIedReceivedFixXml,
 				expected: [
@@ -100,6 +109,11 @@ describe('query.lifecycle.exportOptions - the files an IED can be exported as', 
 					},
 					{
 						fileType: 'IID',
+						offered: false,
+						refusal: { key: 'IED_NOT_IMPLEMENTED', meta: { ied: selectedIedRef } },
+					},
+					{
+						fileType: 'ICD',
 						offered: false,
 						refusal: { key: 'IED_NOT_IMPLEMENTED', meta: { ied: selectedIedRef } },
 					},

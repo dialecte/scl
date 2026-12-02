@@ -28,6 +28,7 @@ import type {
 	MovedOutsideParams,
 	OwningIed,
 	OwningIedsParams,
+	ListOtherIedImpactsParams,
 	OtherIedImpacts,
 	Subscription,
 } from './other-ied-impacts.types'
@@ -99,6 +100,35 @@ export async function readOtherIedImpacts(
 	const impacts = [...listed.values()]
 	const deciding = impacts.filter((impact) => !impact.kept)
 	return { impacts, decidingGroupIds: new Set(deciding.map((impact) => impact.groupId)) }
+}
+
+/**
+ * What an IED update would change in another IED is listed before the decision, the groups bringing it waiting for one
+ * (a group already waiting keeps its reason). An ssd update reads it per IED copy it cascades to: each instance on its
+ * own, the groups it holds the only ones.
+ */
+export async function listOtherIedImpacts(
+	query: Core.Query<Config>,
+	params: ListOtherIedImpactsParams,
+): Promise<OtherIedImpact[]> {
+	const { report, verb } = params
+	const listed: OtherIedImpact[] = []
+	const impactReports =
+		verb === 'ied'
+			? [report]
+			: verb === 'ssd'
+				? report.instances.map((instance) => ({ ...report, instances: [instance] }))
+				: []
+	for (const impactReport of impactReports) {
+		const { impacts, decidingGroupIds } = await readOtherIedImpacts(query, { report: impactReport })
+		for (const group of allGroups(impactReport)) {
+			if (!decidingGroupIds.has(group.id)) continue
+			group.requiresDecision ??= 'changes-another-ied'
+			group.suggestedAction = 'skip'
+		}
+		listed.push(...impacts)
+	}
+	return listed
 }
 
 /**

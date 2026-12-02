@@ -22,7 +22,7 @@ import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/remova
 import { assertTakeOversOffered } from '@/v2019C1/extensions/lifecycle/engine/value-ownership'
 import { compareFileIdentity } from '@/v2019C1/extensions/lifecycle/file-identity'
 import { assertInputProposalsOffered } from '@/v2019C1/extensions/lifecycle/layers/ied/input-proposals'
-import { readOtherIedImpacts } from '@/v2019C1/extensions/lifecycle/layers/ied/other-ied-impacts'
+import { listOtherIedImpacts } from '@/v2019C1/extensions/lifecycle/layers/ied/other-ied-impacts'
 import { assertMappingsCoherent, createReportPass } from '@/v2019C1/extensions/lifecycle/mapping'
 import {
 	assertRevisionBaseFits,
@@ -173,19 +173,10 @@ export async function report(
 
 	// what a removal makes the delete hooks do outside it, read before anything is decided
 	await listRemovalSideEffects(query, { groups: allGroups(report) })
-	// what an IED update would change in another IED is listed before the decision, the groups bringing it waiting for
-	// one (a group already waiting keeps its reason)
-	if (target.verb === 'ied') {
-		const { impacts, decidingGroupIds } = await readOtherIedImpacts(query, { report })
-		for (const group of allGroups(report)) {
-			if (!decidingGroupIds.has(group.id)) continue
-			group.requiresDecision ??= 'changes-another-ied'
-			group.suggestedAction = 'skip'
-		}
-		if (impacts.length > 0) {
-			report.otherIedImpacts = impacts
-			report.needsDecisions = true
-		}
+	const otherIedImpacts = await listOtherIedImpacts(query, { report, verb: target.verb })
+	if (otherIedImpacts.length > 0) {
+		report.otherIedImpacts = otherIedImpacts
+		report.needsDecisions = true
 	}
 
 	// a mapping nothing is decided for is the consumer's to choose before anything is written
