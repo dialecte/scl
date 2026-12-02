@@ -4,7 +4,7 @@ import { toRef } from '@dialecte/core/helpers'
 
 import { SPECIFIED_IED_NAME_ATTRIBUTE } from '@/v2019C1/constants/lnode-spec-naming'
 import { isAssignedToIed } from '@/v2019C1/extensions/data-model/naming/lnode-naming'
-import { readCarriedLNodes } from '@/v2019C1/extensions/lifecycle/layers/topology/read-carried-lnodes'
+import { readCarriedLNodesOfEach } from '@/v2019C1/extensions/lifecycle/layers/topology/read-carried-lnodes'
 import { readSpecNamings } from '@/v2019C1/extensions/reference/query/build/read-spec-namings'
 import { readImplementations } from '@/v2019C1/extensions/reference/query/resolve/read-implementations'
 import { readAttribute } from '@/v2019C1/helpers'
@@ -12,6 +12,7 @@ import { readAttribute } from '@/v2019C1/helpers'
 import type {
 	BoundIed,
 	BoundIeds,
+	BoundIedsOfEachParams,
 	BoundIedsParams,
 	BoundLNodes,
 	FoldBoundIedsParams,
@@ -43,24 +44,42 @@ export async function boundIeds(
 	query: Core.Query<Config>,
 	params: BoundIedsParams,
 ): Promise<BoundIeds> {
-	const { lnodes, carried } = await readCarriedLNodes(query, { scopeRef: params.scopeRef })
-	const classifications = await classifyIeds(query)
+	const [bound] = await boundIedsOfEach(query, {
+		scopeRefs: [params.scopeRef],
+		classifications: params.classifications,
+	})
+	return bound ?? { ieds: [] }
+}
+
+/**
+ * `boundIeds` of several scopes (the instances of a template's frame): the document's LNodes, the IEDs' classification,
+ * their implementations and specified namings are read once for all of them (`readCarriedLNodesOfEach`), then each
+ * scope's ties are folded in memory. What a scope's applications compose is read per scope.
+ *
+ * @internal
+ */
+export async function boundIedsOfEach(
+	query: Core.Query<Config>,
+	params: BoundIedsOfEachParams,
+): Promise<BoundIeds[]> {
+	const { lnodes, carried } = await readCarriedLNodesOfEach(query, { scopeRefs: params.scopeRefs })
+	const classifications = params.classifications ?? (await classifyIeds(query))
+	// the LNodes are the document's: their implementations and specified namings are read once for every scope
 	const { byLNode } = await readImplementations(query, { lnodes, classifications })
 	const namings = await readSpecNamings(query, { lnodes })
-	const specifiedOn = lnodes.map(function specifiedIedName(_lnode, position) {
-		const naming = namings[position]
-		return naming
-			? readAttribute({ record: naming, name: SPECIFIED_IED_NAME_ATTRIBUTE, defaults: 'none' })
-			: undefined
-	})
 	const ties = lnodes.map(function tiesOf(lnode, position): LNodeTie {
+		const naming = namings[position]
 		return {
 			lnode: toRef(lnode) as Scl.Ref<'LNode'>,
 			implementer: byLNode.get(lnode.id)?.ied.id,
-			specifiedOn: specifiedOn[position],
+			specifiedOn: naming
+				? readAttribute({ record: naming, name: SPECIFIED_IED_NAME_ATTRIBUTE, defaults: 'none' })
+				: undefined,
 		}
 	})
-	return { ieds: foldBoundIeds({ ties, carried, classifications }) }
+	return carried.map((carriedOfScope) => ({
+		ieds: foldBoundIeds({ ties, carried: carriedOfScope, classifications }),
+	}))
 }
 
 /**

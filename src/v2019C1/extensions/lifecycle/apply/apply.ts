@@ -236,6 +236,7 @@ async function applySsd(
 		decisionMappings: target.resolution?.mappings,
 		collisions: target.collisions,
 		inputProposals: target.resolution?.inputProposals,
+		takeOver: target.resolution?.takeOver,
 		fileType: report.target?.fileType,
 	})
 	return { verb: 'ssd', applications, functions, ieds }
