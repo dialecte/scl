@@ -1,0 +1,115 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Substation name="S1">
+		<Function name="F1">
+			<LNode dev:db-id="lnode-target" uuid="10000000-0000-4000-8000-000000000001" iedName="T" ldInst="LD0" prefix="" lnClass="XSWI" lnInst="1" lnUuid="20000000-0000-4000-8000-000000000001" lnType="XSWI_T">
+				<Private type="eIEC61850-6-100">
+					<eIEC61850-6-100:LNodeSpecNaming sLnClass="XSWI" sLnInst="1" />
+				</Private>
+			</LNode>
+			<LNode dev:db-id="lnode-b" uuid="10000000-0000-4000-8000-000000000002" iedName="B" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" lnUuid="20000000-0000-4000-8000-000000000002" lnType="GGIO_T">
+				<Private type="eIEC61850-6-100">
+					<eIEC61850-6-100:LNodeInputs>
+						<eIEC61850-6-100:SourceRef dev:db-id="b-source" input="State" sourceLNodeUuid="10000000-0000-4000-8000-000000000001" sourceDoName="Pos" extRefUuid="30000000-0000-4000-8000-000000000002" />
+					</eIEC61850-6-100:LNodeInputs>
+				</Private>
+			</LNode>
+			<LNode dev:db-id="lnode-c" uuid="10000000-0000-4000-8000-000000000003" iedName="C" ldInst="LD0" prefix="" lnClass="CSWI" lnInst="1" lnUuid="20000000-0000-4000-8000-000000000003" lnType="CSWI_T">
+				<Private type="eIEC61850-6-100">
+					<eIEC61850-6-100:LNodeOutputs>
+						<eIEC61850-6-100:ControlRef dev:db-id="c-control-addr" output="Trip" controlledLNodeUuid="10000000-0000-4000-8000-000000000001" controlledDoName="Pos" extCtrlAddr="C/LD0/CSWI1.Trip" />
+						<eIEC61850-6-100:ControlRef dev:db-id="c-control" output="Close" controlledLNodeUuid="10000000-0000-4000-8000-000000000001" controlledDoName="Pos" extCtrlUuid="30000000-0000-4000-8000-000000000003" />
+					</eIEC61850-6-100:LNodeOutputs>
+				</Private>
+			</LNode>
+			<LNode dev:db-id="lnode-d" uuid="10000000-0000-4000-8000-000000000004" iedName="None" ldInst="LD0" prefix="" lnClass="CSWI" lnInst="2">
+				<Private type="eIEC61850-6-100">
+					<eIEC61850-6-100:LNodeOutputs>
+						<eIEC61850-6-100:ControlRef dev:db-id="d-control" output="Close" controlledLNodeUuid="10000000-0000-4000-8000-000000000001" controlledDoName="Pos" />
+					</eIEC61850-6-100:LNodeOutputs>
+				</Private>
+			</LNode>
+		</Function>
+	</Substation>
+	<IED name="Q" dev:db-id="ied-q">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication />
+				<LDevice inst="LD0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+						<DataSet name="DS"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" /></DataSet>
+						<GSEControl name="GCB" appID="Q-GCB" confRev="10000" datSet="DS"><IEDName apRef="AP1" dev:db-id="registration-q">T</IEDName></GSEControl>
+					</LN0>
+					<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" />
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="T" dev:db-id="ied-target">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication />
+				<LDevice inst="LD0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+						<DataSet name="DS"><FCDA ldInst="LD0" prefix="" lnClass="XSWI" lnInst="1" doName="Pos" daName="stVal" fc="ST" /><FCDA ldInst="LD0" prefix="" lnClass="XSWI" lnInst="1" doName="Pos" daName="q" fc="ST" /></DataSet>
+						<GSEControl name="GCB" appID="T-GCB" confRev="10000" datSet="DS" dev:db-id="target-gcb"><IEDName apRef="AP1">B</IEDName><IEDName apRef="AP1">X</IEDName></GSEControl>
+					</LN0>
+					<LN dev:db-id="target-ln" lnClass="XSWI" inst="1" prefix="" lnType="XSWI_T" uuid="20000000-0000-4000-8000-000000000001">
+						<Inputs><ExtRef dev:db-id="target-ext-other" intAddr="Trip.general" iedName="Q" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="GCB" pDO="Op" /></Inputs>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="B" dev:db-id="ied-b">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication />
+				<LDevice inst="LD0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" />
+					<LN dev:db-id="b-ln" lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="20000000-0000-4000-8000-000000000002">
+						<Inputs>
+							<ExtRef dev:db-id="b-ext-stval" uuid="30000000-0000-4000-8000-000000000002" intAddr="State.stVal" iedName="T" ldInst="LD0" prefix="" lnClass="XSWI" lnInst="1" doName="Pos" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="GCB" pDO="Pos" />
+							<ExtRef dev:db-id="b-ext-q" uuid="30000000-0000-4000-8000-000000000012" intAddr="State.q" iedName="T" ldInst="LD0" prefix="" lnClass="XSWI" lnInst="1" doName="Pos" daName="q" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="GCB" pDO="Pos" />
+						</Inputs>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="C" dev:db-id="ied-c">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication />
+				<LDevice inst="LD0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" />
+					<LN dev:db-id="c-ln" lnClass="CSWI" inst="1" prefix="" lnType="CSWI_T" uuid="20000000-0000-4000-8000-000000000003">
+						<Outputs><ExtCtrl dev:db-id="c-ext-ctrl" uuid="30000000-0000-4000-8000-000000000003" intAddr="Close" iedName="T" ldInst="LD0" prefix="" lnClass="XSWI" lnInst="1" doName="Pos" /><ExtCtrl dev:db-id="c-ext-ctrl-addr" intAddr="Trip" iedName="T" ldInst="LD0" prefix="" lnClass="XSWI" lnInst="1" doName="Pos" /></Outputs>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="X" engRight="fix" dev:db-id="ied-x">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication />
+				<LDevice inst="LD0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" />
+					<LN dev:db-id="x-ln" lnClass="GGIO" inst="2" prefix="" lnType="GGIO_T">
+						<Inputs><ExtRef dev:db-id="x-ext" intAddr="Watch.stVal" iedName="T" ldInst="LD0" prefix="" lnClass="XSWI" lnInst="1" doName="Pos" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="GCB" pDO="Pos" /></Inputs>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T" /></LNodeType>
+		<LNodeType id="PTOC_T" lnClass="PTOC"><DO name="Op" type="ACT_T" /></LNodeType>
+		<LNodeType id="XSWI_T" lnClass="XSWI"><DO name="Pos" type="DPC_T" /></LNodeType>
+		<LNodeType id="GGIO_T" lnClass="GGIO"><DO name="Beh" type="ENS_T" /></LNodeType>
+		<LNodeType id="CSWI_T" lnClass="CSWI"><DO name="Pos" type="DPC_T" /></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="Enum" /></DOType>
+		<DOType id="ACT_T" cdc="ACT"><DA name="general" fc="ST" bType="BOOLEAN" /></DOType>
+		<DOType id="DPC_T" cdc="DPC"><DA name="stVal" fc="ST" bType="Dbpos" /><DA name="q" fc="ST" bType="Quality" /></DOType>
+	</DataTypeTemplates>
+</SCL>

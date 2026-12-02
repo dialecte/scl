@@ -1,0 +1,115 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Substation name="S1">
+		<Function name="F1">
+			<LNode dev:db-id="lnode-p" uuid="10000000-0000-4000-8000-000000000011" iedName="P" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" lnUuid="20000000-0000-4000-8000-000000000011" lnType="PTOC_T" />
+			<LNode dev:db-id="lnode-q" uuid="10000000-0000-4000-8000-000000000012" iedName="Q" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" lnUuid="20000000-0000-4000-8000-000000000012" lnType="PTOC_T" />
+			<LNode dev:db-id="lnode-r" uuid="10000000-0000-4000-8000-000000000013" iedName="R" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" lnUuid="20000000-0000-4000-8000-000000000013" lnType="PTOC_T" />
+			<LNode dev:db-id="lnode-s" uuid="10000000-0000-4000-8000-000000000014" iedName="S" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" lnUuid="20000000-0000-4000-8000-000000000014" lnType="PTOC_T" />
+			<LNode dev:db-id="lnode-target" uuid="10000000-0000-4000-8000-000000000002" iedName="T" ldInst="LD0" prefix="" lnClass="XSWI" lnInst="1" lnUuid="20000000-0000-4000-8000-000000000002" lnType="XSWI_T">
+				<Private type="eIEC61850-6-100">
+					<eIEC61850-6-100:LNodeSpecNaming sLnClass="XSWI" sLnInst="1" />
+					<eIEC61850-6-100:LNodeInputs>
+						<eIEC61850-6-100:SourceRef dev:db-id="target-source-p" input="TripP" sourceLNodeUuid="10000000-0000-4000-8000-000000000011" sourceDoName="Op" extRefUuid="30000000-0000-4000-8000-000000000011" />
+						<eIEC61850-6-100:SourceRef dev:db-id="target-source-q" input="TripQ" sourceLNodeUuid="10000000-0000-4000-8000-000000000012" sourceDoName="Op" extRefUuid="30000000-0000-4000-8000-000000000012" />
+						<eIEC61850-6-100:SourceRef dev:db-id="target-source-r" input="TripR" sourceLNodeUuid="10000000-0000-4000-8000-000000000013" sourceDoName="Op" extRefUuid="30000000-0000-4000-8000-000000000013" />
+						<eIEC61850-6-100:SourceRef dev:db-id="target-source-s" input="TripS" sourceLNodeUuid="10000000-0000-4000-8000-000000000014" sourceDoName="Op" extRefUuid="30000000-0000-4000-8000-000000000014" />
+					</eIEC61850-6-100:LNodeInputs>
+				</Private>
+			</LNode>
+		</Function>
+	</Substation>
+	<Communication>
+		<SubNetwork name="N" type="8-MMS">
+			<ConnectedAP iedName="P" apName="AP1"><Address><P type="IP">10.0.0.1</P></Address><GSE ldInst="LD0" cbName="GCB" dev:db-id="gse-p" /></ConnectedAP>
+			<ConnectedAP iedName="Q" apName="AP1"><Address><P type="IP">10.0.0.2</P></Address><GSE ldInst="LD0" cbName="GCB" dev:db-id="gse-q" /></ConnectedAP>
+			<ConnectedAP iedName="R" apName="AP1"><Address><P type="IP">10.0.0.3</P></Address><GSE ldInst="LD0" cbName="GCB" dev:db-id="gse-r" /></ConnectedAP>
+			<ConnectedAP iedName="S" apName="AP1"><Address><P type="IP">10.0.0.4</P></Address><GSE ldInst="LD0" cbName="GCB" dev:db-id="gse-s" /></ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="P" dev:db-id="ied-p">
+		<Services><ConfDataSet max="4" maxAttributes="8" modify="true"/><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication />
+				<LDevice inst="LD0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+						<DataSet name="DS-P" dev:db-id="ds-p"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-p" /></DataSet>
+						<GSEControl name="GCB" appID="P-GCB" confRev="1" datSet="DS-P" dev:db-id="cb-p"><IEDName apRef="AP1" dev:db-id="registration-p">T</IEDName></GSEControl>
+					</LN0>
+					<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" uuid="20000000-0000-4000-8000-000000000011" />
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="Q" dev:db-id="ied-q">
+		<Services><ConfDataSet max="4" maxAttributes="8" modify="false"/><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication />
+				<LDevice inst="LD0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+						<DataSet name="DS-Q" dev:db-id="ds-q"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-q" /></DataSet>
+						<GSEControl name="GCB" appID="Q-GCB" confRev="1" datSet="DS-Q" dev:db-id="cb-q"><IEDName apRef="AP1" dev:db-id="registration-q">T</IEDName></GSEControl>
+					</LN0>
+					<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" uuid="20000000-0000-4000-8000-000000000012" />
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="R" dev:db-id="ied-r">
+		<Services><ConfDataSet max="4" maxAttributes="8" modify="true"/><GSESettings cbName="Conf" datSet="Fix" appID="Conf" dataLabel="Conf"/></Services>
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication />
+				<LDevice inst="LD0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+						<DataSet name="DS-R" dev:db-id="ds-r"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-r" /></DataSet>
+						<GSEControl name="GCB" appID="R-GCB" confRev="1" datSet="DS-R" dev:db-id="cb-r"><IEDName apRef="AP1" dev:db-id="registration-r">T</IEDName></GSEControl>
+					</LN0>
+					<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" uuid="20000000-0000-4000-8000-000000000013" />
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="S" dev:db-id="ied-s">
+		<Services><ConfDataSet max="4" maxAttributes="8" modify="true"/><GSESettings cbName="Conf" appID="Conf" dataLabel="Conf"/></Services>
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication />
+				<LDevice inst="LD0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+						<DataSet name="DS-S" dev:db-id="ds-s"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-s" /></DataSet>
+						<GSEControl name="GCB" appID="S-GCB" confRev="1" datSet="DS-S" dev:db-id="cb-s"><IEDName apRef="AP1" dev:db-id="registration-s">T</IEDName></GSEControl>
+					</LN0>
+					<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" uuid="20000000-0000-4000-8000-000000000014" />
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="T" dev:db-id="ied-target">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication />
+				<LDevice inst="LD0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" />
+					<LN dev:db-id="target-ln" lnClass="XSWI" inst="1" prefix="" lnType="XSWI_T" uuid="20000000-0000-4000-8000-000000000002">
+						<Inputs>
+							<ExtRef dev:db-id="target-ext-p" uuid="30000000-0000-4000-8000-000000000011" intAddr="TripP.general" iedName="P" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="GCB" pDO="Op" />
+							<ExtRef dev:db-id="target-ext-q" uuid="30000000-0000-4000-8000-000000000012" intAddr="TripQ.general" iedName="Q" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="GCB" pDO="Op" />
+							<ExtRef dev:db-id="target-ext-r" uuid="30000000-0000-4000-8000-000000000013" intAddr="TripR.general" iedName="R" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="GCB" pDO="Op" />
+							<ExtRef dev:db-id="target-ext-s" uuid="30000000-0000-4000-8000-000000000014" intAddr="TripS.general" iedName="S" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="GCB" pDO="Op" />
+						</Inputs>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T" /></LNodeType>
+		<LNodeType id="PTOC_T" lnClass="PTOC"><DO name="Op" type="ACT_T" /></LNodeType>
+		<LNodeType id="XSWI_T" lnClass="XSWI"><DO name="Pos" type="DPC_T" /></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="Enum" /></DOType>
+		<DOType id="ACT_T" cdc="ACT"><DA name="general" fc="ST" bType="BOOLEAN" /></DOType>
+		<DOType id="DPC_T" cdc="DPC"><DA name="stVal" fc="ST" bType="Dbpos" /></DOType>
+	</DataTypeTemplates>
+</SCL>

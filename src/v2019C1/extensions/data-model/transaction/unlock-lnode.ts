@@ -21,6 +21,7 @@ import type {
 	KeptValueReason,
 	RemovedData,
 	UnlockLNodeParams,
+	UnimplementedSignals,
 	UnlockLNodeResult,
 	UnlockLNodeTransaction,
 } from './unlock-lnode.types'
@@ -29,8 +30,7 @@ import type {
 	TypeMember,
 	ValueTypes,
 } from '@/v2019C1/extensions/data-model/query/read-value-types.types'
-import type { Dataflow } from '@/v2019C1/extensions/dataflow/dataflow.types'
-import type { UnsubscribeResult } from '@/v2019C1/extensions/dataflow/transaction/unsubscribe.types'
+import type { Dataflow, SpecifiedDataflow } from '@/v2019C1/extensions/dataflow/dataflow.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord } from '@dialecte/core'
 
@@ -43,50 +43,64 @@ import type { AnyRawRecord } from '@dialecte/core'
  * `DA` / `BDA`. The `DAI` goes with it only when nothing else is left on it (no attribute but its
  * `name` / `ix`, no child), each `SDI` / `DOI` above it the same; everything else stays. Its input
  * subscriptions go through `tx.dataflow.unsubscribe`, including companions; with `unsubscribeOthers`
- * it also ends other LNodes' ExtRefs subscribing to its data. Its `ControlRef` and dangling input
- * links go too. It then goes back to the specification its `LNodeSpecNaming` keeps, which is left as
- * it is: bound to the logical node of the specification IED it is specified on when that IED holds
+ * it also ends what the specification linked to it and nothing else: other LNodes' specified and implemented inputs
+ * naming it (with the ExtRefs implementing the same data object through the same control block), and it unlinks
+ * their implemented ControlRefs controlling it (ExtCtrl kept; `unlinkedControls`); an input no SourceRef links stays.
+ * `cleanup` goes to `tx.dataflow.unsubscribe`. Its own `ControlRef` and dangling input links go too. It then
+ * goes back to the specification its `LNodeSpecNaming` keeps, which is left as it is: bound to the logical node of the specification IED it is specified on when that IED holds
  * it, no other LNode is bound to it and the LNode is not unlocked from that IED itself; else assigned
  * to no IED (`iedName` `None`, `lnUuid` cleared), its logical device, prefix, class and instance
  * those of its `LNodeSpecNaming`. An LNode assigned to no IED is left as it is.
  *
- * Answers what it removed, per `DAI` a `DAS` names whose value stays why (`KeptValueReason`), and
- * the unsubscribe result.
+ * Answers what it removed, per `DAI` a `DAS` names whose value stays why (`KeptValueReason`), the
+ * unsubscribe result and the other LNodes' controls it unlinked (`unlinkedControls`).
  *
- * @intent unbind an LNode from its IED, make the data model of an LNode editable again, deallocate an LNode, remove the values an LNode's specification imported into its IED and unlink its SourceRef/ControlRef from their ExtRef/ExtCtrl
+ * @intent unbind an LNode from its IED, unlink other LNodes' controls of an LNode, clean up publisher data on unlock, make the data model of an LNode editable again, deallocate an LNode, remove the values an LNode's specification imported into its IED and unlink its SourceRef/ControlRef from their ExtRef/ExtCtrl
  */
 export async function unlockLNode(
 	tx: UnlockLNodeTransaction,
 	params: UnlockLNodeParams,
 ): Promise<UnlockLNodeResult> {
-	const { lnode, unsubscribeOthers = false } = params
+	const { lnode, unsubscribeOthers = false, cleanup } = params
 	const locked = await isLNodeLocked(tx, lnode)
-	if (!locked) return { removed: [], kept: [], unsubscribe: emptyUnsubscribeResult() }
+	if (!locked) {
+		return { removed: [], kept: [], unsubscribe: emptyUnsubscribeResult(), unlinkedControls: [] }
+	}
 
 	// Read while the LNode is still bound: its binding names the LN holding the values.
 	const result = await removeOwnedValues(tx, { lnode })
-	const unsubscribe = await unimplementSignals(tx, { lnode, unsubscribeOthers })
+	const { unsubscribe, unlinkedControls } = await unimplementSignals(tx, {
+		lnode,
+		unsubscribeOthers,
+		cleanup,
+	})
 
 	await releaseLNodeBinding(tx, { lnode })
-	return { ...result, unsubscribe }
+	return { ...result, unsubscribe, unlinkedControls }
 }
 
 /**
- * End the subscriptions that implement the LNode's inputs. Optionally end other LNodes' ExtRefs
- * subscribing to its data. Its control signals and dangling inputs are still unlinked.
+ * End the subscriptions that implement the LNode's inputs, passing `cleanup` to the unsubscribe. With
+ * `unsubscribeOthers`, also end what the specification linked to the LNode (other LNodes' specified and
+ * implemented inputs naming it) and unlink their implemented controls of it. Its own control signals
+ * and dangling inputs are still unlinked.
  */
 async function unimplementSignals(
 	tx: UnlockLNodeTransaction,
-	params: { lnode: Scl.Ref<'LNode'>; unsubscribeOthers: boolean },
-): Promise<UnsubscribeResult> {
-	const { lnode, unsubscribeOthers } = params
+	params: {
+		lnode: Scl.Ref<'LNode'>
+		unsubscribeOthers: boolean
+		cleanup: UnlockLNodeParams['cleanup']
+	},
+): Promise<UnimplementedSignals> {
+	const { lnode, unsubscribeOthers, cleanup } = params
 	const dataflows = await all(tx)
 	const extRefs = subscriptionExtRefs({ dataflows, lnode, unsubscribeOthers })
 	const ending = new Set(extRefs.map(({ id }) => id))
 	const unsubscribe =
 		extRefs.length === 0
 			? emptyUnsubscribeResult()
-			: await tx.dataflow.unsubscribe({ extRefs, withCompanions: true })
+			: await tx.dataflow.unsubscribe({ extRefs, withCompanions: true, cleanup })
 	for (const dataflow of ownSignals({ dataflows, lnode })) {
 		const { element } = dataflow.implementation
 		if (dataflow.signal.tagName === 'SourceRef' && element?.tagName === 'ExtRef') {
@@ -94,7 +108,14 @@ async function unimplementSignals(
 		}
 		await tx.dataflow.unlink({ signal: dataflow.signal })
 	}
-	return unsubscribe
+	const unlinkedControls: Scl.Ref<'ControlRef'>[] = []
+	if (unsubscribeOthers) {
+		for (const dataflow of controllingSignals({ dataflows, lnode })) {
+			await tx.dataflow.unlink({ signal: dataflow.signal })
+			unlinkedControls.push({ tagName: 'ControlRef', id: dataflow.signal.id })
+		}
+	}
+	return { unsubscribe, unlinkedControls }
 }
 
 /** The ExtRefs implementing the LNode's inputs, plus subscribers to its data when requested. */
@@ -112,16 +133,38 @@ function subscriptionExtRefs(params: {
 			dataflow.kind === 'specified' &&
 			dataflow.signal.tagName === 'SourceRef' &&
 			dataflow.specification.holder.id === lnode.id
-		const subscribesToLNode =
-			unsubscribeOthers &&
-			(dataflow.kind === 'specified'
-				? dataflow.specification.other?.lnode.id === lnode.id &&
-					dataflow.specification.holder.id !== lnode.id
-				: dataflow.lnodes.sender.some((sender) => sender.id === lnode.id) &&
-					!dataflow.lnodes.subscriber.some((subscriber) => subscriber.id === lnode.id))
+		const subscribesToLNode = unsubscribeOthers && isSignalOfOtherLNodeToward({ dataflow, lnode })
 		if (ownsSignal || subscribesToLNode) extRefs.set(element.id, element)
 	}
 	return [...extRefs.values()]
+}
+
+/** Whether a dataflow is a specified signal of another LNode that names the LNode. */
+function isSignalOfOtherLNodeToward(params: {
+	dataflow: Dataflow
+	lnode: Scl.Ref<'LNode'>
+}): boolean {
+	const { dataflow, lnode } = params
+	return (
+		dataflow.kind === 'specified' &&
+		dataflow.specification.other?.lnode.id === lnode.id &&
+		dataflow.specification.holder.id !== lnode.id
+	)
+}
+
+/** The implemented ControlRefs of other LNodes controlling the LNode, in document order. */
+function controllingSignals(params: {
+	dataflows: readonly Dataflow[]
+	lnode: Scl.Ref<'LNode'>
+}): SpecifiedDataflow[] {
+	const { dataflows, lnode } = params
+	return dataflows.filter(
+		(dataflow): dataflow is SpecifiedDataflow =>
+			dataflow.kind === 'specified' &&
+			isSignalOfOtherLNodeToward({ dataflow, lnode }) &&
+			dataflow.signal.tagName === 'ControlRef' &&
+			dataflow.implementation.state === 'implemented',
+	)
 }
 
 /** The signals held by the LNode, in document order. */
