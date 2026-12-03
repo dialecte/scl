@@ -116,9 +116,10 @@ export const SCL_ERRORS = defineErrors({
 		message: 'The report names an element the document no longer holds',
 	},
 	/**
-	 * A fork on an open ISD document is given a file that is not a version of it: another file (the Headers name
-	 * different files, `reason: 'other-file'`, `fileUuid`, `otherFileUuid`), or the same file holding another IED
-	 * (`reason: 'other-ied'`, `iedUuid`, `otherIedUuid`). `meta: { reason, ... }`
+	 * A fork on an open ISD or ICD document is given a file that is not a version of it: another file (the Headers name
+	 * different files, `reason: 'other-file'`, `fileUuid`, `otherFileUuid`), on an ISD the same file holding another IED
+	 * (`reason: 'other-ied'`, `iedUuid`, `otherIedUuid`), on an ICD of an edition without file identity another device
+	 * (`reason: 'other-device'`, `manufacturer`, `type`, `otherManufacturer`, `otherType`). `meta: { reason, ... }`
 	 */
 	NOT_A_VERSION_OF_FILE: {
 		code: 'SCL1015',

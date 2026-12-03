@@ -57,5 +57,7 @@ export type PickIedScenarioParams = {
 	sourceKeepsIdentity: boolean
 	/** The open document is an ISD. */
 	onOpenIsd: boolean
+	/** The open document is an ICD: another version of its file updates its one IED, a fork. */
+	onOpenIcd: boolean
 	sameFile: boolean
 }

@@ -1,7 +1,11 @@
 import { checkIedPlacement, checkIedSource } from './assert-ied-placement'
-import { checkIedVersion } from './assert-ied-version'
+import { checkIcdVersion, checkIedVersion } from './assert-ied-version'
 import { checkFrozenIed } from './frozen-ied'
-import { STARTED_FROM_FILE_TYPES, UPDATED_IED_FILE_TYPES } from './resolve-ied-instance.constants'
+import {
+	FORKED_FILE_TYPES,
+	STARTED_FROM_FILE_TYPES,
+	UPDATED_IED_FILE_TYPES,
+} from './resolve-ied-instance.constants'
 
 import { toRef } from '@dialecte/core/helpers'
 
@@ -14,7 +18,9 @@ import { findOwnProvenance } from '@/v2019C1/extensions/reference/query/provenan
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type {
+	CheckVersionParams,
 	ForkedIedParams,
+	IedVersionAnswer,
 	IedInstanceAnswer,
 	NamedInstanceParams,
 	ResolveIedInstanceParams,
@@ -66,13 +72,13 @@ export async function resolveIedScenario(
  *    lineage whose own source files list a file of the source's type. Never found by its name: two IEDs placed from one
  *    file are each updated from one opened newer version.
  *
- * For a `fork` on an open ISD, the IED of the source IED's uuid (another version of the file updates it; `targetInstance`
- * is not read). `undefined` when the project holds none, for `instantiate`, or for a fork into a project (a first
+ * For a `fork` on an open ISD, the IED of the source IED's uuid; on an open ICD, the IED of that uuid, else of the
+ * source IED's name, else the only IED (another version of the file updates it; `targetInstance` is not read). `undefined` when the project holds none, for `instantiate`, or for a fork into a project (a first
  * placement, see `assertIedPlacementOffered`).
  *
  * Refused, as data, before anything is read further:
  *  - a source an IED is not read from (`checkIedSource`);
- *  - a fork on an open ISD document of a file that is not a version of it, with `NOT_A_VERSION_OF_FILE`
+ *  - a fork on an open ISD or ICD document of a file that is not a version of it, with `NOT_A_VERSION_OF_FILE`
  *    (`checkIedVersion`);
  *  - the IED of a file no IED is updated from found in the project, with `OPTION_NOT_AVAILABLE`
  *    (`meta: { option: 'source', value }`, the file type in lower case): an IED is updated from an ISD or an ICD;
@@ -88,23 +94,27 @@ async function checkIedInstance(
 	const { scenario, fileType, targetInstance, operation } = params
 	const source = await checkIedSource(params)
 	if (isRefused(source)) return source
-	const { uuid } = source
-	if (scenario === 'fork') {
-		const version = await checkIedVersion(query, {
-			sourceQuery: params.sourceQuery,
-			otherIedUuid: uuid,
-			operation,
-		})
-		if (version) return version
-	}
+	const { uuid, name } = source
+	const openFileType = scenario === 'fork' ? await readDocumentFileType(query) : undefined
+	const versionCheck =
+		scenario === 'fork'
+			? await checkVersion(query, {
+					sourceQuery: params.sourceQuery,
+					uuid,
+					iedName: name,
+					openFileType,
+					operation,
+				})
+			: {}
+	if (isRefused(versionCheck)) return versionCheck
 	const { matchesInstances, matchKey, placementIdentity } = scenarioPolicy({ scenario })
 	// a new IED is placed whatever the project holds
 	if (!matchesInstances) return { instance: undefined }
 	// a fork keeps the file's identity: on an open ISD, another version of it updates its IED (found by uuid, the
 	// version check above proved it is there); into a project, a fork is a first placement
 	if (placementIdentity === 'keep') {
-		const instance = await forkedIed(query, { uuid, matchKey })
-		return { instance }
+		const forked = await forkedIed(query, { uuid, matchKey, iedName: name, openFileType })
+		return { ...forked, ...versionCheck }
 	}
 	const instances = await findInstancesByTemplateUuid(query, {
 		tagName: IED_ROOT_TAG,
@@ -195,16 +205,44 @@ function targetInstanceRequired(params: TargetInstanceRequiredParams): Refused {
 	})
 }
 
-/** The IED of an open ISD a fork of another version of it updates: the one carrying the source IED's uuid. */
+/**
+ * The version check of a fork: on an open ISD the Header uuids and the IED's, on an open ICD the file or the device, on a
+ * project none (a fork there is a first placement). `{ version: 'not-proven' }` for an ICD known by its device only.
+ */
+async function checkVersion(
+	query: Core.Query<Config> | Core.Transaction<Config>,
+	params: CheckVersionParams,
+): Promise<Refused | IedVersionAnswer> {
+	const { sourceQuery, uuid, iedName, openFileType, operation } = params
+	const check = { sourceQuery, otherIedUuid: uuid, iedName, operation, openFileType }
+	if (openFileType === 'ICD') {
+		const icd = await checkIcdVersion(query, check)
+		if (isRefused(icd)) return icd
+		return icd.version === 'not-proven' ? { version: 'not-proven' } : {}
+	}
+	return (await checkIedVersion(query, check)) ?? {}
+}
+
+/**
+ * The IED of an open ISD or ICD a fork of another version of it updates: the one carrying the source IED's uuid. An ICD
+ * holds one IED, whose uuid is optional: without that uuid, the one named like the source's, else its only IED, which
+ * the update starts from (`started-from`). `{}` when the document holds none, or is no ISD nor ICD.
+ */
 async function forkedIed(
 	query: Core.Query<Config> | Core.Transaction<Config>,
 	params: ForkedIedParams,
-): Promise<AnyTrackedRecord | undefined> {
-	if ((await readDocumentFileType(query)) !== 'ISD') return undefined
+): Promise<IedInstanceAnswer> {
+	const { openFileType, iedName } = params
+	if (!openFileType || !FORKED_FILE_TYPES.has(openFileType)) return { instance: undefined }
 	const [instance] = await findInstancesByTemplateUuid(query, {
 		tagName: IED_ROOT_TAG,
 		sourceUuid: params.uuid,
 		matchKey: params.matchKey,
 	})
-	return instance
+	if (instance || openFileType !== 'ICD') return { instance }
+	const ieds = await query.getRecordsByTagName(IED_ROOT_TAG)
+	const pinned =
+		ieds.find((ied) => readAttribute({ record: ied, name: 'name' }) === iedName) ??
+		(ieds.length === 1 ? ieds[0] : undefined)
+	return pinned ? { instance: pinned, correlation: 'started-from' } : { instance: undefined }
 }

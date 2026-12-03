@@ -1,0 +1,39 @@
+<!-- Version 2 of the file of icd-p1-current-edition-version-1-naming-its-file-and-every-element: the same uuids, LPHD1 gained, bus 100 Mb/s, address 10.0.0.2. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="C" release="5">
+	<Header id="P1_ICD" version="1" revision="B" uuid="f0000000-0000-4000-8000-000000000001"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS">
+			<BitRate unit="b/s" multiplier="M">100</BitRate>
+			<ConnectedAP iedName="TEMPLATE" apName="AP1" apUuid="b0000000-0000-4000-8000-000000000002">
+				<Address>
+					<P type="IP">10.0.0.2</P>
+				</Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="TEMPLATE" manufacturer="ACME" type="P1" uuid="b0000000-0000-4000-8000-000000000001">
+		<AccessPoint name="AP1" uuid="b0000000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD0" uuid="b0000000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="A_LLN0" uuid="b0000000-0000-4000-8000-000000000004"/>
+					<LN lnClass="LPHD" inst="1" lnType="A_LPHD" uuid="b0000000-0000-4000-8000-000000000005"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="A_LLN0" lnClass="LLN0">
+			<DO name="Beh" type="A_ENS"/>
+		</LNodeType>
+		<LNodeType id="A_LPHD" lnClass="LPHD">
+			<DO name="Beh" type="A_ENS"/>
+		</LNodeType>
+		<DOType id="A_ENS" cdc="ENS">
+			<DA name="stVal" bType="Enum" type="A_Beh" fc="ST"/>
+		</DOType>
+		<EnumType id="A_Beh">
+			<EnumVal ord="1">on</EnumVal>
+		</EnumType>
+	</DataTypeTemplates>
+</SCL>

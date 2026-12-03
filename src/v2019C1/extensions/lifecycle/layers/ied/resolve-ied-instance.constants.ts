@@ -9,3 +9,6 @@ export const UPDATED_IED_FILE_TYPES: ReadonlySet<SclFileType> = new Set<SclFileT
  * source files list a file of the source's type.
  */
 export const STARTED_FROM_FILE_TYPES: ReadonlySet<SclFileType> = new Set<SclFileType>(['ICD'])
+
+/** The open documents a fork of another version of their file updates the IED of: an ISD, an ICD. */
+export const FORKED_FILE_TYPES: ReadonlySet<SclFileType> = new Set<SclFileType>(['ISD', 'ICD'])

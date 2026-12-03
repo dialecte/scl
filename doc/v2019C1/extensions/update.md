@@ -237,6 +237,22 @@ IED does; skipped, the other IED stays as it is. A group depending on a skipped 
   it is, under its id; an `LNode` the other version specifies otherwise takes its specified naming (`modified
   LNodeSpecNaming`). An open ISD holding no specification takes the other version's as a fork places it, its uuids
   kept and no lineage stamped.
+- **Another version of an open ICD.** On an open ICD, every update of its IED is a `fork` (the open ICD's IED is the
+  vendor's own: no template placed it). The other file is a version of it when, both editions giving the file its own
+  identity (2007 C 5 on), their `Header`s name the same file, else `NOT_A_VERSION_OF_FILE` (`other-file`). An older
+  edition's `Header` uuid is minted on import and is no identity: the files are then compared by device, the same
+  manufacturer and type of their IED with at least one given (an ICD file of another device is `other-device`), and the
+  report warns `version-not-proven` (`instance`, `manufacturer?`, `type?`: several ICD files may describe one device
+  type). The IED's uuid is not compared: an ICD holds exactly one IED, so its root is the open ICD's IED, found by the
+  other IED's uuid, else by its name, else the only one (`correlation: 'started-from'` when no uuid pairs them), and the
+  elements below pair by `uuid`, else by their keys. The `Communication` is the file's own as for an ISD, its
+  `SubNetwork` paired by name when it carries no uuid (an ICD's has none) and its connections following the IED's access
+  points as the update paired them: one subnetwork and one connection remain. A process part the other file holds
+  (`Substation`, `Process`, `Line`) is not placed: the report warns `process-section-not-placed`. A reference naming an
+  element the update paired under another uuid keeps the open element. The consumer asks for every change to be decided
+  with `decisionPolicy: 'every-change'`, as for any report. Placing the IED of an ICD into an open ICD (no
+  `targetInstance`) is refused with `OPTION_NOT_AVAILABLE` (`reason: 'target-holds-one-ied'`, `meta: { option:
+  'target', value: 'icd' }`): an ICD holds exactly one IED.
 - `apply` writes the first placement of the IED of an ISD or an ICD ([`instantiate.ied`](./instantiate#ied)), unless
   its group is skipped, or the update. A report of a first placement applied once its IED is in the project is refused
   with `REPORT_TARGET_MISMATCH` (`meta: { field: 'targetInstance' }`) rather than placing another.
@@ -475,6 +491,7 @@ the source IED.
 | places the IED    | the IED of an ISD instance file                           | `fork`        |
 | places the IED    | any other: a template ISD, an ICD                         | `instantiate` |
 | updates on an ISD | another version of its file, or another ISD instance file | `fork`        |
+| updates on an ICD | another version of its file (the file is checked)         | `fork`        |
 | updates           | any other: the template the IED was placed from           | `template`    |
 
 The answer is `{ scenario, sameFile, correlation? }` — `sameFile` when both `Header`s name the same file (a fork of the
@@ -485,11 +502,11 @@ IED is read from is the report's to refuse: `apply` and `update.ied` are given t
 situation. Placing an ISD instance on an open ISD of the same file holding its IED is a fork that updates it, as the
 verbs run it.
 
-| `code`                     | `reason`                                                                                                                  |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `NOT_A_VERSION_OF_FILE`    | `other-file`, `other-ied`                                                                                                 |
-| `OPTION_NOT_AVAILABLE`     | `source-extension`, `source-not-read`, `instance-file-not-fork`, `already-in-project`, `source-not-updated`, `ied-frozen` |
-| `TARGET_INSTANCE_REQUIRED` | `no-instance`, `no-lineage`, `not-an-instance`, `several-instances`                                                       |
+| `code`                     | `reason`                                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NOT_A_VERSION_OF_FILE`    | `other-file`, `other-ied` (an ISD only), `other-device` (an ICD without file identity)                                                            |
+| `OPTION_NOT_AVAILABLE`     | `source-extension`, `source-not-read`, `instance-file-not-fork`, `already-in-project`, `target-holds-one-ied`, `source-not-updated`, `ied-frozen` |
+| `TARGET_INSTANCE_REQUIRED` | `no-instance`, `no-lineage`, `not-an-instance`, `several-instances`                                                                               |
 
 ```ts
 const answer = await project.query.lifecycle.scenarioOf.ied({ sourceQuery, ref, targetInstance })

@@ -633,6 +633,19 @@ export type ReportWarning =
 	  }
 	| {
 			/**
+			 * A fork on an open ICD of a file whose edition gives no file identity of its own (before 2007 C 5: its Header uuid
+			 * is minted on import): the other file is taken for a version of the ICD because its IED is of the same
+			 * manufacturer and type, which several ICD files of one device type share. The consumer checks it is the right
+			 * file. The values are the device's, each when given.
+			 */
+			code: 'version-not-proven'
+			/** The open ICD's IED. */
+			instance: AnyRefOrRecord
+			manufacturer?: string
+			type?: string
+	  }
+	| {
+			/**
 			 * A reference of what the placement places naming what it does not place (a terminal on a node no file of the
 			 * template holds; a reference by uuid, of the frame, a role, a category, a variable or a behaviour description, to
 			 * an element the placement leaves out): the reference element is not written. `attribute` is the attribute naming
@@ -665,8 +678,9 @@ export type ReportWarning =
 	  }
 	| {
 			/**
-			 * A first placement of an IED from a file that is not an ISD and holds a process part (a `Substation`, a `Process`
-			 * or a `Line`): that part is not placed, its LNodes match nothing (`lnodes`, their number).
+			 * A first placement of an IED from a file that is not an ISD, or a fork on an open ICD, whose file holds a process
+			 * part (a `Substation`, a `Process` or a `Line`): that part is not placed nor updated, its LNodes match nothing
+			 * (`lnodes`, their number).
 			 */
 			code: 'process-section-not-placed'
 			fileType: SclFileType

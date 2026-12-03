@@ -414,6 +414,7 @@ async function diffMatched(params: {
 				instanceNode,
 				namesFollow,
 				retargetUuids: params.retargetUuids,
+				redirected: params.redirectedSourceUuids,
 				typeComparison: params.typeComparison,
 				boundLogicalNodeTypes: params.diffPolicy.boundLogicalNodeTypes,
 				projectNamesLogicalDevices: params.valueOwnership.projectNamesLogicalDevices,
@@ -859,12 +860,14 @@ async function computeAttributeChanges(params: {
 	instanceNode: AnyTreeRecord
 	namesFollow: NamesFollow
 	retargetUuids?: ReadonlySet<string>
+	/** What the walk paired by uuid or key: see `ReferenceRetargets.redirected`. */
+	redirected?: RedirectedSourceUuids
 	typeComparison: TypeComparison
 	boundLogicalNodeTypes: BoundLogicalNodeTypes
 	projectNamesLogicalDevices: boolean
 }): Promise<AttributeComparison> {
 	const { sourceQuery, targetQuery, sourceNode, instanceNode, namesFollow, typeComparison } = params
-	const { retargetUuids } = params
+	const { retargetUuids, redirected } = params
 	const sourceAttributes = await sourceQuery.any.getAttributes(sourceNode)
 	const instanceAttributes = await targetQuery.any.getAttributes(instanceNode)
 	const desired = visibleAttributes({
@@ -872,14 +875,18 @@ async function computeAttributeChanges(params: {
 		attributes: sourceAttributes,
 		counterpartAttributes: instanceAttributes,
 		namesFollow,
-		...(retargetUuids ? { retargets: { uuids: retargetUuids, sourceIs: 'attributes' } } : {}),
+		...(retargetUuids
+			? { retargets: { uuids: retargetUuids, sourceIs: 'attributes', redirected } }
+			: {}),
 	})
 	const current = visibleAttributes({
 		record: instanceNode,
 		attributes: instanceAttributes,
 		counterpartAttributes: sourceAttributes,
 		namesFollow,
-		...(retargetUuids ? { retargets: { uuids: retargetUuids, sourceIs: 'counterpart' } } : {}),
+		...(retargetUuids
+			? { retargets: { uuids: retargetUuids, sourceIs: 'counterpart', redirected } }
+			: {}),
 	})
 	const owned = projectOwnedAttributes({
 		tagName: instanceNode.tagName,

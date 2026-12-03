@@ -658,21 +658,21 @@
 				"know if an FSD",
 				"ASD or SSD is the same file"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:87"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:89"
 		},
 		{
 			"path": "doc.query.lifecycle.scenarioOf.ied",
 			"root": "q",
 			"otherRoutes": [],
 			"signature": "(params: IedScenarioOfParams) => Promise<IedScenario | Refused>",
-			"summary": "The scenario an IED operation runs with, or why it is refused, before anything is reported or written. The consumer tells what it does: it updates the IED of the open document `targetInstance` names, or, without one, places the source IED. - placed: the IED of an instance file (an ISD instance, an IID) keeps its identity (`fork`), any other is a new IED (`instantiate`); - updated: on an open ISD, another version of its file or the IED of another ISD instance file is a `fork` of it, any other source is the template the IED was placed from (`template`).",
+			"summary": "The scenario an IED operation runs with, or why it is refused, before anything is reported or written. The consumer tells what it does: it updates the IED of the open document `targetInstance` names, or, without one, places the source IED. - placed: the IED of an instance file (an ISD instance, an IID) keeps its identity (`fork`), any other is a new IED (`instantiate`); - updated: on an open ISD, another version of its file or the IED of another ISD instance file is a `fork` of it, any other source is the template the IED was placed from (`template`); on an open ICD, every update is a `fork` (the other file is checked to be a version of it).",
 			"intents": [
 				"tell whether an ISD places a new IED",
 				"forks or updates an IED",
 				"check an ISD is a version of the open ISD before a review",
 				"know the lifecycle scenario of an IED file"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:44"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:45"
 		},
 		{
 			"path": "doc.query.lifecycle.sourceRoot.asd",

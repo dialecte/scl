@@ -11,20 +11,20 @@ import {
 	withSystemRenumbering,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/renumber-system-elements'
 
-import type { ReportIedInstanceParams } from './report-ied.types'
+import type { ReportedIedInstance, ReportIedInstanceParams } from './report-ied.types'
 import type { Config, Scl } from '@/v2019C1/config'
-import type { ReportInstance } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type * as Core from '@dialecte/core'
 
 /**
  * The report instance of the IED an update changes: its tree diffed with the source's (the root held when the update
  * starts from it), with what the source's Communication part adds for it as companions of the IED's group (not for a
- * fork's own Communication), and how the IED was found.
+ * fork's own Communication), and how the IED was found; with what the walk's key pass paired, which a fork's
+ * Communication follows.
  */
 export async function reportIedInstance(
 	query: Core.Query<Config>,
 	params: ReportIedInstanceParams,
-): Promise<ReportInstance> {
+): Promise<ReportedIedInstance> {
 	const { sourceQuery, iedRef, instance, policy, correlation, removalBase, fileCommunications } =
 		params
 	const { matchKey, namesFollow } = policy
@@ -68,13 +68,17 @@ export async function reportIedInstance(
 	// tool made gives way to the device file's of its key, renumbered in that node's group
 	const found = correlation ? { ...built, correlation } : built
 	// given a base the walk adds what the base does not pair, so a logical node the project made gives way in either case
-	if (correlation !== 'started-from' && removalBase.kind !== 'template-base') return found
+	const { keyPairings } = iedDiff
+	if (correlation !== 'started-from' && removalBase.kind !== 'template-base')
+		return { reportInstance: found, keyPairings }
 	const renumberings = await readSystemRenumbering(query, {
 		sourceQuery,
 		iedRef,
 		instanceRef: toRef(instance) as Scl.Ref<'IED'>,
 		matchKey,
 	})
-	const reportInstance = withSystemRenumbering({ reportInstance: found, renumberings })
-	return reportInstance
+	return {
+		reportInstance: withSystemRenumbering({ reportInstance: found, renumberings }),
+		keyPairings,
+	}
 }
