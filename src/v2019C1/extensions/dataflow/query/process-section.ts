@@ -2,6 +2,10 @@ import { PROCESS_SECTION_SELECT } from '../constants/process-section.constants'
 import { SIGNAL_FURTHER_TARGET_TAGS } from '../constants/signal-pairs.constants'
 import { nativeSectionNodesOf } from './section-nodes'
 
+import {
+	MAPPED_DATA_PARENT_TAG_SET,
+	MAPPED_DATA_TAGS,
+} from '@/v2019C1/constants/element-tags.constants'
 import { SIGNAL_TAG_NAMES } from '@/v2019C1/extensions/reference/constants/path-extraction'
 import { buildPathFromAncestry } from '@/v2019C1/extensions/reference/query/build/path-segment'
 import { collectWithAncestry } from '@/v2019C1/extensions/reference/query/find/collect-with-ancestry'
@@ -26,6 +30,8 @@ export async function readProcessSection(query: Core.Query<Config>): Promise<Pro
 	const holderOfSignal = new Map<string, SectionNode<'LNode'>>()
 	const signals = new Map<string, SectionNode<'SourceRef' | 'ControlRef'>>()
 	const uuidsByTag = new Map<string, Set<string>>()
+	const mappedDataChildren = new Map<string, SectionNode<'DOS' | 'SDS' | 'DAS'>[]>()
+	const mappedDataOfLNode = new Map<string, SectionNode<'DOS' | 'SDS' | 'DAS'>[]>()
 
 	const nodes = nativeSectionNodesOf(collected)
 	for (const node of nodes) {
@@ -35,6 +41,23 @@ export async function readProcessSection(query: Core.Query<Config>): Promise<Pro
 			const uuid = readAttribute({ record, name: 'uuid', defaults: 'none' })
 			if (uuid)
 				uuidsByTag.set(record.tagName, (uuidsByTag.get(record.tagName) ?? new Set()).add(uuid))
+		}
+		if (MAPPED_DATA_TAGS.some((tagName) => tagName === record.tagName)) {
+			const parent = ancestry.findLast(
+				(ancestor) =>
+					ancestor.tagName === 'LNode' || MAPPED_DATA_PARENT_TAG_SET.has(ancestor.tagName),
+			)
+			const data = node as SectionNode<'DOS' | 'SDS' | 'DAS'>
+			if (parent) {
+				const siblings = mappedDataChildren.get(parent.id) ?? []
+				siblings.push(data)
+				mappedDataChildren.set(parent.id, siblings)
+			}
+			if (nearestLNode) {
+				const ofLNode = mappedDataOfLNode.get(nearestLNode.id) ?? []
+				ofLNode.push(data)
+				mappedDataOfLNode.set(nearestLNode.id, ofLNode)
+			}
 		}
 		if (record.tagName === 'LNode') lnodes.set(record.id, node as SectionNode<'LNode'>)
 		if (record.tagName === 'LNodeSpecNaming' && nearestLNode) {
@@ -48,7 +71,16 @@ export async function readProcessSection(query: Core.Query<Config>): Promise<Pro
 	}
 
 	const indexes = indexLNodes({ lnodes, specNamings })
-	return { ...indexes, nodes, lnodes, uuidsByTag, signals, holderOfSignal }
+	return {
+		...indexes,
+		nodes,
+		lnodes,
+		uuidsByTag,
+		signals,
+		holderOfSignal,
+		mappedDataChildren,
+		mappedDataOfLNode,
+	}
 }
 
 /** The LNodes by uuid and by path; an LNode is named by its specified naming once an IED is assigned to it. */

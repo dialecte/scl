@@ -35,7 +35,7 @@ export async function resolveMappedLNodes(
 ): Promise<MappedLNodes> {
 	const read = await query.getRecords([...params.lnodes])
 	const lnodes = read.filter((record) => record !== undefined)
-	const index = await readLogicalNodeIndex(query)
+	const index = params.index ?? (await readLogicalNodeIndex(query))
 
 	const mapped = new Map<string, MappedLNode>()
 	for (const lnode of lnodes) {

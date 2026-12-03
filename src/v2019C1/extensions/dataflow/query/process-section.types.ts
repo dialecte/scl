@@ -17,4 +17,8 @@ export type ProcessSection = {
 	/** Every SourceRef and ControlRef, by id, in document order. */
 	signals: ReadonlyMap<string, SectionNode<'SourceRef' | 'ControlRef'>>
 	holderOfSignal: ReadonlyMap<string, SectionNode<'LNode'>>
+	/** The `DOS`, `SDS` and `DAS` directly below an LNode, a `DOS` or an `SDS`, by the id of that record, in document order. */
+	mappedDataChildren: ReadonlyMap<string, readonly SectionNode<'DOS' | 'SDS' | 'DAS'>[]>
+	/** Every `DOS`, `SDS` and `DAS` of each LNode, by LNode id, in document order. */
+	mappedDataOfLNode: ReadonlyMap<string, readonly SectionNode<'DOS' | 'SDS' | 'DAS'>[]>
 }

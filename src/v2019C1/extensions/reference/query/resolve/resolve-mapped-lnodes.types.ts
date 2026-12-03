@@ -3,6 +3,8 @@ import type { Scl } from '@/v2019C1/config'
 /** What `resolveMappedLNodes` is asked about: the LNodes, any number of them. */
 export type ResolveMappedLNodesParams = {
 	lnodes: readonly Scl.Ref<'LNode'>[]
+	/** The logical nodes of the document when the caller has read them already: they are not read again. */
+	index?: LogicalNodeIndex
 }
 
 /** The logical node implementing an LNode and the IED holding it. */
