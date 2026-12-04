@@ -8,6 +8,8 @@ import { REPORT_CONTROL_TAG } from './plan-subscription-bookkeeping.constants'
 import { readSubscriber } from './read-subscriber'
 import { registrationPrecision } from './registration-precision'
 
+import { invariant } from '@dialecte/core/utils'
+
 import { TUPLE_REFERENCE_PAIRS } from '@/v2019C1/constants/reference-pairs'
 import { iedNameOf } from '@/v2019C1/extensions/reference/query/ied-tuple/ied-name-of'
 import { targetTupleParts } from '@/v2019C1/extensions/reference/query/ied-tuple/target-tuple-address'
@@ -55,7 +57,11 @@ async function planClient(
 	const iedSection = await context.iedSection()
 	const logicalNode = iedSection.logicalNodes.find((node) => node.record.id === extRef.ln?.id)
 	const parts = logicalNode && targetTupleParts(logicalNode)
-	if (!logicalNode || !parts) return { kind: 'unaddressable' }
+	// the ExtRef sits in a logical node of an IED of the section: both are always found
+	invariant(logicalNode && parts, {
+		key: 'ASSERTION_FAILED',
+		detail: `the logical node holding the <ExtRef> "${extRef.record.id}" has no address`,
+	})
 	const [container] = await context.query.getChildren(controlBlock.ref, CLIENTS_CONTAINER_TAG)
 	const clients = controlBlock.registrations.length
 	const max = container ? maxClientsOf({ record: container }) : DEFAULT_MAX_CLIENTS

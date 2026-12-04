@@ -100,7 +100,7 @@ function writesAllowedInFixIed(params: { plan: RegistrationPlan }): boolean {
 	return plan.kind === 'add-client' && plan.container !== undefined
 }
 
-/** Refused when the registration the plan needs cannot be written: no free client instance, no client address, or a fix publisher it may not be written in. */
+/** Refused when the registration the plan needs cannot be written: no free client instance, or a fix publisher it may not be written in. */
 export function guardRegistration(params: {
 	plan: RegistrationPlan
 	extRef: Scl.Ref<'ExtRef'>
@@ -115,14 +115,6 @@ export function guardRegistration(params: {
 			extRef,
 			reason: 'rpt-enabled-full',
 			detail: `the <${controlBlock.record.tagName}> has no free client instance`,
-		}),
-	)
-	invariant(
-		plan.kind !== 'unaddressable',
-		refusalOf({
-			extRef,
-			reason: 'client-not-addressable',
-			detail: `the logical node holding the <ExtRef> "${extRef.id}" has no address a <ClientLN> can name`,
 		}),
 	)
 	invariant(

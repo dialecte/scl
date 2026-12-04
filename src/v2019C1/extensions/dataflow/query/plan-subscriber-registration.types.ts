@@ -18,8 +18,7 @@ export type RegistrationPlan =
 			parts: TupleTargetParts
 			lnUuid: string | undefined
 	  }
-	/** The logical node of the ExtRef has no address a `ClientLN` can name. */
-	| { kind: 'unaddressable' }
+
 	/** The report control block serves its clients already. */
 	| { kind: 'full' }
 

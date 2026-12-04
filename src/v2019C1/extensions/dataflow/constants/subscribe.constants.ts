@@ -15,7 +15,6 @@ export const SUBSCRIBE_REFUSAL_REASONS = [
 	'already-bound',
 	'rpt-enabled-full',
 	'publisher-owner-fix',
-	'client-not-addressable',
 ] as const
 
 /** The service an ExtRef is polled by: it has no control block to subscribe to. */

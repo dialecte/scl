@@ -325,9 +325,10 @@ export function readsFcda(params: { reader: IedNode<'ExtRef'>; fcda: IedNode<'FC
 		readerUuid !== undefined && fcdaUuid !== undefined
 			? readerUuid === fcdaUuid
 			: LOGICAL_NODE_ADDRESS_ROLES.every(
+					// a part left out names the same as one written empty (no prefix, no instance)
 					(role) =>
-						reader[EXT_REF_LOGICAL_NODE_PAIR.tuple[role] ?? ''] ===
-						fcda[FCDA_LOGICAL_NODE_PAIR.tuple[role] ?? ''],
+						(reader[EXT_REF_LOGICAL_NODE_PAIR.tuple[role] ?? ''] ?? '') ===
+						(fcda[FCDA_LOGICAL_NODE_PAIR.tuple[role] ?? ''] ?? ''),
 				)
 	return (
 		sameLogicalNode &&

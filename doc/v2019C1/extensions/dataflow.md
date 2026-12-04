@@ -340,8 +340,7 @@ also clears the data an `ExtRef` names.
   On a report control block, one `ClientLN` for the logical node of the `ExtRef`, appended to its `RptEnabled` (its
   position is its instance number); none when a `ClientLN` names that logical node already. The `RptEnabled` is created
   with `max="1"` when the control block has none; a client past its `max` (1 when absent) is refused. The `ClientLN`
-  carries the `lnUuid` of the logical node when it has a uuid; a report whose logical node no address names is refused
-  (`client-not-addressable`).
+  carries the `lnUuid` of the logical node when it has a uuid.
 - **A fix publisher.** The IED of a publisher with the engineering right `fix` is never written but for the free control
   block instances: a new `IEDName` in a GOOSE / sampled value control block, a new `ClientLN` in a `RptEnabled` it holds
   already within its `max`. Whose IED it is decides the clients: its `owner` is the project whose Header id it names,
@@ -375,7 +374,6 @@ A refusal is `DATAFLOW_SUBSCRIBE_REFUSED` with `meta: { reason, extRef }`, nothi
 | `already-bound`           | it names another control block                                                                         |
 | `rpt-enabled-full`        | the report control block has no free client instance                                                   |
 | `publisher-owner-fix`     | a client would be added to a report control block of a fix IED the project itself exported (its owner) |
-| `client-not-addressable`  | the logical node of the `ExtRef` has no address a `ClientLN` can name                                  |
 
 | Field           | Content                                                                                  |
 | --------------- | ---------------------------------------------------------------------------------------- |
