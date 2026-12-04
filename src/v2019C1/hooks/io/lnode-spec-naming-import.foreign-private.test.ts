@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { SCL_NAMESPACES } from '@/v2019C1/config'
 import {
 	ALL_XMLNS_NAMESPACES,
 	CUSTOM_RECORD_ID_ATTRIBUTE,
@@ -40,7 +41,7 @@ describe('the import - an LNode’s naming written in an SCL Private, never a ve
 			id: 'vendor-private',
 		} as Scl.Ref<'Private'>)
 
-		expect(holder?.namespace.uri).toBe('http://www.iec.ch/61850/2003/SCL')
+		expect(holder?.namespace.uri).toBe(SCL_NAMESPACES.default.uri)
 		expect(holder?.parent?.id).toBe('lnode')
 		expect(vendorPrivate?.children).toEqual([])
 	})

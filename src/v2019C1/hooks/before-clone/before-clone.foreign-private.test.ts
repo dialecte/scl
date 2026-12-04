@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { SCL_NAMESPACES } from '@/v2019C1/config'
 import {
 	ALL_XMLNS_NAMESPACES,
 	CUSTOM_RECORD_ID_ATTRIBUTE,
@@ -56,6 +57,6 @@ describe('the clone of a tree - an empty vendor Private is a vendor element, kep
 			})
 			.sort()
 
-		expect(namespaces).toEqual(['http://www.iec.ch/61850/2003/SCL', 'urn:vendor'])
+		expect(namespaces).toEqual([SCL_NAMESPACES.default.uri, 'urn:vendor'])
 	})
 })

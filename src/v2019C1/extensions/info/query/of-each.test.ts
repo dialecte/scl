@@ -2,6 +2,7 @@ import { ofEach } from './of-each'
 
 import { describe, expect } from 'vitest'
 
+import { SCL_NAMESPACES } from '@/v2019C1/config'
 import { ALL_XMLNS_NAMESPACES, CUSTOM_RECORD_ID_ATTRIBUTE, runSclTestCases } from '@/v2019C1/test'
 import { countQueryReads } from '@/v2019C1/test/count-query-reads'
 
@@ -234,7 +235,7 @@ describe('ofEach - each element described as stored, in the order given', () => 
 				{
 					tagName: 'SourceRef',
 					id: 'sr2',
-					namespace: { prefix: 'eIEC61850-6-100', uri: 'http://www.iec.ch/61850/2019/SCL/6-100' },
+					namespace: SCL_NAMESPACES.v2019C1,
 					attributes: [],
 					value: '',
 					parent: { tagName: 'LNode', id: 'lnode' },

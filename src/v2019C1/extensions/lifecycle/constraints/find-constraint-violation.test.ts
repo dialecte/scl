@@ -3,6 +3,7 @@ import { resolveUniqueValue } from './resolve-unique-value'
 
 import { describe, expect, test } from 'vitest'
 
+import { SCL_NAMESPACES } from '@/v2019C1/config'
 import { ALL_XMLNS_NAMESPACES, CUSTOM_RECORD_ID_ATTRIBUTE, runSclTestCases } from '@/v2019C1/test'
 
 import type { ConstraintViolation } from './find-constraint-violation.types'
@@ -35,76 +36,80 @@ const sourceXml = /* xml */ `
 
 const bayRef = { tagName: 'Bay', id: 'bay' } as Scl.Ref<'Bay'>
 
-type TestCase = SclTest.BaseXmlTestCase
+type ViolationTestCase = SclTest.BaseXmlTestCase & {
+	childTag: string
+	candidate: Record<string, string>
+	/** The violation found; `null`: none. */
+	expected: ConstraintViolation | null
+}
 
-describe('findConstraintViolation + resolveUniqueValue', () => {
-	const testCases: SclTest.TestCases<TestCase> = {
-		'detects a name collision and resolves a unique value (generic over the attribute)': {
+describe("findConstraintViolation - a name placed beside the bay's children", () => {
+	const testCases: SclTest.TestCases<ViolationTestCase> = {
+		'a function named like one of the bay -> collides with it on the bay rule': {
 			sourceXml,
+			childTag: 'Function',
+			candidate: { name: 'Prot' },
+			expected: { constraint: 'uniqueChildNameInBay', fields: ['name'], offendingId: 'p1' },
+		},
+		'a function with a free name -> none': {
+			sourceXml,
+			childTag: 'Function',
+			candidate: { name: 'Other' },
+			expected: null,
+		},
+		'an application named like the one the Private wraps (Private transparent) -> collides with it':
+			{
+				sourceXml,
+				childTag: 'Application',
+				candidate: { name: 'CB' },
+				expected: { constraint: 'uniqueChildNameInBay', fields: ['name'], offendingId: 'a1' },
+			},
+	}
+
+	async function act({ source, testCase }: SclTest.ActParams<ViolationTestCase>): Promise<void> {
+		const violation = await findConstraintViolation(source.query, {
+			parentRef: bayRef,
+			childTag: testCase.childTag,
+			candidate: testCase.candidate,
+		})
+		expect(violation).toEqual(testCase.expected)
+	}
+
+	runSclTestCases.withoutExport({ testCases, act })
+})
+
+type UniqueValueTestCase = SclTest.BaseXmlTestCase & {
+	candidate: Record<string, string>
+	expected: string
+}
+
+describe('resolveUniqueValue - the name a function placed in the bay gets (generic over the attribute)', () => {
+	const testCases: SclTest.TestCases<UniqueValueTestCase> = {
+		'"Prot", with "Prot" and "Prot_1" taken -> "Prot_2"': {
+			sourceXml,
+			candidate: { name: 'Prot' },
+			expected: 'Prot_2',
+		},
+		'a free name -> unchanged': {
+			sourceXml,
+			candidate: { name: 'Fresh' },
+			expected: 'Fresh',
+		},
+		'"Prot_1" taken -> the next number "Prot_2", never a second one ("Prot_1_1")': {
+			sourceXml,
+			candidate: { name: 'Prot_1' },
+			expected: 'Prot_2',
 		},
 	}
 
-	async function act({ source }: SclTest.ActParams<TestCase>): Promise<void> {
-		const query = source.query
-
-		// collision: a new Function named "Prot" clashes with the existing one
-		const violation = await findConstraintViolation(query, {
+	async function act({ source, testCase }: SclTest.ActParams<UniqueValueTestCase>): Promise<void> {
+		const value = await resolveUniqueValue(source.query, {
 			parentRef: bayRef,
 			childTag: 'Function',
-			candidate: { name: 'Prot' },
+			candidate: testCase.candidate,
+			attr: 'name',
 		})
-		expect(violation?.constraint).toBe('uniqueChildNameInBay')
-		expect(violation?.fields).toEqual(['name'])
-		expect(violation?.offendingId).toBe('p1')
-
-		// no collision: a free name
-		expect(
-			await findConstraintViolation(query, {
-				parentRef: bayRef,
-				childTag: 'Function',
-				candidate: { name: 'Other' },
-			}),
-		).toBeNull()
-
-		// Private is transparent: a new Application named "CB" clashes with the
-		// Private-wrapped Application already under the Bay
-		const privateCollision = await findConstraintViolation(query, {
-			parentRef: bayRef,
-			childTag: 'Application',
-			candidate: { name: 'CB' },
-		})
-		expect(privateCollision?.offendingId).toBe('a1')
-
-		// resolve: "Prot" and "Prot_1" taken -> "Prot_2"
-		expect(
-			await resolveUniqueValue(query, {
-				parentRef: bayRef,
-				childTag: 'Function',
-				candidate: { name: 'Prot' },
-				attr: 'name',
-			}),
-		).toBe('Prot_2')
-
-		// resolve: an already-unique candidate is returned unchanged
-		expect(
-			await resolveUniqueValue(query, {
-				parentRef: bayRef,
-				childTag: 'Function',
-				candidate: { name: 'Fresh' },
-				attr: 'name',
-			}),
-		).toBe('Fresh')
-
-		// resolve: a taken value that already ends with a number gets the next free number, never
-		// a second one ("Prot_1" taken -> "Prot_2", not "Prot_1_1")
-		expect(
-			await resolveUniqueValue(query, {
-				parentRef: bayRef,
-				childTag: 'Function',
-				candidate: { name: 'Prot_1' },
-				attr: 'name',
-			}),
-		).toBe('Prot_2')
+		expect(value).toBe(testCase.expected)
 	}
 
 	runSclTestCases.withoutExport({ testCases, act })
@@ -275,9 +280,8 @@ describe('findConstraintViolation - the rules declared under the parent of the p
 })
 
 describe('findViolationInScope - what a constraint selects and compares', () => {
-	const SCL = 'http://www.iec.ch/61850/2003/SCL'
-	const child = (tagName: string, uri: string, name: string, id = `${tagName}-${uri}`) =>
-		({
+	function child(tagName: string, uri: string, name: string, id = `${tagName}-${uri}`) {
+		return {
 			id,
 			tagName,
 			namespace: { prefix: '', uri },
@@ -286,16 +290,26 @@ describe('findViolationInScope - what a constraint selects and compares', () => 
 			parent: null,
 			children: [],
 			tree: [],
-		}) as unknown as Core.AnyTreeRecord
-	const nested = (parent: Core.AnyTreeRecord, ...tree: Core.AnyTreeRecord[]) =>
-		({ ...parent, tree }) as unknown as Core.AnyTreeRecord
-	const unique = (
+		} as unknown as Core.AnyTreeRecord
+	}
+	function nested(parent: Core.AnyTreeRecord, ...tree: Core.AnyTreeRecord[]) {
+		return { ...parent, tree } as unknown as Core.AnyTreeRecord
+	}
+	function unique(
 		selector: Core.IdentityConstraint['selector'],
 		fields: Core.IdentityConstraint['fields'] = [
 			[{ steps: [], attribute: { name: 'name', namespace: '' } }],
 		],
-	): Core.IdentityConstraint => ({ kind: 'unique', name: 'u', namespace: SCL, selector, fields })
-	const bayStep = { name: 'Bay', namespace: SCL }
+	): Core.IdentityConstraint {
+		return {
+			kind: 'unique',
+			name: 'u',
+			namespace: SCL_NAMESPACES.default.uri,
+			selector,
+			fields,
+		}
+	}
+	const bayStep = { name: 'Bay', namespace: SCL_NAMESPACES.default.uri }
 
 	const testCases: Record<
 		string,
@@ -303,21 +317,29 @@ describe('findViolationInScope - what a constraint selects and compares', () => 
 	> = {
 		'a sibling of the same name in the namespace the selector names -> a collision': {
 			constraint: unique([{ steps: [bayStep] }]),
-			children: [child('Bay', SCL, 'B1')],
+			children: [child('Bay', SCL_NAMESPACES.default.uri, 'B1')],
 			collides: true,
 		},
 		'a selector reaching every descendant (.//) -> document-wide, left to validation: no collision':
 			{
 				constraint: unique([{ deep: true, steps: [bayStep] }]),
 				children: [
-					child('Bay', SCL, 'B1'),
-					nested(child('VoltageLevel', SCL, 'V1'), child('Bay', SCL, 'B1', 'deep-bay')),
+					child('Bay', SCL_NAMESPACES.default.uri, 'B1'),
+					nested(
+						child('VoltageLevel', SCL_NAMESPACES.default.uri, 'V1'),
+						child('Bay', SCL_NAMESPACES.default.uri, 'B1', 'deep-bay'),
+					),
 				],
 				collides: false,
 			},
 		'a descendant of the same name, the selector reaching children only -> no collision': {
 			constraint: unique([{ steps: [bayStep] }]),
-			children: [nested(child('VoltageLevel', SCL, 'V1'), child('Bay', SCL, 'B1', 'deep-bay'))],
+			children: [
+				nested(
+					child('VoltageLevel', SCL_NAMESPACES.default.uri, 'V1'),
+					child('Bay', SCL_NAMESPACES.default.uri, 'B1', 'deep-bay'),
+				),
+			],
 			collides: false,
 		},
 		'a sibling of the same name in another namespace -> not selected, no collision': {
@@ -327,8 +349,10 @@ describe('findViolationInScope - what a constraint selects and compares', () => 
 		},
 		'a selector two steps deep, its first naming the child -> selects no direct child, no collision':
 			{
-				constraint: unique([{ steps: [bayStep, { name: 'Function', namespace: SCL }] }]),
-				children: [child('Bay', SCL, 'B1')],
+				constraint: unique([
+					{ steps: [bayStep, { name: 'Function', namespace: SCL_NAMESPACES.default.uri }] },
+				]),
+				children: [child('Bay', SCL_NAMESPACES.default.uri, 'B1')],
 				collides: false,
 			},
 		'a field reading an attribute of another namespace -> not compared, no collision': {
@@ -336,12 +360,15 @@ describe('findViolationInScope - what a constraint selects and compares', () => 
 				[{ steps: [bayStep] }],
 				[[{ steps: [], attribute: { name: 'name', namespace: 'urn:other' } }]],
 			),
-			children: [child('Bay', SCL, 'B1')],
+			children: [child('Bay', SCL_NAMESPACES.default.uri, 'B1')],
 			collides: false,
 		},
 		'a field reading the text of a child -> not compared, no collision': {
-			constraint: unique([{ steps: [bayStep] }], [[{ steps: [{ name: 'name', namespace: SCL }] }]]),
-			children: [child('Bay', SCL, 'B1')],
+			constraint: unique(
+				[{ steps: [bayStep] }],
+				[[{ steps: [{ name: 'name', namespace: SCL_NAMESPACES.default.uri }] }]],
+			),
+			children: [child('Bay', SCL_NAMESPACES.default.uri, 'B1')],
 			collides: false,
 		},
 	}
