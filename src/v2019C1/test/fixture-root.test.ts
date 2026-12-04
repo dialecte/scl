@@ -33,7 +33,7 @@ describe('missingSclEdition - the SCL edition a fixture root lacks', () => {
 			expected: ['version'],
 		},
 		'a root with only the extension version → lacks the whole edition': {
-			xml: `<SCL xmlns="${SCL_NAMESPACES.default.uri}" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" eIEC61850-6-100:version="2019"/>`,
+			xml: `<SCL xmlns="${SCL_NAMESPACES.default.uri}" xmlns:${SCL_NAMESPACES.v2019C1.prefix}="${SCL_NAMESPACES.v2019C1.uri}" ${SCL_NAMESPACES.v2019C1.prefix}:version="2019"/>`,
 			expected: ['version', 'revision', 'release'],
 		},
 		'a root stating version and revision → lacks the release': {
