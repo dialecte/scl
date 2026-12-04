@@ -19,8 +19,8 @@
 				</LDevice>
 				<Association kind="predefined" iedName="B" apRef="AP1" ldInst="LD1" prefix="" lnClass="IHMI" lnInst="1" associationID="A1" dev:db-id="association-b"/>
 			</Server>
-			<KDC iedName="B" apName="AP1" dev:db-id="kdc-b"/>
 		</AccessPoint>
+		<KDC iedName="B" apName="AP1" dev:db-id="kdc-b"/>
 	</IED>
 	<IED name="B" dev:db-id="b">
 		<AccessPoint name="AP1">

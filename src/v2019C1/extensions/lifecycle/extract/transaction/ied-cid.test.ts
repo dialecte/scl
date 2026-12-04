@@ -67,8 +67,8 @@ describe('extract IED as CID - the file', () => {
 					'//default:DataTypeTemplates/default:DOType[@id="Status_Type"]',
 					`${selected}/default:IEDSourceFiles[count(default:SclFileReference)=2]/default:SclFileReference[1][@fileType="ICD"][@fileUuid="10000000-0000-4000-8000-000000000003"]`,
 					`${selected}/default:IEDSourceFiles/default:SclFileReference[2][@fileType="IID"][@fileUuid="10000000-0000-4000-8000-000000000004"]`,
-					`${selected}[count(default:MinRequestedSCDFiles)=1]/default:MinRequestedSCDFiles[count(default:SclFileReference)=2]/default:SclFileReference[1][@fileType="SCD"][@fileUuid="10000000-0000-4000-8000-000000000001"][@version="1"][@revision="A"]`,
-					`${selected}/default:MinRequestedSCDFiles/default:SclFileReference[2][@fileUuid="10000000-0000-4000-8000-000000000005"][@version="2"][@revision="B"]`,
+					`${selected}[count(default:MinRequestedSCDFiles)=1]/default:MinRequestedSCDFiles[count(default:MinRequestedSCDFile)=2]/default:MinRequestedSCDFile[1][@fileType="SCD"][@fileUuid="10000000-0000-4000-8000-000000000001"][@version="1"][@revision="A"]`,
+					`${selected}/default:MinRequestedSCDFiles/default:MinRequestedSCDFile[2][@fileUuid="10000000-0000-4000-8000-000000000005"][@version="2"][@revision="B"]`,
 				],
 				unexpectedQueries: [
 					'//default:LNodeType[@id="Unused_Type"]',

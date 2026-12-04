@@ -20,12 +20,8 @@ const ns = ALL_XMLNS_NAMESPACES
 // collision, not a lineage.
 const sourceXml = /* xml */ `
 	<SCL ${ns} ${id}="asd-src">
-		<Substation name="TEMPLATE" ${id}="sub-s">
-			<Private type="eIEC61850-6-100" ${id}="priv-s">
-				<eIEC61850-6-100:Application name="App" uuid="app-src" ${id}="app-s">
-					<Function name="Fn" uuid="123e4567-e89b-12d3-a456-789012345678" ${id}="fn-s"/>
-				</eIEC61850-6-100:Application>
-			</Private>
+		<Substation name="TEMPLATE" uuid="sub-src" ${id}="sub-s">
+			<Function name="Fn" uuid="123e4567-e89b-12d3-a456-789012345678" ${id}="fn-s"/>
 		</Substation>
 	</SCL>
 `
@@ -35,12 +31,8 @@ const sourceXml = /* xml */ `
 // be matched onto the AllocationRole.
 const instanceXml = /* xml */ `
 	<SCL ${ns} ${id}="scd">
-		<Substation name="S1" ${id}="sub-t">
-			<Private type="eIEC61850-6-100" ${id}="priv-t">
-				<eIEC61850-6-100:Application name="App" uuid="app-inst" templateUuid="app-src" ${id}="app-i">
-					<eIEC61850-6-100:AllocationRole name="PIU" uuid="PIU_AR" templateUuid="123e4567-e89b-12d3-a456-789012345678" ${id}="ar-i"/>
-				</eIEC61850-6-100:Application>
-			</Private>
+		<Substation name="S1" templateUuid="sub-src" ${id}="sub-t">
+			<eIEC61850-6-100:AllocationRole name="PIU" uuid="PIU_AR" templateUuid="123e4567-e89b-12d3-a456-789012345678" ${id}="ar-i"/>
 		</Substation>
 	</SCL>
 `
@@ -53,8 +45,8 @@ describe('engine.diff — templateUuid lineage match must agree on element type'
 		const report = await diff({
 			sourceQuery: source.document.query,
 			targetQuery: target.document.query,
-			sourceRootRef: { tagName: 'Application', id: 'app-s' } as Scl.Ref<'Application'>,
-			instanceRootRef: { tagName: 'Application', id: 'app-i' } as Scl.Ref<'Application'>,
+			sourceRootRef: { tagName: 'Substation', id: 'sub-s' } as Scl.Ref<'Substation'>,
+			instanceRootRef: { tagName: 'Substation', id: 'sub-t' } as Scl.Ref<'Substation'>,
 		})
 
 		const fnGroup = report.groups.find((g) => g.primary.tagName === 'Function')

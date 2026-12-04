@@ -7,7 +7,7 @@ import { ALL_XMLNS_NAMESPACES, CUSTOM_RECORD_ID_ATTRIBUTE, runSclTestCases } fro
 import type { SclTest } from '@/v2019C1/test'
 
 const id = CUSTOM_RECORD_ID_ATTRIBUTE
-const ns = ALL_XMLNS_NAMESPACES
+const ns = `${ALL_XMLNS_NAMESPACES} xmlns:vendor="urn:vendor"`
 const PROT = 'a0000000-0000-4000-8000-000000000001'
 
 /** What is not one of a role's LNodes: a role naming no function holds none; vendor payload is not the document's. */
@@ -47,7 +47,7 @@ describe('roleLNodes - nothing to list', () => {
 							<Bay name="Q01">
 								<Function name="PROT" uuid="${PROT}">
 									<Private type="vendor">
-										<LNode iedName="None" lnClass="PTRC" lnInst="1" ${id}="vendor-ptrc1"/>
+										<vendor:LNode iedName="None" lnClass="PTRC" lnInst="1" ${id}="vendor-ptrc1"/>
 									</Private>
 									<LNode iedName="None" lnClass="PTOC" lnInst="1" ${id}="ptoc1"/>
 								</Function>

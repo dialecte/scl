@@ -161,7 +161,7 @@ describe('of', () => {
 				<SCL ${ns} ${id}="root">
 					<Substation name="Sub1" ${id}="s1">
 						<Function name="F1" uuid="u1" ${id}="f1"/>
-						<eIEC61850-6-100:FunctionCatRef function="Sub1/F1" functionUuid="u1" ${id}="fcr1"/>
+						<eIEC61850-6-100:FunctionCategory name="Cat1" ${id}="cat1"><eIEC61850-6-100:FunctionCatRef function="Sub1/F1" functionUuid="u1" ${id}="fcr1"/></eIEC61850-6-100:FunctionCategory>
 					</Substation>
 				</SCL>
 			`,
@@ -213,9 +213,9 @@ describe('of', () => {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
 					<Substation name="S1" ${id}="s1">
-						<eIEC61850-6-100:ApplicationSclRef ${id}="asr1">
+						<eIEC61850-6-100:Application name="App1" ${id}="app1"><eIEC61850-6-100:ApplicationSclRef ${id}="asr1">
 							<eIEC61850-6-100:SclFileReference fileUuid="uuid-1" fileType="ICD" version="1" revision="A" ${id}="sfr1"/>
-						</eIEC61850-6-100:ApplicationSclRef>
+						</eIEC61850-6-100:ApplicationSclRef></eIEC61850-6-100:Application>
 					</Substation>
 				</SCL>
 			`,
@@ -227,11 +227,11 @@ describe('of', () => {
 		'LNodeSpecNaming → sIedName/sLdInst/sPrefix sLnClass sLnInst': {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
-					<DataTypeTemplates ${id}="dtt">
-						<DOType id="DO1" cdc="ENC" ${id}="do1">
+					<Substation name="S1" ${id}="s1">
+						<LNode lnClass="XCBR" lnInst="1" iedName="None" ${id}="ln1">
 							<eIEC61850-6-100:LNodeSpecNaming sIedName="TEMPLATE" sLdInst="CBCB" sPrefix="P" sLnClass="XCBR" sLnInst="1" ${id}="lsn1"/>
-						</DOType>
-					</DataTypeTemplates>
+						</LNode>
+					</Substation>
 				</SCL>
 			`,
 			ref: { tagName: 'LNodeSpecNaming', id: 'lsn1' },
@@ -240,11 +240,11 @@ describe('of', () => {
 		'SubscriberLNode compact → pLN/service': {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
-					<DataTypeTemplates ${id}="dtt">
-						<DOType id="DO1" cdc="ENC" ${id}="do1">
-							<eIEC61850-6-100:SubscriberLNode resourceName="PTRCCBR" inputName="Trip.general" service="GOOSE" pLN="XCBR" ${id}="sub1"/>
-						</DOType>
-					</DataTypeTemplates>
+					<Substation name="S1" ${id}="s1">
+						<LNode lnClass="XCBR" lnInst="1" iedName="None" ${id}="ln1">
+							<eIEC61850-6-100:DOS name="Pos" ${id}="dos1"><eIEC61850-6-100:SubscriberLNode resourceName="PTRCCBR" inputName="Trip.general" service="GOOSE" pLN="XCBR" ${id}="sub1"/></eIEC61850-6-100:DOS>
+						</LNode>
+					</Substation>
 				</SCL>
 			`,
 			ref: { tagName: 'SubscriberLNode', id: 'sub1' },
@@ -256,7 +256,7 @@ describe('of', () => {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
 					<Substation name="S1" ${id}="s1">
-						<eIEC61850-6-100:InputVar varName="trip_in" inputName="Trip.general" ${id}="iv1"/>
+						<eIEC61850-6-100:BehaviorDescription name="BD1" ${id}="bd1"><eIEC61850-6-100:InputVar varName="trip_in" inputName="Trip.general" ${id}="iv1"/></eIEC61850-6-100:BehaviorDescription>
 					</Substation>
 				</SCL>
 			`,
@@ -267,7 +267,7 @@ describe('of', () => {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
 					<Substation name="S1" ${id}="s1">
-						<eIEC61850-6-100:OutputVar varName="cmd_out" outputName="Pos.Oper" ${id}="ov1"/>
+						<eIEC61850-6-100:BehaviorDescription name="BD1" ${id}="bd1"><eIEC61850-6-100:OutputVar varName="cmd_out" outputName="Pos.Oper" ${id}="ov1"/></eIEC61850-6-100:BehaviorDescription>
 					</Substation>
 				</SCL>
 			`,
@@ -278,7 +278,7 @@ describe('of', () => {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
 					<Substation name="S1" ${id}="s1">
-						<eIEC61850-6-100:LNodeInputRef sourceRef="Sub1/Bay1/PTRC/Trip.general" ${id}="lir1"/>
+						<eIEC61850-6-100:Application name="App1" ${id}="app1"><eIEC61850-6-100:FunctionRole name="Role1" ${id}="role1"><eIEC61850-6-100:FunctionRoleContent roleInst="1" ${id}="content1"><eIEC61850-6-100:FunctionRef function="Sub1/F1" ${id}="fr0"><eIEC61850-6-100:SignalRole name="Sig1" ${id}="sig1"><eIEC61850-6-100:LNodeInputRef sourceRef="Sub1/Bay1/PTRC/Trip.general" ${id}="lir1"/></eIEC61850-6-100:SignalRole></eIEC61850-6-100:FunctionRef></eIEC61850-6-100:FunctionRoleContent></eIEC61850-6-100:FunctionRole></eIEC61850-6-100:Application>
 					</Substation>
 				</SCL>
 			`,
@@ -289,7 +289,7 @@ describe('of', () => {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
 					<Substation name="S1" ${id}="s1">
-						<eIEC61850-6-100:LNodeOutputRef controlRef="Sub1/Bay1/XCBR/Pos.Oper" ${id}="lor1"/>
+						<eIEC61850-6-100:Application name="App1" ${id}="app1"><eIEC61850-6-100:FunctionRole name="Role1" ${id}="role1"><eIEC61850-6-100:FunctionRoleContent roleInst="1" ${id}="content1"><eIEC61850-6-100:FunctionRef function="Sub1/F1" ${id}="fr0"><eIEC61850-6-100:SignalRole name="Sig1" ${id}="sig1"><eIEC61850-6-100:LNodeOutputRef controlRef="Sub1/Bay1/XCBR/Pos.Oper" ${id}="lor1"/></eIEC61850-6-100:SignalRole></eIEC61850-6-100:FunctionRef></eIEC61850-6-100:FunctionRoleContent></eIEC61850-6-100:FunctionRole></eIEC61850-6-100:Application>
 					</Substation>
 				</SCL>
 			`,
@@ -431,7 +431,7 @@ describe('of', () => {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
 					<Substation name="S1" ${id}="s1">
-						<eIEC61850-6-100:ControlRef output="CMD" outputInst="1" pLN="CSWI" pDO="Pos" controlled="XCBR1" ${id}="cref1"/>
+						<LNode lnClass="CSWI" lnInst="1" iedName="None" ${id}="ln-cref1"><eIEC61850-6-100:LNodeOutputs ${id}="sigs-cref1"><eIEC61850-6-100:ControlRef output="CMD" outputInst="1" pLN="CSWI" pDO="Pos" controlled="XCBR1" ${id}="cref1"/></eIEC61850-6-100:LNodeOutputs></LNode>
 					</Substation>
 				</SCL>
 			`,
@@ -442,7 +442,7 @@ describe('of', () => {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
 					<Substation name="S1" ${id}="s1">
-						<eIEC61850-6-100:ControlRef output="CMD" outputInst="1" pLN="CSWI" pDO="Pos" ${id}="cref-open"/>
+						<LNode lnClass="CSWI" lnInst="1" iedName="None" ${id}="ln-cref-open"><eIEC61850-6-100:LNodeOutputs ${id}="sigs-cref-open"><eIEC61850-6-100:ControlRef output="CMD" outputInst="1" pLN="CSWI" pDO="Pos" ${id}="cref-open"/></eIEC61850-6-100:LNodeOutputs></LNode>
 					</Substation>
 				</SCL>
 			`,
@@ -453,7 +453,7 @@ describe('of', () => {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
 					<Substation name="S1" ${id}="s1">
-						<eIEC61850-6-100:ControlRef output="CMD" outputInst="1" pLN="CSWI" pDO="Pos" controlled="XCBR1" ${id}="cref-full"/>
+						<LNode lnClass="CSWI" lnInst="1" iedName="None" ${id}="ln-cref-full"><eIEC61850-6-100:LNodeOutputs ${id}="sigs-cref-full"><eIEC61850-6-100:ControlRef output="CMD" outputInst="1" pLN="CSWI" pDO="Pos" controlled="XCBR1" ${id}="cref-full"/></eIEC61850-6-100:LNodeOutputs></LNode>
 					</Substation>
 				</SCL>
 			`,
@@ -466,7 +466,7 @@ describe('of', () => {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
 					<Substation name="S1" ${id}="s1">
-						<eIEC61850-6-100:SourceRef service="GOOSE" input="TripIn" inputInst="2" pLN="PTRC" pDO="Trip" pDA="general" source="Trip.general" ${id}="sref1"/>
+						<LNode lnClass="CSWI" lnInst="1" iedName="None" ${id}="ln-sref1"><eIEC61850-6-100:LNodeInputs ${id}="sigs-sref1"><eIEC61850-6-100:SourceRef service="GOOSE" input="TripIn" inputInst="2" pLN="PTRC" pDO="Trip" pDA="general" source="Trip.general" ${id}="sref1"/></eIEC61850-6-100:LNodeInputs></LNode>
 					</Substation>
 				</SCL>
 			`,
@@ -477,7 +477,7 @@ describe('of', () => {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
 					<Substation name="S1" ${id}="s1">
-						<eIEC61850-6-100:SourceRef service="GOOSE" input="TripIn" inputInst="2" pLN="PTRC" pDO="Trip" pDA="general" ${id}="sref-open"/>
+						<LNode lnClass="CSWI" lnInst="1" iedName="None" ${id}="ln-sref-open"><eIEC61850-6-100:LNodeInputs ${id}="sigs-sref-open"><eIEC61850-6-100:SourceRef service="GOOSE" input="TripIn" inputInst="2" pLN="PTRC" pDO="Trip" pDA="general" ${id}="sref-open"/></eIEC61850-6-100:LNodeInputs></LNode>
 					</Substation>
 				</SCL>
 			`,
@@ -488,7 +488,7 @@ describe('of', () => {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
 					<Substation name="S1" ${id}="s1">
-						<eIEC61850-6-100:SourceRef service="GOOSE" input="TripIn" inputInst="2" pLN="PTRC" pDO="Trip" pDA="general" source="Trip.general" ${id}="sref2"/>
+						<LNode lnClass="CSWI" lnInst="1" iedName="None" ${id}="ln-sref2"><eIEC61850-6-100:LNodeInputs ${id}="sigs-sref2"><eIEC61850-6-100:SourceRef service="GOOSE" input="TripIn" inputInst="2" pLN="PTRC" pDO="Trip" pDA="general" source="Trip.general" ${id}="sref2"/></eIEC61850-6-100:LNodeInputs></LNode>
 					</Substation>
 				</SCL>
 			`,
@@ -504,9 +504,9 @@ describe('of', () => {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
 					<Substation name="S1" ${id}="s1">
-						<eIEC61850-6-100:ApplicationSclRef ${id}="asr2">
+						<eIEC61850-6-100:Application name="App2" ${id}="app2"><eIEC61850-6-100:ApplicationSclRef ${id}="asr2">
 							<eIEC61850-6-100:SclFileReference fileUuid="uuid-1" fileType="ICD" version="1" revision="A" ${id}="sfr2"/>
-						</eIEC61850-6-100:ApplicationSclRef>
+						</eIEC61850-6-100:ApplicationSclRef></eIEC61850-6-100:Application>
 					</Substation>
 				</SCL>
 			`,
@@ -517,11 +517,11 @@ describe('of', () => {
 		'ControllingLNode full → resourceName/pLN': {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
-					<DataTypeTemplates ${id}="dtt">
-						<DOType id="DO1" cdc="ENC" ${id}="do1">
-							<eIEC61850-6-100:ControllingLNode resourceName="PTRCCBR" pLN="XCBR" ${id}="ctrl1"/>
-						</DOType>
-					</DataTypeTemplates>
+					<Substation name="S1" ${id}="s1">
+						<LNode lnClass="XCBR" lnInst="1" iedName="None" ${id}="ln1">
+							<eIEC61850-6-100:DOS name="Pos" ${id}="dos1"><eIEC61850-6-100:ControllingLNode resourceName="PTRCCBR" pLN="XCBR" ${id}="ctrl1"/></eIEC61850-6-100:DOS>
+						</LNode>
+					</Substation>
 				</SCL>
 			`,
 			ref: { tagName: 'ControllingLNode', id: 'ctrl1' },
@@ -569,7 +569,7 @@ describe('of', () => {
 				<SCL ${ns} ${id}="root">
 					<Substation name="Sub1" ${id}="s1">
 						<Function name="F2" uuid="u2" ${id}="f2"/>
-						<eIEC61850-6-100:FunctionRef function="Sub1/F2" functionUuid="u2" ${id}="fr1"/>
+						<eIEC61850-6-100:Application name="App1" ${id}="app1"><eIEC61850-6-100:FunctionRole name="Role1" ${id}="role1"><eIEC61850-6-100:FunctionRoleContent roleInst="1" ${id}="content1"><eIEC61850-6-100:FunctionRef function="Sub1/F2" functionUuid="u2" ${id}="fr1"/></eIEC61850-6-100:FunctionRoleContent></eIEC61850-6-100:FunctionRole></eIEC61850-6-100:Application>
 					</Substation>
 				</SCL>
 			`,

@@ -44,7 +44,7 @@
 			</LDevice>
 		</Server></AccessPoint>
 		<MinRequestedSCDFiles>
-			<SclFileReference fileType="SCD" fileName="Project" fileUuid="10000000-0000-4000-8000-000000000001" version="1" revision="A"/>
+			<MinRequestedSCDFile fileType="SCD" fileName="Project" fileUuid="10000000-0000-4000-8000-000000000001" version="1" revision="A"/>
 		</MinRequestedSCDFiles>
 	</IED>
 	<IED name="O" uuid="b0000000-0000-4000-8000-000000000001" dev:db-id="ied-o">

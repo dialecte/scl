@@ -41,9 +41,7 @@ describe('reference-parsing', () => {
 							</VoltageLevel>
 							<Private type="eIEC61850-6-100">
 								<eIEC61850-6-100:AllocationRole name="AR1">
-									<eIEC61850-6-100:FunctionRoleContent>
-										<eIEC61850-6-100:FunctionRef function="S1/V1/Prot/Trip" />
-									</eIEC61850-6-100:FunctionRoleContent>
+									<eIEC61850-6-100:FunctionRef function="S1/V1/Prot/Trip" />
 								</eIEC61850-6-100:AllocationRole>
 							</Private>
 						</Substation>
@@ -57,27 +55,28 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-							<Bay name="B1">
-								<Private type="eIEC61850-6-100">
-									<eIEC61850-6-100:ProcessResources>
-										<eIEC61850-6-100:ProcessResource name="PR1" uuid="pr-uuid" />
-									</eIEC61850-6-100:ProcessResources>
-								</Private>
-								<LNode lnClass="XCBR" lnInst="1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<Private type="eIEC61850-6-100">
-										<eIEC61850-6-100:LNodeInputs>
-											<eIEC61850-6-100:SourceRef input="Trip" resourceName="S1/B1/PR1">
-												<eIEC61850-6-100:ProcessResourceRef processResource="S1/B1/PR1" />
-											</eIEC61850-6-100:SourceRef>
-										</eIEC61850-6-100:LNodeInputs>
+										<eIEC61850-6-100:ProcessResources>
+											<eIEC61850-6-100:ProcessResource name="PR1" uuid="pr-uuid" />
+										</eIEC61850-6-100:ProcessResources>
 									</Private>
-								</LNode>
-							</Bay>
+									<eIEC61850-6-100:Application name="App1"><eIEC61850-6-100:FunctionRole name="Role1"><eIEC61850-6-100:FunctionRoleContent>
+												<eIEC61850-6-100:ProcessResourceRef processResource="S1/V1/B1/PR1" />
+											</eIEC61850-6-100:FunctionRoleContent></eIEC61850-6-100:FunctionRole></eIEC61850-6-100:Application>
+									<LNode lnClass="XCBR" lnInst="1">
+										<Private type="eIEC61850-6-100">
+											<eIEC61850-6-100:LNodeInputs>
+												<eIEC61850-6-100:SourceRef input="Trip" resourceName="S1/V1/B1/PR1" />
+											</eIEC61850-6-100:LNodeInputs>
+										</Private>
+									</LNode>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
 				expectedQueries: [
-					'//v2019C1:ProcessResourceRef[@processResource="S1/B1/PR1" and @processResourceUuid="pr-uuid"]',
+					'//v2019C1:ProcessResourceRef[@processResource="S1/V1/B1/PR1" and @processResourceUuid="pr-uuid"]',
 				],
 			},
 			'FunctionCatRef with path to non-existent element → functionUuid absent': {
@@ -146,63 +145,63 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-							<Bay name="B1">
-								<LNode prefix="P" lnClass="XCBR" lnInst="1" uuid="ln-pxcbr-uuid" />
-								<LNode lnClass="PTRC" lnInst="1">
-									<Private type="eIEC61850-6-100">
-										<eIEC61850-6-100:LNodeInputs>
-											<eIEC61850-6-100:SourceRef input="Trip" source="S1/B1/PXCBR1.Pos.stVal" sourceDoName="Pos" sourceDaName="stVal" />
-										</eIEC61850-6-100:LNodeInputs>
-									</Private>
-								</LNode>
-							</Bay>
+							<VoltageLevel name="V1"><Bay name="B1">
+									<LNode prefix="P" lnClass="XCBR" lnInst="1" uuid="ln-pxcbr-uuid" />
+									<LNode lnClass="PTRC" lnInst="1">
+										<Private type="eIEC61850-6-100">
+											<eIEC61850-6-100:LNodeInputs>
+												<eIEC61850-6-100:SourceRef input="Trip" source="S1/V1/B1/PXCBR1.Pos.stVal" sourceDoName="Pos" sourceDaName="stVal" />
+											</eIEC61850-6-100:LNodeInputs>
+										</Private>
+									</LNode>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
 				expectedQueries: [
-					'//v2019C1:SourceRef[@source="S1/B1/PXCBR1.Pos.stVal" and @sourceLNodeUuid="ln-pxcbr-uuid"]',
+					'//v2019C1:SourceRef[@source="S1/V1/B1/PXCBR1.Pos.stVal" and @sourceLNodeUuid="ln-pxcbr-uuid"]',
 				],
 			},
 			'SourceRef.source without qualifier → sourceLNodeUuid populated': {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-							<Bay name="B1">
-								<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid" />
-								<LNode lnClass="PTRC" lnInst="1">
-									<Private type="eIEC61850-6-100">
-										<eIEC61850-6-100:LNodeInputs>
-											<eIEC61850-6-100:SourceRef input="Trip" source="S1/B1/XCBR1" sourceDoName="Pos" />
-										</eIEC61850-6-100:LNodeInputs>
-									</Private>
-								</LNode>
-							</Bay>
+							<VoltageLevel name="V1"><Bay name="B1">
+									<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid" />
+									<LNode lnClass="PTRC" lnInst="1">
+										<Private type="eIEC61850-6-100">
+											<eIEC61850-6-100:LNodeInputs>
+												<eIEC61850-6-100:SourceRef input="Trip" source="S1/V1/B1/XCBR1" sourceDoName="Pos" />
+											</eIEC61850-6-100:LNodeInputs>
+										</Private>
+									</LNode>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
 				expectedQueries: [
-					'//v2019C1:SourceRef[@source="S1/B1/XCBR1" and @sourceLNodeUuid="ln-xcbr-uuid"]',
+					'//v2019C1:SourceRef[@source="S1/V1/B1/XCBR1" and @sourceLNodeUuid="ln-xcbr-uuid"]',
 				],
 			},
 			'ControlRef.controlled with DO qualifier → controlledLNodeUuid populated': {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-							<Bay name="B1">
-								<LNode lnClass="PTRC" lnInst="1" uuid="ln-ptrc-uuid" />
-								<LNode lnClass="XCBR" lnInst="1">
-									<Private type="eIEC61850-6-100">
-										<eIEC61850-6-100:LNodeOutputs>
-											<eIEC61850-6-100:ControlRef output="TripCmd" controlled="S1/B1/PTRC1.Tr" controlledDoName="Tr" />
-										</eIEC61850-6-100:LNodeOutputs>
-									</Private>
-								</LNode>
-							</Bay>
+							<VoltageLevel name="V1"><Bay name="B1">
+									<LNode lnClass="PTRC" lnInst="1" uuid="ln-ptrc-uuid" />
+									<LNode lnClass="XCBR" lnInst="1">
+										<Private type="eIEC61850-6-100">
+											<eIEC61850-6-100:LNodeOutputs>
+												<eIEC61850-6-100:ControlRef output="TripCmd" controlled="S1/V1/B1/PTRC1.Tr" controlledDoName="Tr" />
+											</eIEC61850-6-100:LNodeOutputs>
+										</Private>
+									</LNode>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
 				expectedQueries: [
-					'//v2019C1:ControlRef[@controlled="S1/B1/PTRC1.Tr" and @controlledLNodeUuid="ln-ptrc-uuid"]',
+					'//v2019C1:ControlRef[@controlled="S1/V1/B1/PTRC1.Tr" and @controlledLNodeUuid="ln-ptrc-uuid"]',
 				],
 			},
 		}
@@ -219,14 +218,14 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-							<Bay name="B1">
-								<LNode lnClass="XCBR" lnInst="1">
-									<Private type="eIEC61850-6-100">
-										<eIEC61850-6-100:LNodeSpecNaming sIedName="IED1" sLdInst="LD1" sLnClass="XCBR" sLnInst="1" sPrefix="" />
-										<eIEC61850-6-100:DOS name="Pos" mappedDoName="IED1/LD1/XCBR1.Pos" />
-									</Private>
-								</LNode>
-							</Bay>
+							<VoltageLevel name="V1"><Bay name="B1">
+									<LNode lnClass="XCBR" lnInst="1">
+										<Private type="eIEC61850-6-100">
+											<eIEC61850-6-100:LNodeSpecNaming sIedName="IED1" sLdInst="LD1" sLnClass="XCBR" sLnInst="1" sPrefix="" />
+											<eIEC61850-6-100:DOS name="Pos" mappedDoName="IED1/LD1/XCBR1.Pos" />
+										</Private>
+									</LNode>
+							</Bay></VoltageLevel>
 						</Substation>
 						<IED name="IED1">
 							<AccessPoint name="AP1">
@@ -246,15 +245,15 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-							<Bay name="B1">
-								<LNode lnClass="XCBR" lnInst="1">
-									<Private type="eIEC61850-6-100">
-										<eIEC61850-6-100:DOS name="Pos">
-											<eIEC61850-6-100:DAS name="stVal" mappedDaName="IED1/LD1/XCBR1.Pos.stVal" />
-										</eIEC61850-6-100:DOS>
-									</Private>
-								</LNode>
-							</Bay>
+							<VoltageLevel name="V1"><Bay name="B1">
+									<LNode lnClass="XCBR" lnInst="1">
+										<Private type="eIEC61850-6-100">
+											<eIEC61850-6-100:DOS name="Pos">
+												<eIEC61850-6-100:DAS name="stVal" mappedDaName="IED1/LD1/XCBR1.Pos.stVal" />
+											</eIEC61850-6-100:DOS>
+										</Private>
+									</LNode>
+							</Bay></VoltageLevel>
 						</Substation>
 						<IED name="IED1">
 							<AccessPoint name="AP1">
@@ -276,13 +275,13 @@ describe('reference-parsing', () => {
 					sourceXml: /* xml */ `
 						<SCL ${ALL_XMLNS_NAMESPACES}>
 							<Substation name="S1">
-								<Bay name="B1">
-									<LNode lnClass="MMXU" lnInst="1">
-										<Private type="eIEC61850-6-100">
-											<eIEC61850-6-100:DOS name="A" mappedDoName="PIU/CT_Function/I01ATCTR1.AmpSv" />
-										</Private>
-									</LNode>
-								</Bay>
+								<VoltageLevel name="V1"><Bay name="B1">
+										<LNode lnClass="MMXU" lnInst="1">
+											<Private type="eIEC61850-6-100">
+												<eIEC61850-6-100:DOS name="A" mappedDoName="PIU/CT_Function/I01ATCTR1.AmpSv" />
+											</Private>
+										</LNode>
+								</Bay></VoltageLevel>
 							</Substation>
 							<IED name="PIU">
 								<AccessPoint name="AP1">
@@ -311,15 +310,15 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-							<Bay name="B1">
-								<LNode lnClass="LCBO" lnInst="1">
-									<Private type="eIEC61850-6-100">
-										<eIEC61850-6-100:LNodeInputs>
-											<eIEC61850-6-100:SourceRef input="Trip" extRefAddr="PIU/CB_Function/LCBO1.TrCmd.stVal" />
-										</eIEC61850-6-100:LNodeInputs>
-									</Private>
-								</LNode>
-							</Bay>
+							<VoltageLevel name="V1"><Bay name="B1">
+									<LNode lnClass="LCBO" lnInst="1">
+										<Private type="eIEC61850-6-100">
+											<eIEC61850-6-100:LNodeInputs>
+												<eIEC61850-6-100:SourceRef input="Trip" extRefAddr="PIU/CB_Function/LCBO1.TrCmd.stVal" />
+											</eIEC61850-6-100:LNodeInputs>
+										</Private>
+									</LNode>
+							</Bay></VoltageLevel>
 						</Substation>
 						<IED name="PIU">
 							<AccessPoint name="AP1">
@@ -344,24 +343,24 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-							<Bay name="B1">
-								<LNode lnClass="XCBR" lnInst="1">
-									<Private type="eIEC61850-6-100">
-										<eIEC61850-6-100:LNodeOutputs>
-											<eIEC61850-6-100:ControlRef output="TripCmd" extCtrlAddr="IED1/LD1/XCBR1.Pos" />
-										</eIEC61850-6-100:LNodeOutputs>
-									</Private>
-								</LNode>
-							</Bay>
+							<VoltageLevel name="V1"><Bay name="B1">
+									<LNode lnClass="XCBR" lnInst="1">
+										<Private type="eIEC61850-6-100">
+											<eIEC61850-6-100:LNodeOutputs>
+												<eIEC61850-6-100:ControlRef output="TripCmd" extCtrlAddr="IED1/LD1/XCBR1.Pos" />
+											</eIEC61850-6-100:LNodeOutputs>
+										</Private>
+									</LNode>
+							</Bay></VoltageLevel>
 						</Substation>
 						<IED name="IED1">
 							<AccessPoint name="AP1">
 								<Server>
 									<LDevice inst="LD1">
 										<LN prefix="" lnClass="XCBR" inst="1">
-											<Inputs>
+											<Outputs>
 												<ExtCtrl intAddr="Pos" uuid="extctrl-pos-uuid" />
-											</Inputs>
+											</Outputs>
 										</LN>
 									</LDevice>
 								</Server>
@@ -378,24 +377,24 @@ describe('reference-parsing', () => {
 					sourceXml: /* xml */ `
 						<SCL ${ALL_XMLNS_NAMESPACES}>
 							<Substation name="S1">
-								<Bay name="B1">
-									<LNode iedName="IED1" ldInst="LD1" lnClass="XCBR" lnInst="1">
-										<Private type="eIEC61850-6-100">
-											<eIEC61850-6-100:LNodeOutputs>
-												<eIEC61850-6-100:ControlRef output="TripCmd" extCtrlAddr="LD1/XCBR1.Pos" />
-											</eIEC61850-6-100:LNodeOutputs>
-										</Private>
-									</LNode>
-								</Bay>
+								<VoltageLevel name="V1"><Bay name="B1">
+										<LNode iedName="IED1" ldInst="LD1" lnClass="XCBR" lnInst="1">
+											<Private type="eIEC61850-6-100">
+												<eIEC61850-6-100:LNodeOutputs>
+													<eIEC61850-6-100:ControlRef output="TripCmd" extCtrlAddr="LD1/XCBR1.Pos" />
+												</eIEC61850-6-100:LNodeOutputs>
+											</Private>
+										</LNode>
+								</Bay></VoltageLevel>
 							</Substation>
 							<IED name="IED1">
 								<AccessPoint name="AP1">
 									<Server>
 										<LDevice inst="LD1">
 											<LN prefix="" lnClass="XCBR" inst="1">
-												<Inputs>
+												<Outputs>
 													<ExtCtrl intAddr="Pos" uuid="extctrl-pos-uuid" />
-												</Inputs>
+												</Outputs>
 											</LN>
 										</LDevice>
 									</Server>
@@ -412,15 +411,15 @@ describe('reference-parsing', () => {
 					sourceXml: /* xml */ `
 						<SCL ${ALL_XMLNS_NAMESPACES}>
 							<Substation name="S1">
-								<Bay name="B1">
-									<LNode iedName="PIU" ldInst="CB_Function" lnClass="LCBO" lnInst="1">
-										<Private type="eIEC61850-6-100">
-											<eIEC61850-6-100:LNodeInputs>
-												<eIEC61850-6-100:SourceRef input="Trip" extRefAddr="CB_Function/LCBO1.TrCmd.stVal" />
-											</eIEC61850-6-100:LNodeInputs>
-										</Private>
-									</LNode>
-								</Bay>
+								<VoltageLevel name="V1"><Bay name="B1">
+										<LNode iedName="PIU" ldInst="CB_Function" lnClass="LCBO" lnInst="1">
+											<Private type="eIEC61850-6-100">
+												<eIEC61850-6-100:LNodeInputs>
+													<eIEC61850-6-100:SourceRef input="Trip" extRefAddr="CB_Function/LCBO1.TrCmd.stVal" />
+												</eIEC61850-6-100:LNodeInputs>
+											</Private>
+										</LNode>
+								</Bay></VoltageLevel>
 							</Substation>
 							<IED name="PIU">
 								<AccessPoint name="AP1">
@@ -447,15 +446,15 @@ describe('reference-parsing', () => {
 					sourceXml: /* xml */ `
 						<SCL ${ALL_XMLNS_NAMESPACES}>
 							<Substation name="S1">
-								<Bay name="B1">
-									<LNode iedName="PIU" ldInst="CB_Function" lnClass="LCBO" lnInst="1">
-										<Private type="eIEC61850-6-100">
-											<eIEC61850-6-100:LNodeInputs>
-												<eIEC61850-6-100:SourceRef input="Trip" extRefAddr="TrCmd.stVal" />
-											</eIEC61850-6-100:LNodeInputs>
-										</Private>
-									</LNode>
-								</Bay>
+								<VoltageLevel name="V1"><Bay name="B1">
+										<LNode iedName="PIU" ldInst="CB_Function" lnClass="LCBO" lnInst="1">
+											<Private type="eIEC61850-6-100">
+												<eIEC61850-6-100:LNodeInputs>
+													<eIEC61850-6-100:SourceRef input="Trip" extRefAddr="TrCmd.stVal" />
+												</eIEC61850-6-100:LNodeInputs>
+											</Private>
+										</LNode>
+								</Bay></VoltageLevel>
 							</Substation>
 							<IED name="PIU">
 								<AccessPoint name="AP1">
@@ -480,15 +479,15 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-							<Bay name="B1">
-								<LNode iedName="PIU" ldInst="CB_Function" lnClass="LCBO" lnInst="1">
-									<Private type="eIEC61850-6-100">
-										<eIEC61850-6-100:LNodeInputs>
-											<eIEC61850-6-100:SourceRef input="Trip" extRefAddr="@TrCmd.stVal" />
-										</eIEC61850-6-100:LNodeInputs>
-									</Private>
-								</LNode>
-							</Bay>
+							<VoltageLevel name="V1"><Bay name="B1">
+									<LNode iedName="PIU" ldInst="CB_Function" lnClass="LCBO" lnInst="1">
+										<Private type="eIEC61850-6-100">
+											<eIEC61850-6-100:LNodeInputs>
+												<eIEC61850-6-100:SourceRef input="Trip" extRefAddr="@TrCmd.stVal" />
+											</eIEC61850-6-100:LNodeInputs>
+										</Private>
+									</LNode>
+							</Bay></VoltageLevel>
 						</Substation>
 						<IED name="PIU">
 							<AccessPoint name="AP1">
@@ -523,15 +522,15 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-							<Bay name="B1">
-								<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid">
-									<Private type="eIEC61850-6-100">
-										<eIEC61850-6-100:BehaviorDescription name="BD1">
-											<eIEC61850-6-100:InputVar dataName="Op.general" doName="Op" daName="general" />
-										</eIEC61850-6-100:BehaviorDescription>
-									</Private>
-								</LNode>
-							</Bay>
+							<VoltageLevel name="V1"><Bay name="B1">
+									<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid">
+										<Private type="eIEC61850-6-100">
+											<eIEC61850-6-100:BehaviorDescription name="BD1">
+												<eIEC61850-6-100:InputVar dataName="Op.general" doName="Op" daName="general" />
+											</eIEC61850-6-100:BehaviorDescription>
+										</Private>
+									</LNode>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
@@ -543,19 +542,19 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-							<Bay name="B1">
-								<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid">
-									<Private type="eIEC61850-6-100">
-										<eIEC61850-6-100:LNodeInputs>
-											<eIEC61850-6-100:SourceRef input="Trip" inputInst="1" uuid="srcref-trip-uuid" source="S1/B1/PTRC1.Tr.general" sourceDoName="Tr" sourceDaName="general" />
-										</eIEC61850-6-100:LNodeInputs>
-										<eIEC61850-6-100:BehaviorDescription name="BD1">
-											<eIEC61850-6-100:InputVar inputName="Trip" />
-										</eIEC61850-6-100:BehaviorDescription>
-									</Private>
-								</LNode>
-								<LNode lnClass="PTRC" lnInst="1" uuid="ln-ptrc-uuid" />
-							</Bay>
+							<VoltageLevel name="V1"><Bay name="B1">
+									<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid">
+										<Private type="eIEC61850-6-100">
+											<eIEC61850-6-100:LNodeInputs>
+												<eIEC61850-6-100:SourceRef input="Trip" inputInst="1" uuid="srcref-trip-uuid" source="S1/V1/B1/PTRC1.Tr.general" sourceDoName="Tr" sourceDaName="general" />
+											</eIEC61850-6-100:LNodeInputs>
+											<eIEC61850-6-100:BehaviorDescription name="BD1">
+												<eIEC61850-6-100:InputVar inputName="Trip" />
+											</eIEC61850-6-100:BehaviorDescription>
+										</Private>
+									</LNode>
+									<LNode lnClass="PTRC" lnInst="1" uuid="ln-ptrc-uuid" />
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
@@ -567,19 +566,19 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-							<Bay name="B1">
-								<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid">
-									<Private type="eIEC61850-6-100">
-										<eIEC61850-6-100:LNodeOutputs>
-											<eIEC61850-6-100:ControlRef output="TripCmd" outputInst="1" uuid="ctrlref-tripcmd-uuid" controlled="S1/B1/PTRC1.Tr" controlledDoName="Tr" />
-										</eIEC61850-6-100:LNodeOutputs>
-										<eIEC61850-6-100:BehaviorDescription name="BD1">
-											<eIEC61850-6-100:OutputVar outputName="TripCmd" />
-										</eIEC61850-6-100:BehaviorDescription>
-									</Private>
-								</LNode>
-								<LNode lnClass="PTRC" lnInst="1" uuid="ln-ptrc-uuid" />
-							</Bay>
+							<VoltageLevel name="V1"><Bay name="B1">
+									<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid">
+										<Private type="eIEC61850-6-100">
+											<eIEC61850-6-100:LNodeOutputs>
+												<eIEC61850-6-100:ControlRef output="TripCmd" outputInst="1" uuid="ctrlref-tripcmd-uuid" controlled="S1/V1/B1/PTRC1.Tr" controlledDoName="Tr" />
+											</eIEC61850-6-100:LNodeOutputs>
+											<eIEC61850-6-100:BehaviorDescription name="BD1">
+												<eIEC61850-6-100:OutputVar outputName="TripCmd" />
+											</eIEC61850-6-100:BehaviorDescription>
+										</Private>
+									</LNode>
+									<LNode lnClass="PTRC" lnInst="1" uuid="ln-ptrc-uuid" />
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
@@ -591,15 +590,15 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-							<Bay name="B1">
-								<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid">
-									<Private type="eIEC61850-6-100">
-										<eIEC61850-6-100:BehaviorDescription name="BD1">
-											<eIEC61850-6-100:OutputVar dataName="Pos.stVal" doName="Pos" daName="stVal" />
-										</eIEC61850-6-100:BehaviorDescription>
-									</Private>
-								</LNode>
-							</Bay>
+							<VoltageLevel name="V1"><Bay name="B1">
+									<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid">
+										<Private type="eIEC61850-6-100">
+											<eIEC61850-6-100:BehaviorDescription name="BD1">
+												<eIEC61850-6-100:OutputVar dataName="Pos.stVal" doName="Pos" daName="stVal" />
+											</eIEC61850-6-100:BehaviorDescription>
+										</Private>
+									</LNode>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
@@ -621,26 +620,26 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-							<Bay name="B1">
-								<Private type="eIEC61850-6-100">
-									<eIEC61850-6-100:ProcessResources>
-										<eIEC61850-6-100:ProcessResource name="PR1" uuid="pr-uuid" />
-									</eIEC61850-6-100:ProcessResources>
-								</Private>
-								<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid" />
-								<LNode lnClass="PTRC" lnInst="1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<Private type="eIEC61850-6-100">
-										<eIEC61850-6-100:LNodeInputs>
-											<eIEC61850-6-100:SourceRef input="Trip" source="S1/B1/XCBR1.Pos" sourceDoName="Pos" resourceName="S1/B1/PR1" />
-										</eIEC61850-6-100:LNodeInputs>
+										<eIEC61850-6-100:ProcessResources>
+											<eIEC61850-6-100:ProcessResource name="PR1" uuid="pr-uuid" />
+										</eIEC61850-6-100:ProcessResources>
 									</Private>
-								</LNode>
-							</Bay>
+									<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid" />
+									<LNode lnClass="PTRC" lnInst="1">
+										<Private type="eIEC61850-6-100">
+											<eIEC61850-6-100:LNodeInputs>
+												<eIEC61850-6-100:SourceRef input="Trip" source="S1/V1/B1/XCBR1.Pos" sourceDoName="Pos" resourceName="S1/V1/B1/PR1" />
+											</eIEC61850-6-100:LNodeInputs>
+										</Private>
+									</LNode>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
 				expectedQueries: [
-					'//v2019C1:SourceRef[@source="S1/B1/XCBR1.Pos" and @sourceLNodeUuid="ln-xcbr-uuid" and @resourceUuid="pr-uuid"]',
+					'//v2019C1:SourceRef[@source="S1/V1/B1/XCBR1.Pos" and @sourceLNodeUuid="ln-xcbr-uuid" and @resourceUuid="pr-uuid"]',
 				],
 			},
 			'two references to one ProcessResource, resourceName written as a path → both resolved, the name rewritten bare':

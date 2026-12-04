@@ -179,12 +179,14 @@ const LABELS_AND_CHILD_TITLES_XML = /* xml */ `
 				</Bay>
 				<Bay name="B3" dev:db-id="bay-3"/>
 			</VoltageLevel>
-			<eIEC61850-6-100:ApplicationSclRef dev:db-id="asr-1">
-				<eIEC61850-6-100:SclFileReference fileUuid="uuid-1" fileType="ICD" version="1" revision="A" dev:db-id="sfr-1"/>
-			</eIEC61850-6-100:ApplicationSclRef>
-			<eIEC61850-6-100:ApplicationSclRef dev:db-id="asr-2">
-				<eIEC61850-6-100:SclFileReference fileUuid="uuid-2" fileType="SSD" version="2" revision="B" dev:db-id="sfr-2"/>
-			</eIEC61850-6-100:ApplicationSclRef>
+			<eIEC61850-6-100:Application name="App1" dev:db-id="app-1">
+				<eIEC61850-6-100:ApplicationSclRef dev:db-id="asr-1">
+					<eIEC61850-6-100:SclFileReference fileUuid="uuid-1" fileType="ICD" version="1" revision="A" dev:db-id="sfr-1"/>
+				</eIEC61850-6-100:ApplicationSclRef>
+				<eIEC61850-6-100:ApplicationSclRef dev:db-id="asr-2">
+					<eIEC61850-6-100:SclFileReference fileUuid="uuid-2" fileType="SSD" version="2" revision="B" dev:db-id="sfr-2"/>
+				</eIEC61850-6-100:ApplicationSclRef>
+			</eIEC61850-6-100:Application>
 		</Substation>
 	</SCL>
 `
@@ -286,9 +288,11 @@ const TWO_LABELS_XML = /* xml */ `
 					<Labels dev:db-id="labels-b"><Label lang="fr" dev:db-id="label-b-fr">Travée un</Label><Label lang="de" dev:db-id="label-b-de">Feld eins</Label></Labels>
 				</Bay>
 			</VoltageLevel>
-			<eIEC61850-6-100:ApplicationSclRef dev:db-id="asr-1">
-				<eIEC61850-6-100:SclFileReference fileUuid="uuid-1" fileType="ICD" version="1" revision="A" dev:db-id="sfr-1"/>
-			</eIEC61850-6-100:ApplicationSclRef>
+			<eIEC61850-6-100:Application name="App1" dev:db-id="app-1">
+				<eIEC61850-6-100:ApplicationSclRef dev:db-id="asr-1">
+					<eIEC61850-6-100:SclFileReference fileUuid="uuid-1" fileType="ICD" version="1" revision="A" dev:db-id="sfr-1"/>
+				</eIEC61850-6-100:ApplicationSclRef>
+			</eIEC61850-6-100:Application>
 		</Substation>
 	</SCL>
 `

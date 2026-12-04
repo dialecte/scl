@@ -84,7 +84,7 @@ describe('readImplementationTargetUuids', () => {
 			expected: { LN0: ['uuid-ln0'], ExtRef: ['uuid-ln0-ext-ref'] },
 		},
 
-		'an LN of the document namespace inside a Private → left out': {
+		'an LN of the document namespace wrapped in a vendor element inside a Private → left out': {
 			sourceXml: /* xml */ `
 				<SCL ${NS} ${ID}="root">
 					<IED name="IED1" ${ID}="ied-1">
@@ -92,7 +92,7 @@ describe('readImplementationTargetUuids', () => {
 							<Server ${ID}="srv-1">
 								<LDevice inst="LD0" ${ID}="ld-1">
 									<Private type="vendor" ${ID}="payload">
-										<LN lnClass="XCBR" inst="1" lnType="XCBR_T" uuid="uuid-private-ln" ${ID}="private-ln"/>
+										<vendor:Payload ${ID}="wrapper"><LN lnClass="XCBR" inst="1" lnType="XCBR_T" uuid="uuid-private-ln" ${ID}="private-ln"/></vendor:Payload>
 									</Private>
 									<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="uuid-ln0" ${ID}="ln0"/>
 								</LDevice>

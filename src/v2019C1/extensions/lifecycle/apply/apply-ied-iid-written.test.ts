@@ -88,7 +88,7 @@ describe('tx.lifecycle.apply - the IED group of an IID decided', () => {
 			targetXml: projectEmpty,
 			decision: 'accept',
 			expectedQueries: [
-				'/default:SCL/default:IED[@name="P1"]/default:MinRequestedSCDFiles/default:SclFileReference[@fileUuid="f0000000-0000-4000-8000-000000000007"]',
+				'/default:SCL/default:IED[@name="P1"]/default:MinRequestedSCDFiles/default:MinRequestedSCDFile[@fileUuid="f0000000-0000-4000-8000-000000000007"]',
 			],
 		},
 		// iidWithMinRequested: P1 recording the SCD f...0007 of its project Other

@@ -167,9 +167,13 @@ describe('apply - siblings of one tag are written in the order of the template',
 								<Bay name="BA" ${id}="bay-s">
 									<Private type="eIEC61850-6-100" ${id}="private-s">
 										<eIEC61850-6-100:Application name="A1" type="DCS" uuid="application-1-uuid" ${id}="application-s">
-											<!-- the references too: their ids sort the other way round -->
-											<eIEC61850-6-100:FunctionRef function="SUB/VA/BA/F1" functionUuid="function-1-uuid" ${id}="function-ref-z"/>
-											<eIEC61850-6-100:FunctionRef function="SUB/VA/BA/F2" functionUuid="function-2-uuid" ${id}="function-ref-a"/>
+											<eIEC61850-6-100:FunctionRole name="ROOT" ${id}="function-role-s">
+												<eIEC61850-6-100:FunctionRoleContent ${id}="function-role-content-s">
+													<!-- the references too: their ids sort the other way round -->
+													<eIEC61850-6-100:FunctionRef function="SUB/VA/BA/F1" functionUuid="function-1-uuid" ${id}="function-ref-z"/>
+													<eIEC61850-6-100:FunctionRef function="SUB/VA/BA/F2" functionUuid="function-2-uuid" ${id}="function-ref-a"/>
+												</eIEC61850-6-100:FunctionRoleContent>
+											</eIEC61850-6-100:FunctionRole>
 										</eIEC61850-6-100:Application>
 									</Private>
 									<Function name="F1" uuid="function-1-uuid" ${id}="function-z"/>

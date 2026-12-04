@@ -13,7 +13,7 @@ import type * as Core from '@dialecte/core'
 const id = CUSTOM_RECORD_ID_ATTRIBUTE
 
 /**
- * Two LNodes naming by uuid a logical node held as vendor payload: one in an SCL Private, one in a vendor Private
+ * Two LNodes naming by uuid a logical node held as vendor payload: one in a Private, one in a vendor Private
  * (another namespace); their names name nothing.
  */
 const sourceXml = /* xml */ `
@@ -35,7 +35,7 @@ const sourceXml = /* xml */ `
 					<LDevice ${id}="ld" inst="LD1">
 						<LN0 ${id}="ln0" lnClass="LLN0" inst="" lnType="LLN0_T" uuid="ln0-uuid"/>
 						<Private ${id}="private" type="ACME">
-							<LN ${id}="scl-copy" lnClass="XCBR" inst="1" lnType="XCBR_T" uuid="scl-copy-uuid"/>
+							<v:LN xmlns:v="urn:vendor" ${id}="scl-copy" lnClass="XCBR" inst="1" lnType="XCBR_T" uuid="scl-copy-uuid"/>
 							<v:Private xmlns:v="urn:vendor" ${id}="vendor-private">
 								<LN ${id}="vendor-copy" lnClass="XCBR" inst="2" lnType="XCBR_T" uuid="vendor-copy-uuid"/>
 							</v:Private>
@@ -48,7 +48,7 @@ const sourceXml = /* xml */ `
 `
 
 describe('the import - an LNode never follows a logical node in vendor payload, under any Private', () => {
-	it('LNodes naming by uuid a copy in an SCL Private and one in a vendor Private → both left as read', async () => {
+	it('LNodes naming by uuid a vendor copy in a Private and one in a vendor Private → both left as read', async () => {
 		const { source } = await createSclTestProject({
 			sourceXml,
 			allowIncoherentReferences: 'the LNodes name vendor payload by uuid, the case read',

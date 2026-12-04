@@ -162,12 +162,14 @@ describe('resolveByPath', () => {
 			sourceXml: `
 			<SCL ${ALL_XMLNS_NAMESPACES} ${ID}="scl-1">
 				<Substation name="S1" ${ID}="sub-1">
-					<Bay name="B1" ${ID}="bay-1">
-						<LNode iedName="None" lnClass="XCBR" lnInst="1" prefix="P" ${ID}="lnode-1"/>
-					</Bay>
+					<VoltageLevel name="V1" ${ID}="vl-w1">
+						<Bay name="B1" ${ID}="bay-1">
+							<LNode iedName="None" lnClass="XCBR" lnInst="1" prefix="P" ${ID}="lnode-1"/>
+						</Bay>
+					</VoltageLevel>
 				</Substation>
 			</SCL>`,
-			path: 'S1/B1/PXCBR1',
+			path: 'S1/V1/B1/PXCBR1',
 			expected: { tagName: 'LNode', id: 'lnode-1' },
 		},
 
@@ -175,18 +177,20 @@ describe('resolveByPath', () => {
 			sourceXml: `
 			<SCL ${ALL_XMLNS_NAMESPACES} ${ID}="scl-1">
 				<Substation name="S1" ${ID}="sub-1">
-					<Bay name="B1" ${ID}="bay-1">
-						<LNode iedName="None" lnClass="XCBR" lnInst="1" prefix="P" ${ID}="lnode-1">
-							<Private type="eIEC61850-6-100">
-								<eIEC61850-6-100:LNodeInputs ${ID}="inputs-1">
-									<eIEC61850-6-100:SourceRef input="Trip" ${ID}="sr-1"/>
-								</eIEC61850-6-100:LNodeInputs>
-							</Private>
-						</LNode>
-					</Bay>
+					<VoltageLevel name="V1" ${ID}="vl-w2">
+						<Bay name="B1" ${ID}="bay-1">
+							<LNode iedName="None" lnClass="XCBR" lnInst="1" prefix="P" ${ID}="lnode-1">
+								<Private type="eIEC61850-6-100">
+									<eIEC61850-6-100:LNodeInputs ${ID}="inputs-1">
+										<eIEC61850-6-100:SourceRef input="Trip" ${ID}="sr-1"/>
+									</eIEC61850-6-100:LNodeInputs>
+								</Private>
+							</LNode>
+						</Bay>
+					</VoltageLevel>
 				</Substation>
 			</SCL>`,
-			path: 'S1/B1/PXCBR1.Trip',
+			path: 'S1/V1/B1/PXCBR1.Trip',
 			expected: { tagName: 'SourceRef', id: 'sr-1' },
 		},
 

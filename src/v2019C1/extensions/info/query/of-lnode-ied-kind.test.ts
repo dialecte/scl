@@ -228,13 +228,13 @@ describe('of and ofEach with the state - a source file list wrapped in a Private
 		'LNode mapped to an IED whose ICD source file list is wrapped in a Private → specification IED, of as ofEach':
 			{
 				sourceXml: /* xml */ `
-					<SCL ${ns} ${id}="root">
+					<SCL ${ns} xmlns:vendor="urn:vendor" ${id}="root">
 						<Substation name="S1" ${id}="s1">
 							<Function name="F1" ${id}="f1">${lnodeTo('wrapped')}</Function>
 						</Substation>
 						${iedWith({
 							key: 'wrapped',
-							sourceFiles: `<Private type="vendor" ${id}="private">${sourceFiles('wrapped', 'ICD')}</Private>`,
+							sourceFiles: `<Private type="vendor" ${id}="private"><vendor:Payload ${id}="payload-isf-wrapped"><IEDSourceFiles ${id}="isf-wrapped"><SclFileReference fileType="ICD" ${id}="sfr-wrapped"/></IEDSourceFiles></vendor:Payload></Private>`,
 						})}
 					</SCL>
 				`,

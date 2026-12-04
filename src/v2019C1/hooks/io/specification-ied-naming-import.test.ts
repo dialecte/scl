@@ -14,7 +14,7 @@ const ns = ALL_XMLNS_NAMESPACES
  * vendor payload, no logical node of S1. S1 has no source file (a specification IED); R1 comes from an ICD file (a real IED).
  */
 const project = /* xml */ `
-	<SCL ${ns} ${id}="root">
+	<SCL ${ns} xmlns:vendor="urn:vendor" ${id}="root">
 		<Substation ${id}="substation" name="S1">
 			<Function ${id}="function" name="F1">
 				<LNode ${id}="on-s1-by-names" iedName="S1" ldInst="CTRL" lnClass="CSWI" lnInst="1" uuid="on-s1-by-names-uuid"/>
@@ -30,7 +30,7 @@ const project = /* xml */ `
 						<LN0 ${id}="s1-lln0" lnClass="LLN0" inst="" lnType="LLN0_T"/>
 						<LN ${id}="s1-cswi" prefix="" lnClass="CSWI" inst="1" lnType="CSWI_T" uuid="s1-cswi-uuid"/>
 						<Private ${id}="s1-vendor" type="vendor">
-							<LN ${id}="s1-vendor-ln" prefix="V" lnClass="GGIO" inst="5" lnType="GGIO_T" uuid="vendor-uuid"/>
+							<vendor:LN ${id}="s1-vendor-ln" prefix="V" lnClass="GGIO" inst="5" lnType="GGIO_T" uuid="vendor-uuid"/>
 						</Private>
 					</LDevice>
 				</Server>

@@ -14,7 +14,7 @@ import type { Scl } from '@/v2019C1/config'
 import type { SclTest } from '@/v2019C1/test'
 
 const id = CUSTOM_RECORD_ID_ATTRIBUTE
-const ns = ALL_XMLNS_NAMESPACES
+const ns = `${ALL_XMLNS_NAMESPACES} xmlns:vendor="urn:vendor"`
 
 function sourceFiles(key: string, ...fileTypes: string[]): string {
 	const references = fileTypes
@@ -276,7 +276,7 @@ describe('classifyIeds - the IED own source files only', () => {
 		'an ICD reference in source files wrapped in a Private → specification, only the source files directly under the IED count':
 			{
 				sourceXml: scl(
-					`<IED name="S1" ${id}="ied-1"><Private type="vendor" ${id}="private">${sourceFiles('1', 'ICD')}</Private></IED>`,
+					`<IED name="S1" ${id}="ied-1"><Private type="vendor" ${id}="private"><vendor:Payload ${id}="payload-isf-1"><IEDSourceFiles ${id}="isf-1"><SclFileReference fileType="ICD" ${id}="sfr-1-0"/></IEDSourceFiles></vendor:Payload></Private></IED>`,
 				),
 				expected: [{ iedId: 'ied-1', name: 'S1', kind: 'specification', basis: 'no-provenance' }],
 			},
@@ -304,7 +304,7 @@ describe('classifyIed - a source file list wrapped in a Private, as classifyIeds
 		'an ICD reference in source files wrapped in a Private → specification, as classifyIeds gives':
 			{
 				sourceXml: scl(
-					`<IED name="S1" ${id}="ied-1"><Private type="vendor" ${id}="private">${sourceFiles('1', 'ICD')}</Private></IED>`,
+					`<IED name="S1" ${id}="ied-1"><Private type="vendor" ${id}="private"><vendor:Payload ${id}="payload-isf-1"><IEDSourceFiles ${id}="isf-1"><SclFileReference fileType="ICD" ${id}="sfr-1-0"/></IEDSourceFiles></vendor:Payload></Private></IED>`,
 				),
 				ied: { tagName: 'IED', id: 'ied-1' },
 				expected: 'specification',
@@ -330,13 +330,13 @@ describe('classifyIed and classifyIeds - lists and references wrapped in a Priva
 	const testCases: SclTest.TestCases<TestCase> = {
 		'an ISD list directly under the IED and an ICD list wrapped in a Private → specification': {
 			sourceXml: scl(
-				`<IED name="S1" ${id}="ied-1">${sourceFiles('direct', 'ISD')}<Private type="vendor" ${id}="private">${sourceFiles('wrapped', 'ICD')}</Private></IED>`,
+				`<IED name="S1" ${id}="ied-1">${sourceFiles('direct', 'ISD')}<Private type="vendor" ${id}="private"><vendor:Payload ${id}="payload-isf-wrapped"><IEDSourceFiles ${id}="isf-wrapped"><SclFileReference fileType="ICD" ${id}="sfr-wrapped-0"/></IEDSourceFiles></vendor:Payload></Private></IED>`,
 			),
 			expected: 'specification',
 		},
 		'an ICD reference wrapped in a Private inside a list directly under the IED → specification': {
 			sourceXml: scl(
-				`<IED name="S1" ${id}="ied-1"><IEDSourceFiles ${id}="isf"><Private type="vendor" ${id}="private"><SclFileReference fileType="ICD" ${id}="sfr"/></Private></IEDSourceFiles></IED>`,
+				`<IED name="S1" ${id}="ied-1"><IEDSourceFiles ${id}="isf"><Private type="vendor" ${id}="private"><vendor:Payload ${id}="payload"><SclFileReference fileType="ICD" ${id}="sfr"/></vendor:Payload></Private></IEDSourceFiles></IED>`,
 			),
 			expected: 'specification',
 		},

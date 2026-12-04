@@ -209,7 +209,7 @@ describe('boundIeds - carried or outside, full or shared', () => {
 		'an LNode whose lnUuid names an LN kept inside a Private → no IED, vendor payload implements nothing':
 			{
 				sourceXml: /* xml */ `
-				<SCL ${ns} ${id}="scl">
+				<SCL ${ns} xmlns:vendor="urn:vendor" ${id}="scl">
 					<Substation name="S1">
 						<VoltageLevel name="E1">
 							<Bay name="Q01" ${id}="q01">
@@ -222,15 +222,14 @@ describe('boundIeds - carried or outside, full or shared', () => {
 					</Substation>
 					<IED name="V" ${id}="ied-v">
 						<Private type="vendor">
-							<AccessPoint name="AP1">
-								<Server>
-									<Authentication/>
-									<LDevice inst="LD1">
-										<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
-										<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" uuid="${A_PTOC1}"/>
-									</LDevice>
-								</Server>
-							</AccessPoint>
+							<vendor:AccessPoint name="AP1">
+								<vendor:Server>
+									<vendor:LDevice inst="LD1">
+										<vendor:LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
+										<vendor:LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" uuid="${A_PTOC1}"/>
+									</vendor:LDevice>
+								</vendor:Server>
+							</vendor:AccessPoint>
 						</Private>
 					</IED>
 				</SCL>

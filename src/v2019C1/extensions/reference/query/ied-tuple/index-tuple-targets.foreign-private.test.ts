@@ -14,9 +14,9 @@ import type { AnyRawRecord } from '@dialecte/core'
 
 const id = CUSTOM_RECORD_ID_ATTRIBUTE
 
-/** An IED's logical node, a copy of it in an SCL Private and one in a vendor Private (another namespace). */
+/** An IED's logical node, a vendor copy of it in a Private and one in a vendor Private (another namespace). */
 const sourceXml = /* xml */ `
-	<SCL ${ALL_XMLNS_NAMESPACES} ${id}="root">
+	<SCL ${ALL_XMLNS_NAMESPACES} xmlns:vendor="http://vendor.example/private-elements" ${id}="root">
 		<IED ${id}="ied" name="IED1">
 			<AccessPoint ${id}="ap" name="AP1">
 				<Server ${id}="server">
@@ -24,10 +24,10 @@ const sourceXml = /* xml */ `
 					<LDevice ${id}="ld" inst="LD1">
 						<LN0 ${id}="ln0" lnClass="LLN0" inst="" lnType="LLN0_T" uuid="ln0-uuid"/>
 						<Private ${id}="private" type="ACME">
-							<LN ${id}="scl-copy" lnClass="XCBR" inst="1" lnType="XCBR_T" uuid="scl-copy-uuid"/>
-							<v:Private xmlns:v="urn:vendor" ${id}="vendor-private">
+							<vendor:LN ${id}="scl-copy" lnClass="XCBR" inst="1" lnType="XCBR_T" uuid="scl-copy-uuid"/>
+							<vendor:Private ${id}="vendor-private">
 								<LN ${id}="vendor-copy" lnClass="XCBR" inst="2" lnType="XCBR_T" uuid="vendor-copy-uuid"/>
-							</v:Private>
+							</vendor:Private>
 						</Private>
 					</LDevice>
 				</Server>
@@ -37,7 +37,7 @@ const sourceXml = /* xml */ `
 `
 
 describe('indexTupleTargets - a target under any Private is vendor payload, never indexed', () => {
-	it('the IED’s logical node, a copy in an SCL Private, one in a vendor Private → the IED’s own only', async () => {
+	it('the IED’s logical node, a vendor copy in a Private, one in a vendor Private → the IED’s own only', async () => {
 		const { source } = await createSclTestProject({ sourceXml })
 		const query = source.document.query as Core.Query<Config>
 		const targets: AnyRawRecord[] = []

@@ -41,7 +41,7 @@ const MIXED_GONE =
 
 const GONE = 'a FunctionRef and a SourceRef name nothing: the clean-up handles them'
 
-// F1 (with an LNode), F2 and the EqFunction E1 named by FunctionRefs of one AllocationRole, the LNode by a SourceRef;
+// F1 (with an LNode), F2 and the EqFunction E1 (in the general equipment GE1) named by FunctionRefs of one AllocationRole, the LNode by a SourceRef;
 // in the second document a FunctionRef and a SourceRef also name nothing.
 describe('orphanUuidRefs - the references cleaned', () => {
 	const testCases: SclTest.TestCases = {
@@ -252,7 +252,7 @@ describe('orphanUuidRefs - after staged writes', () => {
 			sourceXml: referencesTwoGoneXml,
 			allowIncoherentReferences: GONE,
 			expectedQueries: [
-				'//v2019C1:FunctionRef[@function="S1/E1"][@functionUuid="e1-uuid"][2]',
+				'//v2019C1:FunctionRef[@function="S1/GE1/E1"][@functionUuid="e1-uuid"][2]',
 				'//v2019C1:SourceRef[@input="I2"][not(@sourceLNodeUuid)][not(@source)]',
 			],
 			unexpectedQueries: [
@@ -270,7 +270,7 @@ describe('orphanUuidRefs - after staged writes', () => {
 			await source.transaction(async function stageThenClean(tx) {
 				await tx.update(
 					{ tagName: 'FunctionRef', id: 'fref-1' },
-					{ attributes: { function: 'S1/E1', functionUuid: 'e1-uuid' } },
+					{ attributes: { function: 'S1/GE1/E1', functionUuid: 'e1-uuid' } },
 				)
 				await tx.delete({ tagName: 'Function', id: 'f2' })
 				await tx.addChild(

@@ -70,7 +70,7 @@ describe('labels are written unless the export leaves them out', () => {
 			targetXml: emptyIsd,
 			options: { labels: false },
 			expectedQueries: [
-				'//default:Function[@name="F1"]/default:Private[@type="vendor.payload"]/default:Labels/default:Label[text()="Vendor text"]',
+				'//default:Function[@name="F1"]/default:Private[@type="vendor.payload"]/*[namespace-uri()="urn:vendor" and local-name()="Labels"]/*[namespace-uri()="urn:vendor" and local-name()="Label"][text()="Vendor text"]',
 			],
 		},
 	}

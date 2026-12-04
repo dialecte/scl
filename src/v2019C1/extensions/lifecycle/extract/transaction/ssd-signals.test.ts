@@ -128,7 +128,7 @@ describe('extract.ssd - signals and addresses of the carried IEDs', () => {
 			warningCodes: [],
 			warnings: [],
 			expectedQueries: [
-				'//default:IED[@name="S"]/default:MinRequestedSCDFiles/default:SclFileReference[@fileName="Project"]',
+				'//default:IED[@name="S"]/default:MinRequestedSCDFiles/default:MinRequestedSCDFile[@fileName="Project"]',
 			],
 		},
 		'an SSD by default → the sampled value address left out with the connection address': {

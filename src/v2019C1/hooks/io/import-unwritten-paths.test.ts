@@ -34,7 +34,7 @@ describe('import of a reference holding a uuid whose path cannot be written from
 	}
 
 	const testCases: Record<string, TestCase> = {
-		// S1 holds the bay B1 and the function F1; its function category names an element by uuid alone, of another file
+		// S1 holds the bay B1 (in the voltage level V1) and the function F1; its function category names an element by uuid alone, of another file
 		'a uuid naming no element of the file → unwritten-reference-path uuid-unresolved, kept as read':
 			{
 				xml: /* xml */ `
@@ -45,7 +45,7 @@ describe('import of a reference holding a uuid whose path cannot be written from
 								<${bd}:FunctionCatRef functionUuid="${ELSEWHERE}" ${id}="ref"/>
 							</${bd}:FunctionCategory>
 						</Private>
-						<Bay name="B1" uuid="${B1}"/>
+						<VoltageLevel name="V1"><Bay name="B1" uuid="${B1}"/></VoltageLevel>
 						<Function name="F1" uuid="${F1}"/>
 					</Substation>
 				</SCL>
@@ -77,7 +77,7 @@ describe('import of a reference holding a uuid whose path cannot be written from
 								<${bd}:FunctionCatRef functionUuid="${B1}" ${id}="ref"/>
 							</${bd}:FunctionCategory>
 						</Private>
-						<Bay name="B1" uuid="${B1}"/>
+						<VoltageLevel name="V1"><Bay name="B1" uuid="${B1}"/></VoltageLevel>
 						<Function name="F1" uuid="${F1}"/>
 					</Substation>
 				</SCL>

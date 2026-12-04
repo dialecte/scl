@@ -28,18 +28,12 @@ describe('buildReferencePath', () => {
 						<VoltageLevel name="V1" ${ID}="vl-1">
 							<Bay name="B1" ${ID}="bay-1">
 								<Function name="Protection" uuid="func-uuid" ${ID}="func-1"/>
-								<LNode iedName="None" lnClass="XCBR" lnInst="1" prefix="" ${ID}="lnode-1">
-									<Private type="eIEC61850-6-100">
-										<eIEC61850-6-100:LNodeOutputs>
-											<eIEC61850-6-100:ControlRef output="Trip" ${ID}="ctrl-1">
-												<eIEC61850-6-100:FunctionRef
-											function="S1/V1/B1/Protection"
-											functionUuid="func-uuid"
-											${ID}="fref-1"/>
-											</eIEC61850-6-100:ControlRef>
-										</eIEC61850-6-100:LNodeOutputs>
-									</Private>
-								</LNode>
+								<eIEC61850-6-100:AllocationRole name="Role1" ${ID}="role-1">
+									<eIEC61850-6-100:FunctionRef
+										function="S1/V1/B1/Protection"
+										functionUuid="func-uuid"
+										${ID}="fref-1"/>
+								</eIEC61850-6-100:AllocationRole>
 							</Bay>
 						</VoltageLevel>
 					</Substation>
@@ -56,12 +50,10 @@ describe('buildReferencePath', () => {
 					<Substation name="S1" ${ID}="sub-1">
 						<VoltageLevel name="V1" ${ID}="vl-1">
 							<Bay name="B1" ${ID}="bay-1">
-								<Function name="Prot" uuid="fn-uuid" ${ID}="func-1">
-									<eIEC61850-6-100:FunctionCategoryRef
-									functionCategory="DistProt"
-									functionCategoryUuid="cat-uuid"
-									${ID}="fcr-1"/>
-								</Function>
+								<Function name="Prot" uuid="fn-uuid" ${ID}="func-1"/>
+								<eIEC61850-6-100:Application name="App1" ${ID}="app-1"><eIEC61850-6-100:FunctionRole name="Role1" ${ID}="role-1"><eIEC61850-6-100:FunctionRoleContent roleInst="1" ${ID}="content-1">
+									<eIEC61850-6-100:FunctionCategoryRef functionCategory="DistProt" functionCategoryUuid="cat-uuid" ${ID}="fcr-1"/>
+								</eIEC61850-6-100:FunctionRoleContent></eIEC61850-6-100:FunctionRole></eIEC61850-6-100:Application>
 							</Bay>
 						</VoltageLevel>
 					</Substation>
@@ -145,7 +137,9 @@ describe('buildReferencePath', () => {
 							<Server ${ID}="srv-1">
 								<LDevice inst="LD0" ${ID}="ld-1">
 									<LN lnClass="XCBR" inst="1" prefix="" ${ID}="ln-1">
-										<ExtRef intAddr="TrCmd.stVal" uuid="extref-uuid" ${ID}="extref-1"/>
+										<Inputs ${ID}="inputs-1">
+											<ExtRef intAddr="TrCmd.stVal" uuid="extref-uuid" ${ID}="extref-1"/>
+										</Inputs>
 									</LN>
 								</LDevice>
 							</Server>

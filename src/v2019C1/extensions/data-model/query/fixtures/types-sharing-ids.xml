@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="scl-1" version="2007" revision="C" release="5">
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:vendor="urn:vendor" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="scl-1" version="2007" revision="C" release="5">
 	<Substation name="S1" dev:db-id="sub-1">
 		<VoltageLevel name="V1" dev:db-id="vl-1">
 			<Bay name="B1" dev:db-id="bay-1">
@@ -13,7 +13,7 @@
 		<LNodeType id="TD" lnClass="CSWI" dev:db-id="lnt-td-a">
 			<DO name="Pos" type="DD" dev:db-id="do-a-pos"/>
 			<Private type="vendor" dev:db-id="lnt-td-a-private">
-				<DO name="Hid" type="HIDDEN" dev:db-id="do-a-hid"/>
+				<vendor:DO name="Hid" type="HIDDEN" dev:db-id="do-a-hid"/>
 			</Private>
 		</LNodeType>
 		<LNodeType id="TD" lnClass="CSWI" dev:db-id="lnt-td-b">

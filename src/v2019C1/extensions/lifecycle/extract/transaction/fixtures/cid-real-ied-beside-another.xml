@@ -69,8 +69,8 @@
 			<SclFileReference fileType="IID" fileName="vendor-configured" fileUuid="10000000-0000-4000-8000-000000000004" version="1" revision="1"/>
 		</IEDSourceFiles>
 		<MinRequestedSCDFiles>
-			<SclFileReference fileType="SCD" fileName="ProjectSource" fileUuid="10000000-0000-4000-8000-000000000001" version="1" revision="A"/>
-			<SclFileReference fileType="SCD" fileName="OtherProject" fileUuid="10000000-0000-4000-8000-000000000005" version="2" revision="B"/>
+			<MinRequestedSCDFile fileType="SCD" fileName="ProjectSource" fileUuid="10000000-0000-4000-8000-000000000001" version="1" revision="A"/>
+			<MinRequestedSCDFile fileType="SCD" fileName="OtherProject" fileUuid="10000000-0000-4000-8000-000000000005" version="2" revision="B"/>
 		</MinRequestedSCDFiles>
 	</IED>
 	<DataTypeTemplates>
