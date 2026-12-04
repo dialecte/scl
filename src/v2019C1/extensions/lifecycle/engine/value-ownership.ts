@@ -15,6 +15,7 @@ import { readAttribute, readValueImport } from '@/v2019C1/helpers'
 
 import type { DiffNode, ReportInstance } from './diff.types'
 import type {
+	HeldDefinition,
 	SettableValue,
 	TakenOver,
 	TextComparison,
@@ -24,7 +25,6 @@ import type {
 import type { Config } from '@/v2019C1/config'
 import type {
 	TypeMember,
-	ValueDefinition,
 	ValueTypes,
 } from '@/v2019C1/extensions/data-model/query/read-value-types.types'
 import type { TakeOvers } from '@/v2019C1/extensions/lifecycle/contract.types'
@@ -192,7 +192,7 @@ function settableValuesUnder(params: {
 	node: AnyTreeRecord
 	context: TypeContext | undefined
 	types: ValueTypes
-	definition?: ValueDefinition
+	definition?: HeldDefinition
 }): [string, SettableValue][] {
 	const { node, types } = params
 	if (node.tagName === VALUE_TAGS.value) {
@@ -234,12 +234,13 @@ function valueDefinitionOf(params: {
 	node: AnyTreeRecord
 	context: TypeContext | undefined
 	types: ValueTypes
-}): ValueDefinition {
+}): HeldDefinition {
 	const { node, context, types } = params
 	const member = context ? memberNamed({ node, context, types }) : undefined
 	const valKind = readAttribute({ record: node, name: 'valKind', defaults: 'none' })
 	return {
 		...member?.definition,
+		...(member?.fc ? { fc: member.fc } : {}),
 		...(valKind ? { valKind } : {}),
 		imported: readValueImport({ instance: node, dataAttribute: member?.record }),
 	}
@@ -258,7 +259,7 @@ function memberNamed(params: {
 
 /** A value the project may set, with the values its enumeration allows; none when it may not set it. */
 function settableValueOf(params: {
-	definition: ValueDefinition
+	definition: HeldDefinition
 	types: ValueTypes
 }): SettableValue | undefined {
 	const { definition, types } = params
@@ -268,5 +269,5 @@ function settableValueOf(params: {
 		definition.bType === ENUMERATED_BASIC_TYPE && definition.type
 			? types.enumerationsById.get(definition.type)
 			: undefined
-	return allowed ? { allowed } : {}
+	return { ...(allowed ? { allowed } : {}), ...(definition.fc ? { fc: definition.fc } : {}) }
 }

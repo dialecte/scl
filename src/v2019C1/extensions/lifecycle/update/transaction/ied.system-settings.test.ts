@@ -2,9 +2,19 @@ import baseP1 from './fixtures/icd-p1-version-1-kept-with-the-uuids-bay1-p1-name
 import icdVersion2AccessPointSettings from './fixtures/icd-p1-version-2-access-point-gse-settings-conf-app-id.xml?raw'
 import icdVersion2AppIdFixed from './fixtures/icd-p1-version-2-gcb1-app-id-changed.xml?raw'
 import icdVersion2SettingsConf from './fixtures/icd-p1-version-2-gse-settings-conf-app-id-gcb1-app-id-changed.xml?raw'
+import icdNamePlateConfigurationValueDiffers from './fixtures/icd-p1-version-2-name-plate-configuration-value-differs.xml?raw'
 import icdVersion2ParamRev3 from './fixtures/icd-p1-version-2-name-plate-param-rev-3.xml?raw'
+import icdNamePlateProjectRevisionAbove from './fixtures/icd-p1-version-2-name-plate-project-revision-above.xml?raw'
+import icdNamePlateSettingDiffers from './fixtures/icd-p1-version-2-name-plate-setting-differs.xml?raw'
+import icdNamePlateValuesEqual from './fixtures/icd-p1-version-2-name-plate-values-equal.xml?raw'
+import icdNamePlateXcbrWithoutValRev from './fixtures/icd-p1-version-2-name-plate-xcbr-without-val-rev.xml?raw'
 import icdVersion2OptFields from './fixtures/icd-p1-version-2-report-settings-conf-opt-fields-rcb1-time-stamp.xml?raw'
 import projectWestAppId from './fixtures/project-west-with-bay1-p1-gcb1-app-id-set-by-the-project.xml?raw'
+import projectNamePlateConfigurationValueDiffers from './fixtures/project-west-with-bay1-p1-name-plate-configuration-value-differs.xml?raw'
+import projectNamePlateProjectRevisionAbove from './fixtures/project-west-with-bay1-p1-name-plate-project-revision-above.xml?raw'
+import projectNamePlateSettingDiffers from './fixtures/project-west-with-bay1-p1-name-plate-setting-differs.xml?raw'
+import projectNamePlateValuesEqual from './fixtures/project-west-with-bay1-p1-name-plate-values-equal.xml?raw'
+import projectNamePlateXcbrWithoutValRev from './fixtures/project-west-with-bay1-p1-name-plate-xcbr-without-val-rev.xml?raw'
 import projectWestParamRev1 from './fixtures/project-west-with-bay1-p1-param-rev-1.xml?raw'
 import projectWestParamRev10003 from './fixtures/project-west-with-bay1-p1-param-rev-10003.xml?raw'
 import projectWestOptFields from './fixtures/project-west-with-bay1-p1-rcb1-opt-fields-seq-num.xml?raw'
@@ -194,6 +204,78 @@ describe('tx.lifecycle.apply - a name plate revision the newer version states', 
 			expectedKept: [],
 			expectedQueries: [
 				'//default:IED[@name="BAY1_P1"]//default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="3"]',
+			],
+		},
+	}
+
+	runSclTestCases.withExport({ testCases, act: actSettings })
+})
+
+// A value the project kept different from the newer version's is a change made in the configuration: the name plate
+// revisions of its logical node and of the LN0 rise by 10000 on the newer version's, paramRev
+// for a setting (SP), valRev for a configuration value (CF).
+describe('tx.lifecycle.apply - a name plate revision raised by a value the project kept different', () => {
+	const testCases: SclTest.TestCases<SettingsCase> = {
+		'limit (SP) kept 5, version 2 stating 7 → paramRev of XCBR and LN0 10003, valRev as written 3':
+			{
+				sourceXml: icdNamePlateSettingDiffers,
+				targetXml: projectNamePlateSettingDiffers,
+				expectedKept: ['Val text settable-value'],
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:LN0[default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="10003"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
+					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="10003"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
+					'//default:IED[@name="BAY1_P1"]//default:DOI[@name="Pos"]/default:DAI[@name="limit"][default:Val="5"]',
+					'//default:IED[@name="BAY1_P1"]//default:DOI[@name="Pos"]/default:DAI[@name="setting"][default:Val="1"]',
+				],
+			},
+		'setting (CF) kept 1, version 2 stating 2 → valRev of XCBR and LN0 10003, paramRev as written 3':
+			{
+				sourceXml: icdNamePlateConfigurationValueDiffers,
+				targetXml: projectNamePlateConfigurationValueDiffers,
+				expectedKept: ['Val text settable-value'],
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:LN0[default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="3"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="10003"]]',
+					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="3"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="10003"]]',
+					'//default:IED[@name="BAY1_P1"]//default:DOI[@name="Pos"]/default:DAI[@name="limit"][default:Val="5"]',
+					'//default:IED[@name="BAY1_P1"]//default:DOI[@name="Pos"]/default:DAI[@name="setting"][default:Val="1"]',
+				],
+			},
+		'paramRev 20000 above the newer version s 3, limit kept → 20000 stays on XCBR and LN0, valRev as written 3':
+			{
+				sourceXml: icdNamePlateProjectRevisionAbove,
+				targetXml: projectNamePlateProjectRevisionAbove,
+				expectedKept: [
+					'Val text revision-only-rises',
+					'Val text revision-only-rises',
+					'Val text settable-value',
+				],
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:LN0[default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="20000"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
+					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="20000"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
+					'//default:IED[@name="BAY1_P1"]//default:DOI[@name="Pos"]/default:DAI[@name="limit"][default:Val="5"]',
+					'//default:IED[@name="BAY1_P1"]//default:DOI[@name="Pos"]/default:DAI[@name="setting"][default:Val="1"]',
+				],
+			},
+		'XCBR stating no valRev, setting kept → no valRev created on XCBR, LN0 valRev 10003': {
+			sourceXml: icdNamePlateXcbrWithoutValRev,
+			targetXml: projectNamePlateXcbrWithoutValRev,
+			expectedKept: ['Val text settable-value'],
+			expectedQueries: [
+				'//default:IED[@name="BAY1_P1"]//default:LN0[default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="3"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="10003"]]',
+				'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="3"]][not(default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"])]',
+				'//default:IED[@name="BAY1_P1"]//default:DOI[@name="Pos"]/default:DAI[@name="limit"][default:Val="5"]',
+				'//default:IED[@name="BAY1_P1"]//default:DOI[@name="Pos"]/default:DAI[@name="setting"][default:Val="1"]',
+			],
+		},
+		'values equal, revisions 1 and version 2 stating 3 → 3 written, no raise': {
+			sourceXml: icdNamePlateValuesEqual,
+			targetXml: projectNamePlateValuesEqual,
+			expectedKept: [],
+			expectedQueries: [
+				'//default:IED[@name="BAY1_P1"]//default:LN0[default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="3"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
+				'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="3"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
+				'//default:IED[@name="BAY1_P1"]//default:DOI[@name="Pos"]/default:DAI[@name="limit"][default:Val="5"]',
+				'//default:IED[@name="BAY1_P1"]//default:DOI[@name="Pos"]/default:DAI[@name="setting"][default:Val="1"]',
 			],
 		},
 	}

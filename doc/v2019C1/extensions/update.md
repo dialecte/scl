@@ -637,6 +637,14 @@ out is fixed (`Fix`): the newer file's attribute is written as any change, which
 A name plate revision (`paramRev`, `valRev` of `NamPlt`) only rises: the newer file's, lower than the project's, is listed
 in `keptTextChange` with reason `revision-only-rises` and not written.
 
+A value the project kept different from the newer file's (a setting or configuration value the project may set) is a
+change made in the configuration, and the update raises the revisions counting it : for each
+logical node whose result holds a `SE` or `SP` value differing from the file's, its `NamPlt` `paramRev` becomes the
+project's when already above the file's, else the file's plus 10000; a `CF` value does the same on `valRev`. The `LN0`
+of the logical device rises with it. A revision the name plate does not state is never created (the attribute is
+optional), and a value the consumer took over, written as the file's, raises nothing. The raise is written by the apply
+after the walk, so the report lists the file's revision as the change, not the raised one.
+
 A fork keeps none of them: the other version's values follow (its names do too), listed as any change, so a
 take-over in a fork names no value the project keeps and is refused with `TAKE_OVER_NOT_OFFERED`.
 

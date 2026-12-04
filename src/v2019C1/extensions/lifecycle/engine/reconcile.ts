@@ -4,6 +4,7 @@ import { findDeletedDataReferrers, writeDeletedDataReferrers } from './deleted-d
 import { matchChild } from './match-child'
 import { collectUuids, indexByMatchKey } from './match-key'
 import { findMovedInAdded, movableSourceUuids, topmostBelow, writeMoves } from './moved'
+import { raiseNamePlateRevisions } from './name-plate-revisions'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
 import { createPairingMemo } from './pairing-memo'
 import { walkedChildrenOf } from './private-wrapper-walk'
@@ -383,6 +384,16 @@ export async function reconcile(
 	}
 	// what the template drops, or the project's own element whose removal is accepted, frees the key it held
 	await assertNoPendingCollision(tx, { pending: pendingCollisions })
+	// a value the project kept different from the template's raises the name plate revisions of its logical node
+	const finalTree =
+		valueOwnership.settableValues.size > 0 ? await tx.any.getTree(instanceRootRef) : undefined
+	if (finalTree)
+		await raiseNamePlateRevisions(tx, {
+			sourceTree,
+			instanceTree: finalTree,
+			matches: byKey.matches,
+			settableValues: valueOwnership.settableValues,
+		})
 
 	// an entry a data set written again in order copied is named by its copy
 	return {
