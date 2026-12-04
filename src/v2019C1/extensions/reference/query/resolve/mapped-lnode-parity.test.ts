@@ -203,6 +203,7 @@ describe('one LNode and many LNodes give the same answer', () => {
 			expected: { lnode: 'first-ln' },
 		},
 
+		// A native LN outside an IED is not valid SCL, so only vendor payload can stand outside the IED section.
 		'only vendor payload outside the IED section carrying the uuid → nothing': {
 			allowIncoherentReferences: 'the only element carrying the uuid is outside the IED section',
 			sourceXml: /* xml */ `
