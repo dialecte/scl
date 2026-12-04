@@ -120,3 +120,67 @@ describe("makeUnique — an element gets a value free where it sits, in the engi
 
 	runSclTestCases.withExport({ testCases, act })
 })
+
+/** A subnetwork with the connections of X's access point and of X_1's, a copy of X, each named by uuid. */
+const subnetworkXml = /* xml */ `
+	<SCL ${ns} ${id}="root">
+		<Communication ${id}="communication">
+			<SubNetwork name="StationBus" ${id}="subnetwork">
+				<ConnectedAP iedName="X" apName="AP1" apUuid="e0000000-0000-4000-8000-000000000011" ${id}="connection-x"/>
+				<ConnectedAP iedName="X_1" apName="AP1" apUuid="e0000000-0000-4000-8000-000000000012" ${id}="connection-copy"/>
+			</SubNetwork>
+		</Communication>
+		<IED name="X" uuid="e0000000-0000-4000-8000-000000000001" ${id}="ied-x">
+			<AccessPoint name="AP1" uuid="e0000000-0000-4000-8000-000000000011" ${id}="access-point-x"/>
+		</IED>
+		<IED name="X_1" uuid="e0000000-0000-4000-8000-000000000002" ${id}="ied-copy">
+			<AccessPoint name="AP1" uuid="e0000000-0000-4000-8000-000000000012" ${id}="access-point-copy"/>
+		</IED>
+	</SCL>
+`
+
+type StaleNamesTestCase = SclTest.BaseXmlTestCase & {
+	/** The connection made unique. */
+	ref: Scl.Ref<Scl.ElementsOf>
+	/** The names written on it before, not the ones its access point gives. */
+	staleNames: { iedName: string }
+	/** The names its access point gives, written back before the commit. */
+	names: { iedName: string }
+	expected: PlacementResolution
+}
+
+// A connection with another's names while it names another access point by uuid: its names follow the access point it
+// names, so nothing collides, as the report and the commit read it.
+describe('makeUnique — a connection naming another access point by uuid than the one its names give', () => {
+	const testCases: SclTest.TestCases<StaleNamesTestCase> = {
+		"the copy's connection with X's names, the copy's access point by uuid -> already unique": {
+			sourceXml: subnetworkXml,
+			ref: { tagName: 'ConnectedAP', id: 'connection-copy' } as Scl.Ref<Scl.ElementsOf>,
+			staleNames: { iedName: 'X' },
+			names: { iedName: 'X_1' },
+			expected: { status: 'ok' },
+			expectedQueries: [
+				'//default:SubNetwork/default:ConnectedAP[@iedName="X"][@apUuid="e0000000-0000-4000-8000-000000000011"]',
+				'//default:SubNetwork/default:ConnectedAP[@iedName="X_1"][@apUuid="e0000000-0000-4000-8000-000000000012"]',
+			],
+		},
+	}
+
+	async function act({
+		testCase,
+		source,
+	}: SclTest.ActParams<StaleNamesTestCase>): Promise<SclTest.ActResult> {
+		const resolution = await source.transaction(async function makeStaleConnectionUnique(tx) {
+			// written on the connection itself: an added connection takes its names from its access point, so a referrer
+			// edited directly is the only way its names differ from the ones its uuid gives
+			await tx.update(testCase.ref, { attributes: testCase.staleNames })
+			const resolved = await makeUnique(tx, { ref: testCase.ref })
+			await tx.update(testCase.ref, { attributes: testCase.names })
+			return resolved
+		})
+		expect(resolution).toEqual(testCase.expected)
+		return { assertOn: 'source' }
+	}
+
+	runSclTestCases.withExport({ testCases, act })
+})

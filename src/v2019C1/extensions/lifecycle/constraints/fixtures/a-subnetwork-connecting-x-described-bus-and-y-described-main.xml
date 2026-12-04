@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- X's and Y's connections each name their access point by uuid; Z's access point is connected nowhere. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5" dev:db-id="root">
+	<Communication dev:db-id="communication">
+		<SubNetwork name="StationBus" dev:db-id="subnetwork">
+			<ConnectedAP iedName="X" apName="AP1" apUuid="e0000000-0000-4000-8000-000000000011" desc="Bus" dev:db-id="connection-x"/>
+			<ConnectedAP iedName="Y" apName="AP1" apUuid="e0000000-0000-4000-8000-000000000012" desc="Main" dev:db-id="connection-y"/>
+		</SubNetwork>
+	</Communication>
+	<IED name="X" uuid="e0000000-0000-4000-8000-000000000001" dev:db-id="ied-x">
+		<AccessPoint name="AP1" uuid="e0000000-0000-4000-8000-000000000011" dev:db-id="access-point-x"/>
+	</IED>
+	<IED name="Y" uuid="e0000000-0000-4000-8000-000000000002" dev:db-id="ied-y">
+		<AccessPoint name="AP1" uuid="e0000000-0000-4000-8000-000000000012" dev:db-id="access-point-y"/>
+	</IED>
+	<IED name="Z" uuid="e0000000-0000-4000-8000-000000000003" dev:db-id="ied-z">
+		<AccessPoint name="AP1" uuid="e0000000-0000-4000-8000-000000000013" dev:db-id="access-point-z"/>
+	</IED>
+</SCL>
