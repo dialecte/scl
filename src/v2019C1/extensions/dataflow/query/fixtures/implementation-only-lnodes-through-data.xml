@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- LNodes of implementation-only dataflows read through the data mapping (DOS, SDS, DAS). The Function F1 holds, in order: TRIP and TRIP2 (unassigned, DOS mapped to P1 GGIO1 and PTRC1), BOUND (bound to P1 PTRC1, its DOS Op mapped to P2 PTOC1), PHS (a DAS under an unmapped DOS), SPLIT (a DAS named only by the DOS above it), BROKEN and VENDOR (nothing they map to counts), RECV and RECV2 (unassigned, DOS mapped to B1 logical nodes), RECV-BOUND (bound to B1 XCBR1), NESTED (a DAS mapped to another logical node under a DOS mapped to P1 GGIO1), BOUND2 (bound to P1 PTRC1, a DAS under an unmapped DOS mapped to P2 PTOC1) and OWN (bound to P2 PTOC1, its DOS Op mapped to that same logical node). The ExtRefs of B1 GGIO1 name data of P1 and P2 by one of their own. -->
+<!-- LNodes of implementation-only dataflows read through the data mapping (DOS, SDS, DAS). The Function F1 holds, in order: TRIP and TRIP2 (unassigned, DOS mapped to P1 GGIO1 and PTRC1), BOUND (bound to P1 PTRC1, its DOS Op mapped to P2 PTOC1), PHS (a DAS under an unmapped DOS), SPLIT (a DAS named only by the DOS above it), BROKEN and VENDOR (nothing they map to counts), RECV and RECV2 (unassigned, DOS mapped to B1 logical nodes), RECV-BOUND (bound to B1 XCBR1), NESTED (a DAS mapped to another logical node under a DOS mapped to P1 GGIO1), BOUND2 (bound to P1 PTRC1, a DAS under an unmapped DOS mapped to P2 PTOC1) OWN (bound to P2 PTOC1, its DOS Op mapped to that same logical node) and OWN2 (bound to P2 PTOC1, its DOS Op mapped to that logical node as Op2). The ExtRefs of B1 GGIO1 name data of P1 and P2 by one of their own. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
 	<Substation name="S1" dev:db-id="substation">
 		<Function name="F1" dev:db-id="function">
@@ -16,6 +16,7 @@
 			<LNode iedName="None" lnClass="PTRC" lnInst="7" uuid="uuid-nested" dev:db-id="lnode-nested"><eIEC61850-6-100:DOS name="Pos" mappedLnUuid="uuid-ggio-p1" dev:db-id="dos-nested-pos"><eIEC61850-6-100:DAS name="stVal" mappedLnUuid="uuid-ptrc-p1" dev:db-id="das-nested-stval"/></eIEC61850-6-100:DOS></LNode>
 			<LNode iedName="P1" ldInst="LD0" lnClass="PTRC" lnInst="1" lnUuid="uuid-ptrc-p1" uuid="uuid-bound2" dev:db-id="lnode-bound2"><eIEC61850-6-100:DOS name="Str" dev:db-id="dos-bound2-str"><eIEC61850-6-100:DAS name="general" mappedLnUuid="uuid-ptoc-p2" dev:db-id="das-bound2-general"/></eIEC61850-6-100:DOS></LNode>
 			<LNode iedName="P2" ldInst="LD0" lnClass="PTOC" lnInst="1" lnUuid="uuid-ptoc-p2" uuid="uuid-own" dev:db-id="lnode-own"><eIEC61850-6-100:DOS name="Op" mappedLnUuid="uuid-ptoc-p2" dev:db-id="dos-own-op"/></LNode>
+			<LNode iedName="P2" ldInst="LD0" lnClass="PTOC" lnInst="1" lnUuid="uuid-ptoc-p2" uuid="uuid-own2" dev:db-id="lnode-own2"><eIEC61850-6-100:DOS name="Op" mappedLnUuid="uuid-ptoc-p2" mappedDoName="Op2" dev:db-id="dos-own2-op"/></LNode>
 		</Function>
 	</Substation>
 	<IED name="P1" dev:db-id="ied-p1">
@@ -68,6 +69,7 @@
 							<ExtRef iedName="P1" ldInst="LD0" lnClass="PTRC" lnInst="1" doName="Pos" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcCBName="gcb1" dev:db-id="e-pos-ptrc"/>
 							<ExtRef iedName="P1" ldInst="LD0" lnClass="PTRC" lnInst="1" doName="Str" serviceType="GOOSE" srcLDInst="LD0" srcCBName="gcb1" dev:db-id="e-str-do"/>
 							<ExtRef iedName="P1" ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Tr" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcCBName="gcb1" dev:db-id="e-tr-stval"/>
+							<ExtRef iedName="P2" ldInst="LD0" lnClass="PTOC" lnInst="1" doName="Op2" serviceType="GOOSE" srcLDInst="LD0" srcCBName="gcb1" dev:db-id="e-op2"/>
 						</Inputs>
 					</LN>
 					<LN lnClass="CSWI" inst="1" lnType="CSWI_T" uuid="uuid-cswi-b1" dev:db-id="ln-cswi-b1"/>

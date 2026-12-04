@@ -79,6 +79,8 @@ describe('all - the LNodes of an implementation-only dataflow, through the data 
 			},
 		'the ExtRef names Op.general of P2 PTOC1 → BOUND through its DOS Op, OWN bound to PTOC1 whose DOS Op maps to its own logical node':
 			{ ...FIXTURE, extRef: 'e-ptoc', side: 'sender', expected: ['lnode-bound', 'lnode-own'] },
+		'the ExtRef names Op2 of P2 PTOC1, OWN2 maps its DOS Op to that logical node as Op2 → OWN2 once, as a whole and through its data, after OWN':
+			{ ...FIXTURE, extRef: 'e-op2', side: 'sender', expected: ['lnode-own', 'lnode-own2'] },
 		'the ExtRef names Pos.stVal of P1 GGIO1, the DAS stVal of NESTED maps to PTRC1 under a DOS Pos mapped to GGIO1 → NESTED left out':
 			{ ...FIXTURE, extRef: 'e-pos-stval', side: 'sender', expected: [] },
 		'the ExtRef names Pos.stVal of P1 PTRC1 → BOUND and BOUND2 bound to it, NESTED through its DAS, in document order':
