@@ -126,4 +126,18 @@ export const EVERY_ATTRIBUTE = '*'
 export const NO_CAPABILITIES: IedCapabilities = {
 	configurableSettings: new Map(),
 	namesLogicalDevices: false,
+	confDataSet: new Map(),
+	supSubscription: new Map(),
 }
+
+/** The logical node classes supervising a subscription: GOOSE (`LGOS`) and sampled values (`LSVS`). */
+export const SUPERVISION_LN_CLASSES: ReadonlySet<string> = new Set(['LGOS', 'LSVS'])
+
+/** The setting of a control block that fixes the structure of the data set it names (`datSet`). */
+export const DATA_SET_SETTING = 'datSet'
+
+/** The Services element telling how a data set may be configured (`modify`, `maxAttributes`). */
+export const CONF_DATA_SET_TAG = 'ConfDataSet'
+
+/** The Services element telling how many GOOSE and sampled value subscriptions the system tool may configure. */
+export const SUP_SUBSCRIPTION_TAG = 'SupSubscription'

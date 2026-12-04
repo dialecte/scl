@@ -32,6 +32,17 @@ const waiting: DecisionGroup = {
 	requiresDecision: 'value-outside-enumeration',
 }
 
+const forcedRemoval: DecisionGroup = {
+	id: 'FCDA:entry-t',
+	change: 'removed',
+	title: 'removed FCDA',
+	primary: { change: 'removed', tagName: 'FCDA', forced: true, children: [] },
+	companions: [],
+	dependsOn: [],
+	suggestedAction: 'accept',
+	forced: true,
+}
+
 /** A first placement's report: on the fast track, its groups taking their suggested actions. */
 const firstPlacement: DiffReport = {
 	instances: [
@@ -40,7 +51,7 @@ const firstPlacement: DiffReport = {
 			linked: false,
 			upToDate: false,
 			tree: { change: 'added', tagName: 'Function', children: [] },
-			groups: [free, waiting],
+			groups: [free, waiting, forcedRemoval],
 			mappings: [],
 		},
 	],
@@ -79,16 +90,24 @@ describe('the report under a decision policy', () => {
 	const testCases: SclTest.TestCases<TestCase> = {
 		'no policy → the groups as made, the fast track kept, the default recorded': {
 			report: firstPlacement,
-			expected: { decisionPolicy: 'default', needsDecisions: false, groups: [free, waiting] },
+			expected: {
+				decisionPolicy: 'default',
+				needsDecisions: false,
+				groups: [free, waiting, forcedRemoval],
+			},
 		},
-		'every-change → the free group waits with no default, the waiting one keeps its reason, decisions needed':
+		'every-change → the free group waits with no default, the waiting one keeps its reason, the forced removal stays suggested accept with no decision, decisions needed':
 			{
 				report: firstPlacement,
 				decisionPolicy: 'every-change',
 				expected: {
 					decisionPolicy: 'every-change',
 					needsDecisions: true,
-					groups: [{ ...free, suggestedAction: 'skip', requiresDecision: 'no-default' }, waiting],
+					groups: [
+						{ ...free, suggestedAction: 'skip', requiresDecision: 'no-default' },
+						waiting,
+						forcedRemoval,
+					],
 				},
 			},
 		'every-change on an update changing nothing → no decision needed, every-change recorded': {

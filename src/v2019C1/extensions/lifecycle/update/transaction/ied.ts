@@ -351,6 +351,7 @@ async function reconcileIedTree(
 		namesFollow: policy.namesFollow,
 		placeholderLineages: params.placeholderLineages,
 		takeOver: params.takeOver,
+		supervision: params.supervision,
 	})
 }
 

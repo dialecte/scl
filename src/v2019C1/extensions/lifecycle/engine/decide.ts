@@ -92,6 +92,8 @@ function resolvedAction(params: {
 	group: DecisionGroup
 	decisions: DecisionMap
 }): 'accept' | 'skip' {
+	// a removal the device states is written whatever the decision
+	if (params.group.forced) return 'accept'
 	const decision = params.decisions.get(params.group.id)
 	if (decision === undefined) return params.group.suggestedAction
 	return decisionAction(decision)
@@ -175,6 +177,14 @@ export function assertDecisionsCoherent(params: {
 			detail: `a decision is passed for group "${groupId}", which the report does not list`,
 		})
 	}
+	const skippedForced = groups
+		.filter((group) => group.forced && decisionAction(decisions.get(group.id)) === 'skip')
+		.map((group) => group.id)
+	invariant(skippedForced.length === 0, {
+		key: SCL_ERRORS.DECISION_FORCED,
+		meta: { groupIds: skippedForced },
+		detail: `the decisions skip groups the device states, written whatever the decisions: ${skippedForced.join(', ')}`,
+	})
 	for (const group of groups) {
 		for (const dependencyId of group.dependsOn) {
 			const dependency = groupsById.get(dependencyId)

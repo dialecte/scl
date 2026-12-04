@@ -72,6 +72,8 @@ export function specificationRemovalBase(removalBase: RemovalBase): RemovalBase 
 export function classifyUnmatched(params: ClassifyUnmatchedParams): UnmatchedClass {
 	const { tagName, lineage, inSource, removalBase } = params
 	if (inSource) return 'still-held'
+	// an element the project keeps as its own is never one the source dropped, whichever base says so
+	if (params.keepsOwn && removalBase.kind !== 'template-base') return 'target-only'
 	switch (removalBase.kind) {
 		case 'lineage':
 			// a level's lineage names the template level it was made from, not the template that placed it: another

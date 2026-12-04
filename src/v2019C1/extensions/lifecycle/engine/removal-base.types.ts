@@ -67,6 +67,8 @@ export type ClassifyUnmatchedParams = {
 	removalBase: RemovalBase
 	/** The element's record id: a `template-base` tells by it (the pairing is by record id). */
 	instanceId?: string
+	/** The project's own element stays its own though the lineage says the source dropped it (kept supervision). */
+	keepsOwn?: boolean
 }
 
 export type ClassifyUnpairedReferenceParams = {

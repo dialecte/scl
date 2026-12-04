@@ -20,6 +20,7 @@ const instanceRootRef = { tagName: 'IED', id: 'ied-t' } as Scl.Ref<'IED'>
 const templateXml = /* xml */ `
 	<SCL ${ns} ${id}="template">
 		<IED name="TPL" uuid="ied-src" ${id}="ied-s">
+			<Services><ReportSettings datSet="Conf"/></Services>
 			<AccessPoint name="AP1" uuid="ap-src" ${id}="ap-s">
 				<Server ${id}="srv-s">
 					<Authentication ${id}="auth-s"/>
@@ -49,6 +50,7 @@ const templateXml = /* xml */ `
 const instanceReorderedXml = /* xml */ `
 	<SCL ${ns} ${id}="project">
 		<IED name="IED7" uuid="ied-ins" templateUuid="ied-src" ${id}="ied-t">
+			<Services><ReportSettings datSet="Conf"/></Services>
 			<AccessPoint name="AP1" uuid="ap-ins" templateUuid="ap-src" ${id}="ap-t">
 				<Server ${id}="srv-t">
 					<Authentication ${id}="auth-t"/>
@@ -79,6 +81,7 @@ const instanceReorderedXml = /* xml */ `
 const templateWithoutRc1Xml = /* xml */ `
 	<SCL ${ns} ${id}="template">
 		<IED name="TPL" uuid="ied-src" ${id}="ied-s">
+			<Services><ReportSettings datSet="Conf"/></Services>
 			<AccessPoint name="AP1" uuid="ap-src" ${id}="ap-s">
 				<Server ${id}="srv-s">
 					<Authentication ${id}="auth-s"/>
@@ -126,6 +129,7 @@ describe('the order of the entries of a data set an instance holds', () => {
 				targetXml: /* xml */ `
 					<SCL ${ns} ${id}="project">
 						<IED name="IED7" uuid="ied-ins" templateUuid="ied-src" ${id}="ied-t">
+							<Services><ReportSettings datSet="Conf"/></Services>
 							<AccessPoint name="AP1" uuid="ap-ins" templateUuid="ap-src" ${id}="ap-t">
 								<Server ${id}="srv-t">
 									<Authentication ${id}="auth-t"/>
@@ -256,6 +260,7 @@ describe('the copies an update reports when it writes a data set again in the te
 				targetXml: /* xml */ `
 					<SCL ${ns} ${id}="project">
 						<IED name="IED7" uuid="ied-ins" templateUuid="ied-src" ${id}="ied-t">
+			<Services><ReportSettings datSet="Conf"/></Services>
 							<AccessPoint name="AP1" uuid="ap-ins" templateUuid="ap-src" ${id}="ap-t">
 								<Server ${id}="srv-t">
 									<Authentication ${id}="auth-t"/>

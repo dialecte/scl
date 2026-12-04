@@ -1,6 +1,7 @@
 import { assertDecisionsCoherent } from './decide'
 import { diff } from './diff'
 import { readDiffPolicy } from './diff-policy'
+import projectWithServices from './fixtures/own-references/project-with-services.xml?raw'
 import project from './fixtures/own-references/project.xml?raw'
 import templateWithQualityMeasured from './fixtures/own-references/template-with-quality-measured.xml?raw'
 import templateWithoutBreakerLln0Described from './fixtures/own-references/template-without-breaker-lln0-described.xml?raw'
@@ -35,7 +36,7 @@ describe("diff of the project's own references to data a newer template deletes"
 		'the breaker removed → each own entry, the own data set entry, the own input and both inputs of IED8 wait apart, the removal needs them':
 			{
 				sourceXml: templateWithoutBreaker,
-				targetXml: project,
+				targetXml: projectWithServices,
 				expected: [
 					'modified ExtRef:ext7 skip requires names-deleted-data',
 					'modified ExtRef:ext8 skip requires names-deleted-data',
@@ -52,7 +53,7 @@ describe("diff of the project's own references to data a newer template deletes"
 		// the same project; the template drops the device LD2 (holding XCBR2, named by the own entry LD2/XCBR2 of DS)
 		'the second device removed → the own entry naming its breaker waits, the removal needs it': {
 			sourceXml: templateWithoutSecondDevice,
-			targetXml: project,
+			targetXml: projectWithServices,
 			expected: [
 				'removed LDevice:ld2-t accept needs FCDA:fx2-t',
 				'target-only DataSet:ds2-t skip',
@@ -66,7 +67,7 @@ describe("diff of the project's own references to data a newer template deletes"
 		"the origin's category dropped from the breaker type → the own entry naming it waits, each type change needing its own":
 			{
 				sourceXml: templateWithoutOriginCategory,
-				targetXml: project,
+				targetXml: projectWithServices,
 				expected: [
 					'modified LN:xcbr-t accept needs FCDA:fo-t',
 					'modified LN:xcbr2-t accept',
@@ -82,7 +83,7 @@ describe("diff of the project's own references to data a newer template deletes"
 		'the quality moved to another functional constraint → the own entry naming it under the former one waits':
 			{
 				sourceXml: templateWithQualityMeasured,
-				targetXml: project,
+				targetXml: projectWithServices,
 				expected: [
 					'modified LN:xcbr-t accept needs FCDA:fq-t',
 					'modified LN:xcbr2-t accept',
@@ -119,7 +120,7 @@ describe('summary of a diff with references to deleted data outside its tree', (
 		// project.xml against the template without XCBR1: IED8's ext8 is cleared (modified), ext9 removed, outside the tree
 		'the breaker removed → the inputs of another IED counted with the tree': {
 			sourceXml: templateWithoutBreaker,
-			targetXml: project,
+			targetXml: projectWithServices,
 			expected: { added: 0, removed: 2, modified: 2, moved: 0, kept: 0 },
 		},
 	}

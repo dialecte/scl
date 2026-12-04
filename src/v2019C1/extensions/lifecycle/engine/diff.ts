@@ -1,3 +1,10 @@
+import {
+	countKeptEntries,
+	entryOfDataSet,
+	isSupervisionLn,
+	keepsSupervision,
+	readEntryRule,
+} from './change-ownership'
 import { EVERY_ATTRIBUTE } from './change-ownership.constants'
 import { contributesChild } from './contributed-children'
 import { readDataSetChange } from './data-set-order'
@@ -53,6 +60,7 @@ import type {
 	AttributeChange,
 	AttributeComparison,
 	DecisionGroup,
+	ElementReason,
 	DecisionRequiredReason,
 	DiffNode,
 	DiffReads,
@@ -267,6 +275,7 @@ export async function diff(params: {
 		takeOver: diffPolicy.takeOver,
 		namesFollow,
 		matches: byKey.matches,
+		keepsSupervision: keepsSupervision({ supervision: diffPolicy.supervision, removalBase }),
 	})
 	// a fork of the file itself: the re-target scope the update holds, read once at its entry
 	const retargetUuids = 'holds' in removalBase ? removalBase.holds : undefined
@@ -595,11 +604,35 @@ async function diffMatched(params: {
 		sourceNode,
 		byName: params.placeholderLineages.size > 0,
 	})
+	// what the device says of the project's entries the newer version drops (a version of the IED given, the pairing tells)
+	const entryRule =
+		sourceNode.tagName === 'DataSet'
+			? readEntryRule({
+					policy: params.valueOwnership.policy,
+					dataSet: sourceNode,
+					unmatchedEntries: countKeptEntries({
+						dataSet: instanceNode,
+						matchedInstanceIds,
+						removalBase: removalBase,
+					}),
+				})
+			: undefined
 	for (const instanceChild of walkedChildrenOf({ node: instanceNode })) {
 		if (matchedInstanceIds.has(instanceChild.id)) continue
 		// a boundary tag is covered by another report - never flag it here
 		if (omit?.includes(instanceChild.tagName)) continue
 		const lineage = readAttribute({ record: instanceChild, name: matchKey, defaults: 'none' })
+		const isEntry = entryOfDataSet({ child: instanceChild, dataSet: sourceNode })
+		// a data set the device fixes is the newer version's: an entry it no longer holds goes
+		if (isEntry && entryRule) {
+			children.push({ ...removedNode(instanceChild), reason: entryRule, forced: true })
+			continue
+		}
+		const entryReason = isEntry
+			? ({ reason: 'data-set-modifiable' } as const)
+			: params.valueOwnership.policy.keepsSupervision && isSupervisionLn(instanceChild)
+				? ({ reason: 'supervision' } as const)
+				: {}
 		// given the version the IED was placed from, an element the newer version dropped is told by the pairing, whether
 		// or not the project's element carries a lineage
 		const droppedByBase =
@@ -628,6 +661,7 @@ async function diffMatched(params: {
 				inSource: sourceUuids.has(lineage),
 				removalBase,
 				instanceId: instanceChild.id,
+				keepsOwn: params.valueOwnership.policy.keepsSupervision && isSupervisionLn(instanceChild),
 			})
 			if (unmatched === 'removed')
 				children.push(
@@ -642,6 +676,7 @@ async function diffMatched(params: {
 					out: children,
 					policy: params.diffPolicy,
 					mayBeTemplates: removalBase.kind !== 'revision',
+					...entryReason,
 				})
 			}
 			continue
@@ -678,6 +713,7 @@ async function diffMatched(params: {
 					out: children,
 					policy: params.diffPolicy,
 					mayBeTemplates: true,
+					...entryReason,
 				})
 			}
 			continue
@@ -694,6 +730,7 @@ async function diffMatched(params: {
 			out: children,
 			policy: params.diffPolicy,
 			mayBeTemplates: false,
+			...entryReason,
 		})
 	}
 
@@ -873,11 +910,14 @@ function pushInstanceOnly(params: {
 	out: DiffNode[]
 	policy: DiffPolicy
 	mayBeTemplates: boolean
+	/** Set on a data set entry, and why it stays (`DiffNode.reason`). */
+	reason?: ElementReason
 }): void {
-	const { node, out, policy, mayBeTemplates } = params
+	const { node, out, policy, mayBeTemplates, reason } = params
 	if (ENGINE_MANAGED_TAGS.has(node.tagName)) return
 	if (!mayBeTemplates && policy.consumerManagedTags.has(node.tagName)) return
-	out.push(targetOnlyNode(node))
+	// dialecte-allow argument-mutation: the walk's accumulator of the report's children, filled as it walks
+	out.push({ ...targetOnlyNode(node), ...(reason ? { reason } : {}) })
 }
 
 async function computeAttributeChanges(params: {

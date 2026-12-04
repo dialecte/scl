@@ -43,6 +43,7 @@ export function collectReportWarnings(report: DiffReport): ReportWarning[] {
 				notRaisedWarnings(node).map((warning) => [warning.reference.id ?? '', warning] as const),
 			),
 		),
+		...firstOfEach(visits.flatMap(({ node }) => dataSetWarnings(node))),
 		...notPlaced,
 		...referencesNotPlacedOf(report),
 		...report.instances.flatMap(deviceIdentityWarnings),
@@ -131,6 +132,19 @@ function referenceWarnings(node: DiffNode): (readonly [string, ReportWarning])[]
 			] as const,
 	)
 	return [...byName, ...unresolved]
+}
+
+/** The warning of a data set whose entries the update removes because the device decides them, keyed by the data set. */
+function dataSetWarnings(node: DiffNode): (readonly [string, ReportWarning])[] {
+	const id = node.instanceRef?.id
+	if (!node.instanceRef || !id || node.tagName !== 'DataSet') return []
+	const reason = node.children.find(
+		(child) =>
+			child.change === 'removed' &&
+			(child.reason === 'data-set-fixed' || child.reason === 'data-set-over-max'),
+	)?.reason
+	if (reason !== 'data-set-fixed' && reason !== 'data-set-over-max') return []
+	return [[id, { code: 'data-set-entries-removed', dataSet: node.instanceRef, reason }]]
 }
 
 /** The warning of an element paired by its key, keyed by the instance element. */

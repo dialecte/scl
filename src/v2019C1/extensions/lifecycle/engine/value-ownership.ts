@@ -52,6 +52,8 @@ export async function readValueOwnership(
 		namesFollow: NamesFollow
 		/** Every source element the walk lands on an instance element (`KeyPairings.matches`). */
 		matches: ReadonlyMap<string, string>
+		/** Whether the project's supervision stays its own (see `keepsSupervision`). */
+		keepsSupervision?: boolean
 	},
 ): Promise<ValueOwnership> {
 	const { sourceTree, instanceTree, matchKey } = params
@@ -59,7 +61,11 @@ export async function readValueOwnership(
 	// a fork follows the other version's values and names: none is the project's to keep
 	const keepsValues = params.namesFollow === 'project'
 	const capabilities = keepsValues ? readIedCapabilities({ sourceTree }) : NO_CAPABILITIES
-	const policy = readOwnershipPolicy({ sourceTree, capabilities })
+	const policy = readOwnershipPolicy({
+		sourceTree,
+		capabilities,
+		keepsSupervision: keepsValues && params.keepsSupervision === true,
+	})
 	const projectNamesLogicalDevices = keepsValues && capabilities.namesLogicalDevices
 	if (!holdsValue(sourceTree) && !holdsDataInstance(instanceTree)) {
 		return {
@@ -73,11 +79,13 @@ export async function readValueOwnership(
 	}
 	const types = await readValueTypes(query)
 	const held = keepsValues ? heldValuesUnder({ node: sourceTree, context: undefined, types }) : []
-	const settableValues = new Map(
-		held.flatMap(([id, value]): [string, SettableValue][] =>
+	const settableValues = new Map([
+		...held.flatMap(([id, value]): [string, SettableValue][] =>
 			value.settable ? [[id, value.settable]] : [],
 		),
-	)
+		// the project's supervision references: its own whatever their definition says
+		...[...policy.supervisionValues].map((id): [string, SettableValue] => [id, {}]),
+	])
 	return {
 		projectNamesLogicalDevices,
 		policy,
@@ -131,7 +139,14 @@ export function compareText(params: {
 		return { textChange, takenOver: true }
 	if (settable.allowed && !settable.allowed.has(textChange.before))
 		return { textChange, requiresDecision: 'value-outside-enumeration' }
-	return { keptTextChange: { ...textChange, reason: 'settable-value' } }
+	return {
+		keptTextChange: {
+			...textChange,
+			reason: ownership.policy.supervisionValues.has(sourceNode.id)
+				? 'supervision'
+				: 'settable-value',
+		},
+	}
 }
 
 /**

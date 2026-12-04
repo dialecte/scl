@@ -1,13 +1,21 @@
 import {
 	COMMUNICATION_TAGS,
 	CONFIGURABLE_SETTING_VALUES,
+	CONF_DATA_SET_TAG,
 	CONTROL_BLOCK_SETTINGS,
+	DATA_SET_SETTING,
 	EVERY_ATTRIBUTE,
 	NAME_PLATE_REVISIONS,
 	NO_CAPABILITIES,
 	REGISTRATION_TAGS,
+	SUP_SUBSCRIPTION_TAG,
+	SUPERVISION_LN_CLASSES,
 } from './change-ownership.constants'
 
+import {
+	SUPERVISION_KINDS,
+	SUPERVISION_REFERENCE_ATTRIBUTE,
+} from '@/v2019C1/extensions/dataflow/constants/supervision.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type {
@@ -16,12 +24,16 @@ import type {
 	ClassifyAttributeParams,
 	ClassifyElementParams,
 	ClassifyTextParams,
+	ConfDataSet,
 	IedCapabilities,
 	OwnershipClass,
 	OwnershipPolicy,
 	PolicyParts,
 	ReadOwnershipPolicyParams,
+	SupSubscription,
 } from './change-ownership.types'
+import type { RemovalBase } from './removal-base.types'
+import type { SupervisionPolicy } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { AnyTreeRecord } from '@dialecte/core'
 
 /** The tools that own a part of each class: the system tool its own, the IED's tool the device's and the shared. */
@@ -48,7 +60,35 @@ export function readIedCapabilities(params: { sourceTree: AnyTreeRecord }): IedC
 			.filter((child) => child.tagName === 'Services')
 			.map((element): [string, AnyTreeRecord] => [level, element]),
 	)
+	function servicesOf(tagName: string): [string, AnyTreeRecord][] {
+		return services.flatMap(([level, element]) =>
+			element.tree
+				.filter((service) => service.tagName === tagName)
+				.map((service): [string, AnyTreeRecord] => [level, service]),
+		)
+	}
 	return {
+		confDataSet: new Map(
+			servicesOf(CONF_DATA_SET_TAG).map(([level, element]): [string, ConfDataSet] => {
+				const maxAttributes = Number(readAttribute({ record: element, name: 'maxAttributes' }))
+				return [
+					level,
+					{
+						modify: readAttribute({ record: element, name: 'modify' }) !== 'false',
+						...(maxAttributes > 0 ? { maxAttributes } : {}),
+					},
+				]
+			}),
+		),
+		supSubscription: new Map(
+			servicesOf(SUP_SUBSCRIPTION_TAG).map(([level, element]): [string, SupSubscription] => [
+				level,
+				{
+					maxGo: Number(readAttribute({ record: element, name: 'maxGo' })) || 0,
+					maxSv: Number(readAttribute({ record: element, name: 'maxSv' })) || 0,
+				},
+			]),
+		),
 		// the services of the IED itself: an access point's own list does not give the IED the right to name its devices
 		namesLogicalDevices: services.some(
 			([level, element]) =>
@@ -92,7 +132,51 @@ export function readOwnershipPolicy(params: ReadOwnershipPolicyParams): Ownershi
 		capabilities,
 		configurable: new Map(parts.configurable),
 		revisionValues: new Set(parts.revisionValues),
+		fixedDataSets: new Set(fixedDataSetsOf({ node: sourceTree, accessPoint: '', capabilities })),
+		entryLimits: new Map(entryLimitsOf({ node: sourceTree, accessPoint: '', capabilities })),
+		supervisionValues: new Set(params.keepsSupervision ? supervisionValuesOf(sourceTree) : []),
+		keepsSupervision: params.keepsSupervision === true,
 	}
+}
+
+/**
+ * The ids of the data sets under a node whose structure the device fixes: a block naming it whose settings do not let the
+ * system tool configure `datSet` (a missing settings element is fixed), `ConfDataSet` forbidding `modify`, or more
+ * entries than `maxAttributes`. A data set no block names follows `ConfDataSet` alone.
+ */
+function fixedDataSetsOf(params: {
+	node: AnyTreeRecord
+	accessPoint: string
+	capabilities: IedCapabilities
+}): string[] {
+	const { node, capabilities } = params
+	const accessPoint =
+		node.tagName === 'AccessPoint'
+			? readAttribute({ record: node, name: 'name' })
+			: params.accessPoint
+	const confDataSet = capabilities.confDataSet.get(accessPoint) ?? capabilities.confDataSet.get('')
+	const own = node.tree
+		.filter((child) => child.tagName === 'DataSet')
+		.filter((dataSet) => {
+			const name = readAttribute({ record: dataSet, name: 'name' })
+			const entries = dataSet.tree.filter((child) => child.tagName === 'FCDA').length
+			if (confDataSet?.modify === false) return true
+			if (confDataSet?.maxAttributes !== undefined && entries > confDataSet.maxAttributes)
+				return true
+			return node.tree.some((block) => {
+				const settings = CONTROL_BLOCK_SETTINGS.get(block.tagName)
+				if (!settings || readAttribute({ record: block, name: 'datSet' }) !== name) return false
+				const configurable =
+					capabilities.configurableSettings.get(accessPoint)?.get(settings.settingsTag) ??
+					capabilities.configurableSettings.get('')?.get(settings.settingsTag)
+				return !configurable?.has(DATA_SET_SETTING)
+			})
+		})
+		.map((dataSet) => dataSet.id)
+	return [
+		...own,
+		...node.tree.flatMap((child) => fixedDataSetsOf({ node: child, accessPoint, capabilities })),
+	]
 }
 
 /** What the policy holds for a node and below it, each part read from the tree as held. */
@@ -167,7 +251,113 @@ export function classifyAttribute(params: ClassifyAttributeParams): ClassifiedPa
 
 /** The class of a value of the device file: a name plate revision is the system tool's, and only rises. */
 export function classifyText(params: ClassifyTextParams): ClassifiedPart {
+	if (params.policy.supervisionValues.has(params.valId))
+		return { ownership: 'shared', reason: 'supervision' }
 	return params.policy.revisionValues.has(params.valId)
 		? { ownership: 'system-owned', reason: 'revision-only-rises' }
 		: { ownership: 'device-owned' }
+}
+
+/** Whether a node is an entry of the data set. */
+export function entryOfDataSet(params: { child: AnyTreeRecord; dataSet: AnyTreeRecord }): boolean {
+	return params.child.tagName === 'FCDA' && params.dataSet.tagName === 'DataSet'
+}
+
+/** The `maxAttributes` of the data sets under a node, by record id (the access point's `ConfDataSet`, else the IED's). */
+function entryLimitsOf(params: {
+	node: AnyTreeRecord
+	accessPoint: string
+	capabilities: IedCapabilities
+}): [string, number][] {
+	const { node, capabilities } = params
+	const accessPoint =
+		node.tagName === 'AccessPoint'
+			? readAttribute({ record: node, name: 'name' })
+			: params.accessPoint
+	const limit = (capabilities.confDataSet.get(accessPoint) ?? capabilities.confDataSet.get(''))
+		?.maxAttributes
+	const own = limit === undefined ? [] : node.tree.filter((child) => child.tagName === 'DataSet')
+	return [
+		...own.map((dataSet): [string, number] => [dataSet.id, limit as number]),
+		...node.tree.flatMap((child) => entryLimitsOf({ node: child, accessPoint, capabilities })),
+	]
+}
+
+/**
+ * What the device says of an entry of the project's the newer version drops, none for the project to keep: the data set
+ * is fixed (the newer version's entries are the data set), or keeping the entries of the project's would pass the most
+ * a data set may hold (`unmatchedEntries` counts them).
+ */
+export function readEntryRule(params: {
+	policy: OwnershipPolicy
+	dataSet: AnyTreeRecord
+	unmatchedEntries: number
+}): 'data-set-fixed' | 'data-set-over-max' | undefined {
+	const { policy, dataSet, unmatchedEntries } = params
+	if (policy.fixedDataSets.has(dataSet.id)) return 'data-set-fixed'
+	const limit = policy.entryLimits.get(dataSet.id)
+	const written = dataSet.tree.filter((child) => child.tagName === 'FCDA').length + unmatchedEntries
+	return limit !== undefined && written > limit ? 'data-set-over-max' : undefined
+}
+
+/** Whether a logical node supervises a subscription: an `LN` of class LGOS or LSVS. */
+export function isSupervisionLn(record: AnyTreeRecord): boolean {
+	return (
+		record.tagName === 'LN' &&
+		SUPERVISION_LN_CLASSES.has(readAttribute({ record, name: 'lnClass', defaults: 'none' }))
+	)
+}
+
+/**
+ * The ids of the `Val` of the subscription references of a tree: the `setSrcRef` of the `GoCBRef` or `SvCBRef` data
+ * object of each supervision logical node, not the other values such a logical node holds.
+ */
+function supervisionValuesOf(node: AnyTreeRecord): string[] {
+	const own = isSupervisionLn(node)
+		? node.tree
+				.filter(
+					(doi) =>
+						doi.tagName === 'DOI' &&
+						SUPERVISION_KINDS.some(
+							(kind) => kind.dataObject === readAttribute({ record: doi, name: 'name' }),
+						),
+				)
+				.flatMap((doi) => doi.tree)
+				.filter(
+					(dai) =>
+						dai.tagName === 'DAI' &&
+						readAttribute({ record: dai, name: 'name' }) === SUPERVISION_REFERENCE_ATTRIBUTE,
+				)
+				.flatMap((dai) =>
+					dai.tree.filter((value) => value.tagName === 'Val').map((value) => value.id),
+				)
+		: []
+	return [...own, ...node.tree.flatMap(supervisionValuesOf)]
+}
+
+/** Whether an update keeps the project's supervision as its own: asked to, and given no version of the IED. */
+export function keepsSupervision(params: {
+	supervision: SupervisionPolicy | undefined
+	removalBase: RemovalBase
+}): boolean {
+	return params.supervision === 'keep-project' && params.removalBase.kind !== 'template-base'
+}
+
+/**
+ * How many entries of the project's data set stay though the newer version drops them: the ones no version tells it
+ * dropped (given the version the IED was placed from, its pairing tells which it held and the newer version dropped).
+ */
+export function countKeptEntries(params: {
+	dataSet: AnyTreeRecord
+	matchedInstanceIds: ReadonlySet<string>
+	removalBase: RemovalBase
+}): number {
+	const { dataSet, matchedInstanceIds, removalBase } = params
+	const pairing = removalBase.kind === 'template-base' ? removalBase.pairing : undefined
+	return dataSet.tree.filter(
+		(child) =>
+			child.tagName === 'FCDA' &&
+			!matchedInstanceIds.has(child.id) &&
+			!pairing?.removedByTheirs.has(child.id),
+	).length
 }

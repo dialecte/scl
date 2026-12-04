@@ -50,13 +50,18 @@ export async function readDataSetChange(
 		...templateIds.filter((templateId) => templateId.startsWith('+')),
 	]
 	const reordered = isReordered({ templateIds, currentIds })
-	const entriesChange = entries.some((node) => node.change === 'added' || node.change === 'removed')
+	const entriesChange = entries.some(
+		(node) => node.change === 'added' || node.change === 'removed' || node.change === 'target-only',
+	)
 	if (!reordered && !entriesChange) return {}
 	const { bumps, notRaised } = await readConfRevBumps(targetQuery, {
 		instanceDataSet: instanceNode,
 		templateBlocks: params.templateBlocks,
 		matchKey: params.matchKey,
 		redirectedSourceUuids: params.redirectedSourceUuids,
+		keepsOwnEntries: entries.some((node) => node.change === 'target-only'),
+		structureUnchanged:
+			!reordered && !entries.some((node) => node.change === 'added' || node.change === 'removed'),
 	})
 	return {
 		...(reordered ? { orderChange: { tagName } } : {}),
@@ -111,8 +116,18 @@ export async function writeDataSetChange(
 	const reordered = moved !== undefined
 	if (moved) params.confRevBumps.moved(moved)
 	const removedHere = params.removedTags.includes(tagName)
-	if (!reordered && addedHere.length === 0 && !removedHere) return
-	// a block whose own change the template raises takes the template's value, unless that change is skipped
+	const written = new Set(
+		[...params.pairs.values(), ...addedHere.map(([, target]) => target)].map(
+			(entryId) => moved?.get(entryId) ?? entryId,
+		),
+	)
+	const structureUnchanged = !reordered && addedHere.length === 0 && !removedHere
+	// an entry the project keeps beside the template's is a structure the template does not state: a change too; the
+	// walk wrote none of the entries, so the tree as read still tells
+	const keepsOwn = structureUnchanged
+		? instanceParent.tree.some((child) => child.tagName === tagName && !written.has(child.id))
+		: await keepsOwnEntries(tx, { instanceParent, tagName, written })
+	if (structureUnchanged && !keepsOwn) return
 	const { bumps } = await readConfRevBumps(tx, {
 		instanceDataSet: instanceParent,
 		templateBlocks: params.templateBlocks,
@@ -120,8 +135,21 @@ export async function writeDataSetChange(
 		redirectedSourceUuids: params.redirectedSourceUuids,
 		accepted,
 		writesAll: accepted === undefined,
+		keepsOwnEntries: keepsOwn,
+		structureUnchanged,
 	})
 	params.confRevBumps.defer(bumps)
+}
+
+/** Whether the data set still holds an entry the template does not (one of the project's own, kept). */
+async function keepsOwnEntries(
+	tx: Core.Transaction<Config>,
+	params: { instanceParent: AnyTreeRecord; tagName: string; written: ReadonlySet<string> },
+): Promise<boolean> {
+	const live = await tx.any.getRecord(params.instanceParent)
+	return (live?.children ?? []).some(
+		(child) => child.tagName === params.tagName && !params.written.has(child.id),
+	)
 }
 
 /**

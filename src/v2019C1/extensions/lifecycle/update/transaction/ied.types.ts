@@ -1,6 +1,10 @@
 import type { Config, Scl } from '@/v2019C1/config'
 import type { KeepNameTypesFrom } from '@/v2019C1/extensions/data-model/transaction'
-import type { IedCollisions, TakeOvers } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type {
+	IedCollisions,
+	SupervisionPolicy,
+	TakeOvers,
+} from '@/v2019C1/extensions/lifecycle/contract.types'
 import type {
 	DecisionGroup,
 	DecisionMap,
@@ -42,6 +46,8 @@ export type UpdateIedParams = {
 	keepNameTypesFrom?: KeepNameTypesFrom
 	/** The values the project keeps that the consumer takes the template's for (`Resolution.takeOver`). */
 	takeOver?: TakeOvers
+	/** What an update given no version does with the project's supervision (`Resolution.supervision`). */
+	supervision?: SupervisionPolicy
 	/** The consumer's choices for the specification: where its levels land (`Resolution.mappings`). */
 	decisionMappings?: DecisionMappings
 	/**

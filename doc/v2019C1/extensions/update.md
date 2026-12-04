@@ -672,6 +672,38 @@ silently: its node is `modified` with the template's value as its `textChange`, 
 default: accepted, the template's value is written; skipped, the project's stays. `apply` given decisions that do not
 name it refuses with `DECISION_REQUIRED` (`meta: { groupIds }`), before anything is written.
 
+#### Data set entries and supervision the device lets the system tool change
+
+A data set is **fixed** when the newer file fixes its structure: a control block of its logical node naming it whose
+settings do not let the system tool configure `datSet` (`Conf` or `Dyn`; a settings element left out is `Fix`), a
+`ConfDataSet` (at the access point, else the IED) with `modify="false"`, or more entries than its `maxAttributes`. A data
+set no control block names follows `ConfDataSet` alone (absent: existing data sets may be modified). A file with no
+`Services` states the defaults at every level: a data set a control block names is fixed. An entry of the project's own that the newer file drops (and the version the IED was placed from
+never held, or no version is given) is, in a fixed data set, removed as the file's entries are the data set: its node is
+`removed` with `reason: 'data-set-fixed'`, and the report warns once per data set (`report.warnings`, code
+`data-set-entries-removed`, `dataSet`, `reason`). In any other data set it stays the project's: `target-only` with `reason:
+'data-set-modifiable'`, its group suggested `skip`; accepted, it is removed. Keeping the entries would take the data
+set past `maxAttributes` (the newer file's entries and the project's kept ones, given a version too): they are `removed`
+with `reason: 'data-set-over-max'` and the same warning (its `reason` tells the two apart). The removal of an entry of a fixed data set, or of one past `maxAttributes`, is written whatever the decisions: the
+device states that structure. Its node carries `forced: true` and its group is a group of its own with `forced: true` (`DiffNode.forced`,
+`DecisionGroup.forced`): suggested `accept`, never waiting for a decision (under the `every-change` policy too), and an explicit `skip` for it is
+refused with `DECISION_FORCED` (`SCL2022`), nothing written. Given the version the IED was placed from, an entry that version held and the
+newer file drops is `removed`, as any element the newer file dropped; an entry the project added after it stays the
+project's (`target-only`). An entry the newer file adds is written. `DataSet` elements the project made (no lineage) are
+untouched.
+
+The `confRev` of a control block naming a data set whose entries change follows what is written. When the project's own
+entries stay beside the file's (whether or not the update changes anything else in the data set), the written data set is no copy of the file's: each block takes the greater of the
+project's and the file's `confRev`, plus 10000 (the block's change in the file does not replace it); applying the same
+file again, the structure the project holds does not change, so a block whose `confRev` already stands above the file's keeps it. Otherwise a block
+the file raises above the project's takes the file's value, and any other is raised by 10000, as before.
+
+`Resolution.supervision` (`'follow-source'`, the default, or `'keep-project'`) says what an update given no version the
+IED was placed from does with the project's supervision logical nodes (`LGOS`, `LSVS`). `'keep-project'` keeps each one
+the newer file dropped (`target-only` with `reason: 'supervision'`, its group suggested `skip`; accepted, it goes), and the
+value of a supervision logical node the file holds stays the project's (`keptTextChange` with reason `supervision`; only the `setSrcRef` of the `GoCBRef` or `SvCBRef` data object counts as a subscription reference, and a kept `setSrcRef` beside a written setting raises `paramRev` like any kept setting; taken
+over with `resolution.takeOver`). Given a version the option is ignored: the three-way comparison decides.
+
 #### References to data an IED update deletes
 
 A newer template may delete data the project still refers to: a logical node, a logical device or a control block it

@@ -14,6 +14,7 @@
 		</SubNetwork>
 	</Communication>
 	<IED name="TEMPLATE" manufacturer="ACME" type="P1" configVersion="2">
+		<Services><ReportSettings datSet="Conf"/><GSESettings datSet="Conf"/><SMVSettings datSet="Conf"/><LogSettings datSet="Conf"/></Services>
 		<AccessPoint name="AP1">
 			<Server>
 				<Authentication/>
