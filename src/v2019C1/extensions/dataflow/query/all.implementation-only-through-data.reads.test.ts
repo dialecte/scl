@@ -23,12 +23,14 @@ describe('all - the store reads of the LNodes of implementation-only dataflows t
 	type TestCase = SclTest.BaseXmlTestCase & { expectedStoreReads: number }
 
 	const testCases: SclTest.TestCases<TestCase> = {
+		// the fixture with its data mapped
 		'eleven implementation-only dataflows, the data of ten LNodes mapped → the reads of the same document without the mappings':
 			{
 				sourceXml: throughDataXml,
 				allowIncoherentReferences: 'the fixture holds a DOS naming no logical node on purpose',
 				expectedStoreReads: 115,
 			},
+		// the same fixture with no data mapped
 		'the same dataflows, the data not mapped': {
 			sourceXml: throughUnmappedDataXml,
 			expectedStoreReads: 115,

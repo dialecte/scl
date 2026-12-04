@@ -12,6 +12,7 @@ import type { MappedLNode } from '@/v2019C1/extensions/reference/query/resolve/r
  * and its mapped name, the data record above it (its parent), the logical node its LNode is mapped to, and the logical nodes
  * by uuid and by path come from the index the call holds. Built once per call.
  */
+// dialecte-allow duplicate-read: a name resemblance; it reads the data records the call holds in memory, the others reconcile records in the store
 export function mappedDataSourceOf(
 	params: MappedDataSourceParams,
 ): MappedDataSource<MappedDataNode, MappedLNode> {

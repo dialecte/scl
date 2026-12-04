@@ -4,7 +4,11 @@ import { isUnassignedLNode } from '@/v2019C1/extensions/reference/query/resolve/
 import { resolveMappedDataFrom } from '@/v2019C1/extensions/reference/query/resolve/resolve-mapped-data-from'
 
 import type { DataflowContext } from './dataflow-context.types'
-import type { Implementation, LNodesThroughData } from './lnodes-through-data.types'
+import type {
+	ImplementedData,
+	Implementation,
+	LNodesThroughData,
+} from './lnodes-through-data.types'
 import type { Scl } from '@/v2019C1/config'
 
 /**
@@ -13,9 +17,51 @@ import type { Scl } from '@/v2019C1/config'
  * elsewhere, and the LNodes assigned to no IED some data of which it implements. A mapping naming no logical node, or one
  * inside a vendor `Private`, adds nothing. Read from the process section and the LNode mapping the call holds.
  */
+// dialecte-allow duplicate-read: a name resemblance; it turns the LNodes around through their data records in memory, the others read the store or write the records
 export async function readLNodesThroughData(params: {
 	context: DataflowContext
 }): Promise<LNodesThroughData> {
+	const { section, implementations } = await readImplementations(params)
+	const implementedBy = groupByKey({
+		items: implementations.map((entry) => ({
+			key: entry.implementing,
+			value: dataOf({ entry, dataPath: entry.dataPath }),
+		})),
+	})
+	const mappingsOfLNode = groupByKey({
+		items: implementations.map((entry) => ({
+			key: entry.lnode.id,
+			value: dataOf({ entry, dataPath: entry.dataPath }),
+		})),
+	})
+	const redirectedFrom = groupByKey({
+		items: implementations.flatMap((entry) =>
+			entry.defaultLn
+				? [
+						{
+							key: entry.defaultLn,
+							value: dataOf({ entry, dataPath: entry.lnodeDataPath }),
+						},
+					]
+				: [],
+		),
+	})
+	const unassigned = groupByKey({
+		items: implementations.flatMap((entry) =>
+			entry.assigned ? [] : [{ key: entry.implementing, value: entry.lnode }],
+		),
+	})
+	return {
+		implementedBy,
+		redirectedFrom,
+		unassignedByLogicalNode: unassigned,
+		mappingsOfLNode,
+		positionOf: new Map([...section.lnodes.keys()].map((id, position) => [id, position])),
+	}
+}
+
+/** The data mappings of the LNodes that map themselves, resolved against the process section the call holds. */
+async function readImplementations(params: { context: DataflowContext }) {
 	const { context } = params
 	const section = await context.processSection()
 	const index = await context.logicalNodeIndex()
@@ -31,48 +77,34 @@ export async function readLNodesThroughData(params: {
 			const { mappedData, defaultData } = await resolveMappedDataFrom(source, { node })
 			if (mappedData?.origin !== 'own') continue
 			const implementing = mappedData.ln.ln.id
-			const sameData =
-				defaultData?.ln?.ln.id === implementing &&
-				defaultData.dataPath.join('.') === mappedData.dataPath.join('.')
 			implementations.push({
 				lnode: ref,
 				assigned,
 				implementing,
 				dataPath: mappedData.dataPath,
-				defaultLn: sameData ? undefined : defaultData?.ln?.ln.id,
-				defaultPath: defaultData?.dataPath ?? [],
+				lnodeDataPath: defaultData?.dataPath ?? [],
+				defaultLn: defaultData?.ln?.ln.id,
 			})
 		}
 	}
-	const implementedBy = groupByKey({
-		items: implementations.map((entry) => ({
-			key: entry.implementing,
-			value: { lnode: entry.lnode, dataPath: entry.dataPath },
-		})),
-	})
-	const redirectedFrom = groupByKey({
-		items: implementations.flatMap((entry) =>
-			entry.defaultLn
-				? [{ key: entry.defaultLn, value: { lnode: entry.lnode, dataPath: entry.defaultPath } }]
-				: [],
-		),
-	})
-	const unassigned = groupByKey({
-		items: implementations.flatMap((entry) =>
-			entry.assigned ? [] : [{ key: entry.implementing, value: entry.lnode }],
-		),
-	})
-	return {
-		implementedBy,
-		redirectedFrom,
-		unassignedByLogicalNode: new Map(
-			[...unassigned].map(([key, lnodes]) => [
-				key,
-				[...new Map(lnodes.map((lnode) => [lnode.id, lnode] as const)).values()],
-			]),
-		),
-		positionOf: new Map([...section.lnodes.keys()].map((id, position) => [id, position])),
-	}
+	return { section, implementations }
+}
+
+/** The LNode and data an implementation record stands for, under the data path given. */
+function dataOf(params: { entry: Implementation; dataPath: readonly string[] }): ImplementedData {
+	const { entry, dataPath } = params
+	return { lnode: entry.lnode, dataPath, lnodeDataPath: entry.lnodeDataPath }
+}
+
+/** Whether a data path starts with another: the data a mapping covers, as far as it goes. */
+export function pathStartsWith(params: {
+	path: readonly string[]
+	prefix: readonly string[]
+}): boolean {
+	const { path, prefix } = params
+	return (
+		prefix.length <= path.length && prefix.every((segment, position) => segment === path[position])
+	)
 }
 
 /** Whether one data path is the other or inside it: the data a mapping and a signal name overlap. */
@@ -90,6 +122,10 @@ function groupByKey<GenericValue>(params: {
 	items: readonly { key: string; value: GenericValue }[]
 }): Map<string, GenericValue[]> {
 	const grouped = new Map<string, GenericValue[]>()
-	for (const { key, value } of params.items) grouped.set(key, [...(grouped.get(key) ?? []), value])
+	for (const { key, value } of params.items) {
+		const known = grouped.get(key)
+		if (known) known.push(value)
+		else grouped.set(key, [value])
+	}
 	return grouped
 }

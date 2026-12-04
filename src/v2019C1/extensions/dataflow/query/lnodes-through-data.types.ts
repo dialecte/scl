@@ -5,6 +5,8 @@ export type ImplementedData = {
 	lnode: Scl.Ref<'LNode'>
 	/** The data path inside the logical node: the data object, then the data attribute. */
 	dataPath: readonly string[]
+	/** The data path of the LNode the record stands for: what a deeper record of the same LNode may take over. */
+	lnodeDataPath: readonly string[]
 }
 
 /** The LNodes of the process section turned around through the data mapping, once per call. */
@@ -15,6 +17,8 @@ export type LNodesThroughData = {
 	redirectedFrom: ReadonlyMap<string, readonly ImplementedData[]>
 	/** By logical node id: the LNodes assigned to no IED some data of which that logical node implements. */
 	unassignedByLogicalNode: ReadonlyMap<string, readonly Scl.Ref<'LNode'>[]>
+	/** By LNode id: the data mappings the LNode holds that map themselves, the deepest taking over the data below it. */
+	mappingsOfLNode: ReadonlyMap<string, readonly ImplementedData[]>
 	/** The position of each LNode in the process section: the order each side is given in. */
 	positionOf: ReadonlyMap<string, number>
 }
@@ -27,7 +31,8 @@ export type Implementation = {
 	/** The id of the logical node implementing the data. */
 	implementing: string
 	dataPath: readonly string[]
-	/** The id of the logical node the LNode is mapped to as a whole when the data are implemented elsewhere or under another path. */
+	/** The data path of the LNode the record stands for. */
+	lnodeDataPath: readonly string[]
+	/** The id of the logical node the LNode is mapped to as a whole, whose data the record may take elsewhere. */
 	defaultLn: string | undefined
-	defaultPath: readonly string[]
 }

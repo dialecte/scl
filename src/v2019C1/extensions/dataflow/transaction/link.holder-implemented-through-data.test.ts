@@ -1,3 +1,4 @@
+import { setMappedData } from '../../reference/transaction/set-mapped-data'
 import { ofSourceRef } from '../query/of-source-ref'
 import holderXml from './fixtures/link/holder-implemented-through-its-data.xml?raw'
 import { link } from './link'
@@ -68,13 +69,31 @@ describe('link - a holder LNode implemented only through its data', () => {
 				signal: ref.sourceOfRecv,
 				implementation: ref.extOfXcbr,
 				afterwards: async (tx) => {
+					await setMappedData(tx, {
+						reference: { tagName: 'DOS', id: 'dos-recv-pos' },
+						implementation: { ln: { tagName: 'LN', id: 'ln-ggio-b1' }, dataPath: ['Pos'] },
+					})
+					await setMappedData(tx, {
+						reference: { tagName: 'DOS', id: 'dos-recv-pos' },
+					})
+				},
+				expectedQueries: [
+					'//v2019C1:SourceRef[@extRefUuid="uuid-ext-xcbr"][@extRefAddr="B1/LD0/XCBR1.Trip"]',
+				],
+			},
+		'SourceRef linked, its LNode bound to the logical node of the ExtRef and then unbound → extRefAddr the full path again':
+			{
+				...FIXTURE,
+				signal: ref.sourceOfRecv,
+				implementation: ref.extOfXcbr,
+				afterwards: async (tx) => {
 					await tx.update(
-						{ tagName: 'DOS', id: 'dos-recv-pos' },
-						{ attributes: { mappedLnUuid: 'uuid-ggio-b1' } },
+						{ tagName: 'LNode', id: 'recv' },
+						{ attributes: { iedName: 'B1', ldInst: 'LD0', lnUuid: 'uuid-xcbr-b1' } },
 					)
 					await tx.update(
-						{ tagName: 'DOS', id: 'dos-recv-pos' },
-						{ attributes: { mappedLnUuid: undefined } },
+						{ tagName: 'LNode', id: 'recv' },
+						{ attributes: { iedName: 'None', ldInst: undefined, lnUuid: undefined } },
 					)
 				},
 				expectedQueries: [

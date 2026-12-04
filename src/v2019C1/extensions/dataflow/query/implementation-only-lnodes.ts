@@ -1,4 +1,4 @@
-import { dataPathsOverlap } from './lnodes-through-data'
+import { dataPathsOverlap, pathStartsWith } from './lnodes-through-data'
 import { resolveSignalLogicalNode } from './resolve-signal-logical-node'
 
 import {
@@ -61,10 +61,14 @@ export async function implementationOnlyLNodes(params: {
 	return {
 		sender: inDocumentOrder({
 			lnodes: [
-				...asAWhole.filter((lnode) => !overlapsAny({ data: redirected, named, lnode })),
+				...asAWhole.filter((lnode) => !redirectedAway({ redirected, named, lnode })),
 				...(named
 					? implementing
-							.filter(({ dataPath }) => dataPathsOverlap({ first: dataPath, second: named }))
+							.filter(
+								(entry) =>
+									dataPathsOverlap({ first: entry.dataPath, second: named }) &&
+									!takenOver({ entry, named, throughData }),
+							)
 							.map(({ lnode }) => lnode)
 					: []),
 			],
@@ -86,24 +90,48 @@ function dataNamedBy(extRef: IedNode<'ExtRef'>): readonly string[] | undefined {
 	return [...dataObject.split('.'), ...(dataAttribute ? dataAttribute.split('.') : [])]
 }
 
-/** Whether the LNode has data among those given that overlap the data named. */
-function overlapsAny(params: {
-	data: readonly ImplementedData[]
+/**
+ * Whether the data the ExtRef names, below the logical node the LNode is mapped to as a whole, are mapped by the LNode
+ * to another logical node or another path: a `DOS`, `SDS` or `DAS` whose default data is that data or holds it. A record
+ * taking a data attribute elsewhere leaves the data object as it is.
+ */
+function redirectedAway(params: {
+	redirected: readonly ImplementedData[]
 	named: readonly string[] | undefined
 	lnode: Scl.Ref<'LNode'>
 }): boolean {
-	const { data, named, lnode } = params
+	const { redirected, named, lnode } = params
 	return (
 		named !== undefined &&
-		data.some(
-			(implemented) =>
-				implemented.lnode.id === lnode.id &&
-				dataPathsOverlap({ first: implemented.dataPath, second: named }),
+		redirected.some(
+			(entry) =>
+				entry.lnode.id === lnode.id && pathStartsWith({ path: named, prefix: entry.dataPath }),
 		)
 	)
 }
 
-/** The LNodes once each, in the order of the process section. */
+/**
+ * Whether a deeper record of the same LNode maps the data the ExtRef names: the data of the LNode the ExtRef's data stands
+ * for, below the entry's own, are implemented by the record below (a `DAS` under a `DOS`), which then decides alone.
+ */
+function takenOver(params: {
+	entry: ImplementedData
+	named: readonly string[]
+	throughData: LNodesThroughData
+}): boolean {
+	const { entry, named, throughData } = params
+	const below = pathStartsWith({ path: named, prefix: entry.dataPath })
+		? [...entry.lnodeDataPath, ...named.slice(entry.dataPath.length)]
+		: entry.lnodeDataPath
+	return (throughData.mappingsOfLNode.get(entry.lnode.id) ?? []).some(
+		(other) =>
+			other.lnodeDataPath.length > entry.lnodeDataPath.length &&
+			pathStartsWith({ path: below, prefix: other.lnodeDataPath }),
+	)
+}
+
+/** The LNodes once each (one on both lists, as a whole and through its data), in the order of the process section. */
+// dialecte-allow duplicate-read: a name resemblance; it orders LNode refs by their position in the process section the call holds
 function inDocumentOrder(params: {
 	lnodes: readonly Scl.Ref<'LNode'>[]
 	throughData: LNodesThroughData

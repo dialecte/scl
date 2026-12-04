@@ -1,3 +1,4 @@
+import { setMappedData } from '../../reference/transaction/set-mapped-data'
 import { all } from './all'
 import throughDataXml from './fixtures/implementation-only-lnodes-through-data.xml?raw'
 
@@ -41,89 +42,111 @@ async function lnodesOfExtRef(params: {
 describe('all - the LNodes of an implementation-only dataflow, through the data mapping', () => {
 	type TestCase = SclTest.BaseXmlTestCase & {
 		extRef: string
-		sender: string[]
-		subscriber: string[]
+		side: 'sender' | 'subscriber'
+		expected: string[]
 	}
 
 	const testCases: SclTest.TestCases<TestCase> = {
 		'the ExtRef names Ind1 of P1 GGIO1, the DOS Op of TRIP maps to it → TRIP on the sender side': {
 			...FIXTURE,
 			extRef: 'e-ind1',
-			sender: ['lnode-trip'],
-			subscriber: SUBSCRIBERS_OF_GGIO,
+			side: 'sender',
+			expected: ['lnode-trip'],
 		},
+		'the ExtRef in B1 GGIO1 names Ind1 → the unassigned LNodes implemented by GGIO1 on the subscriber side':
+			{ ...FIXTURE, extRef: 'e-ind1', side: 'subscriber', expected: SUBSCRIBERS_OF_GGIO },
 		'the ExtRef names Ind2 of P1 GGIO1 → TRIP2, not TRIP whose Op is Ind1': {
 			...FIXTURE,
 			extRef: 'e-ind2',
-			sender: ['lnode-trip2'],
-			subscriber: SUBSCRIBERS_OF_GGIO,
+			side: 'sender',
+			expected: ['lnode-trip2'],
 		},
-		'the ExtRef names Str of P1 PTRC1 → TRIP through its DOS Str, BOUND bound to PTRC1, in document order':
+		'the ExtRef names Str.general of P1 PTRC1 → TRIP through its DOS Str, BOUND bound to PTRC1, in document order; BOUND2 left out, its DAS general maps to P2 PTOC1':
+			{ ...FIXTURE, extRef: 'e-str', side: 'sender', expected: ['lnode-trip', 'lnode-bound'] },
+		'the ExtRef names Str of P1 PTRC1 → TRIP, BOUND and BOUND2, whose DAS general maps elsewhere but not the whole DOS':
 			{
 				...FIXTURE,
-				extRef: 'e-str',
-				sender: ['lnode-trip', 'lnode-bound'],
-				subscriber: SUBSCRIBERS_OF_GGIO,
+				extRef: 'e-str-do',
+				side: 'sender',
+				expected: ['lnode-trip', 'lnode-bound', 'lnode-bound2'],
 			},
-		'the ExtRef names Op of P1 PTRC1, the DOS Op of BOUND maps to P2 PTOC1 → BOUND left out': {
-			...FIXTURE,
-			extRef: 'e-op',
-			sender: [],
-			subscriber: SUBSCRIBERS_OF_GGIO,
-		},
-		'the ExtRef names Op of P2 PTOC1 → BOUND through its DOS Op': {
-			...FIXTURE,
-			extRef: 'e-ptoc',
-			sender: ['lnode-bound'],
-			subscriber: SUBSCRIBERS_OF_GGIO,
-		},
+		'the ExtRef names Op of P1 PTRC1, the DOS Op of BOUND maps to P2 PTOC1 → BOUND left out, BOUND2 stays':
+			{
+				...FIXTURE,
+				extRef: 'e-op',
+				side: 'sender',
+				expected: ['lnode-bound2'],
+			},
+		'the ExtRef names Op.general of P2 PTOC1 → BOUND through its DOS Op, OWN bound to PTOC1 whose DOS Op maps to its own logical node':
+			{ ...FIXTURE, extRef: 'e-ptoc', side: 'sender', expected: ['lnode-bound', 'lnode-own'] },
+		'the ExtRef names Pos.stVal of P1 GGIO1, the DAS stVal of NESTED maps to PTRC1 under a DOS Pos mapped to GGIO1 → NESTED left out':
+			{ ...FIXTURE, extRef: 'e-pos-stval', side: 'sender', expected: [] },
+		'the ExtRef names Pos.stVal of P1 PTRC1 → BOUND and BOUND2 bound to it, NESTED through its DAS, in document order':
+			{
+				...FIXTURE,
+				extRef: 'e-pos-ptrc',
+				side: 'sender',
+				expected: ['lnode-bound', 'lnode-nested', 'lnode-bound2'],
+			},
 		'the ExtRef names Ind3.stVal, a DAS under an unmapped DOS names it by mappedDaName → PHS': {
 			...FIXTURE,
 			extRef: 'e-ind3',
-			sender: ['lnode-phs'],
-			subscriber: SUBSCRIBERS_OF_GGIO,
+			side: 'sender',
+			expected: ['lnode-phs'],
 		},
 		'the ExtRef names Ind3 only, the mapping is of its data attribute → PHS': {
 			...FIXTURE,
 			extRef: 'e-ind3-do',
-			sender: ['lnode-phs'],
-			subscriber: SUBSCRIBERS_OF_GGIO,
+			side: 'sender',
+			expected: ['lnode-phs'],
 		},
 		'the ExtRef names Tr.q, the DAS q under the unmapped DOS Tr maps to the logical node → SPLIT': {
 			...FIXTURE,
 			extRef: 'e-tr-q',
-			sender: ['lnode-split'],
-			subscriber: SUBSCRIBERS_OF_GGIO,
+			side: 'sender',
+			expected: ['lnode-split'],
+		},
+		'the ExtRef names Tr.stVal, only the DAS q of SPLIT maps to the logical node → no LNode': {
+			...FIXTURE,
+			extRef: 'e-tr-stval',
+			side: 'sender',
+			expected: [],
 		},
 		'the ExtRef names Ind9, no data mapped to it → no LNode on the sender side': {
 			...FIXTURE,
 			extRef: 'e-ind9',
-			sender: [],
-			subscriber: SUBSCRIBERS_OF_GGIO,
+			side: 'sender',
+			expected: [],
+		},
+		'the ExtRef names Ind9 in B1 GGIO1 → the LNodes implemented by GGIO1 on the subscriber side': {
+			...FIXTURE,
+			extRef: 'e-ind9',
+			side: 'subscriber',
+			expected: SUBSCRIBERS_OF_GGIO,
 		},
 		'the ExtRef names no data of P1 GGIO1 → no LNode on the sender side': {
 			...FIXTURE,
 			extRef: 'e-no-do',
-			sender: [],
-			subscriber: SUBSCRIBERS_OF_GGIO,
+			side: 'sender',
+			expected: [],
+		},
+		'the ExtRef names no data in B1 GGIO1 → the LNodes implemented by GGIO1 on the subscriber side':
+			{ ...FIXTURE, extRef: 'e-no-do', side: 'subscriber', expected: SUBSCRIBERS_OF_GGIO },
+		'the ExtRef in B1 XCBR1 names Str of PTRC1 → TRIP, BOUND and BOUND2 on the sender side': {
+			...FIXTURE,
+			extRef: 'e-xcbr',
+			side: 'sender',
+			expected: ['lnode-trip', 'lnode-bound', 'lnode-bound2'],
 		},
 		'the ExtRef in B1 XCBR1, an LNode bound to it whose DOS Pos maps elsewhere → still on the subscriber side':
-			{
-				...FIXTURE,
-				extRef: 'e-xcbr',
-				sender: ['lnode-trip', 'lnode-bound'],
-				subscriber: ['lnode-recv-bound'],
-			},
+			{ ...FIXTURE, extRef: 'e-xcbr', side: 'subscriber', expected: ['lnode-recv-bound'] },
 	}
 
 	runSclTestCases.withoutExport<TestCase>({
 		testCases,
 		act: async ({ source, testCase }) => {
 			const found = await lnodesOfExtRef({ query: source.query, extRef: testCase.extRef })
-			expect(found).toEqual({
-				sender: lnodes(...testCase.sender),
-				subscriber: lnodes(...testCase.subscriber),
-			})
+			expect(found?.[testCase.side]).toEqual(lnodes(...testCase.expected))
 		},
 	})
 })
@@ -163,10 +186,10 @@ describe('all - the LNodes of an implementation-only dataflow, through a staged 
 			{
 				...FIXTURE,
 				stage: async (tx) => {
-					await tx.update(
-						{ tagName: 'DOS', id: 'dos-trip2-op' },
-						{ attributes: { mappedDoName: 'Ind1' } },
-					)
+					await setMappedData(tx, {
+						reference: { tagName: 'DOS', id: 'dos-trip2-op' },
+						implementation: { ln: { tagName: 'LN', id: 'ln-ggio-p1' }, dataPath: ['Ind1'] },
+					})
 				},
 				sender: { 'e-ind1': ['lnode-trip', 'lnode-trip2'], 'e-ind2': [] },
 			},
