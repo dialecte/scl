@@ -55,7 +55,7 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-								<VoltageLevel name="V1"><Bay name="B1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<Private type="eIEC61850-6-100">
 										<eIEC61850-6-100:ProcessResources>
 											<eIEC61850-6-100:ProcessResource name="PR1" uuid="pr-uuid" />
@@ -71,7 +71,7 @@ describe('reference-parsing', () => {
 											</eIEC61850-6-100:LNodeInputs>
 										</Private>
 									</LNode>
-								</Bay></VoltageLevel>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
@@ -145,7 +145,7 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-								<VoltageLevel name="V1"><Bay name="B1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<LNode prefix="P" lnClass="XCBR" lnInst="1" uuid="ln-pxcbr-uuid" />
 									<LNode lnClass="PTRC" lnInst="1">
 										<Private type="eIEC61850-6-100">
@@ -154,7 +154,7 @@ describe('reference-parsing', () => {
 											</eIEC61850-6-100:LNodeInputs>
 										</Private>
 									</LNode>
-								</Bay></VoltageLevel>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
@@ -166,7 +166,7 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-								<VoltageLevel name="V1"><Bay name="B1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid" />
 									<LNode lnClass="PTRC" lnInst="1">
 										<Private type="eIEC61850-6-100">
@@ -175,7 +175,7 @@ describe('reference-parsing', () => {
 											</eIEC61850-6-100:LNodeInputs>
 										</Private>
 									</LNode>
-								</Bay></VoltageLevel>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
@@ -187,7 +187,7 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-								<VoltageLevel name="V1"><Bay name="B1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<LNode lnClass="PTRC" lnInst="1" uuid="ln-ptrc-uuid" />
 									<LNode lnClass="XCBR" lnInst="1">
 										<Private type="eIEC61850-6-100">
@@ -196,7 +196,7 @@ describe('reference-parsing', () => {
 											</eIEC61850-6-100:LNodeOutputs>
 										</Private>
 									</LNode>
-								</Bay></VoltageLevel>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
@@ -218,14 +218,14 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-								<VoltageLevel name="V1"><Bay name="B1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<LNode lnClass="XCBR" lnInst="1">
 										<Private type="eIEC61850-6-100">
 											<eIEC61850-6-100:LNodeSpecNaming sIedName="IED1" sLdInst="LD1" sLnClass="XCBR" sLnInst="1" sPrefix="" />
 											<eIEC61850-6-100:DOS name="Pos" mappedDoName="IED1/LD1/XCBR1.Pos" />
 										</Private>
 									</LNode>
-								</Bay></VoltageLevel>
+							</Bay></VoltageLevel>
 						</Substation>
 						<IED name="IED1">
 							<AccessPoint name="AP1">
@@ -245,7 +245,7 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-								<VoltageLevel name="V1"><Bay name="B1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<LNode lnClass="XCBR" lnInst="1">
 										<Private type="eIEC61850-6-100">
 											<eIEC61850-6-100:DOS name="Pos">
@@ -253,7 +253,7 @@ describe('reference-parsing', () => {
 											</eIEC61850-6-100:DOS>
 										</Private>
 									</LNode>
-								</Bay></VoltageLevel>
+							</Bay></VoltageLevel>
 						</Substation>
 						<IED name="IED1">
 							<AccessPoint name="AP1">
@@ -275,13 +275,13 @@ describe('reference-parsing', () => {
 					sourceXml: /* xml */ `
 						<SCL ${ALL_XMLNS_NAMESPACES}>
 							<Substation name="S1">
-									<VoltageLevel name="V1"><Bay name="B1">
+								<VoltageLevel name="V1"><Bay name="B1">
 										<LNode lnClass="MMXU" lnInst="1">
 											<Private type="eIEC61850-6-100">
 												<eIEC61850-6-100:DOS name="A" mappedDoName="PIU/CT_Function/I01ATCTR1.AmpSv" />
 											</Private>
 										</LNode>
-									</Bay></VoltageLevel>
+								</Bay></VoltageLevel>
 							</Substation>
 							<IED name="PIU">
 								<AccessPoint name="AP1">
@@ -310,7 +310,7 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-								<VoltageLevel name="V1"><Bay name="B1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<LNode lnClass="LCBO" lnInst="1">
 										<Private type="eIEC61850-6-100">
 											<eIEC61850-6-100:LNodeInputs>
@@ -318,7 +318,7 @@ describe('reference-parsing', () => {
 											</eIEC61850-6-100:LNodeInputs>
 										</Private>
 									</LNode>
-								</Bay></VoltageLevel>
+							</Bay></VoltageLevel>
 						</Substation>
 						<IED name="PIU">
 							<AccessPoint name="AP1">
@@ -343,7 +343,7 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-								<VoltageLevel name="V1"><Bay name="B1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<LNode lnClass="XCBR" lnInst="1">
 										<Private type="eIEC61850-6-100">
 											<eIEC61850-6-100:LNodeOutputs>
@@ -351,7 +351,7 @@ describe('reference-parsing', () => {
 											</eIEC61850-6-100:LNodeOutputs>
 										</Private>
 									</LNode>
-								</Bay></VoltageLevel>
+							</Bay></VoltageLevel>
 						</Substation>
 						<IED name="IED1">
 							<AccessPoint name="AP1">
@@ -377,7 +377,7 @@ describe('reference-parsing', () => {
 					sourceXml: /* xml */ `
 						<SCL ${ALL_XMLNS_NAMESPACES}>
 							<Substation name="S1">
-									<VoltageLevel name="V1"><Bay name="B1">
+								<VoltageLevel name="V1"><Bay name="B1">
 										<LNode iedName="IED1" ldInst="LD1" lnClass="XCBR" lnInst="1">
 											<Private type="eIEC61850-6-100">
 												<eIEC61850-6-100:LNodeOutputs>
@@ -385,7 +385,7 @@ describe('reference-parsing', () => {
 												</eIEC61850-6-100:LNodeOutputs>
 											</Private>
 										</LNode>
-									</Bay></VoltageLevel>
+								</Bay></VoltageLevel>
 							</Substation>
 							<IED name="IED1">
 								<AccessPoint name="AP1">
@@ -411,7 +411,7 @@ describe('reference-parsing', () => {
 					sourceXml: /* xml */ `
 						<SCL ${ALL_XMLNS_NAMESPACES}>
 							<Substation name="S1">
-									<VoltageLevel name="V1"><Bay name="B1">
+								<VoltageLevel name="V1"><Bay name="B1">
 										<LNode iedName="PIU" ldInst="CB_Function" lnClass="LCBO" lnInst="1">
 											<Private type="eIEC61850-6-100">
 												<eIEC61850-6-100:LNodeInputs>
@@ -419,7 +419,7 @@ describe('reference-parsing', () => {
 												</eIEC61850-6-100:LNodeInputs>
 											</Private>
 										</LNode>
-									</Bay></VoltageLevel>
+								</Bay></VoltageLevel>
 							</Substation>
 							<IED name="PIU">
 								<AccessPoint name="AP1">
@@ -446,7 +446,7 @@ describe('reference-parsing', () => {
 					sourceXml: /* xml */ `
 						<SCL ${ALL_XMLNS_NAMESPACES}>
 							<Substation name="S1">
-									<VoltageLevel name="V1"><Bay name="B1">
+								<VoltageLevel name="V1"><Bay name="B1">
 										<LNode iedName="PIU" ldInst="CB_Function" lnClass="LCBO" lnInst="1">
 											<Private type="eIEC61850-6-100">
 												<eIEC61850-6-100:LNodeInputs>
@@ -454,7 +454,7 @@ describe('reference-parsing', () => {
 												</eIEC61850-6-100:LNodeInputs>
 											</Private>
 										</LNode>
-									</Bay></VoltageLevel>
+								</Bay></VoltageLevel>
 							</Substation>
 							<IED name="PIU">
 								<AccessPoint name="AP1">
@@ -479,7 +479,7 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-								<VoltageLevel name="V1"><Bay name="B1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<LNode iedName="PIU" ldInst="CB_Function" lnClass="LCBO" lnInst="1">
 										<Private type="eIEC61850-6-100">
 											<eIEC61850-6-100:LNodeInputs>
@@ -487,7 +487,7 @@ describe('reference-parsing', () => {
 											</eIEC61850-6-100:LNodeInputs>
 										</Private>
 									</LNode>
-								</Bay></VoltageLevel>
+							</Bay></VoltageLevel>
 						</Substation>
 						<IED name="PIU">
 							<AccessPoint name="AP1">
@@ -522,7 +522,7 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-								<VoltageLevel name="V1"><Bay name="B1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid">
 										<Private type="eIEC61850-6-100">
 											<eIEC61850-6-100:BehaviorDescription name="BD1">
@@ -530,7 +530,7 @@ describe('reference-parsing', () => {
 											</eIEC61850-6-100:BehaviorDescription>
 										</Private>
 									</LNode>
-								</Bay></VoltageLevel>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
@@ -542,7 +542,7 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-								<VoltageLevel name="V1"><Bay name="B1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid">
 										<Private type="eIEC61850-6-100">
 											<eIEC61850-6-100:LNodeInputs>
@@ -554,7 +554,7 @@ describe('reference-parsing', () => {
 										</Private>
 									</LNode>
 									<LNode lnClass="PTRC" lnInst="1" uuid="ln-ptrc-uuid" />
-								</Bay></VoltageLevel>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
@@ -566,7 +566,7 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-								<VoltageLevel name="V1"><Bay name="B1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid">
 										<Private type="eIEC61850-6-100">
 											<eIEC61850-6-100:LNodeOutputs>
@@ -578,7 +578,7 @@ describe('reference-parsing', () => {
 										</Private>
 									</LNode>
 									<LNode lnClass="PTRC" lnInst="1" uuid="ln-ptrc-uuid" />
-								</Bay></VoltageLevel>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
@@ -590,7 +590,7 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-								<VoltageLevel name="V1"><Bay name="B1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<LNode lnClass="XCBR" lnInst="1" uuid="ln-xcbr-uuid">
 										<Private type="eIEC61850-6-100">
 											<eIEC61850-6-100:BehaviorDescription name="BD1">
@@ -598,7 +598,7 @@ describe('reference-parsing', () => {
 											</eIEC61850-6-100:BehaviorDescription>
 										</Private>
 									</LNode>
-								</Bay></VoltageLevel>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,
@@ -620,7 +620,7 @@ describe('reference-parsing', () => {
 				sourceXml: /* xml */ `
 					<SCL ${ALL_XMLNS_NAMESPACES}>
 						<Substation name="S1">
-								<VoltageLevel name="V1"><Bay name="B1">
+							<VoltageLevel name="V1"><Bay name="B1">
 									<Private type="eIEC61850-6-100">
 										<eIEC61850-6-100:ProcessResources>
 											<eIEC61850-6-100:ProcessResource name="PR1" uuid="pr-uuid" />
@@ -634,7 +634,7 @@ describe('reference-parsing', () => {
 											</eIEC61850-6-100:LNodeInputs>
 										</Private>
 									</LNode>
-								</Bay></VoltageLevel>
+							</Bay></VoltageLevel>
 						</Substation>
 					</SCL>
 				`,

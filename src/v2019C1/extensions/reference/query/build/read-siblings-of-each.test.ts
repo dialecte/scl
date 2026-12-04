@@ -175,12 +175,12 @@ describe('readSignalChildrenOfEach', () => {
 		'a parent with no signal of its own, one inside its Private → no children, the Private not looked into':
 			{
 				sourceXml: /* xml */ `
-				<SCL ${ALL_XMLNS_NAMESPACES} ${ID}="scl-1">
+				<SCL ${ALL_XMLNS_NAMESPACES} xmlns:vendor="urn:vendor" ${ID}="scl-1">
 					<Substation name="S1" ${ID}="sub-1">
 						<Function name="F1" ${ID}="f1">
 							<LNode lnClass="PTRC" lnInst="1" iedName="None" ${ID}="a">
 								<Private type="other" ${ID}="a-other-private">
-									<eIEC61850-6-100:SourceRef input="In0" ${ID}="a-wrapped-sr"/>
+									<vendor:Payload ${ID}="a-payload"><eIEC61850-6-100:SourceRef input="In0" ${ID}="a-wrapped-sr"/></vendor:Payload>
 								</Private>
 							</LNode>
 						</Function>

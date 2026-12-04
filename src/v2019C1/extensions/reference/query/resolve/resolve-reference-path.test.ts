@@ -197,7 +197,7 @@ describe('resolve', () => {
 			sourceXml: `
 			<SCL ${ALL_XMLNS_NAMESPACES} ${ID}="scl-1">
 				<Substation name="S1" ${ID}="sub-1">
-						<VoltageLevel name="V1" ${ID}="vl-w1"><Bay name="B1" ${ID}="bay-1">
+					<VoltageLevel name="V1" ${ID}="vl-w1"><Bay name="B1" ${ID}="bay-1">
 							<LNode prefix="P" lnClass="XCBR" lnInst="1" ${ID}="target-lnode" />
 							<LNode lnClass="PTRC" lnInst="1" ${ID}="source-lnode">
 								<Private type="eIEC61850-6-100">
@@ -206,7 +206,7 @@ describe('resolve', () => {
 									</eIEC61850-6-100:LNodeInputs>
 								</Private>
 							</LNode>
-						</Bay></VoltageLevel>
+					</Bay></VoltageLevel>
 				</Substation>
 			</SCL>`,
 			refId: 'sr-1',
@@ -219,7 +219,7 @@ describe('resolve', () => {
 			sourceXml: `
 			<SCL ${ALL_XMLNS_NAMESPACES} ${ID}="scl-1">
 				<Substation name="S1" ${ID}="sub-1">
-						<VoltageLevel name="V1" ${ID}="vl-w2"><Bay name="B1" ${ID}="bay-1">
+					<VoltageLevel name="V1" ${ID}="vl-w2"><Bay name="B1" ${ID}="bay-1">
 							<LNode lnClass="PTRC" lnInst="1" ${ID}="target-lnode" />
 							<LNode lnClass="XCBR" lnInst="1" ${ID}="source-lnode">
 								<Private type="eIEC61850-6-100">
@@ -228,7 +228,7 @@ describe('resolve', () => {
 									</eIEC61850-6-100:LNodeOutputs>
 								</Private>
 							</LNode>
-						</Bay></VoltageLevel>
+					</Bay></VoltageLevel>
 				</Substation>
 			</SCL>`,
 			refId: 'cr-1',
@@ -395,7 +395,7 @@ describe('resolve', () => {
 			sourceXml: `
 			<SCL ${ALL_XMLNS_NAMESPACES} ${ID}="scl-1">
 				<Substation name="S1" ${ID}="sub-1">
-						<VoltageLevel name="V1" ${ID}="vl-w3"><Bay name="B1" ${ID}="bay-1">
+					<VoltageLevel name="V1" ${ID}="vl-w3"><Bay name="B1" ${ID}="bay-1">
 							<LNode prefix="P" lnClass="XCBR" lnInst="1" uuid="target-uuid" ${ID}="target-lnode" />
 							<LNode lnClass="PTRC" lnInst="1" ${ID}="source-lnode">
 								<Private type="eIEC61850-6-100">
@@ -404,7 +404,7 @@ describe('resolve', () => {
 									</eIEC61850-6-100:LNodeInputs>
 								</Private>
 							</LNode>
-						</Bay></VoltageLevel>
+					</Bay></VoltageLevel>
 				</Substation>
 			</SCL>`,
 			refId: 'sr-1',
@@ -417,7 +417,7 @@ describe('resolve', () => {
 			sourceXml: `
 			<SCL ${ALL_XMLNS_NAMESPACES} ${ID}="scl-1">
 				<Substation name="S1" ${ID}="sub-1">
-						<VoltageLevel name="V1" ${ID}="vl-w4"><Bay name="B1" ${ID}="bay-1">
+					<VoltageLevel name="V1" ${ID}="vl-w4"><Bay name="B1" ${ID}="bay-1">
 							<LNode lnClass="PTRC" lnInst="1" ${ID}="owner-lnode">
 								<Private type="eIEC61850-6-100">
 									<eIEC61850-6-100:LNodeInputs ${ID}="inputs-1">
@@ -428,7 +428,7 @@ describe('resolve', () => {
 									</eIEC61850-6-100:BehaviorDescription>
 								</Private>
 							</LNode>
-						</Bay></VoltageLevel>
+					</Bay></VoltageLevel>
 				</Substation>
 			</SCL>`,
 			refId: 'iv-1',
@@ -441,7 +441,7 @@ describe('resolve', () => {
 			sourceXml: `
 			<SCL ${ALL_XMLNS_NAMESPACES} ${ID}="scl-1">
 				<Substation name="S1" ${ID}="sub-1">
-						<VoltageLevel name="V1" ${ID}="vl-w5"><Bay name="B1" ${ID}="bay-1">
+					<VoltageLevel name="V1" ${ID}="vl-w5"><Bay name="B1" ${ID}="bay-1">
 							<LNode lnClass="XCBR" lnInst="1" uuid="ln-uuid-1" ${ID}="target-lnode">
 								<Private type="eIEC61850-6-100">
 									<eIEC61850-6-100:BehaviorDescription name="BD1" ${ID}="bd-1">
@@ -449,7 +449,7 @@ describe('resolve', () => {
 									</eIEC61850-6-100:BehaviorDescription>
 								</Private>
 							</LNode>
-						</Bay></VoltageLevel>
+					</Bay></VoltageLevel>
 				</Substation>
 			</SCL>`,
 			refId: 'iv-1',
@@ -462,7 +462,7 @@ describe('resolve', () => {
 			sourceXml: `
 			<SCL ${ALL_XMLNS_NAMESPACES} ${ID}="scl-1">
 				<Substation name="S1" ${ID}="sub-1">
-						<VoltageLevel name="V1" ${ID}="vl-w6"><Bay name="B1" ${ID}="bay-1">
+					<VoltageLevel name="V1" ${ID}="vl-w6"><Bay name="B1" ${ID}="bay-1">
 							<LNode lnClass="XCBR" lnInst="1" ${ID}="owner-lnode">
 								<Private type="eIEC61850-6-100">
 									<eIEC61850-6-100:LNodeOutputs ${ID}="outputs-1">
@@ -473,7 +473,7 @@ describe('resolve', () => {
 									</eIEC61850-6-100:BehaviorDescription>
 								</Private>
 							</LNode>
-						</Bay></VoltageLevel>
+					</Bay></VoltageLevel>
 				</Substation>
 			</SCL>`,
 			refId: 'ov-1',
