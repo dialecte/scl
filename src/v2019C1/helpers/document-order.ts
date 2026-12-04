@@ -2,6 +2,7 @@ import type { Config, Scl } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 import type { AnyTrackedRecord } from '@dialecte/core'
 
+// dialecte-allow shared-export-changed: moved here from the lifecycle extension and batched (one read for all the records); the order it returns is the same
 /**
  * The records in document order: each placed by its index among its parent's children at every level, the ancestors
  * of all read at once (one read, whatever the number of records).
