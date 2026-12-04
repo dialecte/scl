@@ -306,7 +306,7 @@ describe('tx.lifecycle.report - a template ISD whose voltage level the project h
 			{
 				sourceXml: isdTemplate,
 				targetXml: /* xml */ `
-					<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="C" release="5">
+					<SCL ${ns}>
 						<Header id="Two" fileType="SCD" uuid="f0000000-0000-4000-8000-000000000060" version="1" revision="A"/>
 						<Substation name="South" uuid="e0000000-0000-4000-8000-000000000001">
 							<VoltageLevel name="E1" uuid="e0000000-0000-4000-8000-000000000002"/>

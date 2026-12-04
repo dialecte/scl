@@ -5,7 +5,7 @@ import RealIedWithInputsBoundElsewhereXml from './fixtures/cid-real-ied-with-inp
 
 import { describe, expect } from 'vitest'
 
-import { runSclTestCases } from '@/v2019C1/test'
+import { ALL_XMLNS_NAMESPACES, runSclTestCases } from '@/v2019C1/test'
 
 import type { CidExtractParams } from './ied.types'
 import type { SclTest } from '@/v2019C1/test'
@@ -28,7 +28,7 @@ const CID = {
 	who: 'test',
 } as const satisfies Omit<CidExtractParams, 'sourceQuery'>
 
-const emptyTarget = /* xml */ `<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="empty-target" version="2007" revision="C" release="5"/>`
+const emptyTarget = /* xml */ `<SCL ${ALL_XMLNS_NAMESPACES} dev:db-id="empty-target"/>`
 
 const selected = '/default:SCL/default:IED[@name="Selected"]'
 const ptoc = `${selected}//default:LN[@lnClass="PTOC"]`

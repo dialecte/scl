@@ -46,7 +46,7 @@ import { SCL_DIALECTE_CONFIG } from '@/v2019C1/config'
 import { SCL_EXTENSION_MODULES } from '@/v2019C1/extensions'
 
 import type { SclModules } from './run-scl-benchmarks.types'
-import type { Config } from '@/v2019C1/config/dialecte.config'
+import type { Config } from '@/v2019C1/config/dialecte.config.types'
 import type { AnyRef, AnyTreeRecord } from '@dialecte/core'
 
 async function openSclProject(): Promise<Project<Config, SclModules>> {

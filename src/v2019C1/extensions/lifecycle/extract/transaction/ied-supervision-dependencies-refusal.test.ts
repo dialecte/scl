@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 import SelectedIedWithValidAffectedCountersXml from './fixtures/selected-ied-with-valid-affected-counters.xml?raw'
+import { EMPTY_TARGET } from './ied-supervision-dependencies-test-steps.constants'
 
 import { toDialecteError } from '@dialecte/core'
 import { describe, expect } from 'vitest'
@@ -12,7 +13,6 @@ import type { SclTest } from '@/v2019C1/test'
 
 const id = CUSTOM_RECORD_ID_ATTRIBUTE
 const ns = ALL_XMLNS_NAMESPACES
-const emptyTarget = /* xml */ `<SCL ${ns}/>`
 
 type TestCase = SclTest.BaseXmlTestCase & { targetXml: string }
 type AffectedCounter = Scl.Ref<'ReportControl' | 'GSEControl' | 'SampledValueControl'>
@@ -174,7 +174,7 @@ describe('extract IED supervision dependencies: counters that refuse the extract
 							</DataTypeTemplates>
 						</SCL>
 					`,
-					targetXml: emptyTarget,
+					targetXml: EMPTY_TARGET,
 				},
 		}
 
@@ -195,17 +195,17 @@ describe('extract IED supervision dependencies: counters that refuse the extract
 		const testCases: SclTest.TestCases<MissingCounterTestCase> = {
 			'affected GSEControl without confRev → refused without a zero default': {
 				sourceXml: SelectedIedWithValidAffectedCountersXml,
-				targetXml: emptyTarget,
+				targetXml: EMPTY_TARGET,
 				counter: affectedGoose,
 			},
 			'affected SampledValueControl without confRev → refused without a zero default': {
 				sourceXml: SelectedIedWithValidAffectedCountersXml,
-				targetXml: emptyTarget,
+				targetXml: EMPTY_TARGET,
 				counter: affectedSamples,
 			},
 			'affected ReportControl without confRev → refused without a zero default': {
 				sourceXml: SelectedIedWithValidAffectedCountersXml,
-				targetXml: emptyTarget,
+				targetXml: EMPTY_TARGET,
 				counter: affectedReport,
 			},
 		}
@@ -229,19 +229,19 @@ describe('extract IED supervision dependencies: counters that refuse the extract
 		const testCases: SclTest.TestCases<InvalidCounterTestCase> = {
 			'affected ReportControl with a confRev that is no number → refused without a zero default': {
 				sourceXml: SelectedIedWithValidAffectedCountersXml,
-				targetXml: emptyTarget,
+				targetXml: EMPTY_TARGET,
 				counter: affectedReport,
 				value: 'not-a-number',
 			},
 			'affected GSEControl with a negative confRev → refused without a zero default': {
 				sourceXml: SelectedIedWithValidAffectedCountersXml,
-				targetXml: emptyTarget,
+				targetXml: EMPTY_TARGET,
 				counter: affectedGoose,
 				value: '-1',
 			},
 			'affected SampledValueControl with a confRev above uint32 → refused without a zero default': {
 				sourceXml: SelectedIedWithValidAffectedCountersXml,
-				targetXml: emptyTarget,
+				targetXml: EMPTY_TARGET,
 				counter: affectedSamples,
 				value: '4294967296',
 			},

@@ -1,7 +1,7 @@
 import { SCL_EXTENSION_MODULES } from '../extensions'
 
 import type { SclOutputOptOut } from './assert-scl-output.types'
-import type { Config } from '@/v2019C1/config/dialecte.config'
+import type { Config } from '@/v2019C1/config/dialecte.config.types'
 import type * as CoreTest from '@dialecte/core/test'
 
 export namespace SclTest {

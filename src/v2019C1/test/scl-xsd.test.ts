@@ -1,5 +1,10 @@
 /// <reference types="vite/client" />
 import { runSclTestCases } from './hydrated-test'
+import {
+	ALL_XMLNS_NAMESPACES,
+	CURRENT_SCL_EDITION,
+	XMLNS_SCL_NAMESPACE,
+} from './scl-xmlns.constants'
 import { collectSclXsdViolations, configureSclXsdSchemas } from './scl-xsd'
 
 import { afterAll, describe, expect } from 'vitest'
@@ -22,7 +27,7 @@ async function loadSchemas(params: { leaveOut?: string }): Promise<Record<string
 }
 
 const VALID_XML = /* xml */ `
-	<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="C" release="5">
+	<SCL ${ALL_XMLNS_NAMESPACES}>
 		<Header id="h" uuid="0f9a2c55-7c39-4f4e-9d6a-2a7b8c1d0e01"/>
 	</SCL>
 `
@@ -70,8 +75,7 @@ describe.skipIf(Object.keys(SCHEMA_LOADERS).length === 0)('collectSclXsdViolatio
 		expectedFindings: { all: number; namingTheHeader: number }
 	}
 
-	const ROOT_ATTRIBUTES =
-		'xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="C" release="5"'
+	const ROOT_ATTRIBUTES = `${XMLNS_SCL_NAMESPACE} ${CURRENT_SCL_EDITION}`
 	const EMPTY_ROOT = /* xml */ `<SCL ${ROOT_ATTRIBUTES}/>`
 	const ROOT_WITH_PRIVATE = /* xml */ `<SCL ${ROOT_ATTRIBUTES}><Private type="tool"/></SCL>`
 	const TEST_DOCUMENT_HEADER = { id: 'test', uuid: '0f9a2c55-7c39-4f4e-9d6a-2a7b8c1d0e02' }

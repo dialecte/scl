@@ -43,6 +43,11 @@ export const SCL_DATABASE_CONFIG = {
 	},
 } as const satisfies DatabaseConfig
 
+/**
+ * The namespaces an SCL document uses: the SCL default namespace, the eIEC61850-6-100 extension and xsi, each with its
+ * URI and prefix.
+ * @intent read the SCL or eIEC61850-6-100 namespace URI or prefix, match an element's namespace, build a qualified name
+ */
 export const SCL_NAMESPACES = {
 	default: { uri: 'http://www.iec.ch/61850/2003/SCL', prefix: '' },
 	v2019C1: {
@@ -68,5 +73,3 @@ export const SCL_DIALECTE_CONFIG = {
 	definition: DEFINITION,
 	types: TYPES,
 } as const satisfies AnyDialecteConfig
-
-export interface Config extends Readonly<typeof SCL_DIALECTE_CONFIG> {}

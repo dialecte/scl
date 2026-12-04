@@ -23,7 +23,7 @@ import type { AssertCoherentSclReferencesTestCasesParams } from './assert-cohere
 import type { SclOutputOptOut } from './assert-scl-output.types'
 import type { SclTest } from './hydrated-test.types'
 import type { GatedDocument, ProjectOutputBaseline } from './output-gate.types'
-import type { Config } from '@/v2019C1/config/dialecte.config'
+import type { Config } from '@/v2019C1/config/dialecte.config.types'
 import type { TestHelpers, XmlAssertions } from '@dialecte/core/test'
 
 export {
