@@ -1,4 +1,4 @@
-import { findMoveParentRefusal, findOwnSubtreeRefusal } from './assert-move-parent'
+import { findOwnSubtreeRefusal } from './assert-own-subtree'
 import { judgeMovedName } from './move-name'
 import { FOLLOWING_STEPS, MOVE_ANCHOR_REFUSAL_KEYS } from './move.constants'
 
@@ -11,7 +11,13 @@ import { REFERENCE_ATTRIBUTES_BY_TAG } from '@/v2019C1/extensions/reference/cons
 import { planCommit } from '@/v2019C1/hooks/before-commit/before-commit'
 import { hasAttributeChange } from '@/v2019C1/hooks/shared/record-ops'
 
-import type { MovedElement, MoveRefusal, MoveReport, ReportMoveParams } from './move.types'
+import type {
+	MovedElement,
+	MoveParams,
+	MoveRefusal,
+	MoveReport,
+	ReportMoveParams,
+} from './move.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { IdentityCollision } from '@/v2019C1/extensions/lifecycle/constraints/find-identity-collision.types'
 import type {
@@ -56,9 +62,6 @@ export async function reportMove(
 		(error) => refusalOfCore(tx, { error, ref, parent }),
 	)
 	if (anchorRefusal) return refusedReport({ refusals: [anchorRefusal] })
-	// core admits any child under a parent taking elements of another namespace: the definition decides
-	const parentRefusal = await findMoveParentRefusal(tx, { ref, parent })
-	if (parentRefusal) return refusedReport({ refusals: [parentRefusal] })
 
 	const operations = tx.getStagedOperations()
 	if (operations.length === 0) return nothingToMoveReport()
@@ -109,19 +112,14 @@ function anchorRefusalOf(error: unknown): MoveRefusal {
  */
 async function refusalOfCore(
 	tx: Core.Transaction<Config>,
-	params: { error: unknown; ref: Scl.Ref<Scl.ElementsOf>; parent: Scl.Ref<Scl.ElementsOf> },
+	params: MoveParams & { error: unknown },
 ): Promise<MoveRefusal> {
 	const { error, ref, parent } = params
-	if (toDialecteError(error)?.key !== 'INVALID_PARENT_CHILD') return anchorRefusalOf(error)
-	const ownSubtree = await findOwnSubtreeRefusal(tx, { ref, parent })
-	if (ownSubtree) return ownSubtree
-	const refused = toDialecteError(error)
-	return {
-		key: 'INVALID_PARENT_CHILD',
-		code: ERROR_CATALOG.INVALID_PARENT_CHILD.code,
-		meta: refused?.meta,
-		detail: refused?.detail,
-	} as MoveRefusal
+	const ownSubtree =
+		toDialecteError(error)?.key === 'INVALID_PARENT_CHILD'
+			? await findOwnSubtreeRefusal(tx, { ref, parent })
+			: undefined
+	return ownSubtree ?? anchorRefusalOf(error)
 }
 
 /** The first of the refs the document does not hold, as the refusal core gives an element it does not find. */

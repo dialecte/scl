@@ -78,12 +78,15 @@ export function refusalOf(reporting: Promise<DiffReport>): Promise<unknown> {
 	)
 }
 
+/** The copy to apply to the source document of a test, and the outcome it is expected to give. */
+type ApplyCopyOnSourceParams = Pick<CopyParams, 'copy' | 'decide' | 'resolution'> & {
+	source: SclTest.ActParams<SclTest.BaseXmlTestCase>['source']
+	expected?: string
+}
+
 /** Apply a copy to the source document, expecting the outcome it gives (committed unless told), and assert on it. */
 export async function applyCopyOnSource(
-	params: Pick<CopyParams, 'copy' | 'decide' | 'resolution'> & {
-		source: SclTest.ActParams<SclTest.BaseXmlTestCase>['source']
-		expected?: string
-	},
+	params: ApplyCopyOnSourceParams,
 ): Promise<SclTest.ActResult> {
 	const { source, expected = 'committed', ...copy } = params
 	await expect(applyCopy({ document: source, ...copy })).resolves.toBe(expected)

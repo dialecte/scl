@@ -7,8 +7,7 @@ import { writesToInstance } from './writes-to-instance'
 
 import { toRef } from '@dialecte/core/helpers'
 
-import { droppedFamilies } from '@/v2019C1/extensions/lifecycle/copy'
-import { assertRootOutsideCopy } from '@/v2019C1/extensions/lifecycle/copy/assert-copy-fits'
+import { assertRootOutsideCopy, droppedFamilies } from '@/v2019C1/extensions/lifecycle/copy'
 import {
 	annotateInstance,
 	sourceToTargetMap,

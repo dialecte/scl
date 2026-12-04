@@ -7,10 +7,14 @@ import type {
 	CommitRefusalElement,
 } from '@/v2019C1/hooks/before-commit/commit-plan.types'
 
-/** Where a move puts an element: its new parent, and the sibling of its tag it goes before (last when absent). */
-export type ReportMoveParams = {
+/** An element and the parent a move puts it under. */
+export type MoveParams = {
 	ref: Scl.Ref<Scl.ElementsOf>
 	parent: Scl.Ref<Scl.ElementsOf>
+}
+
+/** Where a move puts an element: its new parent, and the sibling of its tag it goes before (last when absent). */
+export type ReportMoveParams = MoveParams & {
 	before?: Scl.Ref<Scl.ElementsOf>
 }
 

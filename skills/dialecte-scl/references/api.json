@@ -1219,7 +1219,7 @@
 			"root": "tx",
 			"otherRoutes": [],
 			"signature": "(params: ApplyMoveParams) => Promise<Scl.RawRecord<Scl.ElementsOf>>",
-			"summary": "Write a move as `reportMove` reported it: the move (refused with `INVALID_PARENT_CHILD` under a parent the definition does not admit), then the refusal of an all-identity key the element shares at its new parent (`IDENTITY_COLLISION`), then the editable attributes `rename` gives (the others ignored) with the name numbered when taken there; without a name given, the name the report proposed is written. The commit follows the move and refuses what `reportMove` listed (a move it does not follow).",
+			"summary": "Write a move as `reportMove` reported it: the move (refused by core with `INVALID_PARENT_CHILD` under a parent the definition does not admit), then the refusal of an all-identity key the element shares at its new parent (`IDENTITY_COLLISION`), then the editable attributes `rename` gives (the others ignored) with the name numbered when taken there; without a name given, the name the report proposed is written. The commit follows the move and refuses what `reportMove` listed (a move it does not follow).",
 			"intents": [
 				"write a cut and paste after its review",
 				"move an element to another parent with a new name"
@@ -1390,7 +1390,7 @@
 				"review a cut and paste before it is written",
 				"report a move of an element to another parent"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/move/report-move.ts:40"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/move/report-move.ts:46"
 		},
 		{
 			"path": "tx.lifecycle.transplant.deep",

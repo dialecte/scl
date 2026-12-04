@@ -2,6 +2,7 @@ import { applyCopyFrom, ref, reportCopyFrom } from './copy-helpers'
 import subFunctionXml from './fixtures/a-subfunction-to-copy.xml?raw'
 import holdingNothingXml from './fixtures/another-ssd-holding-nothing.xml?raw'
 import projectSsdXml from './fixtures/another-ssd-of-the-project.xml?raw'
+import { expectReported } from './subfunction-copy-helpers'
 
 import { toDialecteError } from '@dialecte/core'
 import { describe, expect } from 'vitest'
@@ -247,17 +248,4 @@ function describeDropped(report: DiffReport): string[] {
 				: [],
 		)
 		.sort()
-}
-
-/** A report a copy is expected to give, its refusal an assertion failure rather than an error thrown. */
-async function expectReported(reporting: Promise<DiffReport>): Promise<DiffReport> {
-	const outcome = await reporting.then(
-		(report) => ({ report, refusal: undefined as string | undefined }),
-		(error: unknown) => ({
-			report: undefined,
-			refusal: toDialecteError(error)?.key ?? String(error),
-		}),
-	)
-	expect(outcome.refusal).toBeUndefined()
-	return outcome.report as DiffReport
 }
