@@ -19,6 +19,7 @@ import { scopeFunctionCarried } from '@/v2019C1/extensions/lifecycle/cross-cutti
 import { cloneAppliedSatellites } from '@/v2019C1/extensions/lifecycle/cross-cutting/clone-applied-satellites'
 import { finalizeClonedIdentity } from '@/v2019C1/extensions/lifecycle/cross-cutting/finalize-cloned-identity'
 import { resolveContributionScope } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope'
+import { instanceTagOf } from '@/v2019C1/extensions/lifecycle/engine/instance-tag'
 import {
 	cloneFunctionCategories,
 	joinFunctionRoles,
@@ -51,10 +52,9 @@ import type * as Core from '@dialecte/core'
  * lineage (`identity.writeIdentity`) so each cloned element records its FSD counterpart as its `templateUuid`
  * while receiving a fresh `uuid`; a fork keeps the file's uuids.
  *
- * When the target parent is itself a `Function`/`SubFunction`, the placed root is
- * retagged to `SubFunction` (schema: a function nested in a function is a
- * subfunction) — the inverse of the `SubFunction -> Function` promotion applied
- * on extraction.
+ * The placed root is the tag of its family the definition admits under the target parent: retagged to `SubFunction`
+ * under a `Function`/`SubFunction` (schema: a function nested in a function is a subfunction), to `Function` for a
+ * `SubFunction` copied under a level — the inverse of the promotion applied on extraction.
  *
  * The clone's uuid references are repointed by `reference.applyUuidRemap` over the
  * combined mappings. The instantiation provenance link (`FunctionSclRef` -> `SclFileReference` back to
@@ -109,11 +109,14 @@ export async function placeFunction(
 		copy,
 	})
 
-	// A function placed under a (Sub)Function is, per schema, a SubFunction.
+	// The root is placed as the tag of its family the definition admits under its parent (a function under a function is,
+	// per schema, a SubFunction; a SubFunction under a level, a Function): retagged from the tag the clone holds.
+	const heldTag = instanceTagOf(functionRef.tagName)
+	const placedTag = placedFunctionTag(targetParent)
 	const retagRoot =
-		placedFunctionTag(targetParent) === 'SubFunction'
-			? ({ from: 'Function', to: 'SubFunction' } as const)
-			: undefined
+		heldTag === placedTag
+			? undefined
+			: ({ from: heldTag as Scl.ElementsOf, to: placedTag } as const)
 
 	// the satellites of the template, read once for the placement
 	const index = await readSatelliteIndex(sourceQuery)
@@ -246,8 +249,7 @@ export async function placeFunction(
 		})
 	}
 
-	// The placed root is a Function, or a SubFunction when `retagRoot` demoted it
-	// under a (Sub)Function parent — keep that union visible to callers.
+	// The placed root is a Function or a SubFunction, whichever the parent admits — keep that union visible to callers.
 	const instantiatedRef = rootMapping.target as Scl.Ref<'Function'> | Scl.Ref<'SubFunction'>
 
 	// validate the placed function against its parent context; apply any user edits

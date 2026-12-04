@@ -31,10 +31,11 @@ export type UpdateMode = 'template' | 'fork'
  *  - `instantiate` — place a NEW instance of the template (duplicates allowed;
  *    a sibling name collision is resolved). Re-applying the same template yields
  *    another instance, never a silent no-op.
- *  - `copy` — copy a Function (`fsd`) or an Application with the functions it composes (`asd`) of the document itself
- *    under the parent the consumer picked (`sourceQuery` the document's own query): a uuid of its own on every element,
- *    the lineage as copied, the copied LNodes released from their IED, a name a sibling holds numbered. Another document,
- *    another verb, another root are refused with `OPTION_NOT_AVAILABLE`.
+ *  - `copy` — copy a function (a Function or a SubFunction, `fsd`) or an Application with the functions it composes (`asd`)
+ *    of the document itself or of another document of the project (`sourceQuery` the source's own query), under the parent
+ *    the consumer picked: a uuid of its own on every element, the lineage as copied, the copied LNodes released from their
+ *    IED, a name a sibling holds numbered. A function lands as the tag the definition admits under the parent. Another verb,
+ *    another root are refused with `OPTION_NOT_AVAILABLE`.
  *  - `template` / `fork` — the two {@link UpdateMode} reconcile modes.
  *
  * Picked explicitly by the consumer (or auto-detected from the source↔target
@@ -80,6 +81,18 @@ export type LifecycleRevisionBase =
 
 /** The verb arm of a {@link LifecycleTarget}. */
 export type LifecycleVerbTarget =
+	| {
+			verb: 'fsd'
+			sourceQuery: Core.Query<Config>
+			/** The function a copy starts from, read from `sourceQuery`: a Function or a SubFunction, whichever the user copies. */
+			// the tags of the function family (`PLACED_FUNCTION_TAGS`), written out for the type
+			ref: Scl.Ref<'Function' | 'SubFunction'>
+			/** Target parent the copy lands under: the tag it becomes is the one the definition admits there. */
+			anchor: Scl.Ref<Scl.ElementsOf>
+			scenario: 'copy'
+			/** Multi-instance anchor: scope to ONE target instance (or its subtree). Absent = all. */
+			targetInstance?: Scl.Ref<Scl.ElementsOf>
+	  }
 	| {
 			verb: 'fsd'
 			sourceQuery: Core.Query<Config>

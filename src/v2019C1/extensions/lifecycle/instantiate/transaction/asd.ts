@@ -216,8 +216,12 @@ export async function placeApplication(
 	// only (a function left out asks nothing); inside one document only the groups skipped, from another also what names
 	// nothing
 	if (copy && copySource && (copySource === 'other-document' || params.droppedReferences?.size)) {
+		// the roles cloned whole (another document, a role the target holds none of) are judged as the roots are
+		const clonedRoles = (copySource === 'other-document' ? contentMappings : [])
+			.filter((mapping) => mapping.source.tagName === 'AllocationRole')
+			.map((mapping) => mapping.source as Scl.Ref<'AllocationRole'>)
 		const plan = await planCopyReferences({
-			roots: [applicationRef, ...composedFunctionRefs],
+			roots: [applicationRef, ...composedFunctionRefs, ...clonedRoles],
 			sourceQuery,
 			destinationQuery: tx,
 			copySource,

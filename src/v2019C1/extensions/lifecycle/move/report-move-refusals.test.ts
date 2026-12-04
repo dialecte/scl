@@ -36,6 +36,15 @@ describe('tx.lifecycle.reportMove - every refusal listed up front', () => {
 			instances: 0,
 			staged: 0,
 		},
+		// core refuses a parent the definition does not admit (since 0.19), nothing staged
+		'SF1 under Bay B2 → INVALID_PARENT_CHILD listed, a SubFunction goes under a Function or a SubFunction':
+			{
+				sourceXml: twoBaysXml,
+				move: { ref: ref('SubFunction', 'sf1'), parent: ref('Bay', 'b2') },
+				refusals: ['INVALID_PARENT_CHILD D3001'],
+				instances: 0,
+				staged: 0,
+			},
 		// a Function holds one Text at most
 		"F1's Text to F7, which holds one → MAX_OCCURRENCES_REACHED listed": {
 			sourceXml: twoBaysXml,

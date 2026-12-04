@@ -166,6 +166,20 @@ export async function report(
 		// listed with the copied root's instance: decided once for the whole copy
 		const [rootInstance] = report.instances
 		if (rootInstance) rootInstance.groups.push(...copied.referenceGroups)
+		// what the copy judges is told by its groups and its dropped references: not also as a reference left outside
+		for (const instance of report.instances) {
+			instance.referencesNotPlaced = instance.referencesNotPlaced?.filter(
+				(outside) => !outside.reference.id || !copied.judgedReferences.has(outside.reference.id),
+			)
+		}
+		if (report.warnings) {
+			report.warnings = report.warnings.filter(
+				(warning) =>
+					warning.code !== 'reference-not-placed' ||
+					!warning.reference.id ||
+					!copied.judgedReferences.has(warning.reference.id),
+			)
+		}
 		// what it drops with no choice (read from another document): told
 		if (copied.droppedReferences.length > 0) {
 			report.warnings = [...(report.warnings ?? []), ...copied.droppedReferences]

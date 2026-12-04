@@ -1,4 +1,4 @@
-export { assertCopyFits } from './assert-copy-fits'
+export { assertCopyFits, assertRootOutsideCopy } from './assert-copy-fits'
 export { assertNoFunctionLeftOut } from './assert-no-function-left-out'
 export { copyMappingScope, mapFunctionLandings } from './copy-mapping-scope'
 export { describeCopy } from './describe-copy'

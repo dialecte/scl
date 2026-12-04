@@ -29,8 +29,8 @@ tx.lifecycle.apply({ verb, scenario, sourceQuery, baseQuery?, ref, anchor, repor
 
 The parameter types are exported as `LifecycleReportParams` (`LifecycleTarget & { resolution?, decisionPolicy? }`), `LifecycleApplyParams` and `Resolution`; `LifecycleTarget` is a verb arm (`LifecycleVerbTarget`) and a scenario arm (`LifecycleRevisionBase`): `scenario: 'fork'` takes `baseQuery`, and so does an IED update from an ICD (`verb: 'ied'`, `scenario: 'template'`).
 
-- `verb`: `'fsd'` (then `ref` is a `Function` or a `FunctionTemplate` — `FsdFunctionRef`), `'asd'` (then `ref` is an `Application`), `'ssd'` (then `ref` is the topology scope, `Substation`/`VoltageLevel`/`Bay` — see [the note below](#tx-lifecycle-update-ssd)), or `'ied'` (then `ref` is an `IED` and `anchor` the project's `SCL` — see [An IED](#an-ied-—-verb-ied)) — the **layer**;
-- `scenario`: `'instantiate'` | `'copy'` | `'template'` | `'fork'` — the **operation** (see below; defaults to `'template'`). `'template'` and `'fork'` are the two **Update** modes (`UpdateMode`); `'copy'` copies a Function or an Application inside the document itself (see [a copy](#a-copy-inside-one-document-—-scenario-copy));
+- `verb`: `'fsd'` (then `ref` is a `Function` or a `FunctionTemplate` — `FsdFunctionRef` —, or a `SubFunction` for a copy), `'asd'` (then `ref` is an `Application`), `'ssd'` (then `ref` is the topology scope, `Substation`/`VoltageLevel`/`Bay` — see [the note below](#tx-lifecycle-update-ssd)), or `'ied'` (then `ref` is an `IED` and `anchor` the project's `SCL` — see [An IED](#an-ied-—-verb-ied)) — the **layer**;
+- `scenario`: `'instantiate'` | `'copy'` | `'template'` | `'fork'` — the **operation** (see below; defaults to `'template'`). `'template'` and `'fork'` are the two **Update** modes (`UpdateMode`); `'copy'` copies a Function, a SubFunction or an Application (see [a copy](#a-copy-inside-one-document-—-scenario-copy));
 - `anchor`: the target parent the instance lives under / is placed into.
 - `baseQuery`: for a `fork` only, the **previous revision** of the file — the one the project was forked from. An element the project holds that the newer revision lacks is removed when the previous revision held it, and is the project's own otherwise (see [the fork](#scenario-—-instantiate-vs-template-vs-fork)). `report` and `apply` each read it once. Refused with `REVISION_BASE_OTHER_FILE` when its `Header` names another file than the newer revision's (both carry a `uuid`, and they differ); another scenario given one is refused with `REVISION_BASE_WITHOUT_FORK`.
 - `baseQuery` on an IED update (`verb: 'ied'`, `scenario: 'template'`): the **previous version of the ICD** the IED of the project was placed from, which makes the update three-way. The base must be the same device as the source (its IED's `Header` file, else its device identity, matches the source's), else the update is refused with `REVISION_BASE_OTHER_FILE` (`reason: 'template-base'`). The project's elements pair with the base by lineage (`templateUuid`), else by key; the base's pair with the source's by `uuid`, else by key. What the project left as the base has it follows the source; what the source drops while the project changed inside is listed `removed-but-changed`; what the project deleted while the source changed inside is listed `deleted-but-changed`. Both wait for a decision (suggested action `skip`): `apply` refuses decisions that leave one out (`DECISION_REQUIRED`), and `tx.lifecycle.update.ied` given no report and no decisions refuses an undecided one too. What the project deleted and the source left unchanged stays deleted and is not listed. These element rules also reach elements the device owns until the ownership classifier lands. `report.revisionBase` stays undefined for it.
@@ -366,8 +366,8 @@ The scenarios are **distinct operations**, chosen by the consumer. For an IED, [
 
 ### A copy inside one document — `scenario: 'copy'`
 
-`verb: 'fsd'` with `ref` a `Function`, or `verb: 'asd'` with `ref` an `Application`, `sourceQuery` the document's own
-query and `anchor` the parent the consumer picked: `report` lists the copy as a first placement, `apply` writes it.
+`verb: 'fsd'` with `ref` a `Function` or a `SubFunction`, or `verb: 'asd'` with `ref` an `Application`, `sourceQuery` the
+document's own query and `anchor` the parent the consumer picked: `report` lists the copy as a first placement, `apply` writes it.
 
 - **Identity**: every element of the copy gets a uuid of its own; its `templateUuid` / `originUuid` stay as copied — a
   copy of an instance is another instance of its template, which a `template` update then reaches with the original.
@@ -376,6 +376,11 @@ query and `anchor` the parent the consumer picked: `report` lists the copy as a 
   **every** function it composes, its `FunctionRef`s naming the copies; a role (`AllocationRole`) or a category it
   shares is reused, given one reference to each copy; a variable or a behaviour applying to what it copies is copied
   with it, named apart. A reference to a level of the topology still names that level.
+- **A function lands as the tag the definition admits under the anchor**: a `SubFunction` copied under a level, a Line or a
+  Process is placed as a `Function`; a `Function` copied under a `Function` or a `SubFunction` as a `SubFunction` (the two
+  tags share one content model; their parents tell them apart). The report lists the root with the tag of the source
+  element. A `SubFunction` ref is the root of a copy only: `instantiate`, `template` and `fork` refuse it with
+  `OPTION_NOT_AVAILABLE` (`{ option: 'ref', value: 'SubFunction' }`).
 - **Categories and roles of a copied function**: a copied `Function` (`verb: 'fsd'`) joins every category classifying
   it and every role (`AllocationRole`) allocating it or one of its subfunctions: each gains one reference per reference
   it holds naming what the copy copies, naming the copy; no category or role is created, none duplicated, and what it
@@ -479,6 +484,12 @@ follows changed. `ssd` and `ied` stay refused (`OPTION_NOT_AVAILABLE`, `{ option
   decision leaving one out is refused by `report` (when the decisions are given) and `apply` with
   `OPTION_NOT_AVAILABLE` (`{ option: 'leave-out', value: 'Function', sourceId }`): the function would be nowhere in the
   document, and what the copy names of it would name nothing.
+- **A role the copy creates keeps only the functions it copies**: an application copied from another document brings a
+  role the document holds none of (a role is matched by its uuid, else by its name, else created); that role is written with the `FunctionRef`s
+  naming the functions the copy places. A reference naming another function is judged as the other references the copy
+  carries out of what it copies: kept when the document holds that function (a group the consumer may skip), else
+  dropped and told (`copy-reference-dropped`, `effect: 'deleted'`). A `SubFunction` copied from another document
+  creates no role: it joins the roles of the document matched by uuid or name, none otherwise.
 
 ### Which scenario applies — `scenarioOf`
 

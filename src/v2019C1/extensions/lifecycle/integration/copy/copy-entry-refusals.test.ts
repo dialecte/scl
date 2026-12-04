@@ -53,6 +53,8 @@ type RefusedCase = SclTest.BaseXmlTestCase & {
 	expected: Refused
 }
 
+const SUBFUNCTION_SF1 = ref('SubFunction', 'sf1')
+const BAY_B2 = ref('Bay', 'b2')
 const NOT_A_COPY = { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'scenario', value: 'copy' } }
 
 // What a copy cannot do yet is refused at its entry, by the report and by the apply alike, before anything is read or
@@ -84,14 +86,30 @@ describe('copy - refused at its entry', () => {
 				}),
 			expected: NOT_A_COPY,
 		},
-		// SF1 is F1's subfunction
-		'SF1 copied as the root → OPTION_NOT_AVAILABLE, a SubFunction is no copy root': {
+		// a SubFunction is a root of a copy, not of an instantiation
+		'SF1 instantiated as the root → OPTION_NOT_AVAILABLE, a SubFunction is a copy root only': {
 			sourceXml: functionXml,
-			target: ({ query }) =>
-				copyOf({
+			target: ({ query }) => {
+				// @ts-expect-error a SubFunction ref is typed for a copy only
+				const instantiated: LifecycleReportParams = {
 					verb: 'fsd',
 					sourceQuery: query,
 					ref: ref('SubFunction', 'sf1'),
+					anchor: ref('Bay', 'b2'),
+					scenario: 'instantiate',
+				}
+				return instantiated
+			},
+			expected: { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'ref', value: 'SubFunction' } },
+		},
+		// an application is copied from an Application only
+		'SF1 copied with the asd verb → OPTION_NOT_AVAILABLE, a SubFunction is no Application': {
+			sourceXml: functionXml,
+			target: ({ query }) =>
+				copyOf({
+					verb: 'asd',
+					sourceQuery: query,
+					ref: ref('SubFunction', 'sf1') as never,
 					anchor: ref('Bay', 'b2'),
 				}),
 			expected: { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'ref', value: 'SubFunction' } },
@@ -139,6 +157,35 @@ describe('copy - refused at its entry', () => {
 			testCase.expected,
 			testCase.expected,
 		])
+	}
+
+	runSclTestCases.withoutExport({ testCases, act })
+})
+
+// A SubFunction is the root of a copy only: the entry that writes a template refuses it too, as `report` and `apply` do.
+describe('tx.lifecycle.update.fsd - a SubFunction root outside a copy', () => {
+	const testCases: SclTest.TestCases<SclTest.BaseXmlTestCase> = {
+		'SF1 updated as the root of a template → OPTION_NOT_AVAILABLE, a SubFunction is a copy root only':
+			{
+				sourceXml: functionXml,
+			},
+	}
+
+	async function act({ source }: SclTest.ActParams<SclTest.BaseXmlTestCase>): Promise<void> {
+		const refused = source
+			.transaction(async function updateTheTemplate(tx) {
+				await tx.lifecycle.update.fsd({
+					sourceQuery: source.query,
+					functionRef: SUBFUNCTION_SF1,
+					targetParent: BAY_B2,
+					scenario: 'template',
+				})
+			})
+			.then(() => 'updated', refusedWith)
+		await expect(refused).resolves.toEqual({
+			key: 'OPTION_NOT_AVAILABLE',
+			meta: { option: 'ref', value: 'SubFunction' },
+		})
 	}
 
 	runSclTestCases.withoutExport({ testCases, act })

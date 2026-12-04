@@ -1,7 +1,7 @@
 import type { Config, Scl } from '@/v2019C1/config'
 import type { KeepNameTypesFrom } from '@/v2019C1/extensions/data-model/transaction'
 import type {
-	FsdFunctionRef,
+	SourceFunctionRef,
 	LifecycleScenario,
 } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DecisionMap, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
@@ -16,7 +16,7 @@ import type * as Core from '@dialecte/core'
 /** What `tx.lifecycle.update.fsd` takes. */
 export type UpdateFsdParams = {
 	sourceQuery: Core.Query<Config>
-	functionRef: FsdFunctionRef
+	functionRef: SourceFunctionRef
 	targetParent: Scl.Ref<Scl.ElementsOf>
 	/** `instantiate` forces a fresh instance; `template` (default) reconciles. */
 	scenario?: LifecycleScenario

@@ -8,6 +8,7 @@ import { writesToInstance } from './writes-to-instance'
 import { toRef } from '@dialecte/core/helpers'
 
 import { droppedFamilies } from '@/v2019C1/extensions/lifecycle/copy'
+import { assertRootOutsideCopy } from '@/v2019C1/extensions/lifecycle/copy/assert-copy-fits'
 import {
 	annotateInstance,
 	sourceToTargetMap,
@@ -90,6 +91,8 @@ export async function fsd(
 		targetInstance,
 	} = params
 
+	// a SubFunction is the root of a copy only: the scenarios placing a template refuse it as `report` and `apply` do
+	if (scenario !== 'copy') assertRootOutsideCopy({ verb: 'fsd', ref: functionRef })
 	const { uuid: sourceUuid } = await sourceQuery.getAttributes(functionRef)
 	assertRevisionBaseFits({ verb: 'fsd', scenario, baseQuery: params.baseQuery })
 	const policy = scenarioPolicy({ scenario, placesFresh: params.placesFresh })

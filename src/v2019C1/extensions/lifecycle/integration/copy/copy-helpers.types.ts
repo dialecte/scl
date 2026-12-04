@@ -1,11 +1,11 @@
 import type { Config, Scl } from '@/v2019C1/config'
-import type { FsdFunctionRef, Resolution } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { Resolution } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type * as Core from '@dialecte/core'
 
 /** A copy inside one document: the verb, the element copied and the parent it is pasted under, by record id. */
 export type CopyCase =
-	| { verb: 'fsd'; ref: FsdFunctionRef; anchor: Scl.Ref<Scl.ElementsOf> }
+	| { verb: 'fsd'; ref: Scl.Ref<'Function' | 'SubFunction'>; anchor: Scl.Ref<Scl.ElementsOf> }
 	| { verb: 'asd'; ref: Scl.Ref<'Application'>; anchor: Scl.Ref<Scl.ElementsOf> }
 
 export type CopyParams = {
