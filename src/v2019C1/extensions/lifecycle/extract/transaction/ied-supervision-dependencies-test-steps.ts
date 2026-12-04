@@ -3,7 +3,7 @@ import { EXPECTED_WARNINGS } from './ied-supervision-dependencies-test-steps.con
 import { expect } from 'vitest'
 
 import { SCL_NAMESPACES } from '@/v2019C1/config'
-import { CONTROL_BLOCK_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/change-ownership.constants'
+import { CONTROL_BLOCK_TAGS } from '@/v2019C1/extensions/lifecycle/engine/change-ownership.constants'
 import { SUPERVISION_LN_CLASSES } from '@/v2019C1/extensions/lifecycle/layers/ied/select-ied-content.constants'
 import { readAttribute, readAttributes } from '@/v2019C1/helpers'
 import { treeEntriesOf } from '@/v2019C1/test/tree-entries'
