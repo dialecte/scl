@@ -73,9 +73,6 @@ export type KeptTextChange = TextChange & { reason: KeptAttributeReason }
  *   accepted with a free name (`values.name`), placed under it; skipped, nothing is placed (`needsName` proposes one);
  * - `name-template`: a first placement of an IED with `collisions: 'refuse'` named `TEMPLATE`, the name of an IED type
  *   not bound to a place in the project: decided as `name-taken` (`needsName` proposes a numbered name);
- * - `data-set-over-max`: an IED update: keeping the project's entries beside the newer version's would pass the most the
- *   device lets the data set hold; the entries are removed whatever the decision, so that the data set holds the newer
- *   version's entries only;
  * - `removed-but-changed`: an IED update given the version of its file the IED was placed from: the newer version drops an
  *   element the project changed inside; accepted, it is removed (the newer version's), skipped, it stays (the project's);
  * - `deleted-but-changed`: the same update: the project deleted an element the newer version changed; accepted, it is
@@ -88,7 +85,6 @@ export type DecisionRequiredReason =
 	| 'names-deleted-data'
 	| 'unbinds-another-ied'
 	| 'changes-another-ied'
-	| 'data-set-over-max'
 	| 'name-taken'
 	| 'name-template'
 	| 'removed-but-changed'

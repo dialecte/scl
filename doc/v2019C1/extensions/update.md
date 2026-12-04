@@ -684,8 +684,7 @@ never held, or no version is given) is, in a fixed data set, removed as the file
 `data-set-entries-removed`, `dataSet`, `reason`). In any other data set it stays the project's: `target-only` with `reason:
 'data-set-modifiable'`, its group suggested `skip`; accepted, it is removed. Keeping the entries would take the data
 set past `maxAttributes` (the newer file's entries and the project's kept ones, given a version too): they are `removed`
-with `reason: 'data-set-over-max'`, the group waiting for a decision (`requiresDecision: 'data-set-over-max'`) and the same
-warning. The removal of an entry of a fixed data set, or of one past `maxAttributes`, is written whatever the decision
+with `reason: 'data-set-over-max'` and the same warning (its `reason` tells the two apart). The removal of an entry of a fixed data set, or of one past `maxAttributes`, is written whatever the decision
 (skipped included): the device states that structure. Given the version the IED was placed from, an entry that version held and the
 newer file drops is `removed`, as any element the newer file dropped; an entry the project added after it stays the
 project's (`target-only`). An entry the newer file adds is written. `DataSet` elements the project made (no lineage) are
@@ -693,7 +692,8 @@ untouched.
 
 The `confRev` of a control block naming a data set whose entries change follows what is written. When the project's own
 entries stay beside the file's (whether or not the update changes anything else in the data set), the written data set is no copy of the file's: each block takes the greater of the
-project's and the file's `confRev`, plus 10000 (the block's change in the file does not replace it). Otherwise a block
+project's and the file's `confRev`, plus 10000 (the block's change in the file does not replace it); applying the same
+file again, the structure the project holds does not change, so a block whose `confRev` already stands above the file's keeps it. Otherwise a block
 the file raises above the project's takes the file's value, and any other is raised by 10000, as before.
 
 `Resolution.supervision` (`'follow-source'`, the default, or `'keep-project'`) says what an update given no version the

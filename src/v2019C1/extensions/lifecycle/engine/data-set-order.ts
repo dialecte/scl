@@ -60,6 +60,8 @@ export async function readDataSetChange(
 		matchKey: params.matchKey,
 		redirectedSourceUuids: params.redirectedSourceUuids,
 		keepsOwnEntries: entries.some((node) => node.change === 'target-only'),
+		structureUnchanged:
+			!reordered && !entries.some((node) => node.change === 'added' || node.change === 'removed'),
 	})
 	return {
 		...(reordered ? { orderChange: { tagName } } : {}),
@@ -134,6 +136,7 @@ export async function writeDataSetChange(
 		accepted,
 		writesAll: accepted === undefined,
 		keepsOwnEntries: keepsOwn,
+		structureUnchanged: !reordered && addedHere.length === 0 && !removedHere,
 	})
 	params.confRevBumps.defer(bumps)
 }

@@ -13,9 +13,7 @@ import type { SclTest } from '@/v2019C1/test'
 function entriesOf(nodes: readonly DiffNode[]): string[] {
 	return nodes.flatMap((node) => [
 		...(node.tagName === 'FCDA' && node.change !== 'unchanged'
-			? [
-					`${node.change} ${node.reason ?? '-'}${node.requiresDecision ? ` ! ${node.requiresDecision}` : ''}`,
-				]
+			? [`${node.change} ${node.reason ?? '-'}`]
 			: []),
 		...entriesOf(node.children),
 	])
@@ -25,8 +23,29 @@ function entriesOf(nodes: readonly DiffNode[]): string[] {
 export async function updateAndReadEntries(
 	params: SclTest.ActParams<DataSetEntriesCase>,
 ): Promise<{ entries: string[]; warnings: string[] }> {
-	const { project, target, testCase } = params
+	const { target, testCase } = params
 	if (!target) throw new Error('target required')
+	let last: { report: DiffReport } | undefined
+	for (let pass = 0; pass < (testCase.passes ?? 1); pass++) {
+		last = await updateOnce({ ...params, target })
+	}
+	if (!last) throw new Error('no pass')
+	const { report } = last
+	return {
+		entries: entriesOf(report.instances.map((instance) => instance.tree)).sort(),
+		warnings: (report.warnings ?? []).flatMap((warning) =>
+			warning.code === 'data-set-entries-removed' ? [`${warning.code} ${warning.reason}`] : [],
+		),
+	}
+}
+
+// One update of BAY1_P1 from the case's file: the report, then the apply at the suggested decisions.
+async function updateOnce(
+	params: SclTest.ActParams<DataSetEntriesCase> & {
+		target: NonNullable<SclTest.ActParams<DataSetEntriesCase>['target']>
+	},
+): Promise<{ report: DiffReport }> {
+	const { project, target, testCase } = params
 	const lifecycle = await templateBaseUpdate({
 		project,
 		target,
@@ -44,12 +63,7 @@ export async function updateAndReadEntries(
 			},
 		})
 	})
-	return {
-		entries: entriesOf(report.instances.map((instance) => instance.tree)).sort(),
-		warnings: (report.warnings ?? []).flatMap((warning) =>
-			warning.code === 'data-set-entries-removed' ? [`${warning.code} ${warning.reason}`] : [],
-		),
-	}
+	return { report }
 }
 
 // Every decision group of the report skipped.

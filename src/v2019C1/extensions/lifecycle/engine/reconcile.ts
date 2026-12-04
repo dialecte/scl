@@ -795,8 +795,8 @@ async function reconcileChildren(
 			if (keepLeftoverRefs && !accepted) continue
 			if (accepted && !accepted.instanceIds.has(instanceChild.id)) continue
 		} else if (entryOfDataSet({ child: instanceChild, dataSet: sourceNode }) && entryRule) {
-			// the newer version's entries are the data set the device fixes, or the most it may hold: an entry the project
-			// kept goes whatever the decisions, the device states that structure
+			// the newer version's entries are the data set the device fixes, or the most it may hold (`maxAttributes`): an
+			// entry the project kept goes whatever the decisions, the device states that structure
 		} else if (params.valueOwnership.lostData.has(instanceChild.id)) {
 			// data the type the template gives its logical node no longer holds goes with the type change, unless skipped
 			if (accepted && !accepted.instanceIds.has(instanceChild.id)) continue

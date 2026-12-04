@@ -50,6 +50,12 @@ export async function readConfRevBumps(
 		 * its revision is never the template's, it is raised above both (`max(project, template) + step`).
 		 */
 		keepsOwnEntries?: boolean
+		/**
+		 * The update changes no entry of the data set (none added, removed or put in another order): with the project's
+		 * own entries kept, the structure is the one the project already had, so a block whose revision already stands
+		 * above the template's is left as it is (applying the same file again changes nothing).
+		 */
+		structureUnchanged?: boolean
 	},
 ): Promise<ConfRevBumps> {
 	const { instanceDataSet, templateBlocks, matchKey } = params
@@ -68,6 +74,12 @@ export async function readConfRevBumps(
 		const template = lineage ? templateBlocks.get(lineage) : undefined
 		// a block the template no longer holds goes with the update
 		if (lineage && !template) continue
+		if (
+			params.keepsOwnEntries &&
+			params.structureUnchanged &&
+			(!template || isAbove({ revision: before, than: template.confRev }))
+		)
+			continue
 		const raisedByTemplate =
 			!params.keepsOwnEntries &&
 			template !== undefined &&

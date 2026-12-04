@@ -46,6 +46,14 @@ describe('tx.lifecycle.apply - the entries of a data set the device lets the sys
 				expectedEntries: ['target-only data-set-modifiable'],
 				expectedQueries: [PTRC1_ENTRY_PROJECT, GCB1_CONF_REV_20001],
 			},
+		// the same version 2 applied twice: the second apply changes no structure, gcb1 stays at 20001 (10001 of the file, raised once)
+		'the same, applied twice → the entry kept, gcb1 raised once and not again': {
+			sourceXml: icdDropsPtrc1Conf,
+			targetXml: projectWestXcbr1Ptrc1,
+			passes: 2,
+			expectedEntries: ['target-only data-set-modifiable'],
+			expectedQueries: [PTRC1_ENTRY_PROJECT, GCB1_CONF_REV_20001],
+		},
 		// base: version 1 holding the PTRC1 entry
 		'the same, the version holding the entry as its base → the entry removed': {
 			sourceXml: icdDropsPtrc1Conf,
@@ -84,7 +92,7 @@ describe('tx.lifecycle.apply - the entries of a data set the device lets the sys
 			{
 				sourceXml: icdDropsPtrc1Max1,
 				targetXml: projectWestXcbr1Ptrc1,
-				expectedEntries: ['removed data-set-over-max ! data-set-over-max'],
+				expectedEntries: ['removed data-set-over-max'],
 				expectedWarnings: ['data-set-entries-removed data-set-over-max'],
 				unexpectedQueries: [PTRC1_ENTRY_PROJECT],
 			},
@@ -121,7 +129,7 @@ describe('tx.lifecycle.apply - the entries of a data set the device lets the sys
 			sourceXml: icdDropsPtrc1Max1,
 			targetXml: projectWestXcbr1Ptrc1,
 			skipEveryGroup: true,
-			expectedEntries: ['removed data-set-over-max ! data-set-over-max'],
+			expectedEntries: ['removed data-set-over-max'],
 			expectedWarnings: ['data-set-entries-removed data-set-over-max'],
 			unexpectedQueries: [PTRC1_ENTRY_PROJECT],
 		},
@@ -157,7 +165,7 @@ describe('tx.lifecycle.apply - the entries of a data set the device lets the sys
 				sourceXml: icdDropsPtrc1Max1,
 				targetXml: projectWestXcbr1Ptrc1,
 				baseXml: baseXcbr1,
-				expectedEntries: ['removed data-set-over-max ! data-set-over-max'],
+				expectedEntries: ['removed data-set-over-max'],
 				expectedWarnings: ['data-set-entries-removed data-set-over-max'],
 				unexpectedQueries: [PTRC1_ENTRY_PROJECT],
 			},
