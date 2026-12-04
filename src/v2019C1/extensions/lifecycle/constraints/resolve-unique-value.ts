@@ -1,4 +1,5 @@
-import { findViolationInScope, readConstraintScope } from './find-constraint-violation'
+import { readConstraintScope } from './find-constraint-violation'
+import { placementViolation } from './placement-violation'
 import { UNIQUE_VALUE_ATTEMPTS } from './resolve-unique-value.constants'
 
 import { throwDialecteError } from '@dialecte/core'
@@ -16,7 +17,8 @@ import type * as Core from '@dialecte/core'
  *    a number gets the next free number instead of a second one (`Prot_1` taken -> `Prot_2`,
  *    never `Prot_1_1`). The first value free where the element sits is the one returned.
  *
- * One format, owned by the engine. `excludeId` skips the element itself when re-checking an
+ * A sibling a tuple reference tells apart by uuid is not compared (see `placementViolation`), as the report and the
+ * commit read it. One format, owned by the engine. `excludeId` skips the element itself when re-checking an
  * in-place value.
  */
 export async function resolveUniqueValue(
@@ -50,13 +52,23 @@ export function findUniqueValueInScope(params: {
 }): string {
 	const { scope, parentRef, childTag, candidate, attr, excludeId, fieldDefaults } = params
 	const base = candidate[attr] ?? ''
-	if (!findViolationInScope({ scope, candidate, excludeId, fieldDefaults })) return base
+	if (!placementViolation({ scope, tagName: childTag, candidate, excludeId, fieldDefaults }))
+		return base
 
 	const { stem, next } = splitNumber(base)
 	for (let attempt = next; attempt < next + UNIQUE_VALUE_ATTEMPTS; attempt++) {
 		const value = `${stem}_${attempt}`
 		const trial = { ...candidate, [attr]: value }
-		if (!findViolationInScope({ scope, candidate: trial, excludeId, fieldDefaults })) return value
+		if (
+			!placementViolation({
+				scope,
+				tagName: childTag,
+				candidate: trial,
+				excludeId,
+				fieldDefaults,
+			})
+		)
+			return value
 	}
 
 	throwDialecteError('UNIQUE_CONSTRAINT_VIOLATION', {
