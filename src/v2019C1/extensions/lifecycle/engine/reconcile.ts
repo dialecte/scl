@@ -6,7 +6,8 @@ import { collectUuids, indexByMatchKey } from './match-key'
 import { findMovedInAdded, movableSourceUuids, topmostBelow, writeMoves } from './moved'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
 import { createPairingMemo } from './pairing-memo'
-import { reconcilePrivateWrappers, walkedChildrenOf } from './private-wrappers'
+import { walkedChildrenOf } from './private-wrapper-walk'
+import { readOwnerTypes, reconcilePrivateWrappers } from './private-wrappers'
 import { projectOwnedAttributes } from './project-owned-attributes'
 import { indexRedirectedSourceUuids } from './reference-match'
 import { acceptsRemoval, classifyUnmatched, classifyUnpairedReference } from './removal-base'
@@ -215,6 +216,8 @@ export async function reconcile(
 
 	const sourceUuids = new Set<string>()
 	await collectUuids(sourceQuery, { node: sourceTree, out: sourceUuids })
+	// the types of the wrappers the newer version's own subtree holds, read once
+	const ownerTypes = await readOwnerTypes({ sourceQuery, tree: sourceTree })
 
 	const redirected = await indexRedirectedSourceUuids(tx, params.redirectMappings)
 	// in an IED, what the template names by uuids the instance's lineages do not know, paired by key before the walk
@@ -291,6 +294,7 @@ export async function reconcile(
 			instanceRecord: instanceTree,
 			accepted,
 			removalBase: params.removalBase,
+			ownerTypes,
 		})
 		// a name written that a sibling of the project already holds is numbered, as a placed element's is. A rename
 		// writes editable fields only: a key it leaves colliding has none, the project held it so before
@@ -306,6 +310,7 @@ export async function reconcile(
 		sourceNode: sourceTree,
 		instanceParent: instanceTree,
 		removalBase: params.removalBase,
+		ownerTypes,
 		index,
 		accepted: walkAccepted,
 		overrides,
@@ -457,6 +462,8 @@ async function reconcileChildren(
 		valueOwnership: ValueOwnership
 		/** What tells an element the newer version dropped from one the project added: see `RemovalBase`. */
 		removalBase: RemovalBase
+		/** The `type`s of the wrappers the newer version's IED holds, read once: see `readOwnerTypes`. */
+		ownerTypes: ReadonlySet<string>
 		placeholderLineages: PlaceholderLineages
 		/** A first placement onto the project's element: see `reconcile`. */
 		contributeOnly: boolean
@@ -580,6 +587,7 @@ async function reconcileChildren(
 					instanceRecord: matched,
 					accepted,
 					removalBase: params.removalBase,
+					ownerTypes: params.ownerTypes,
 				})
 			}
 			await reconcileChildren(tx, {
@@ -587,6 +595,7 @@ async function reconcileChildren(
 				sourceNode: sourceChild,
 				instanceParent: matched,
 				removalBase: params.removalBase,
+				ownerTypes: params.ownerTypes,
 				index,
 				accepted,
 				overrides,
@@ -693,6 +702,7 @@ async function reconcileChildren(
 				instanceRecord: moved.instance,
 				accepted,
 				removalBase: params.removalBase,
+				ownerTypes: params.ownerTypes,
 			})
 			await reconcileChildren(tx, {
 				...params,
@@ -743,7 +753,7 @@ async function reconcileChildren(
 	//    author-added TARGET-ONLY element → preserved by default and
 	//    removed ONLY when its own decision group is explicitly accepted.
 	// Identified removals (lineage gone) are handled by `deleteRemoved`.
-	for (const instanceChild of walkedChildrenOf({ node: instanceParent })) {
+	for (const instanceChild of instanceParent.tree) {
 		if (matchedInstanceIds.has(instanceChild.id)) continue
 		// a boundary tag is owned by another pass - never delete it here
 		if (omit?.includes(instanceChild.tagName)) continue

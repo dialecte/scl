@@ -1,4 +1,4 @@
-import { diffPrivateWrappers } from './private-wrappers'
+import { diffPrivateWrappers, readOwnerTypes } from './private-wrappers'
 
 import { describe, expect, it } from 'vitest'
 
@@ -57,11 +57,13 @@ describe('diffPrivateWrappers - the text-only wrappers are the SCL Privates', ()
 			id: 'function-t',
 		} as Scl.Ref<'Function'>)
 		if (!sourceNode || !instanceNode) throw new Error('trees required')
+		const ownerTypes = await readOwnerTypes({ sourceQuery, tree: sourceNode })
 		const nodes = await diffPrivateWrappers(sourceQuery, {
 			targetQuery,
 			sourceNode,
 			instanceNode,
 			removalBase: { kind: 'none' },
+			ownerTypes,
 		})
 
 		expect(

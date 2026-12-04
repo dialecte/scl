@@ -1,6 +1,5 @@
 import { instanceTagOf } from './instance-tag'
 import { KEY_ALTERNATIVES_ON_LINEAGE_MISS, KEY_PAIRING_ROOT_TAGS } from './pair-by-key.constants'
-import { walkedChildrenOf } from './private-wrappers'
 
 import { keyFieldsOf } from '@/v2019C1/extensions/identity/query/key-fields'
 import { isSingletonChild } from '@/v2019C1/extensions/identity/query/singleton-child'
@@ -38,7 +37,7 @@ export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPassResult {
 		if (!pair) break
 		const [sourceNode, instanceNode] = pair
 		const taken = new Set<string>()
-		for (const sourceChild of walkedChildrenOf({ node: sourceNode })) {
+		for (const sourceChild of sourceNode.tree) {
 			const counterpart = counterpartOf({ ...params, sourceNode, sourceChild, instanceNode, taken })
 			if (counterpart?.displaced) displaced.set(sourceChild.id, counterpart.displaced.id)
 			if (!counterpart?.record) continue
@@ -78,7 +77,7 @@ function counterpartOf(
 	const { sourceChild, instanceNode, taken, index, sourceUuids, matchKey, systemElementsPair } =
 		params
 	const tagName = instanceTagOf(sourceChild.tagName)
-	const sameTag = walkedChildrenOf({ node: instanceNode }).filter(
+	const sameTag = instanceNode.tree.filter(
 		(child) => child.tagName === tagName && !taken.has(child.id),
 	)
 	const sourceUuid = readAttribute({ record: sourceChild, name: 'uuid', defaults: 'none' })
@@ -122,7 +121,7 @@ function counterpartOf(
 		return displaced ? { displaced } : undefined
 	}
 	// several siblings of that key, paired or not: paired in order, said so
-	const twins = walkedChildrenOf({ node: instanceNode }).filter(
+	const twins = instanceNode.tree.filter(
 		(child) => child.tagName === tagName && keyOf({ record: child, fields }) === key,
 	)
 	return twins.length > 1 ? { record, key, amongTwins: true } : { record, key }

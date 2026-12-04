@@ -1,7 +1,9 @@
 import baseP1 from './fixtures/icd-p1-version-1-kept-with-the-uuids-bay1-p1-names-holding-acme-private-data.xml?raw'
 import icdVersion2KeepingTheData from './fixtures/icd-p1-version-2-keeping-the-uuids-and-the-acme-private-data.xml?raw'
 import icdVersion2 from './fixtures/icd-p1-version-2-keeping-the-uuids-dropping-the-acme-note-and-revising-the-acme-config.xml?raw'
+import icdVersion2DroppingTheXcbr from './fixtures/icd-p1-version-2-keeping-the-uuids-dropping-the-xcbr-logical-node.xml?raw'
 import projectDeletedConfig from './fixtures/project-west-with-bay1-p1-having-deleted-its-acme-config.xml?raw'
+import projectEditedConfig from './fixtures/project-west-with-bay1-p1-having-edited-its-acme-config.xml?raw'
 import projectEditedNote from './fixtures/project-west-with-bay1-p1-having-edited-its-acme-note.xml?raw'
 import projectWest from './fixtures/project-west-with-bay1-p1-holding-acme-private-data.xml?raw'
 import {
@@ -152,6 +154,47 @@ describe('tx.lifecycle.apply - private data the project changed or deleted, a ne
 						decision: testCase.decision,
 					}),
 				},
+			})
+		})
+		return { assertOn: 'target' }
+	}
+
+	runSclTestCases.withExport({ testCases, act })
+})
+
+describe('tx.lifecycle.apply - a logical node a new version drops, its private data changed by the project', () => {
+	const testCases: SclTest.TestCases = {
+		'version 2 dropping Q0XCBR1 whose configuration the project edited, each group at its suggested action → the node removed with no decision asked':
+			{
+				// the node is the base's as far as the dialecte compares it: what its wrapper holds is the vendor's, not walked
+				sourceXml: icdVersion2DroppingTheXcbr,
+				targetXml: projectEditedConfig,
+				unexpectedQueries: ['//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"]'],
+			},
+	}
+
+	async function act(
+		params: SclTest.ActParams<SclTest.BaseXmlTestCase>,
+	): Promise<SclTest.ActResult> {
+		const { project, target, testCase } = params
+		if (!target) throw new Error('target required')
+		const lifecycle = await templateBaseUpdate({
+			project,
+			target,
+			sourceXml: testCase.sourceXml,
+			baseXml: baseP1,
+			targetInstance: BAY1_P1,
+		})
+		const report = await reportOrFail(target.query.lifecycle.report(lifecycle))
+		const nodesRemoved = groupLines(report).filter(
+			(line) => line.tagName === 'LN' && line.change === 'removed',
+		)
+		expect(nodesRemoved.map((line) => line.requiresDecision)).toEqual([undefined])
+		await target.transaction(async function applyTheUpdate(tx) {
+			await tx.lifecycle.apply({
+				...lifecycle,
+				report,
+				resolution: { decisions: atSuggestedAction(report) },
 			})
 		})
 		return { assertOn: 'target' }

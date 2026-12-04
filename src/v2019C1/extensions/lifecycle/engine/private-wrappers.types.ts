@@ -2,7 +2,7 @@ import type { AcceptedIds } from './decide.types'
 import type { RemovalBase } from './removal-base.types'
 import type { Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
-import type { AnyTrackedRecord, AnyTreeRecord } from '@dialecte/core'
+import type { AnyRawRecord, AnyTrackedRecord, AnyTreeRecord } from '@dialecte/core'
 
 /**
  * An SCL `Private` of an element, compared with the other side's of its `type`: `leaf` holds text or nothing, `opaque`
@@ -52,6 +52,8 @@ export type PairWrappersParams = {
 
 export type DiffPrivateWrappersParams = PairWrappersParams & {
 	removalBase: RemovalBase
+	/** The `type`s of the Privates the newer version's IED holds, read once per run: see `readOwnerTypes`. */
+	ownerTypes: ReadonlySet<string>
 }
 
 export type ReconcilePrivateWrappersParams = {
@@ -60,6 +62,7 @@ export type ReconcilePrivateWrappersParams = {
 	instanceRecord: AnyTreeRecord
 	accepted: AcceptedIds | undefined
 	removalBase: RemovalBase
+	ownerTypes: ReadonlySet<string>
 }
 
 export type ReadWrappersParams = {
@@ -73,7 +76,84 @@ export type WrapperNodeParams = {
 export type OwnerTypesParams = {
 	/** The document the newer version is read from. */
 	sourceQuery: Core.Query<Config> | Core.Transaction<Config>
+	/** The newer version's IED subtree: the only place the device's own types are read from. */
+	tree: AnyTreeRecord
 }
 
 /** The reference to a wrapper the tree shows only as the parent of what it holds. */
 export type WrapperRef = { tagName: string; id: string }
+
+export type RemovedWrapperNodeParams = {
+	wrapper: RemovedWrapper
+}
+
+export type AddWrapperParams = {
+	sourceQuery: Core.Query<Config>
+	source: ComparedWrapper
+	instanceRecord: AnyTreeRecord
+}
+
+export type ReplaceWrapperParams = {
+	sourceQuery: Core.Query<Config>
+	source: ComparedWrapper
+	instance: ComparedWrapper
+}
+
+export type CopyElementsParams = {
+	sourceQuery: Core.Query<Config>
+	source: ComparedWrapper
+	target: AnyRawRecord
+}
+
+export type CountOfTypeParams = {
+	wrappers: readonly ComparedWrapper[]
+	type: string
+}
+
+export type PairByTypeParams = {
+	left: readonly ComparedWrapper[]
+	right: readonly ComparedWrapper[]
+}
+
+/** Each wrapper on the left with the first of its `type` on the right not paired yet, and the right left over. */
+export type TypePairing = {
+	pairs: { left: ComparedWrapper; right: ComparedWrapper | undefined }[]
+	unpaired: ComparedWrapper[]
+}
+
+export type BaseWrappersOfParams = {
+	removalBase: RemovalBase
+	node: AnyTreeRecord
+	side: 'theirs' | 'project'
+}
+
+export type FingerprintOfParams = {
+	wrapper: ComparedWrapper
+}
+
+export type AttributeChangesParams = {
+	source: AnyTrackedRecord
+	instance: AnyTrackedRecord
+}
+
+export type ContentSignatureParams = {
+	elements: AnyTreeRecord[]
+}
+
+export type ElementSignatureParams = {
+	element: AnyTreeRecord
+}
+
+/** An element whose children the walk reads. */
+export type WalkNodeParams = {
+	node: AnyTreeRecord
+}
+
+export type HeldElements = {
+	wrapper: WrapperRef
+	elements: AnyTreeRecord[]
+}
+
+export type HoldsKnownElementParams = {
+	element: AnyTreeRecord
+}

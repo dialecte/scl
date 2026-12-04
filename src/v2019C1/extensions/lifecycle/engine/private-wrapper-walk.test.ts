@@ -1,4 +1,4 @@
-import { opaqueWrappersOf, walkedChildrenOf } from './private-wrappers'
+import { opaqueWrappersOf, walkedChildrenOf } from './private-wrapper-walk'
 
 import { describe, expect } from 'vitest'
 

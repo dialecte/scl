@@ -4,6 +4,8 @@ import { declaredNamespaces } from '@dialecte/core/utils'
 
 import { SCL_DIALECTE_CONFIG } from '@/v2019C1/config/dialecte.config'
 
+import type { NamespacedRecordParams } from './transparent-elements.types'
+
 /**
  * Whether a tag is one of the dialecte's transparent wrappers (`transparentElements`: a `Private`): an element a tree
  * read shows the content of as its parent's, the content keeping the wrapper as its record parent. By tag only: a
@@ -21,9 +23,7 @@ export function isTransparentElement(tagName: string): boolean {
  *
  * @intent tell the SCL Private from a vendor element of the same name, check an element is a wrapper the reads walk through
  */
-export function isOwnTransparentElement(params: {
-	record: { tagName: string; namespace: { uri: string } }
-}): boolean {
+export function isOwnTransparentElement(params: NamespacedRecordParams): boolean {
 	const { record } = params
 	return TRANSPARENT_ELEMENT_NAMESPACES.get(record.tagName)?.has(record.namespace.uri) ?? false
 }
@@ -34,9 +34,7 @@ export function isOwnTransparentElement(params: {
  *
  * @intent tell a vendor's XML from the elements the definition knows, decide whether a Private holds the dialecte's own content
  */
-export function isForeignElement(params: {
-	record: { tagName: string; namespace: { uri: string } }
-}): boolean {
+export function isForeignElement(params: NamespacedRecordParams): boolean {
 	const { record } = params
 	return !declaredNamespaces({ dialecteConfig: SCL_DIALECTE_CONFIG, tagName: record.tagName }).some(
 		function declaresIt(namespace) {

@@ -19,7 +19,8 @@ import {
 } from './moved'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
 import { createPairingMemo } from './pairing-memo'
-import { diffPrivateWrappers, opaqueWrappersOf, walkedChildrenOf } from './private-wrappers'
+import { opaqueWrappersOf, walkedChildrenOf } from './private-wrapper-walk'
+import { diffPrivateWrappers, readOwnerTypes } from './private-wrappers'
 import { projectOwnedAttributes } from './project-owned-attributes'
 import {
 	indexRedirectedSourceUuids,
@@ -226,6 +227,8 @@ export async function diff(params: {
 
 	const sourceUuids = new Set<string>()
 	await collectUuids(sourceQuery, { node: sourceTree, out: sourceUuids })
+	// the types of the wrappers the newer version's own subtree holds, read once
+	const ownerTypes = await readOwnerTypes({ sourceQuery, tree: sourceTree })
 
 	const redirected = await indexRedirectedSourceUuids(targetQuery, params.redirectMappings)
 	// in an IED given the version it was placed from, the pairing of the three versions decides, the project-side key
@@ -278,6 +281,7 @@ export async function diff(params: {
 		matchKey,
 		targetLineages,
 		removalBase,
+		ownerTypes,
 		namesFollow,
 		retargetUuids,
 		omit,
@@ -354,6 +358,8 @@ async function diffMatched(params: {
 	/** The lineage of what the instance's references name, read once for the diff. */
 	targetLineages: TargetLineages
 	removalBase: RemovalBase
+	/** The `type`s of the wrappers the newer version's IED holds, read once for the diff. */
+	ownerTypes: ReadonlySet<string>
 	namesFollow: NamesFollow
 	/** In a fork of the file itself: the uuids a reference may be re-targeted onto (`RemovalBase`'s `holds`). */
 	retargetUuids?: ReadonlySet<string>
@@ -394,7 +400,7 @@ async function diffMatched(params: {
 		keepLeftoverRefs,
 		matchKey,
 	} = params
-	const { removalBase, namesFollow } = params
+	const { removalBase, ownerTypes, namesFollow } = params
 	const leftoverRefPolicy = params.leftoverRefPolicy
 	const refsAlwaysAdded = params.refsAlwaysAdded ?? false
 	const omit = params.omit
@@ -426,7 +432,13 @@ async function diffMatched(params: {
 		: compareText({ sourceNode, instanceNode, ownership: params.valueOwnership })
 	const children: DiffNode[] = params.skipOwnAttributes
 		? []
-		: await diffPrivateWrappers(sourceQuery, { targetQuery, sourceNode, instanceNode, removalBase })
+		: await diffPrivateWrappers(sourceQuery, {
+				targetQuery,
+				sourceNode,
+				instanceNode,
+				removalBase,
+				ownerTypes,
+			})
 	const matchedInstanceIds = new Set<string>()
 	// what is read of the instance's children while its source children are paired, read once
 	const pairingMemo = createPairingMemo()
@@ -495,6 +507,7 @@ async function diffMatched(params: {
 				matchKey,
 				targetLineages: params.targetLineages,
 				removalBase,
+				ownerTypes,
 				namesFollow,
 				retargetUuids: params.retargetUuids,
 				omit,

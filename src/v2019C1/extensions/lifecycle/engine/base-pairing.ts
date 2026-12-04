@@ -1,6 +1,6 @@
 import { indexByMatchKey, collectUuids } from './match-key'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
-import { walkedChildrenOf } from './private-wrappers'
+import { walkedChildrenOf } from './private-wrapper-walk'
 
 import { throwDialecteError } from '@dialecte/core'
 
@@ -146,7 +146,7 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 	const deletedButChanged = new Set<string>()
 	const pendingTheirs = [theirsTree]
 	for (let node = pendingTheirs.pop(); node; node = pendingTheirs.pop()) {
-		for (const child of walkedChildrenOf({ node })) {
+		for (const child of node.tree) {
 			const baseId = theirsToBase.get(child.id)
 			const projectId = baseId ? baseToProject.get(baseId) : undefined
 			const baseNode = baseId ? baseById.get(baseId) : undefined
@@ -168,7 +168,7 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 	const removedButChanged = new Set<string>()
 	const pendingProject = [projectTree]
 	for (let node = pendingProject.pop(); node; node = pendingProject.pop()) {
-		for (const child of walkedChildrenOf({ node })) {
+		for (const child of node.tree) {
 			const baseId = projectToBase.get(child.id)
 			const baseNode = baseId ? baseById.get(baseId) : undefined
 			// no base element: the project's own, nothing tells it was dropped

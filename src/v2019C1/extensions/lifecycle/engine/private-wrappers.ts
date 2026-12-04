@@ -1,77 +1,42 @@
-import { OWN_EXTENSION_PRIVATE_TYPE } from './private-wrappers.constants'
+import { holdsKnownElement } from './private-wrapper-walk'
 
 import { toRef } from '@dialecte/core/helpers'
 
+import { deep } from '@/v2019C1/extensions/lifecycle/transplant/transaction'
 import { readAttribute } from '@/v2019C1/helpers'
 import {
-	isForeignElement,
 	isOwnTransparentElement,
 	isTransparentElement,
 } from '@/v2019C1/helpers/transparent-elements'
 
 import type { DiffNode } from './diff.types'
 import type {
+	AddWrapperParams,
+	AttributeChangesParams,
+	BaseWrappersOfParams,
 	ComparedWrapper,
+	ContentSignatureParams,
+	CopyElementsParams,
+	CountOfTypeParams,
 	DiffPrivateWrappersParams,
+	ElementSignatureParams,
+	FingerprintOfParams,
 	OwnerTypesParams,
+	PairByTypeParams,
 	PairWrappersParams,
 	ReadWrappersParams,
 	ReconcilePrivateWrappersParams,
+	RemovedWrapperNodeParams,
+	ReplaceWrapperParams,
+	TypePairing,
+	WalkNodeParams,
+	WrapperRef,
 	WrapperNodeParams,
-	RemovedWrapper,
 	WrapperPairing,
 	WrapperPlan,
-	WrapperRef,
 } from './private-wrappers.types'
 import type { Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
-import type { AnyRawRecord, AnyTrackedRecord, AnyTreeRecord } from '@dialecte/core'
-
-/**
- * The children of a matched element the walk pairs, as the tree shows them: what an SCL `Private` holding XML of other
- * namespaces only (a vendor's data) surfaces as the element's children is that wrapper's, compared whole by
- * {@link diffPrivateWrappers}, never element by element. What a wrapper of the dialecte's own extension surfaces stays.
- */
-export function walkedChildrenOf(params: { node: AnyTreeRecord }): AnyTreeRecord[] {
-	const { node } = params
-	const opaque = opaqueWrapperIds({ node })
-	if (opaque.size === 0) return node.tree
-	return node.tree.filter((child) => !(child.parent && opaque.has(child.parent.id)))
-}
-
-/**
- * The SCL `Private` wrappers of an element whose surfaced content is a vendor's XML only, by their record ids: an added
- * subtree lists each as one node instead of the elements it holds.
- */
-export function opaqueWrappersOf(params: { node: AnyTreeRecord }): Map<string, WrapperRef> {
-	const { node } = params
-	const byWrapper = new Map<string, { wrapper: WrapperRef; elements: AnyTreeRecord[] }>()
-	for (const child of node.tree) {
-		const wrapper = child.parent
-		if (!wrapper || wrapper.id === node.id || !isTransparentElement(wrapper.tagName)) continue
-		const held = byWrapper.get(wrapper.id)
-		byWrapper.set(wrapper.id, {
-			wrapper: { tagName: wrapper.tagName, id: wrapper.id },
-			elements: [...(held?.elements ?? []), child],
-		})
-	}
-	const opaque = new Map<string, WrapperRef>()
-	for (const [wrapperId, { wrapper, elements }] of byWrapper) {
-		if (elements.every((element) => !holdsKnownElement({ element }))) opaque.set(wrapperId, wrapper)
-	}
-	return opaque
-}
-
-function opaqueWrapperIds(params: { node: AnyTreeRecord }): Set<string> {
-	return new Set(opaqueWrappersOf(params).keys())
-}
-
-/** Whether an element or anything under it is of a namespace the definition declares for its tag. */
-function holdsKnownElement(params: { element: AnyTreeRecord }): boolean {
-	const { element } = params
-	if (!isForeignElement({ record: element })) return true
-	return element.tree.some((child) => holdsKnownElement({ element: child }))
-}
 
 /**
  * The diff nodes of the `Private` wrappers of a matched element — vendor data the compared trees see through and so
@@ -116,7 +81,9 @@ function wrapperNode(params: WrapperNodeParams): DiffNode {
 	const before = instance.record.value.trim()
 	const after = source.record.value.trim()
 	const attributeChanges = attributeChangesOf({ source: source.record, instance: instance.record })
-	const contentReplaced = contentSignature(source.elements) !== contentSignature(instance.elements)
+	const contentReplaced =
+		contentSignature({ elements: source.elements }) !==
+		contentSignature({ elements: instance.elements })
 	if (before === after && attributeChanges.length === 0 && !contentReplaced) {
 		return { change: 'unchanged', ...matched, children: [], ...twin }
 	}
@@ -131,7 +98,7 @@ function wrapperNode(params: WrapperNodeParams): DiffNode {
 	}
 }
 
-function removedWrapperNode(params: { wrapper: RemovedWrapper }): DiffNode {
+function removedWrapperNode(params: RemovedWrapperNodeParams): DiffNode {
 	return {
 		change: 'removed',
 		tagName: params.wrapper.record.tagName,
@@ -150,12 +117,13 @@ export async function reconcilePrivateWrappers(
 	tx: Core.Transaction<Config>,
 	params: ReconcilePrivateWrappersParams,
 ): Promise<void> {
-	const { sourceQuery, sourceNode, instanceRecord, accepted, removalBase } = params
+	const { sourceQuery, sourceNode, instanceRecord, accepted, removalBase, ownerTypes } = params
 	const plan = await planWrappers(sourceQuery, {
 		targetQuery: tx,
 		sourceNode,
 		instanceNode: instanceRecord,
 		removalBase,
+		ownerTypes,
 	})
 	for (const { source, instance } of plan.pairs) {
 		if (accepted && !accepted.sourceIds.has(source.record.id)) continue
@@ -169,14 +137,7 @@ export async function reconcilePrivateWrappers(
 }
 
 /** A copy of the template's wrapper under the instance's element, its elements copied in order. */
-async function addWrapper(
-	tx: Core.Transaction<Config>,
-	params: {
-		sourceQuery: Core.Query<Config>
-		source: ComparedWrapper
-		instanceRecord: AnyTreeRecord
-	},
-): Promise<void> {
+async function addWrapper(tx: Core.Transaction<Config>, params: AddWrapperParams): Promise<void> {
 	const { sourceQuery, source, instanceRecord } = params
 	const attributes = await sourceQuery.any.getAttributes(source.record)
 	const wrapper = await tx.any.addChild(instanceRecord, {
@@ -190,12 +151,14 @@ async function addWrapper(
 /** The template's text, attributes and content on the instance's wrapper, where it stands. */
 async function replaceWrapper(
 	tx: Core.Transaction<Config>,
-	params: { sourceQuery: Core.Query<Config>; source: ComparedWrapper; instance: ComparedWrapper },
+	params: ReplaceWrapperParams,
 ): Promise<void> {
 	const { sourceQuery, source, instance } = params
 	const attributeChanges = attributeChangesOf({ source: source.record, instance: instance.record })
 	const textChanged = instance.record.value.trim() !== source.record.value.trim()
-	const contentReplaced = contentSignature(source.elements) !== contentSignature(instance.elements)
+	const contentReplaced =
+		contentSignature({ elements: source.elements }) !==
+		contentSignature({ elements: instance.elements })
 	if (attributeChanges.length === 0 && !textChanged && !contentReplaced) return
 	await tx.any.update(instance.record, {
 		...(attributeChanges.length > 0
@@ -215,9 +178,8 @@ async function replaceWrapper(
 /** What an opaque wrapper holds, copied faithfully into another wrapper, in order. */
 async function copyElements(
 	tx: Core.Transaction<Config>,
-	params: { sourceQuery: Core.Query<Config>; source: ComparedWrapper; target: AnyRawRecord },
+	params: CopyElementsParams,
 ): Promise<void> {
-	const { deep } = await import('@/v2019C1/extensions/lifecycle/transplant/transaction')
 	for (const element of params.source.elements) {
 		await deep(tx, {
 			sourceQuery: params.sourceQuery,
@@ -245,7 +207,8 @@ async function pairWrappers(
 			source: left,
 			instance: right,
 			twins:
-				countOfType(sourceWrappers, left.type) > 1 || countOfType(instanceWrappers, left.type) > 1,
+				countOfType({ wrappers: sourceWrappers, type: left.type }) > 1 ||
+				countOfType({ wrappers: instanceWrappers, type: left.type }) > 1,
 		})),
 		unpaired,
 		sourceWrappers,
@@ -253,16 +216,13 @@ async function pairWrappers(
 	}
 }
 
-function countOfType(wrappers: readonly ComparedWrapper[], type: string): number {
-	return wrappers.filter((wrapper) => wrapper.type === type).length
+function countOfType(params: CountOfTypeParams): number {
+	return params.wrappers.filter((wrapper) => wrapper.type === params.type).length
 }
 
 /** Each wrapper on the left with the first of its `type` on the right not paired yet, in order; the right left over. */
-function pairByType(params: {
-	left: readonly ComparedWrapper[]
-	right: readonly ComparedWrapper[]
-}) {
-	const pairs: { left: ComparedWrapper; right: ComparedWrapper | undefined }[] = []
+function pairByType(params: PairByTypeParams): TypePairing {
+	const pairs: TypePairing['pairs'] = []
 	const paired = new Set<string>()
 	for (const left of params.left) {
 		const right = params.right.find(
@@ -312,11 +272,11 @@ async function planWrappers(
 	for (const pair of pairing.pairs) {
 		const base = pair.instance ? undefined : deletedBySource.get(pair.source.record.id)
 		// the project deleted it, the newer version still carries it unchanged: it stays deleted
-		if (base && fingerprintOf(base) === fingerprintOf(pair.source)) continue
+		if (base && fingerprintOf({ wrapper: base }) === fingerprintOf({ wrapper: pair.source }))
+			continue
 		pairs.push(base ? { ...pair, waits: 'deleted-but-changed' } : pair)
 	}
-	const owned =
-		pairing.unpaired.length > 0 ? await ownerTypesOf({ sourceQuery }) : new Set<string>()
+	const owned = params.ownerTypes
 	const removed: WrapperPlan['removed'] = pairing.unpaired.flatMap((wrapper) => {
 		const base = baseOfInstance.get(wrapper.record.id)
 		// the newer version dropped what the version the IED was placed from held
@@ -324,7 +284,7 @@ async function planWrappers(
 			return [
 				{
 					...wrapper,
-					...(fingerprintOf(base) !== fingerprintOf(wrapper)
+					...(fingerprintOf({ wrapper: base }) !== fingerprintOf({ wrapper })
 						? { waits: 'removed-but-changed' as const }
 						: {}),
 				},
@@ -337,11 +297,9 @@ async function planWrappers(
 }
 
 /** The compared wrappers the version of the file the IED was placed from held on the element paired with this one. */
-async function baseWrappersOf(params: {
-	removalBase: DiffPrivateWrappersParams['removalBase']
-	node: AnyTreeRecord
-	side: 'theirs' | 'project'
-}): Promise<ComparedWrapper[] | undefined> {
+async function baseWrappersOf(
+	params: BaseWrappersOfParams,
+): Promise<ComparedWrapper[] | undefined> {
 	const { removalBase, node, side } = params
 	if (removalBase.kind !== 'template-base' || !removalBase.pairing) return undefined
 	const { pairing } = removalBase
@@ -351,15 +309,15 @@ async function baseWrappersOf(params: {
 }
 
 /** What a wrapper holds, as a string equal for equal content: its text, its attributes but `type`, its elements. */
-function fingerprintOf(wrapper: ComparedWrapper): string {
+function fingerprintOf(params: FingerprintOfParams): string {
+	const { wrapper } = params
 	return JSON.stringify([
 		wrapper.record.value.trim(),
-		attributeChangesOf({ source: wrapper.record, instance: wrapper.record }).length,
 		[...wrapper.record.attributes]
 			.filter((attribute) => attribute.name !== 'type')
 			.map((attribute) => [attribute.name, attribute.value])
 			.sort(([a], [b]) => String(a).localeCompare(String(b))),
-		contentSignature(wrapper.elements),
+		contentSignature({ elements: wrapper.elements }),
 	])
 }
 
@@ -381,7 +339,6 @@ async function readWrappers(
 	for (const record of records) {
 		if (!record || !isOwnTransparentElement({ record })) continue
 		const type = readAttribute({ record, name: 'type', defaults: 'none' })
-		if (type === OWN_EXTENSION_PRIVATE_TYPE) continue
 		const elements = surfaced.filter((child) => child.parent?.id === record.id)
 		if (elements.some((child) => holdsKnownElement({ element: child }))) continue
 		wrappers.push({ record, type, kind: elements.length > 0 ? 'opaque' : 'leaf', elements })
@@ -389,30 +346,31 @@ async function readWrappers(
 	return wrappers
 }
 
-/** The `type`s of the SCL `Private`s of the newer version's document: the tool that wrote it owns them. One read each. */
-const ownerTypesByQuery = new WeakMap<object, Promise<ReadonlySet<string>>>()
-
-async function ownerTypesOf(params: OwnerTypesParams): Promise<ReadonlySet<string>> {
-	const { sourceQuery } = params
-	const known = ownerTypesByQuery.get(sourceQuery)
-	if (known) return known
-	const read = readOwnerTypes({ sourceQuery })
-	ownerTypesByQuery.set(sourceQuery, read)
-	return read
-}
-
-async function readOwnerTypes(params: OwnerTypesParams): Promise<ReadonlySet<string>> {
-	const records = await params.sourceQuery.any.getRecordsByTagName('Private')
+/**
+ * The `type`s of the SCL `Private`s the newer version's IED holds: the tool that wrote it owns them. Read once per run,
+ * from the IED's subtree only: a type found elsewhere in the file is not the device's.
+ */
+export async function readOwnerTypes(params: OwnerTypesParams): Promise<ReadonlySet<string>> {
+	const refs = collectWrapperRefs({ node: params.tree })
+	if (refs.length === 0) return new Set()
+	const records = await params.sourceQuery.any.getRecords(refs)
 	return new Set(
 		records
-			.filter((record) => isOwnTransparentElement({ record }))
-			.map((record) => readAttribute({ record, name: 'type', defaults: 'none' })),
+			.filter((record) => record !== undefined && isOwnTransparentElement({ record }))
+			.map((record) => readAttribute({ record: record!, name: 'type', defaults: 'none' })),
 	)
 }
 
+function collectWrapperRefs(params: WalkNodeParams): WrapperRef[] {
+	return [
+		...params.node.children.filter((childRef) => isTransparentElement(childRef.tagName)),
+		...params.node.tree.flatMap((child) => collectWrapperRefs({ node: child })),
+	]
+}
+
 /** The wrapper's attributes but its `type`, each as `name=value`: what a pair of wrappers is compared on. */
-function attributeChangesOf(params: { source: AnyTrackedRecord; instance: AnyTrackedRecord }) {
-	function attributesOf(record: AnyTrackedRecord) {
+function attributeChangesOf(params: AttributeChangesParams) {
+	function attributesOf(record: AttributeChangesParams['source']) {
 		return new Map(
 			record.attributes
 				.filter((attribute) => attribute.name !== 'type')
@@ -435,11 +393,12 @@ function attributeChangesOf(params: { source: AnyTrackedRecord; instance: AnyTra
  * What the elements hold, as a string equal for equal content: qualified tag, attributes sorted by their qualified
  * name, trimmed text and children in order; whitespace between elements ignored.
  */
-function contentSignature(elements: AnyTreeRecord[]): string {
-	return JSON.stringify(elements.map(elementSignature))
+function contentSignature(params: ContentSignatureParams): string {
+	return JSON.stringify(params.elements.map((element) => elementSignature({ element })))
 }
 
-function elementSignature(element: AnyTreeRecord): unknown {
+function elementSignature(params: ElementSignatureParams): unknown {
+	const { element } = params
 	return [
 		element.namespace.uri,
 		element.tagName,
@@ -450,6 +409,6 @@ function elementSignature(element: AnyTreeRecord): unknown {
 			])
 			.sort(([a], [b]) => String(a).localeCompare(String(b))),
 		element.value.trim(),
-		element.tree.map(elementSignature),
+		element.tree.map((child) => elementSignature({ element: child })),
 	]
 }
