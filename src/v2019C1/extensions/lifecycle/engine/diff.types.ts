@@ -50,6 +50,7 @@ export type KeptAttributeReason =
 	| 'system-setting'
 	| 'parameters-unchanged'
 	| 'revision-only-rises'
+	| 'supervision'
 
 /** A difference the update lists but does not apply: the project keeps `before`, the template says `after`. */
 export type KeptAttributeChange = AttributeChange & { reason: KeptAttributeReason }
@@ -213,6 +214,14 @@ export type DiffNode = {
 	 */
 	orderChange?: OrderChange
 	/**
+	 * Present on a data set entry the project holds that the newer version drops, and says why: `data-set-modifiable`
+	 * (a `target-only` entry, the device lets the system tool modify the data set: kept unless its removal is accepted),
+	 * `data-set-fixed` (a `removed` entry, the device fixes the data set: the newer version's entries are the data set),
+	 * `data-set-over-max` (a `removed` entry: keeping the project's entries would pass `maxAttributes`), `supervision` (a
+	 * `target-only` LGOS or LSVS the file dropped, kept given `Resolution.supervision: 'keep-project'`).
+	 */
+	reason?: ElementReason
+	/**
 	 * Present on a matched data set whose entries the update changes (one added, removed or put in another order): the
 	 * configuration revision each control block naming it takes, one above its own (the project's own blocks included) —
 	 * except a block the template no longer holds (anywhere in the IED); one the template raises above it itself is
@@ -226,6 +235,13 @@ export type DiffNode = {
 	/** Present on a changed node of an IED update report: who owns the change, see `ChangeOwnership`. */
 	ownership?: ChangeOwnership
 }
+
+/** Why a data set entry, or a supervision logical node, the newer version drops is kept or removed: see `DiffNode.reason`. */
+export type ElementReason =
+	| 'data-set-modifiable'
+	| 'data-set-fixed'
+	| 'data-set-over-max'
+	| 'supervision'
 
 /** The order the template gives the entries of a data set: see `DiffNode.orderChange`. */
 export type OrderChange = { tagName: 'FCDA' }
@@ -598,6 +614,16 @@ export type ReportWarning =
 			reference: AnyRefOrRecord
 			/** The template's element it paired with. */
 			source?: AnyRefOrRecord
+	  }
+	| {
+			/**
+			 * A data set whose entries of the project's the update removes because the device fixes its structure
+			 * (`data-set-fixed`), or because keeping them would pass the most entries it may hold (`data-set-over-max`).
+			 * Told once per data set, on top of each entry listed removed.
+			 */
+			code: 'data-set-entries-removed'
+			dataSet: AnyRefOrRecord
+			reason: 'data-set-fixed' | 'data-set-over-max'
 	  }
 	| {
 			/**

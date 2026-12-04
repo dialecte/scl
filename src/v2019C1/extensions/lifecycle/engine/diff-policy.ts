@@ -15,6 +15,7 @@ export function readDiffPolicy(params: {
 		boundLogicalNodeTypes: resolution?.boundLogicalNodeTypes ?? DEFAULT_BOUND_LOGICAL_NODE_TYPES,
 		consumerManagedTags: new Set(resolution?.consumerManagedTags),
 		takeOver: resolution?.takeOver ?? [],
+		...(resolution?.supervision ? { supervision: resolution.supervision } : {}),
 		...(copySource ? { copySource } : {}),
 	}
 }

@@ -45,6 +45,11 @@ export async function readConfRevBumps(
 		accepted?: AcceptedIds
 		/** Whether the apply writes every change (no decisions): a block the template raises takes its value. */
 		writesAll?: boolean
+		/**
+		 * The data set keeps entries of the project's the template does not hold: it is no copy of the template's, so
+		 * its revision is never the template's, it is raised above both (`max(project, template) + step`).
+		 */
+		keepsOwnEntries?: boolean
 	},
 ): Promise<ConfRevBumps> {
 	const { instanceDataSet, templateBlocks, matchKey } = params
@@ -64,9 +69,17 @@ export async function readConfRevBumps(
 		// a block the template no longer holds goes with the update
 		if (lineage && !template) continue
 		const raisedByTemplate =
-			template !== undefined && isAbove({ revision: template.confRev, than: before })
+			!params.keepsOwnEntries &&
+			template !== undefined &&
+			isAbove({ revision: template.confRev, than: before })
 		if (raisedByTemplate && writesTemplateRevision({ template, ...params })) continue
-		const next = nextConfRev({ value: before, step: CONF_REV_STEP })
+		const base =
+			params.keepsOwnEntries &&
+			template !== undefined &&
+			isAbove({ revision: template.confRev, than: before })
+				? template.confRev
+				: before
+		const next = nextConfRev({ value: base, step: CONF_REV_STEP })
 		if (!('next' in next)) {
 			notRaised.push({ controlBlock: toRef(block), value: before, refusal: next.refusal })
 			continue

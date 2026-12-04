@@ -47,7 +47,17 @@ export type ControlBlockSettings = {
 export type IedCapabilities = {
 	configurableSettings: ReadonlyMap<string, ReadonlyMap<string, ReadonlySet<string>>>
 	namesLogicalDevices: boolean
+	/** Per access point name (`''`: the IED's own Services): what `ConfDataSet` says of the data sets. */
+	confDataSet: ReadonlyMap<string, ConfDataSet>
+	/** Per access point name (`''`: the IED's own Services): the supervision LNs the system tool may configure. */
+	supSubscription: ReadonlyMap<string, SupSubscription>
 }
+
+/** `ConfDataSet`: whether the system tool may modify an existing data set (default yes), and up to how many entries. */
+export type ConfDataSet = { modify: boolean; maxAttributes?: number }
+
+/** `SupSubscription`: the most GOOSE (`maxGo`) and sampled value (`maxSv`) supervision LNs; absent or 0: none may be added. */
+export type SupSubscription = { maxGo: number; maxSv: number }
 
 /** The ownership of the device file's parts for one walk: its capabilities, as they land on its elements. */
 export type OwnershipPolicy = {
@@ -59,6 +69,14 @@ export type OwnershipPolicy = {
 	configurable: ReadonlyMap<string, ReadonlySet<string>>
 	/** The `Val` of a name plate revision (`paramRev`, `valRev`), by record id: it only rises. */
 	revisionValues: ReadonlySet<string>
+	/** The data sets of the device file (by record id) whose structure the device fixes: its entries follow the file. */
+	fixedDataSets: ReadonlySet<string>
+	/** The most entries the written result of a modifiable data set may hold (`ConfDataSet@maxAttributes`), by record id. */
+	entryLimits: ReadonlyMap<string, number>
+	/** The `Val` of a supervision logical node of the device file (by record id), when the project's supervision stays its own. */
+	supervisionValues: ReadonlySet<string>
+	/** Whether the project's supervision stays its own: `Resolution.supervision` `keep-project`, given no version. */
+	keepsSupervision: boolean
 }
 
 export type ClassifyElementParams = {
@@ -83,6 +101,7 @@ export type ClassifyTextParams = {
 export type ReadOwnershipPolicyParams = {
 	sourceTree: AnyTreeRecord
 	capabilities: IedCapabilities
+	keepsSupervision?: boolean
 }
 
 /** What the policy holds for a node and below it: the configurable settings by source record id, the revision values. */

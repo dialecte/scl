@@ -1,5 +1,6 @@
 import type {
 	BoundLogicalNodeTypes,
+	SupervisionPolicy,
 	TakeOvers,
 } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { CopySource } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
@@ -16,6 +17,8 @@ export type DiffPolicy = {
 	consumerManagedTags: ReadonlySet<string>
 	/** The values the project keeps that the consumer takes the template's for (`Resolution.takeOver`). */
 	takeOver: TakeOvers
+	/** What the update does with the project's supervision logical nodes (`Resolution.supervision`); absent: follow the file. */
+	supervision?: SupervisionPolicy
 	/**
 	 * A copy (its scenario says so), and what it reads: the document it is placed into (`same-document`: every element of
 	 * it held by its uuid, its shared elements reused as its own) or another document of the project (`other-document`).

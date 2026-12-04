@@ -1,3 +1,10 @@
+import {
+	countKeptEntries,
+	entryOfDataSet,
+	isSupervisionLn,
+	keepsSupervision,
+	readEntryRule,
+} from './change-ownership'
 import { contributesChild } from './contributed-children'
 import { createConfRevBumpQueue, remapCopies, writeDataSetChange } from './data-set-order'
 import { findDeletedDataReferrers, writeDeletedDataReferrers } from './deleted-data-referrers'
@@ -58,7 +65,7 @@ import type {
 	TypeFollower,
 } from '@/v2019C1/extensions/data-model/transaction'
 import type { FindIdentityCollisionParams } from '@/v2019C1/extensions/lifecycle/constraints/find-identity-collision.types'
-import type { TakeOvers } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { SupervisionPolicy, TakeOvers } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { TemplateBlocks } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.types'
 import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
@@ -170,6 +177,8 @@ export async function reconcile(
 		beforeRemovals?: ReconcileBeforeRemovals
 		/** The values the project keeps that the consumer takes the template's for: see `Resolution.takeOver`. */
 		takeOver?: TakeOvers
+		/** What an update given no version does with the project's supervision: see `Resolution.supervision`. */
+		supervision?: SupervisionPolicy
 		/**
 		 * The instance root is the source root's counterpart by decision, whatever its lineage says (an update started
 		 * from the IED the consumer names): held, never removed, and an instance element carrying no lineage (the project
@@ -272,6 +281,10 @@ export async function reconcile(
 		takeOver: params.takeOver,
 		namesFollow: params.namesFollow,
 		matches: byKey.matches,
+		keepsSupervision: keepsSupervision({
+			supervision: params.supervision,
+			removalBase: params.removalBase,
+		}),
 	})
 	// a fork: the references the newer revision re-targets onto an element the document now holds
 	// a fork of the file itself: the re-target scope the update holds, read once at its entry, as the report read it
@@ -371,6 +384,7 @@ export async function reconcile(
 			matchKey,
 			removalBase: params.removalBase,
 			omit,
+			keepsSupervision: valueOwnership.policy.keepsSupervision,
 		})
 	}
 	await writeConfRevBumps(tx, { bumps: confRevBumps.list() })
@@ -754,6 +768,18 @@ async function reconcileChildren(
 	//    author-added TARGET-ONLY element → preserved by default and
 	//    removed ONLY when its own decision group is explicitly accepted.
 	// Identified removals (lineage gone) are handled by `deleteRemoved`.
+	const entryRule =
+		sourceNode.tagName === 'DataSet'
+			? readEntryRule({
+					policy: params.valueOwnership.policy,
+					dataSet: sourceNode,
+					unmatchedEntries: countKeptEntries({
+						dataSet: instanceParent,
+						matchedInstanceIds,
+						removalBase: params.removalBase,
+					}),
+				})
+			: undefined
 	for (const instanceChild of instanceParent.tree) {
 		if (matchedInstanceIds.has(instanceChild.id)) continue
 		// a boundary tag is owned by another pass - never delete it here
@@ -767,6 +793,9 @@ async function reconcileChildren(
 		) {
 			// a shared element's other links are not this template's to drop: explicit accept only
 			if (keepLeftoverRefs && !accepted) continue
+			if (accepted && !accepted.instanceIds.has(instanceChild.id)) continue
+		} else if (entryOfDataSet({ child: instanceChild, dataSet: sourceNode }) && entryRule) {
+			// the newer version's entries are the data set the device fixes: an entry it dropped goes, unless skipped
 			if (accepted && !accepted.instanceIds.has(instanceChild.id)) continue
 		} else if (params.valueOwnership.lostData.has(instanceChild.id)) {
 			// data the type the template gives its logical node no longer holds goes with the type change, unless skipped
@@ -849,6 +878,7 @@ async function deleteRemoved(
 		held: ReadonlySet<string>
 		/** The instance elements the walk moved: out of what a removal takes, their own removals collected. */
 		movedIds: ReadonlySet<string>
+		keepsSupervision: boolean
 	},
 ): Promise<void> {
 	const { instanceNode, sourceUuids, accepted, matchKey, removalBase, omit } = params
@@ -862,6 +892,7 @@ async function deleteRemoved(
 		removalBase,
 		omit,
 		movedIds: params.movedIds,
+		keepsSupervision: params.keepsSupervision,
 		out: toDelete,
 	})
 
@@ -884,6 +915,7 @@ async function collectRemoved(
 		removalBase: RemovalBase
 		omit: readonly string[] | undefined
 		movedIds: ReadonlySet<string>
+		keepsSupervision: boolean
 		out: AnyTreeRecord[]
 	},
 ): Promise<void> {
@@ -900,6 +932,7 @@ async function collectRemoved(
 					inSource: sourceUuids.has(lineage) || params.held.has(node.id),
 					removalBase,
 					instanceId: node.id,
+					keepsOwn: params.keepsSupervision && isSupervisionLn(node),
 				})
 			: 'still-held'
 	// one atomic group, its subtree cascading with it (do not descend): a removal is written unless it was

@@ -227,6 +227,9 @@ export type SharedFunctions = 'clone' | 'merge'
  *    by `report`: such a value is listed as a change, its group decided as any; the reconcile writes it given the same
  *    take-overs (`reconcile`'s `takeOver`): `apply` passes them to an IED update, and `tx.lifecycle.update.ied` takes
  *    them as its `takeOver`;
+ *  - `supervision` — what an update given no version the IED was placed from does with the project's supervision
+ *    (LGOS and LSVS logical nodes): `'follow-source'` (default) follows the newer file, `'keep-project'` keeps the
+ *    project's (see {@link SupervisionPolicy}). Read by `report` and by `apply` alike; given a version it is ignored;
  *  - `inputProposals` — which of the inputs the report proposes to bind (see {@link InputProposals}); default `'none'`.
  *    Read by `report`: a choice naming an input it does not propose, or an element it does not offer for it, is refused;
  *  - `afterApply` — the consumer's own step, run by `apply` once it wrote (see {@link AfterApplyHook}).
@@ -240,9 +243,17 @@ export type Resolution = {
 	sharedFunctions?: SharedFunctions
 	consumerManagedTags?: readonly Scl.ElementsOf[]
 	takeOver?: TakeOvers
+	supervision?: SupervisionPolicy
 	inputProposals?: InputProposals
 	afterApply?: AfterApplyHook
 }
+
+/**
+ * What an IED update given no version the IED was placed from does with the project's supervision logical nodes (LGOS,
+ * LSVS): follow the newer file's (`'follow-source'`), or keep the project's (`'keep-project'`): an LN the file dropped
+ * stays the project's, and the references of a supervision LN the file holds stay the project's.
+ */
+export type SupervisionPolicy = 'follow-source' | 'keep-project'
 
 /**
  * Which inputs of the IEDs a substation template carries are bound to an element of the project the report proposes

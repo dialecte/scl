@@ -1,8 +1,8 @@
 import describingInput from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-describing-the-disconnector-input.xml?raw'
 import describingInputOnRevision from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-revised-describing-the-disconnector-input.xml?raw'
 import renamingCtrl from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-revised-renaming-ctrl-to-ctl.xml?raw'
+import revisedWithServices from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-revised-with-services.xml?raw'
 import withoutDisconnectorInput from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-revised-without-the-disconnector-input.xml?raw'
-import revised from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-revised.xml?raw'
 import projectNorthWithSub1 from '../../integration/ied/fixtures/project-north-with-bcu1-and-sub1-subscribing-to-it.xml?raw'
 import projectNorth from '../../integration/ied/fixtures/project-north-with-bcu1-placed-from-the-template-first-revision.xml?raw'
 import icdVersion2 from '../../update/transaction/fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc.xml?raw'
@@ -55,7 +55,7 @@ describe('query.lifecycle.report - who owns the changes of an IED update', () =>
 		'an input rebound, one dropped and the logical node SUB1 names dropped, an ICD → the inputs system-tool, data-flow; the dropped logical node ied-tool, referenced-data; the added one ied-tool':
 			{
 				// the revision rebinds an input by its service and drops PTRC, which an input of SUB1 names
-				sourceXml: revised,
+				sourceXml: revisedWithServices,
 				targetXml: projectNorthWithSub1,
 				sourceFileName: 'BCU_Template.icd',
 				sourceIed: 'SPECIFICATION',
@@ -77,7 +77,7 @@ describe('query.lifecycle.report - who owns the changes of an IED update', () =>
 		'a logical node dropped that another IED subscribes to, the file an ISD → ied-tool, no flag, the removed input system-tool':
 			{
 				// the same revision and project, the file an ISD: the owners are told, the limits are not
-				sourceXml: revised,
+				sourceXml: revisedWithServices,
 				targetXml: projectNorthWithSub1,
 				sourceFileName: 'BCU_Template.isd',
 				sourceIed: 'SPECIFICATION',
@@ -105,7 +105,7 @@ describe('query.lifecycle.report - who owns the changes of an IED update', () =>
 		'a logical node dropped that an LNode of the substation section is bound to, an ICD → ied-tool, referenced-data':
 			{
 				// PTRC is dropped, an LNode of LineProtection is bound to it, no other IED reads it
-				sourceXml: revised,
+				sourceXml: revisedWithServices,
 				targetXml: projectNorth,
 				sourceFileName: 'BCU_Template.icd',
 				sourceIed: 'SPECIFICATION',

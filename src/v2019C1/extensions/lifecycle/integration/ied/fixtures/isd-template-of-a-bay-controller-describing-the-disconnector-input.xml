@@ -44,6 +44,7 @@
 		</SubNetwork>
 	</Communication>
 	<IED manufacturer="ISSUER" name="SPECIFICATION" uuid="a0000000-0000-4000-8000-000000000030">
+		<Services><ReportSettings datSet="Conf"/><GSESettings datSet="Conf"/><SMVSettings datSet="Conf"/><LogSettings datSet="Conf"/></Services>
 		<AccessPoint name="AP1" uuid="a0000000-0000-4000-8000-000000000031">
 			<Server>
 				<Authentication/>
