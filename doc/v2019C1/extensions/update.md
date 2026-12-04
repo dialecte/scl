@@ -637,13 +637,16 @@ out is fixed (`Fix`): the newer file's attribute is written as any change, which
 A name plate revision (`paramRev`, `valRev` of `NamPlt`) only rises: the newer file's, lower than the project's, is listed
 in `keptTextChange` with reason `revision-only-rises` and not written.
 
-A value the project kept different from the newer file's (a setting or configuration value the project may set) is a
-change made in the configuration, and the update raises the revisions counting it : for each
-logical node whose result holds a `SE` or `SP` value differing from the file's, its `NamPlt` `paramRev` becomes the
-project's when already above the file's, else the file's plus 10000; a `CF` value does the same on `valRev`. The `LN0`
-of the logical device rises with it. A revision the name plate does not state is never created (the attribute is
-optional), and a value the consumer took over, written as the file's, raises nothing. The raise is written by the apply
-after the walk, so the report lists the file's revision as the change, not the raised one.
+A value the project kept different from the newer file's (a setting or configuration value the project may set), while
+the update writes other values counted by the same revision (the file's, a take-over, an added one, one the device
+fixes), makes a new parameter set, and the update raises the revisions counting it: for each logical node holding such
+a value, its `NamPlt` `paramRev` (values of functional constraint `SE`, `SP` or `SG`) or `valRev` (`CF`) becomes the
+greater of the project's and the file's, plus 10000, and the `LN0` of the logical device rises with it. The report
+lists the raised revision as the change (`textChange.after`), as the apply writes it. When the update writes none of
+those values, the project's values stay as they were, and so does the revision: it is listed in `keptTextChange` with
+reason `parameters-unchanged`. A revision the name plate does not state, or one that is not a whole number, is left as
+it is, and a value the consumer took over, written as the file's, is not a kept difference. The constraint of a value
+in a structure is its data attribute's.
 
 A fork keeps none of them: the other version's values follow (its names do too), listed as any change, so a
 take-over in a fork names no value the project keeps and is refused with `TAKE_OVER_NOT_OFFERED`.

@@ -91,7 +91,7 @@
 		<LNodeType id="P1_XCBR" lnClass="XCBR"><DO name="Pos" type="P1_POS"/></LNodeType>
 		<LNodeType id="P1_PTRC" lnClass="PTRC"><DO name="Beh" type="P1_ENS"/></LNodeType>
 		<LNodeType id="P1_LGOS" lnClass="LGOS"><DO name="Beh" type="P1_ENS"/></LNodeType>
-		<DOType id="P1_LPL" cdc="LPL"><DA name="paramRev" fc="SP" bType="INT32" valKind="RO"/></DOType>
+		<DOType id="P1_LPL" cdc="LPL"><DA name="paramRev" fc="ST" bType="INT32" valKind="RO"/></DOType>
 		<DOType id="P1_ENS" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
 		<DOType id="P1_POS" cdc="DPC">
 			<DA name="stVal" fc="ST" bType="INT32"/>

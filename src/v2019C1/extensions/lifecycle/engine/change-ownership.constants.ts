@@ -105,8 +105,19 @@ export const CONTROL_BLOCK_SETTINGS: ReadonlyMap<string, ControlBlockSettings> =
 /** What a setting says when the system tool may configure it: `Conf`, or `Dyn` (also at run time). */
 export const CONFIGURABLE_SETTING_VALUES: ReadonlySet<string> = new Set(['Conf', 'Dyn'])
 
+/**
+ * The name plate revision counting the values of a functional constraint: setting values (`SE`, `SP`, and the setting
+ * groups `SG`) count in `paramRev`, configuration values (`CF`) in `valRev`.
+ */
+export const REVISION_OF_CONSTRAINT: ReadonlyMap<string, string> = new Map([
+	['SE', 'paramRev'],
+	['SP', 'paramRev'],
+	['SG', 'paramRev'],
+	['CF', 'valRev'],
+])
+
 /** The name plate data attributes counting what changed: they only rise. */
-export const NAME_PLATE_REVISIONS: ReadonlySet<string> = new Set(['paramRev', 'valRev'])
+export const NAME_PLATE_REVISIONS: ReadonlySet<string> = new Set(REVISION_OF_CONSTRAINT.values())
 
 /** Every attribute of an element, in a policy's `configurable`. */
 export const EVERY_ATTRIBUTE = '*'

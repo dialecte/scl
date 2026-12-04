@@ -84,3 +84,9 @@ export type ReadOwnershipPolicyParams = {
 	sourceTree: AnyTreeRecord
 	capabilities: IedCapabilities
 }
+
+/** What the policy holds for a node and below it: the configurable settings by source record id, the revision values. */
+export type PolicyParts = {
+	configurable: [string, ReadonlySet<string>][]
+	revisionValues: string[]
+}

@@ -266,6 +266,7 @@ export async function diff(params: {
 		matchKey,
 		takeOver: diffPolicy.takeOver,
 		namesFollow,
+		matches: byKey.matches,
 	})
 	// a fork of the file itself: the re-target scope the update holds, read once at its entry
 	const retargetUuids = 'holds' in removalBase ? removalBase.holds : undefined

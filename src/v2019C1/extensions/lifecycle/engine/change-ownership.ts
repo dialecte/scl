@@ -19,6 +19,7 @@ import type {
 	IedCapabilities,
 	OwnershipClass,
 	OwnershipPolicy,
+	PolicyParts,
 	ReadOwnershipPolicyParams,
 } from './change-ownership.types'
 import type { AnyTreeRecord } from '@dialecte/core'
@@ -48,8 +49,10 @@ export function readIedCapabilities(params: { sourceTree: AnyTreeRecord }): IedC
 			.map((element): [string, AnyTreeRecord] => [level, element]),
 	)
 	return {
-		namesLogicalDevices: services.some(([, element]) =>
-			element.tree.some((service) => service.tagName === 'ConfLdName'),
+		// the services of the IED itself: an access point's own list does not give the IED the right to name its devices
+		namesLogicalDevices: services.some(
+			([level, element]) =>
+				level === '' && element.tree.some((service) => service.tagName === 'ConfLdName'),
 		),
 		configurableSettings: new Map(
 			services.map(([level, element]) => [level, configurableOf({ services: element })]),
@@ -90,11 +93,6 @@ export function readOwnershipPolicy(params: ReadOwnershipPolicyParams): Ownershi
 		configurable: new Map(parts.configurable),
 		revisionValues: new Set(parts.revisionValues),
 	}
-}
-
-type PolicyParts = {
-	configurable: [string, ReadonlySet<string>][]
-	revisionValues: string[]
 }
 
 /** What the policy holds for a node and below it, each part read from the tree as held. */

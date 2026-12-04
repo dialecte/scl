@@ -4,7 +4,6 @@ import { findDeletedDataReferrers, writeDeletedDataReferrers } from './deleted-d
 import { matchChild } from './match-child'
 import { collectUuids, indexByMatchKey } from './match-key'
 import { findMovedInAdded, movableSourceUuids, topmostBelow, writeMoves } from './moved'
-import { raiseNamePlateRevisions } from './name-plate-revisions'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
 import { createPairingMemo } from './pairing-memo'
 import { walkedChildrenOf } from './private-wrapper-walk'
@@ -39,6 +38,7 @@ import { readAttribute } from '@/v2019C1/helpers'
 
 import type { ConfRevBumpQueue } from './data-set-order.types'
 import type { AcceptedIds, CollisionOverrides } from './decide.types'
+import type { TextChange } from './diff.types'
 import type { ChildMatch, PinnedMatches } from './match-child.types'
 import type { PendingMove } from './moved.types'
 import type { KeyPairings } from './pair-by-key.types'
@@ -271,6 +271,7 @@ export async function reconcile(
 		matchKey,
 		takeOver: params.takeOver,
 		namesFollow: params.namesFollow,
+		matches: byKey.matches,
 	})
 	// a fork: the references the newer revision re-targets onto an element the document now holds
 	// a fork of the file itself: the re-target scope the update holds, read once at its entry, as the report read it
@@ -384,17 +385,6 @@ export async function reconcile(
 	}
 	// what the template drops, or the project's own element whose removal is accepted, frees the key it held
 	await assertNoPendingCollision(tx, { pending: pendingCollisions })
-	// a value the project kept different from the template's raises the name plate revisions of its logical node
-	const finalTree =
-		valueOwnership.settableValues.size > 0 ? await tx.any.getTree(instanceRootRef) : undefined
-	if (finalTree)
-		await raiseNamePlateRevisions(tx, {
-			sourceTree,
-			instanceTree: finalTree,
-			matches: byKey.matches,
-			settableValues: valueOwnership.settableValues,
-		})
-
 	// an entry a data set written again in order copied is named by its copy
 	return {
 		cloneMappings: remapCopies({ mappings: added, movedIds: confRevBumps.movedIds() }),
@@ -1017,7 +1007,9 @@ async function updateMatchedAttributes(
 		// typed string-only, so cast the dynamic map (matches the repo's `as Record` pattern).
 		await tx.any.update(instanceRecord, {
 			...(changesAttributes ? { attributes: updates as Record<string, string> } : {}),
-			...(textChange ? { value: sourceNode.value } : {}),
+			...(textChange
+				? { value: writtenText({ sourceNode, textChange, ownership: params.valueOwnership }) }
+				: {}),
 		})
 	}
 	await listTypeFollower(tx, {
@@ -1082,4 +1074,16 @@ function withoutIds(params: {
 		...accepted,
 		instanceIds: new Set([...accepted.instanceIds].filter((id) => !ids.has(id))),
 	}
+}
+
+/** The text written for a text the template changed: the template's, or the project's name plate revision raised. */
+function writtenText(params: {
+	sourceNode: AnyTreeRecord
+	textChange: TextChange
+	ownership: ValueOwnership
+}): string {
+	const { sourceNode, textChange, ownership } = params
+	return ownership.revisionRaises.get(sourceNode.id)?.kind === 'raise'
+		? textChange.after
+		: sourceNode.value
 }

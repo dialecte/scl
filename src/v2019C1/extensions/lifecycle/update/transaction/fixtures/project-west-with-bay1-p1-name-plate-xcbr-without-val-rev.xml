@@ -1,4 +1,4 @@
-<!-- Project West: BAY1_P1 as placed from version 1, its LLN0 and XCBR name plates and the values the project set stated as the case names. -->
+<!-- Project West: BAY1_P1 as placed from version 1, its LLN0 and XCBR name plates and the values the project set stated as the case names. XCBR states no valRev. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
 	<Header id="West" fileType="SCD" uuid="f0000000-0000-4000-8000-000000000101" version="1" revision="A"/>
 	<Communication>
@@ -33,6 +33,7 @@
 							<DAI name="setting"><Val>1</Val></DAI>
 							<DAI name="limit"><Val>5</Val></DAI>
 							<DAI name="fixed"><Val>1</Val></DAI>
+							<DAI name="ceiling"><Val>1</Val></DAI>
 						</DOI>
 					</LN>
 					<LN lnClass="PTRC" inst="1" lnType="P1_PTRC" templateUuid="a1000000-0000-4000-8000-000000000008" uuid="b1000000-0000-4000-8000-000000000008"/>
@@ -90,12 +91,13 @@
 		<LNodeType id="P1_XCBR" lnClass="XCBR"><DO name="Pos" type="P1_POS"/><DO name="NamPlt" type="P1_LPL"/></LNodeType>
 		<LNodeType id="P1_PTRC" lnClass="PTRC"><DO name="Beh" type="P1_ENS"/></LNodeType>
 		<LNodeType id="P1_LGOS" lnClass="LGOS"><DO name="Beh" type="P1_ENS"/></LNodeType>
-		<DOType id="P1_LPL" cdc="LPL"><DA name="paramRev" fc="SP" bType="INT32" valKind="RO"/><DA name="valRev" fc="CF" bType="INT32" valKind="RO"/></DOType>
+		<DOType id="P1_LPL" cdc="LPL"><DA name="paramRev" fc="ST" bType="INT32" valKind="RO"/><DA name="valRev" fc="ST" bType="INT32" valKind="RO"/></DOType>
 		<DOType id="P1_ENS" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
 		<DOType id="P1_POS" cdc="DPC">
 			<DA name="stVal" fc="ST" bType="INT32"/>
 			<DA name="setting" fc="CF" bType="INT32" valKind="Set"/>
 			<DA name="limit" fc="SP" bType="INT32" valKind="Set"/>
+			<DA name="ceiling" fc="SP" bType="INT32" valKind="RO"/>
 			<DA name="fixed" fc="CF" bType="INT32" valKind="RO"/>
 		</DOType>
 	</DataTypeTemplates>

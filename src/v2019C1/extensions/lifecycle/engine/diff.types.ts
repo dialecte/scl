@@ -48,6 +48,7 @@ export type KeptAttributeReason =
 	| 'settable-value'
 	| 'data-flow'
 	| 'system-setting'
+	| 'parameters-unchanged'
 	| 'revision-only-rises'
 
 /** A difference the update lists but does not apply: the project keeps `before`, the template says `after`. */
