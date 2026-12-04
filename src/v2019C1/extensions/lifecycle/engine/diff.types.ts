@@ -149,6 +149,12 @@ export type DiffNode = {
 	 */
 	textChange?: TextChange
 	/**
+	 * Present on a `modified` SCL `Private` holding XML of another namespace (a vendor's) whose content differs from the
+	 * template's: the content is compared as a whole, and accepted, replaced as one change. The `Private`'s elements are
+	 * not listed one by one.
+	 */
+	contentReplaced?: true
+	/**
 	 * The template's changes the update does not apply, with why — present on a matched node (`modified` or
 	 * `unchanged`) that has any. They neither make the node `modified` nor open a decision: there is nothing to accept.
 	 */

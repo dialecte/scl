@@ -99,7 +99,7 @@ function vendorPrivates(params: {
 }
 
 describe('diff - a vendor Private pairs by its type, never by order across types', () => {
-	it('the template inserts a vendor Private of type B before the placed one of type A → B added, A unchanged', async () => {
+	it('the template inserts a vendor Private of type B before the placed one of type A, in the same SCL Private → that SCL Private modified as one change', async () => {
 		const { project, source, target } = await createSclTestProject({
 			sourceXml: templateWithA,
 			targetXml,
@@ -126,6 +126,7 @@ describe('diff - a vendor Private pairs by its type, never by order across types
 		const types = new Map<string, string>([
 			['vendor-A', 'A'],
 			['vendor-B', 'B'],
+			['private-s', 'ACME'],
 			...instancePrivates.map(function typeOf(record) {
 				const type = record.attributes.find((attribute) => attribute.name === 'type')?.value ?? ''
 				return [record.id, type] as [string, string]
@@ -145,7 +146,7 @@ describe('diff - a vendor Private pairs by its type, never by order across types
 				query: target.document.query as Core.Query<Config>,
 				types,
 			}).sort(),
-		).toEqual(['added B', 'unchanged A'])
+		).toEqual(['modified ACME'])
 	})
 
 	it('the template changes the text of the placed vendor Private, the change accepted and applied → the project’s vendor Private holds the new text', async () => {

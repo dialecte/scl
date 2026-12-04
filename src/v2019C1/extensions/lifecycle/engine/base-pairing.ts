@@ -1,5 +1,6 @@
 import { indexByMatchKey, collectUuids } from './match-key'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
+import { walkedChildrenOf } from './private-wrappers'
 
 import { throwDialecteError } from '@dialecte/core'
 
@@ -145,7 +146,7 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 	const deletedButChanged = new Set<string>()
 	const pendingTheirs = [theirsTree]
 	for (let node = pendingTheirs.pop(); node; node = pendingTheirs.pop()) {
-		for (const child of node.tree) {
+		for (const child of walkedChildrenOf({ node })) {
 			const baseId = theirsToBase.get(child.id)
 			const projectId = baseId ? baseToProject.get(baseId) : undefined
 			const baseNode = baseId ? baseById.get(baseId) : undefined
@@ -167,7 +168,7 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 	const removedButChanged = new Set<string>()
 	const pendingProject = [projectTree]
 	for (let node = pendingProject.pop(); node; node = pendingProject.pop()) {
-		for (const child of node.tree) {
+		for (const child of walkedChildrenOf({ node })) {
 			const baseId = projectToBase.get(child.id)
 			const baseNode = baseId ? baseById.get(baseId) : undefined
 			// no base element: the project's own, nothing tells it was dropped
@@ -184,6 +185,7 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 
 	return {
 		projectToBase,
+		baseById,
 		theirsToBase,
 		pinned,
 		keyPairings: composeKeyPairings({
@@ -266,8 +268,8 @@ function composeKeyPairings(params: ComposeKeyPairingsParams): BasePairing['keyP
 export function subtreeChanged(params: SubtreeChangedParams): boolean {
 	const { from, to, pairs } = params
 	if (differsInContent({ from, to })) return true
-	const fromChildren = from.tree.filter(isCompared)
-	const toChildren = to.tree.filter(isCompared)
+	const fromChildren = walkedChildrenOf({ node: from }).filter(isCompared)
+	const toChildren = walkedChildrenOf({ node: to }).filter(isCompared)
 	const reached = new Set<string>()
 	for (const child of fromChildren) {
 		const counterpartId = pairs.get(child.id)

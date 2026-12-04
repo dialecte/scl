@@ -134,14 +134,14 @@ describe('fsd update: the text of an element is compared and reconciled like an 
 				'//default:Function[@name="Prot"]/default:Private[@type="ACME"][text()="v1"]',
 			],
 		},
-		'the template gains a flag of a tool, without text: nothing listed': {
+		'the template gains a flag of a tool, without text: listed added, and written': {
 			sourceXml,
 			targetXml,
 			newerText: 'v1',
 			gainedVendorData: { type: 'ACME-FLAG', text: ' ' },
-			expectedGroups: [],
+			expectedGroups: ['added Private'],
 			expectedTextChanges: [],
-			unexpectedQueries: ['//default:Function[@name="Prot"]/default:Private[@type="ACME-FLAG"]'],
+			expectedQueries: ['//default:Function[@name="Prot"]/default:Private[@type="ACME-FLAG"]'],
 		},
 		'the project deleted its copy, keeping data of another tool: the copy is added again, the other left as it is':
 			{

@@ -1,5 +1,7 @@
 import { TRANSPARENT_ELEMENT_NAMESPACES } from './transparent-elements.constants'
 
+import { declaredNamespaces } from '@dialecte/core/utils'
+
 import { SCL_DIALECTE_CONFIG } from '@/v2019C1/config/dialecte.config'
 
 /**
@@ -24,4 +26,21 @@ export function isOwnTransparentElement(params: {
 }): boolean {
 	const { record } = params
 	return TRANSPARENT_ELEMENT_NAMESPACES.get(record.tagName)?.has(record.namespace.uri) ?? false
+}
+
+/**
+ * Whether an element is of a namespace the definition does not declare for its tag: a vendor's element, which the
+ * dialecte does not interpret.
+ *
+ * @intent tell a vendor's XML from the elements the definition knows, decide whether a Private holds the dialecte's own content
+ */
+export function isForeignElement(params: {
+	record: { tagName: string; namespace: { uri: string } }
+}): boolean {
+	const { record } = params
+	return !declaredNamespaces({ dialecteConfig: SCL_DIALECTE_CONFIG, tagName: record.tagName }).some(
+		function declaresIt(namespace) {
+			return namespace.uri === record.namespace.uri
+		},
+	)
 }

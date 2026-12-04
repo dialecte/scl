@@ -30,8 +30,9 @@ function functionHolding(params: {
 	idPrefix: string
 }): string {
 	const { uuidOf, lineage, inFunction, inLabels, idPrefix } = params
-	const identity = (name: string) =>
-		lineage ? `uuid="${name}-inst" templateUuid="${uuidOf(name)}"` : `uuid="${uuidOf(name)}"`
+	function identity(name: string): string {
+		return lineage ? `uuid="${name}-inst" templateUuid="${uuidOf(name)}"` : `uuid="${uuidOf(name)}"`
+	}
 	return /* xml */ `
 		<Function name="Breaker" ${identity('fn')} ${id}="${idPrefix === 's' ? 'fn-src' : 'fn-inst'}">
 			${inFunction}
@@ -52,7 +53,9 @@ function functionHolding(params: {
 	`
 }
 
-const uuidOf = (name: string) => `${name}-src-uuid`
+function uuidOf(name: string): string {
+	return `${name}-src-uuid`
+}
 
 function sourceXml(params: { inFunction: string; inLabels: string }): string {
 	return /* xml */ `
@@ -82,11 +85,6 @@ function targetXml(params: { inFunction: string; inLabels: string }): string {
 		</SCL>
 	`
 }
-
-const toolLabel = (name: string) =>
-	/* xml */ `<${TOOL.prefix}:Info name="${name}" ${id}="info-${name}"/>`
-const toolWrapper = (content: string, wrapperId: string) =>
-	/* xml */ `<Private type="${TOOL.wrapperType}" ${id}="${wrapperId}">${content}</Private>`
 
 async function update(params: {
 	source: { inFunction: string; inLabels: string }
@@ -140,10 +138,13 @@ function assertWrappedInToolWrapper(params: {
 describe('update: what the template holds in a wrapper lands in the instance wrapper of its type', () => {
 	it('a labels element gains a tool element in a wrapper the instance lacks: the wrapper is made, of the same type', async () => {
 		const { xml, groups } = await update({
-			source: { inFunction: '', inLabels: toolWrapper(toolLabel('a'), 's-tool') },
+			source: {
+				inFunction: '',
+				inLabels: /* xml */ `<Private type="Tool-Layout" ${id}="s-tool"><eTool:Info name="a" ${id}="info-a"/></Private>`,
+			},
 			target: { inFunction: '', inLabels: '' },
 		})
-		expect(groups, 'the element the template gained').toEqual(['added Info'])
+		expect(groups, 'the element the template gained').toEqual(['added Private'])
 		assertWrappedInToolWrapper({ xml, parentLocalName: 'Labels', name: 'a' })
 	})
 
@@ -151,16 +152,22 @@ describe('update: what the template holds in a wrapper lands in the instance wra
 		const { xml } = await update({
 			source: {
 				inFunction: '',
-				inLabels: toolWrapper(`${toolLabel('a')}${toolLabel('b')}`, 's-tool'),
+				inLabels: /* xml */ `<Private type="Tool-Layout" ${id}="s-tool"><eTool:Info name="a" ${id}="info-a"/><eTool:Info name="b" ${id}="info-b"/></Private>`,
 			},
-			target: { inFunction: '', inLabels: toolWrapper(toolLabel('a'), 't-tool') },
+			target: {
+				inFunction: '',
+				inLabels: /* xml */ `<Private type="Tool-Layout" ${id}="t-tool"><eTool:Info name="a" ${id}="info-a"/></Private>`,
+			},
 		})
 		assertWrappedInToolWrapper({ xml, parentLocalName: 'Labels', name: 'b' })
 	})
 
 	it("a labels element gains a tool element, the instance holding another tool's wrapper only: a wrapper of its type is made", async () => {
 		const { xml } = await update({
-			source: { inFunction: '', inLabels: toolWrapper(toolLabel('a'), 's-tool') },
+			source: {
+				inFunction: '',
+				inLabels: /* xml */ `<Private type="Tool-Layout" ${id}="s-tool"><eTool:Info name="a" ${id}="info-a"/></Private>`,
+			},
 			target: {
 				inFunction: '',
 				inLabels: `<Private type="Other-Tool" ${id}="t-other-tool">other data</Private>`,
@@ -174,7 +181,7 @@ describe('update: what the template holds in a wrapper lands in the instance wra
 		const { xml } = await update({
 			source: {
 				inFunction: '',
-				inLabels: toolWrapper(`${toolLabel('a')}${toolLabel('b')}`, 's-tool'),
+				inLabels: /* xml */ `<Private type="Tool-Layout" ${id}="s-tool"><eTool:Info name="a" ${id}="info-a"/><eTool:Info name="b" ${id}="info-b"/></Private>`,
 			},
 			target: { inFunction: '', inLabels: '' },
 		})
@@ -184,7 +191,10 @@ describe('update: what the template holds in a wrapper lands in the instance wra
 
 	it('a function gains a tool element in a wrapper: the wrapper is made under the function, of the same type', async () => {
 		const { xml } = await update({
-			source: { inFunction: toolWrapper(toolLabel('c'), 's-tool'), inLabels: '' },
+			source: {
+				inFunction: /* xml */ `<Private type="Tool-Layout" ${id}="s-tool"><eTool:Info name="c" ${id}="info-c"/></Private>`,
+				inLabels: '',
+			},
 			target: { inFunction: '', inLabels: '' },
 		})
 		assertWrappedInToolWrapper({ xml, parentLocalName: 'Function', name: 'c' })
