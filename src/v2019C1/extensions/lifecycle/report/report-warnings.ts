@@ -89,7 +89,7 @@ function identityChangeOf(params: {
  */
 function reportNodes(report: DiffReport): NodeVisit[] {
 	const pending: NodeVisit[] = report.instances.flatMap((instance) =>
-		[instance.tree, ...instance.groups.flatMap(groupNodes)].map((node) => ({
+		[instance.tree, ...instance.groups.flatMap(listedNodes)].map((node) => ({
 			node,
 			startedFrom: instance.correlation === 'started-from',
 		})),
@@ -190,7 +190,7 @@ function keysPairedWarning(nodes: readonly DiffNode[]): ReportWarning[] {
 }
 
 /** The nodes a group lists: its primary and its companions. */
-function groupNodes(group: DecisionGroup): DiffNode[] {
+function listedNodes(group: DecisionGroup): DiffNode[] {
 	return [group.primary, ...group.companions]
 }
 

@@ -21,6 +21,7 @@ import { resolvePlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engin
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { assertTakeOversOffered } from '@/v2019C1/extensions/lifecycle/engine/value-ownership'
 import { compareFileIdentity } from '@/v2019C1/extensions/lifecycle/file-identity'
+import { markChangeOwnership } from '@/v2019C1/extensions/lifecycle/layers/ied/change-ownership'
 import { assertInputProposalsOffered } from '@/v2019C1/extensions/lifecycle/layers/ied/input-proposals'
 import { listOtherIedImpacts } from '@/v2019C1/extensions/lifecycle/layers/ied/other-ied-impacts'
 import { assertMappingsCoherent, createReportPass } from '@/v2019C1/extensions/lifecycle/mapping'
@@ -177,6 +178,14 @@ export async function report(
 	if (otherIedImpacts.length > 0) {
 		report.otherIedImpacts = otherIedImpacts
 		report.needsDecisions = true
+	}
+	// who owns each change of an IED update, once its groups and what they reach are listed: information only
+	if (target.verb === 'ied') {
+		await markChangeOwnership(query, {
+			report,
+			sourceQuery: target.sourceQuery,
+			fileType: reportTarget.fileType,
+		})
 	}
 
 	// a mapping nothing is decided for is the consumer's to choose before anything is written
