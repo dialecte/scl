@@ -100,19 +100,38 @@ function writesAllowedInFixIed(params: { plan: RegistrationPlan }): boolean {
 	return plan.kind === 'add-client' && plan.container !== undefined
 }
 
-/** Refused when the registration the plan needs cannot be written: no free client instance, or a fix publisher it may not be written in. */
+/** Refused when the registration the plan needs cannot be written: no free client instance, no client address, or a fix publisher it may not be written in. */
 export function guardRegistration(params: {
 	plan: RegistrationPlan
 	extRef: Scl.Ref<'ExtRef'>
 	controlBlock: ControlBlockNode
+	/** The publisher is a fix IED the project exported itself (see `isOwnFixIed`). */
+	exported: boolean
 }): void {
-	const { plan, extRef, controlBlock } = params
+	const { plan, extRef, controlBlock, exported } = params
 	invariant(
 		plan.kind !== 'full',
 		refusalOf({
 			extRef,
 			reason: 'rpt-enabled-full',
 			detail: `the <${controlBlock.record.tagName}> has no free client instance`,
+		}),
+	)
+	invariant(
+		plan.kind !== 'unaddressable',
+		refusalOf({
+			extRef,
+			reason: 'client-not-addressable',
+			detail: `the logical node holding the <ExtRef> "${extRef.id}" has no address a <ClientLN> can name`,
+		}),
+	)
+	invariant(
+		!(exported && plan.kind === 'add-client'),
+		refusalOf({
+			extRef,
+			reason: 'publisher-owner-fix',
+			detail:
+				'the <IED> holding the control block is a fix IED of this project: it takes no client in its report control blocks',
 		}),
 	)
 	invariant(

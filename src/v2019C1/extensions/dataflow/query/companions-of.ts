@@ -1,3 +1,4 @@
+import { companionsWhere } from './companions-where'
 import { createDataflowContext } from './dataflow-context'
 import { describeDocument } from './describe-document'
 import { resolveControlBlock } from './resolve-control-block'
@@ -5,9 +6,6 @@ import { resolveSignalLogicalNode } from './resolve-signal-logical-node'
 import { signalsByElement } from './signals-by-element'
 
 import { invariant } from '@dialecte/core/utils'
-
-import { DATA_OBJECT_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
-import { readAttribute } from '@/v2019C1/helpers'
 
 import type { CompanionsOfParams, CompanionsParams } from './companions-of.types'
 import type { IedNode } from './ied-section.types'
@@ -41,6 +39,7 @@ export async function companionsOf(
 	return companions.map((companion) => companion.ref)
 }
 
+// dialecte-allow shared-export-changed: only its loop moved to `companionsWhere`, its behaviour is the same
 /** The companions of an ExtRef among the ExtRefs of its logical node (see {@link companionsOf}), in document order. */
 export async function companionsIn(params: CompanionsParams): Promise<IedNode<'ExtRef'>[]> {
 	const { context, extRef, inLogicalNode, signalOf } = params
@@ -49,20 +48,16 @@ export async function companionsIn(params: CompanionsParams): Promise<IedNode<'E
 	const publisher = await resolveSignalLogicalNode({ element: extRef, context })
 	if (!controlBlock || !publisher) return []
 
-	const signal = signalOf.get(extRef.record.id)?.id
-	const dataObject = readAttribute({ record: extRef.record, name: DATA_OBJECT_ATTRIBUTE })
-	const companions: IedNode<'ExtRef'>[] = []
-	for (const candidate of inLogicalNode) {
-		if (candidate.record.id === extRef.record.id || candidate.ln?.id !== extRef.ln.id) continue
-		const linked = signalOf.get(candidate.record.id)?.id
-		if (linked !== undefined && linked !== signal) continue
-		if (readAttribute({ record: candidate.record, name: DATA_OBJECT_ATTRIBUTE }) !== dataObject)
-			continue
+	async function namesControlBlock(candidate: IedNode<'ExtRef'>): Promise<boolean> {
 		const candidateBlock = await resolveControlBlock({ extRef: candidate, context })
-		if (candidateBlock?.record.id !== controlBlock.record.id) continue
-		const candidatePublisher = await resolveSignalLogicalNode({ element: candidate, context })
-		if (candidatePublisher?.record.id !== publisher.record.id) continue
-		companions.push(candidate)
+		return candidateBlock?.record.id === controlBlock?.record.id
 	}
-	return companions
+	return companionsWhere({
+		context,
+		extRef,
+		signalOf,
+		publisher,
+		candidates: inLogicalNode,
+		accepts: namesControlBlock,
+	})
 }

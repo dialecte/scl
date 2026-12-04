@@ -14,8 +14,9 @@ export const GCB = { tagName: 'GSEControl', id: 'gcb' } as const
 export const GCB2 = { tagName: 'GSEControl', id: 'gcb2' } as const
 export const SMV = { tagName: 'SampledValueControl', id: 'smv' } as const
 export const RCB = { tagName: 'ReportControl', id: 'rcb' } as const
+export const RCB_NONE = { tagName: 'ReportControl', id: 'rcb-none' } as const
 
-type ControlBlockRef = typeof GCB | typeof GCB2 | typeof SMV | typeof RCB
+type ControlBlockRef = typeof GCB | typeof GCB2 | typeof SMV | typeof RCB | typeof RCB_NONE
 
 /** A subscribe result with every element named by its `dev:db-id`; a registration created is named `new <tag>`. */
 export type SubscribeResultIds = {

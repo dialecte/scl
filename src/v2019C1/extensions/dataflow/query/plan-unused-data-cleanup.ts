@@ -308,6 +308,7 @@ export function dataSetNamed(params: {
 	)
 }
 
+// dialecte-allow shared-export-changed: unchanged, now also read by the subscribe verb to give an ExtRef the address of its entry
 /** Whether a data-set entry holds what an ExtRef names: the same logical node and data object, a data attribute left out matching any. */
 export function readsFcda(params: { reader: IedNode<'ExtRef'>; fcda: IedNode<'FCDA'> }): boolean {
 	const reader = readAttributes({

@@ -10,13 +10,16 @@ export type RegistrationPlan =
 	| { kind: 'widen'; registration: IedNode<'IEDName'> }
 	/** A new `IEDName`; `apRef` is the access point an existing registration of the subscriber names, else to choose. */
 	| { kind: 'add-iedname'; apRef: string | undefined }
-	/** A new `ClientLN` of the logical node `parts` name, in `container` (an `RptEnabled` to create when absent). */
+	/** A new `ClientLN` of the logical node `parts` name (and `lnUuid`, when it has one), in `container` (an `RptEnabled` to create when absent). */
 	| {
 			kind: 'add-client'
 			apRef: string | undefined
 			container: Scl.Ref<'RptEnabled'> | undefined
 			parts: TupleTargetParts
+			lnUuid: string | undefined
 	  }
+	/** The logical node of the ExtRef has no address a `ClientLN` can name. */
+	| { kind: 'unaddressable' }
 	/** The report control block serves its clients already. */
 	| { kind: 'full' }
 

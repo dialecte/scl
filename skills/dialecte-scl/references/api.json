@@ -376,7 +376,7 @@
 				"the ExtRefs implementing the same data object signal",
 				"the stVal and q companions of an ExtRef"
 			],
-			"declaredAt": "src/v2019C1/extensions/dataflow/query/companions-of.ts:24"
+			"declaredAt": "src/v2019C1/extensions/dataflow/query/companions-of.ts:22"
 		},
 		{
 			"path": "doc.query.dataflow.crossing",
@@ -1100,13 +1100,13 @@
 			"root": "tx",
 			"otherRoutes": [],
 			"signature": "(params: SubscribeParams) => Promise<SubscribeResult>",
-			"summary": "Transaction extension: binds an ExtRef to a control block of its publisher, with the ExtRefs implementing the same data object in its logical node unless `withCompanions: false`, and registers the subscriber on the control block. The ExtRef gets the service of the control block, the names (and uuid) of the control block and, when the logical node of its data has a uuid, that uuid; its internal address and expected data are left as they are. The registration is one per subscriber: an `IEDName` for the IED of a GOOSE / SV control block (one naming only another logical device or node of the IED is widened to the IED), a `ClientLN` for the logical node of a report, none past `RptEnabled@max`. It names the access point of the subscriber on the subnetwork of the publisher's connection, else the result lists what to decide (`mustDecide`) and nothing is written. The configuration revision and the data set are never changed: the data must be in the data set already. Binding an ExtRef already bound to the control block writes nothing. Refused, nothing written, as `DATAFLOW_SUBSCRIBE_REFUSED` says.",
+			"summary": "Transaction extension: binds an ExtRef to a control block of its publisher, with the ExtRefs implementing the same data object in its logical node unless `withCompanions: false`, and registers the subscriber on the control block. The ExtRef gets the service of the control block, the names (and uuid) of the control block and, when the logical node of its data has a uuid, that uuid; its internal address and expected data are left as they are. The registration is one per subscriber: an `IEDName` for the IED of a GOOSE / SV control block (one naming only another logical device or node of the IED is widened to the IED), a `ClientLN` (with the uuid of its logical node) for the logical node of a report, none past `RptEnabled@max`, none in a report control block of a fix IED the project exported itself. It names the access point of the subscriber on the subnetwork of the publisher's connection (the best available one of the import rule), else the result lists what to decide (`mustDecide`) and nothing is written. The configuration revision and the data set are never changed: the data must be in the data set already. Binding an ExtRef already bound to the control block writes nothing. Refused, nothing written, as `DATAFLOW_SUBSCRIBE_REFUSED` says.",
 			"intents": [
 				"subscribe an ExtRef to a control block",
 				"bind an input to GOOSE/SV/report data",
 				"register a subscriber on a control block"
 			],
-			"declaredAt": "src/v2019C1/extensions/dataflow/transaction/subscribe.ts:29"
+			"declaredAt": "src/v2019C1/extensions/dataflow/transaction/subscribe.ts:32"
 		},
 		{
 			"path": "tx.dataflow.unlink",

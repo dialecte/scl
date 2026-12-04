@@ -328,6 +328,9 @@ also clears the data an `ExtRef` names.
   `srcPrefix`, `srcLNClass`, `srcLNInst`, `srcCBName`, the left-out ones not written) and its `srcCBUuid` when it has one;
   its `lnUuid` too when the logical node of its data has a uuid and it holds none. Its internal address, description and
   expected data (`pXxx`) stay: it needs no `intAddr`. The `pLN`, `pDO`, `pDA` and `pServT` it holds are never written.
+  An `ExtRef` naming no IED gets the `iedName` of the publisher, and the logical node and data address of the data-set
+  entry it reads when it holds none (`ldInst`, `prefix`, `lnClass`, `lnInst`, `doName`, `daName`); one naming another IED
+  is refused (`not-the-publisher`).
 - **The data.** The control block's data set must hold the data the `ExtRef` names already: `subscribe` never writes a
   data-set entry and never changes a `confRev`. Companions whose data the data set does not hold are not bound.
 - **The registration.** One per subscriber, never a second. On a GOOSE or sampled value control block, one `IEDName` for
@@ -336,12 +339,24 @@ also clears the data an `ExtRef` names.
   the IED (its `ldInst`, `prefix`, `lnClass`, `lnInst` and their uuids cleared, its `apRef` kept), and listed `widened`.
   On a report control block, one `ClientLN` for the logical node of the `ExtRef`, appended to its `RptEnabled` (its
   position is its instance number); none when a `ClientLN` names that logical node already. The `RptEnabled` is created
-  with `max="1"` when the control block has none; a client past its `max` (1 when absent) is refused.
-- **The access point.** The `apRef` is the one an existing registration of the subscriber names; else the access point
-  of the first `ConnectedAP` of the subscriber on the `SubNetwork` of the publisher's `ConnectedAP` holding the `GSE` /
-  `SMV` of the control block (for a report, the one of the access point serving it). When that does not settle it (no
-  Communication, the publisher not found there, the subscriber not on that subnetwork), nothing is written and the
-  result lists it in `mustDecide`, with the access points of the subscriber to choose among.
+  with `max="1"` when the control block has none; a client past its `max` (1 when absent) is refused. The `ClientLN`
+  carries the `lnUuid` of the logical node when it has a uuid; a report whose logical node no address names is refused
+  (`client-not-addressable`).
+- **A fix publisher.** The IED of a publisher with the engineering right `fix` is never written but for the free control
+  block instances: a new `IEDName` in a GOOSE / sampled value control block, a new `ClientLN` in a `RptEnabled` it holds
+  already within its `max`. Whose IED it is decides the clients: its `owner` is the project whose Header id it names,
+  the project holding the IED (the Header id of its file) when it names none. On an IED of the project itself, the one
+  that exported it, no client is added to its report control blocks (`publisher-owner-fix`); an `IEDName` is. On an IED
+  of another project (the importing side), both are. For a client the standard's table of the actions allowed on an exported
+  IED is followed over its general rule that the exported parts of an IED stay as they are.
+  A registration to widen, or a `RptEnabled` to create, in a fix publisher is refused (`publisher-eng-right-fix`).
+- **The access point.** The `apRef` is the one an existing registration of the subscriber names; else the best available
+  one, the rule the import of an earlier edition applies to an `apRef` left out: the access point of the first
+  `ConnectedAP` of the subscriber on the `SubNetwork` of the publisher's `ConnectedAP` holding the `GSE` / `SMV` of the
+  control block (for a report, the one of the access point serving it). When that does not settle it (no Communication,
+  the publisher not found there, the subscriber not on that subnetwork), nothing is written and the result lists it in
+  `mustDecide`, with the access points of the subscriber to choose among. A report served through a `ServerAt` has no
+  `ConnectedAP` of its own access point: it falls to `mustDecide` too, the safe side.
 - **Already bound.** An `ExtRef` already naming the control block is left as it is (the result is empty); one naming
   another control block is refused: unsubscribe it first.
 - **Not done here.** The supervision (`setSrcRef` of the subscriber's LGOS / LSVS) is not assigned.
@@ -359,6 +374,8 @@ A refusal is `DATAFLOW_SUBSCRIBE_REFUSED` with `meta: { reason, extRef }`, nothi
 | `data-not-in-data-set`    | the data set of the control block does not hold its data                                               |
 | `already-bound`           | it names another control block                                                                         |
 | `rpt-enabled-full`        | the report control block has no free client instance                                                   |
+| `publisher-owner-fix`     | a client would be added to a report control block of a fix IED the project itself exported (its owner) |
+| `client-not-addressable`  | the logical node of the `ExtRef` has no address a `ClientLN` can name                                  |
 
 | Field           | Content                                                                                  |
 | --------------- | ---------------------------------------------------------------------------------------- |

@@ -1,9 +1,9 @@
 import {
 	CLIENTS_CONTAINER_TAG,
 	DEFAULT_MAX_CLIENTS,
-	MAX_CLIENTS_ATTRIBUTE,
 	REGISTRATION_AP_REF_ATTRIBUTE,
 } from '../constants/subscribe.constants'
+import { maxClientsOf } from './max-clients-of'
 import { REPORT_CONTROL_TAG } from './plan-subscription-bookkeeping.constants'
 import { readSubscriber } from './read-subscriber'
 import { registrationPrecision } from './registration-precision'
@@ -55,15 +55,10 @@ async function planClient(
 	const iedSection = await context.iedSection()
 	const logicalNode = iedSection.logicalNodes.find((node) => node.record.id === extRef.ln?.id)
 	const parts = logicalNode && targetTupleParts(logicalNode)
-	if (!parts) return { kind: 'none' }
+	if (!logicalNode || !parts) return { kind: 'unaddressable' }
 	const [container] = await context.query.getChildren(controlBlock.ref, CLIENTS_CONTAINER_TAG)
 	const clients = controlBlock.registrations.length
-	const max = container
-		? Number(
-				readAttribute({ record: container, name: MAX_CLIENTS_ATTRIBUTE, defaults: 'none' }) ||
-					DEFAULT_MAX_CLIENTS,
-			)
-		: DEFAULT_MAX_CLIENTS
+	const max = container ? maxClientsOf({ record: container }) : DEFAULT_MAX_CLIENTS
 	if (clients + 1 > max) return { kind: 'full' }
 	return {
 		kind: 'add-client',
@@ -71,6 +66,7 @@ async function planClient(
 		container:
 			container && ({ tagName: CLIENTS_CONTAINER_TAG, id: container.id } as Scl.Ref<'RptEnabled'>),
 		parts,
+		lnUuid: iedSection.uuidById.get(logicalNode.record.id),
 	}
 }
 

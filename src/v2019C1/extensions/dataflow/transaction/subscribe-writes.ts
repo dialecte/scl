@@ -2,12 +2,14 @@ import { EXT_REF_CONTROL_BLOCK_PAIR } from '../constants/control-blocks.constant
 import {
 	CLIENTS_CONTAINER_TAG,
 	EXT_REF_IED_ATTRIBUTE,
+	FCDA_ADDRESS_ATTRIBUTES,
 	LOGICAL_NODE_UUID_ATTRIBUTE,
 	REGISTRATION_AP_REF_ATTRIBUTE,
 	SERVICE_BY_CONTROL_BLOCK,
 	WIDENED_ATTRIBUTES,
 } from '../constants/subscribe.constants'
 import { chooseApRef } from '../query/choose-ap-ref'
+import { readsFcda } from '../query/plan-unused-data-cleanup'
 import { readConnectedAps } from '../query/read-connected-aps'
 import { tupleNamesOf } from '../query/tuple-names-of'
 
@@ -22,14 +24,19 @@ import type { SubscribeRegistration, SubscribeResult } from './subscribe.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 
-/** Binds each ExtRef to the control block: its service, the names and uuid of the control block, and the uuid of the publisher logical node when it holds none. */
+/**
+ * Binds each ExtRef to the control block: its service, the names and uuid of the control block, and the uuid of the
+ * publisher logical node when it holds none. An ExtRef naming no IED gets the publisher's, with the address of the
+ * data-set entry it reads where it holds none.
+ */
 export async function writeBinding(params: {
 	tx: Core.Transaction<Config>
 	binding: readonly IedNode<'ExtRef'>[]
 	controlBlock: ControlBlockNode
+	entries: readonly IedNode<'FCDA'>[]
 	publisherUuid: string | undefined
 }): Promise<void> {
-	const { tx, binding, controlBlock, publisherUuid } = params
+	const { tx, binding, controlBlock, entries, publisherUuid } = params
 	const attributes = bindingAttributes({ controlBlock })
 	for (const node of binding) {
 		const holdsUuid = readAttribute({
@@ -41,9 +48,36 @@ export async function writeBinding(params: {
 			publisherUuid && !holdsUuid ? { [LOGICAL_NODE_UUID_ATTRIBUTE]: publisherUuid } : {}
 		// the untyped surface takes string values only
 		await tx.any.update(node.ref, {
-			attributes: { ...attributes, ...written } as Record<string, string>,
+			attributes: {
+				...attributes,
+				...publisherNames({ node, controlBlock, entries }),
+				...written,
+			} as Record<string, string>,
 		})
 	}
+}
+
+/**
+ * What an ExtRef naming no IED is given to name its publisher: the IED of the control block, and the logical node and
+ * data address of the entry it reads, for each part it leaves out. Nothing for one naming an IED already.
+ */
+function publisherNames(params: {
+	node: IedNode<'ExtRef'>
+	controlBlock: ControlBlockNode
+	entries: readonly IedNode<'FCDA'>[]
+}): Record<string, string> {
+	const { node, controlBlock, entries } = params
+	const publisher = ownIedName({ ancestry: controlBlock.ancestry })
+	if (!EXT_REF_IED_ATTRIBUTE || !publisher) return {}
+	if (readAttribute({ record: node.record, name: EXT_REF_IED_ATTRIBUTE, defaults: 'none' }))
+		return {}
+	const entry = entries.find((fcda) => readsFcda({ reader: node, fcda }))
+	const fromEntry = FCDA_ADDRESS_ATTRIBUTES.flatMap((name) => {
+		const named = entry && readAttribute({ record: entry.record, name, defaults: 'none' })
+		const held = readAttribute({ record: node.record, name, defaults: 'none' })
+		return named && !held ? [[name, named]] : []
+	})
+	return { [EXT_REF_IED_ATTRIBUTE]: publisher, ...Object.fromEntries(fromEntry) }
 }
 
 /** The attributes binding an ExtRef to a control block writes: its service, and the names and uuid of the control block. */
@@ -114,7 +148,7 @@ export async function writeRegistration(params: {
 	if (plan.kind === 'add-iedname') {
 		const created = await tx.any.addChild(controlBlock.ref, {
 			tagName: 'IEDName',
-			attributes: { [REGISTRATION_AP_REF_ATTRIBUTE]: apRef ?? '' },
+			attributes: definedOnly({ [REGISTRATION_AP_REF_ATTRIBUTE]: apRef }),
 			value: ownIedName({ ancestry: subscriber.ancestry }),
 		})
 		return [{ element: { tagName: 'IEDName', id: created.id }, effect: 'created' }]
@@ -124,7 +158,11 @@ export async function writeRegistration(params: {
 		const names = tupleNamesOf({ pair: TUPLE_REFERENCE_PAIRS.ClientLN[0], parts: plan.parts })
 		const created = await tx.any.addChild(container, {
 			tagName: 'ClientLN',
-			attributes: definedOnly({ ...names, [REGISTRATION_AP_REF_ATTRIBUTE]: apRef }),
+			attributes: definedOnly({
+				...names,
+				[REGISTRATION_AP_REF_ATTRIBUTE]: apRef,
+				[TUPLE_REFERENCE_PAIRS.ClientLN[0].attribute.uuid]: plan.lnUuid,
+			}),
 		})
 		return [{ element: { tagName: 'ClientLN', id: created.id }, effect: 'created' }]
 	}

@@ -14,6 +14,8 @@ export const SUBSCRIBE_REFUSAL_REASONS = [
 	'data-not-in-data-set',
 	'already-bound',
 	'rpt-enabled-full',
+	'publisher-owner-fix',
+	'client-not-addressable',
 ] as const
 
 /** The service an ExtRef is polled by: it has no control block to subscribe to. */
@@ -32,6 +34,8 @@ export const CLIENTS_CONTAINER_TAG = 'RptEnabled'
 
 /** The attribute of that element telling how many clients the report control block serves; absent reads this. */
 export const MAX_CLIENTS_ATTRIBUTE = 'max'
+
+/** The number of clients a `RptEnabled` without `max` serves. */
 export const DEFAULT_MAX_CLIENTS = 1
 
 /** The attribute of a registration naming the access point of the subscriber the control block reaches it by. */
@@ -57,6 +61,19 @@ export const ADDRESS_TAG_BY_CONTROL_BLOCK: ReadonlyMap<string, 'GSE' | 'SMV'> = 
 	['GSEControl', 'GSE'],
 	['SampledValueControl', 'SMV'],
 ])
+
+/** The tags of the control blocks whose registrations are `IEDName`s, not clients. */
+export const IED_NAME_PARENTS: ReadonlySet<string> = new Set(ADDRESS_TAG_BY_CONTROL_BLOCK.keys())
+
+/** The attributes through which a data-set entry names the logical node and the data an `ExtRef` reads: copied when it holds none. */
+export const FCDA_ADDRESS_ATTRIBUTES: readonly string[] = [
+	'ldInst',
+	'prefix',
+	'lnClass',
+	'lnInst',
+	'doName',
+	'daName',
+]
 
 /** The tags of the elements a `ConnectedAP` publishes a control block at. */
 export const PUBLISHED_TAGS = ['GSE', 'SMV'] as const
