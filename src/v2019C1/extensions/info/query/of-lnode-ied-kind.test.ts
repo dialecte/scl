@@ -234,7 +234,7 @@ describe('of and ofEach with the state - a source file list wrapped in a Private
 						</Substation>
 						${iedWith({
 							key: 'wrapped',
-							sourceFiles: `<Private type="vendor" ${id}="private"><vendor:IEDSourceFiles ${id}="isf-wrapped"><vendor:SclFileReference fileType="ICD" ${id}="sfr-wrapped"/></vendor:IEDSourceFiles></Private>`,
+							sourceFiles: `<Private type="vendor" ${id}="private"><vendor:Payload ${id}="payload-isf-wrapped"><IEDSourceFiles ${id}="isf-wrapped"><SclFileReference fileType="ICD" ${id}="sfr-wrapped"/></IEDSourceFiles></vendor:Payload></Private>`,
 						})}
 					</SCL>
 				`,

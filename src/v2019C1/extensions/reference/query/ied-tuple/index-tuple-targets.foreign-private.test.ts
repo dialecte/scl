@@ -14,7 +14,7 @@ import type { AnyRawRecord } from '@dialecte/core'
 
 const id = CUSTOM_RECORD_ID_ATTRIBUTE
 
-/** An IED's logical node, a copy of it in an SCL Private and one in a vendor Private (another namespace). */
+/** An IED's logical node, a vendor copy of it in a Private and one in a vendor Private (another namespace). */
 const sourceXml = /* xml */ `
 	<SCL ${ALL_XMLNS_NAMESPACES} xmlns:vendor="http://vendor.example/private-elements" ${id}="root">
 		<IED ${id}="ied" name="IED1">
@@ -37,7 +37,7 @@ const sourceXml = /* xml */ `
 `
 
 describe('indexTupleTargets - a target under any Private is vendor payload, never indexed', () => {
-	it('the IED’s logical node, a copy in an SCL Private, one in a vendor Private → the IED’s own only', async () => {
+	it('the IED’s logical node, a vendor copy in a Private, one in a vendor Private → the IED’s own only', async () => {
 		const { source } = await createSclTestProject({ sourceXml })
 		const query = source.document.query as Core.Query<Config>
 		const targets: AnyRawRecord[] = []

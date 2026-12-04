@@ -13,7 +13,7 @@ import type * as Core from '@dialecte/core'
 const id = CUSTOM_RECORD_ID_ATTRIBUTE
 
 /**
- * Two LNodes naming by uuid a logical node held as vendor payload: one in an SCL Private, one in a vendor Private
+ * Two LNodes naming by uuid a logical node held as vendor payload: one in a Private, one in a vendor Private
  * (another namespace); their names name nothing.
  */
 const sourceXml = /* xml */ `
@@ -48,7 +48,7 @@ const sourceXml = /* xml */ `
 `
 
 describe('the import - an LNode never follows a logical node in vendor payload, under any Private', () => {
-	it('LNodes naming by uuid a copy in an SCL Private and one in a vendor Private → both left as read', async () => {
+	it('LNodes naming by uuid a vendor copy in a Private and one in a vendor Private → both left as read', async () => {
 		const { source } = await createSclTestProject({
 			sourceXml,
 			allowIncoherentReferences: 'the LNodes name vendor payload by uuid, the case read',

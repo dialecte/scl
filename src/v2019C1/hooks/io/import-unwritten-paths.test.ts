@@ -45,8 +45,7 @@ describe('import of a reference holding a uuid whose path cannot be written from
 								<${bd}:FunctionCatRef functionUuid="${ELSEWHERE}" ${id}="ref"/>
 							</${bd}:FunctionCategory>
 						</Private>
-						<VoltageLevel name="V1"><Bay name="B1" uuid="${B1}"/>
-						</VoltageLevel>
+						<VoltageLevel name="V1"><Bay name="B1" uuid="${B1}"/></VoltageLevel>
 						<Function name="F1" uuid="${F1}"/>
 					</Substation>
 				</SCL>
@@ -78,8 +77,7 @@ describe('import of a reference holding a uuid whose path cannot be written from
 								<${bd}:FunctionCatRef functionUuid="${B1}" ${id}="ref"/>
 							</${bd}:FunctionCategory>
 						</Private>
-						<VoltageLevel name="V1"><Bay name="B1" uuid="${B1}"/>
-						</VoltageLevel>
+						<VoltageLevel name="V1"><Bay name="B1" uuid="${B1}"/></VoltageLevel>
 						<Function name="F1" uuid="${F1}"/>
 					</Substation>
 				</SCL>

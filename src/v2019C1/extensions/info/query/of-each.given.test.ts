@@ -45,9 +45,11 @@ const EVERY_READ_XML = /* xml */ `
 					</Function>
 				</Bay>
 			</VoltageLevel>
-			<eIEC61850-6-100:ApplicationSclRef ${id}="asr">
-				<eIEC61850-6-100:SclFileReference fileUuid="uuid-1" fileType="ICD" version="1" revision="A" ${id}="sfr"/>
-			</eIEC61850-6-100:ApplicationSclRef>
+			<eIEC61850-6-100:Application name="App1" ${id}="app">
+				<eIEC61850-6-100:ApplicationSclRef ${id}="asr">
+					<eIEC61850-6-100:SclFileReference fileUuid="uuid-1" fileType="ICD" version="1" revision="A" ${id}="sfr"/>
+				</eIEC61850-6-100:ApplicationSclRef>
+			</eIEC61850-6-100:Application>
 		</Substation>
 		<IED name="IED1" ${id}="ied1">
 			<AccessPoint name="AP1" ${id}="ap">

@@ -25,16 +25,16 @@ const STORE_READS = [
 	'core::store::getByDocumentId',
 ] as const
 
-/** Two LNodes: `a` with two inputs (and a Private among them) and two outputs in a Private, `b` with one input. */
+/** Two LNodes: `a` with two inputs (and a vendor element among them) and two outputs in a Private, `b` with one input. */
 const TWO_LNODES_XML = /* xml */ `
-	<SCL ${ALL_XMLNS_NAMESPACES} ${ID}="scl-1">
+	<SCL ${ALL_XMLNS_NAMESPACES} xmlns:vendor="urn:vendor" ${ID}="scl-1">
 		<Substation name="S1" ${ID}="sub-1">
 			<Function name="F1" ${ID}="f1">
 				<LNode lnClass="PTRC" lnInst="1" iedName="None" ${ID}="a">
 					<eIEC61850-6-100:LNodeInputs ${ID}="a-inputs">
 						<eIEC61850-6-100:SourceRef input="In0" ${ID}="a-sr-0"/>
 						<eIEC61850-6-100:SourceRef input="In1" ${ID}="a-sr-1"/>
-						<Private type="other" ${ID}="a-inputs-private"/>
+						<vendor:Note ${ID}="a-inputs-note"/>
 					</eIEC61850-6-100:LNodeInputs>
 					<Private type="eIEC61850-6-100" ${ID}="a-private">
 						<eIEC61850-6-100:LNodeOutputs ${ID}="a-outputs">
@@ -179,16 +179,14 @@ describe('readSignalChildrenOfEach', () => {
 					<Substation name="S1" ${ID}="sub-1">
 						<Function name="F1" ${ID}="f1">
 							<LNode lnClass="PTRC" lnInst="1" iedName="None" ${ID}="a">
-								<eIEC61850-6-100:LNodeInputs ${ID}="a-inputs">
-									<Private type="other" ${ID}="a-inputs-private">
-										<eIEC61850-6-100:SourceRef input="In0" ${ID}="a-wrapped-sr"/>
-									</Private>
-								</eIEC61850-6-100:LNodeInputs>
+								<Private type="other" ${ID}="a-other-private">
+									<eIEC61850-6-100:SourceRef input="In0" ${ID}="a-wrapped-sr"/>
+								</Private>
 							</LNode>
 						</Function>
 					</Substation>
 				</SCL>`,
-				parents: [{ tagName: 'LNodeInputs', id: 'a-inputs' }],
+				parents: [{ tagName: 'LNode', id: 'a' }],
 				expected: [[]],
 			},
 	}
