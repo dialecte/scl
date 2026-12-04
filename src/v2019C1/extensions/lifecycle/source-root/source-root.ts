@@ -111,7 +111,7 @@ async function readInDocumentOrder(
 ): Promise<AnyTrackedRecord[]> {
 	const records: AnyTrackedRecord[] = []
 	for (const tagName of params.tagNames) {
-		// dialecte-allow query-in-loop: one read per tag of the small set of source root tags
+		// dialecte-allow query-in-loop: debt, no read of several tags at once (`getRecordsByTagNames(tags)`); one read per source root tag, a handful
 		const ofTag = await query.any.getRecordsByTagName(tagName)
 		records.push(...ofTag)
 	}

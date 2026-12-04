@@ -178,7 +178,7 @@ async function findRefsForFunctionTree(
 	})
 
 	for (const subFunction of subFunctions) {
-		// dialecte-allow query-in-loop: one reference lookup per subfunction, each a different target
+		// dialecte-allow query-in-loop: debt, no batched findRefsPointingTo for many targets (`findRefsPointingToEach`); one lookup per subfunction
 		const subFunctionRefs = await reference.query.findRefsPointingTo(query, {
 			target: { tagName: 'SubFunction', id: subFunction.id },
 			containerTagName: 'FunctionCategory' as Scl.ElementsOf,

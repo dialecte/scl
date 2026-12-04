@@ -53,23 +53,26 @@ export async function findMissingReferencedRecords<
 		if (uuid) uuids.add(uuid)
 	}
 
-	const missing: AnyTrackedRecord[] = []
-	for (const uuid of uuids) {
-		const uuidFilter = { uuid } as Scl.AttributesValueObjectOf<Target>
+	if (uuids.size === 0) return []
+	// one read of the targets in the source and one of those the project holds already, whatever the number of uuids
+	const uuidFilter = { uuid: [...uuids] } as unknown as Scl.AttributesValueObjectOf<Target>
+	const sources = await sourceQuery.findByAttributes({
+		tagName: targetTagName,
+		attributes: uuidFilter,
+	})
+	const held = await tx.findByAttributes({ tagName: targetTagName, attributes: uuidFilter })
+	const heldUuids = new Set(
+		held.map((record) => readAttribute({ record, name: 'uuid', defaults: 'none' })),
+	)
 
-		// dialecte-allow query-in-loop: one lookup per distinct referenced uuid, each a different target
-		const [source] = await sourceQuery.findByAttributes({
-			tagName: targetTagName,
-			attributes: uuidFilter,
-		})
-		if (!source) continue
-		if (alreadyCloned?.has(source.id)) continue
-
-		const [existing] = await tx.findByAttributes({ tagName: targetTagName, attributes: uuidFilter })
-		if (existing) continue
-
-		missing.push(source)
+	const firstOfUuid = new Map<string, AnyTrackedRecord>()
+	for (const source of sources) {
+		const uuid = readAttribute({ record: source, name: 'uuid', defaults: 'none' })
+		if (!firstOfUuid.has(uuid)) firstOfUuid.set(uuid, source)
 	}
+	const missing = [...firstOfUuid].flatMap(function notHeldNorCloned([uuid, source]) {
+		return heldUuids.has(uuid) || alreadyCloned?.has(source.id) ? [] : [source]
+	})
 
 	// a store lists the references by record id: the targets follow the document's order
 	const ordered = await sortInDocumentOrder(sourceQuery, { records: missing })

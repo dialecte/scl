@@ -58,7 +58,7 @@ export async function resolveAppliedSatelliteTargets(
 	collectTargets({ node: tree, subtreeIds, targets })
 	for (const composedRef of composedRefs) {
 		if (subtreeIds.has(composedRef.id ?? '')) continue
-		// dialecte-allow query-in-loop: one tree read per composed reference, each a different subtree, skipped when an earlier one holds it
+		// dialecte-allow query-in-loop: debt, no batched getTree for many records (`getTreeOfEach(refs)`); one tree read per composed reference, skipped when an earlier tree holds it
 		const composedTree = await query.any.getTree(composedRef)
 		if (!composedTree) continue
 		// a function left out travels not: nothing applies to it, and what it holds is no satellite either
@@ -173,7 +173,7 @@ export async function readSatelliteIndex(query: Core.Query<Config>): Promise<Sat
 	// the uuids of the satellites of each template reference, in the document's order: grouped once
 	const byTemplate = new Map<string, string[]>()
 	for (const tagName of CROSS_CUTTING_SATELLITE_CONTAINERS) {
-		// dialecte-allow query-in-loop: one read per tag of the small constant set of satellite containers
+		// dialecte-allow query-in-loop: debt, no read of several tags at once (`getRecordsByTagNames(tags)`); one read per tag of the constant pair of satellite containers (Variable, BehaviorDescription)
 		for (const record of await query.getRecordsByTagName(tagName)) {
 			const uuid = readAttribute({ record, name: 'uuid', defaults: 'none' })
 			const templateUuid = readAttribute({ record, name: 'templateUuid', defaults: 'none' })
@@ -194,7 +194,7 @@ export async function readSatelliteIndex(query: Core.Query<Config>): Promise<Sat
 		if (siblings) indexed.lineages = [indexed.uuid, ...siblings]
 	}
 	for (const { tagName, pairs } of SATELLITE_HELD_REFERENCES) {
-		// dialecte-allow query-in-loop: one read per tag of the small constant set of tags holding a satellite reference
+		// dialecte-allow query-in-loop: debt, no read of several tags at once (`getRecordsByTagNames(tags)`); one read per tag of the constant set of tags holding a satellite reference
 		for (const record of await query.getRecordsByTagName(tagName as Scl.ElementsOf)) {
 			// the schema puts such a reference in a satellite only: its parent is one read above
 			const owner = record.parent ? index.get(record.parent.id) : undefined
@@ -231,7 +231,7 @@ export async function findHeldSatelliteIds(
 	}
 	const heldUuids = new Set<string>()
 	for (const [tagName, uuids] of uuidsByTag) {
-		// dialecte-allow query-in-loop: one read per satellite tag, each with all the uuids of that tag in one filter
+		// dialecte-allow query-in-loop: debt, no lookup across tags (`findByAttributes` takes one tag); already one read per satellite tag with all its uuids in one filter
 		const records = await query.any.findByAttributes({
 			tagName: tagName as Scl.ElementsOf,
 			attributes: { uuid: uuids },
