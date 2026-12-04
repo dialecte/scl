@@ -1,1 +1,0 @@
-Test-only: the tests and the test fixture generators read the SCL and the 6-100 extension namespaces from the dialecte config instead of restating their URIs. Nothing the package exports or writes changes.
