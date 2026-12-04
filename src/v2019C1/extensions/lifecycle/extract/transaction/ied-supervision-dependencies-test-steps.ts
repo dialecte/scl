@@ -1,11 +1,10 @@
-import {
-	CONTROL_TAGS,
-	EXPECTED_WARNINGS,
-} from './ied-supervision-dependencies-test-steps.constants'
+import { EXPECTED_WARNINGS } from './ied-supervision-dependencies-test-steps.constants'
 
 import { expect } from 'vitest'
 
 import { SCL_NAMESPACES } from '@/v2019C1/config'
+import { CONTROL_BLOCK_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/change-ownership.constants'
+import { SUPERVISION_LN_CLASSES } from '@/v2019C1/extensions/lifecycle/layers/ied/select-ied-content.constants'
 import { readAttribute, readAttributes } from '@/v2019C1/helpers'
 import { treeEntriesOf } from '@/v2019C1/test/tree-entries'
 
@@ -68,7 +67,7 @@ function retainedSelectedEntry(entry: TreeEntry): boolean {
 			return (
 				record.namespace.uri === SCL_NAMESPACES.default.uri &&
 				record.tagName === 'LN' &&
-				['LGOS', 'LSVS'].includes(readAttribute({ record, name: 'lnClass' }))
+				SUPERVISION_LN_CLASSES.has(readAttribute({ record, name: 'lnClass' }))
 			)
 		})
 	)
@@ -166,7 +165,7 @@ async function expectDataSetsFollowSource(params: SupervisionExtractParams): Pro
 			return !(
 				child.namespace.uri === SCL_NAMESPACES.default.uri &&
 				child.tagName === 'FCDA' &&
-				['LGOS', 'LSVS'].includes(readAttribute({ record: child, name: 'lnClass' }))
+				SUPERVISION_LN_CLASSES.has(readAttribute({ record: child, name: 'lnClass' }))
 			)
 		})
 		const survives = survivingChildren.some(function nativeFcda(child) {
@@ -186,7 +185,7 @@ async function expectDataSetsFollowSource(params: SupervisionExtractParams): Pro
 		return record.namespace.uri === SCL_NAMESPACES.default.uri
 	})
 	for (const fcda of nativeFcdas) {
-		expect(['LGOS', 'LSVS']).not.toContain(readAttribute({ record: fcda, name: 'lnClass' }))
+		expect(SUPERVISION_LN_CLASSES.has(readAttribute({ record: fcda, name: 'lnClass' }))).toBe(false)
 	}
 	expect(nativeFcdas).toHaveLength(testCase.nativeFcdas)
 	const dataSets = await target.query.getRecordsByTagName('DataSet')
@@ -205,7 +204,7 @@ async function expectControlsFollowSource(params: SupervisionExtractParams): Pro
 	const targetTree = await target.query.getSnapshot({ as: 'tree', unwrap: [] })
 	const sourceEntries = treeEntriesOf(sourceTree).filter(retainedSelectedEntry)
 	const targetEntries = treeEntriesOf(targetTree)
-	for (const tag of CONTROL_TAGS) {
+	for (const tag of CONTROL_BLOCK_TAGS) {
 		const sourceControls = sourceEntries.filter(function sameTag(entry) {
 			return entry.record.tagName === tag
 		})

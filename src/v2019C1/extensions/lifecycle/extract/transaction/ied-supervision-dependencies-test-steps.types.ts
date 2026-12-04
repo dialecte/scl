@@ -1,4 +1,3 @@
-import type { CONTROL_TAGS } from './ied-supervision-dependencies-test-steps.constants'
 import type { SclTest } from '@/v2019C1/test'
 import type { TreeEntry } from '@/v2019C1/test/tree-entries.types'
 
@@ -16,7 +15,8 @@ export type SupervisionExtractParams = {
 	actualSource: SclTest.ActParams<SupervisionDependencyTestCase>['source']
 }
 export type ControlFollowsSourceParams = {
-	tag: (typeof CONTROL_TAGS)[number]
+	/** The control block's tag name. */
+	tag: string
 	targetControl: TreeEntry
 	sourceControls: TreeEntry[]
 	testCase: SupervisionDependencyTestCase

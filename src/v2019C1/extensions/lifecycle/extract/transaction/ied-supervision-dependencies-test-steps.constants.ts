@@ -1,12 +1,6 @@
 import { ALL_XMLNS_NAMESPACES } from '@/v2019C1/test'
 
 export const EMPTY_TARGET = /* xml */ `<SCL ${ALL_XMLNS_NAMESPACES}/>`
-export const CONTROL_TAGS = [
-	'ReportControl',
-	'GSEControl',
-	'SampledValueControl',
-	'LogControl',
-] as const
 export const SUPERVISION_REF = { tagName: 'FCDA', id: 'supervision-fcda' } as const
 export const EXPECTED_WARNINGS = [
 	{ code: 'supervision-left-out', source: { tagName: 'LN', id: 'omitted-supervision' } },

@@ -6,6 +6,7 @@ import { isSclXsdConfigured } from './scl-xsd'
 import { createTestProject } from '@dialecte/core/test'
 import { describe, expect } from 'vitest'
 
+import { SCL_NAMESPACES } from '@/v2019C1/config'
 import { SCL_DIALECTE } from '@/v2019C1/declaration.constants'
 
 import type { SclOutputCheck } from './assert-scl-output.types'
@@ -182,7 +183,7 @@ describe('collectSclOutputViolations', () => {
 			`,
 			expectedChecks: ['schema'],
 			expectedDescriptions: [
-				'[schema] [namespace] <eIEC61850-6-100:LNode> under <Bay>: is in http://www.iec.ch/61850/2019/SCL/6-100, schema declares http://www.iec.ch/61850/2003/SCL',
+				`[schema] [namespace] <eIEC61850-6-100:LNode> under <Bay>: is in ${SCL_NAMESPACES.v2019C1.uri}, schema declares ${SCL_NAMESPACES.default.uri}`,
 			],
 		},
 		'a logical node class the schema refuses → the validator only': {
@@ -318,15 +319,27 @@ describe('collectSclOutputViolations', () => {
 			// without the schema files the validator does not run, and the report says so
 			const xsdRan = isSclXsdConfigured()
 			expect(checks).toEqual(
-				Object.values(SCL_OUTPUT_CHECK).filter((check) => xsdRan || check !== SCL_OUTPUT_CHECK.xsd),
+				Object.values(SCL_OUTPUT_CHECK).filter(function ranCheck(check) {
+					return xsdRan || check !== SCL_OUTPUT_CHECK.xsd
+				}),
 			)
-			expect(violations.map((violation) => violation.check)).toEqual(
-				testCase.expectedChecks.filter((check) => xsdRan || check !== SCL_OUTPUT_CHECK.xsd),
+			expect(
+				violations.map(function checkOf(violation) {
+					return violation.check
+				}),
+			).toEqual(
+				testCase.expectedChecks.filter(function ranCheck(check) {
+					return xsdRan || check !== SCL_OUTPUT_CHECK.xsd
+				}),
 			)
 			expect(
 				violations
-					.filter((violation) => violation.check !== SCL_OUTPUT_CHECK.xsd)
-					.map((violation) => violation.description),
+					.filter(function notTheValidator(violation) {
+						return violation.check !== SCL_OUTPUT_CHECK.xsd
+					})
+					.map(function descriptionOf(violation) {
+						return violation.description
+					}),
 			).toEqual(testCase.expectedDescriptions)
 		} finally {
 			await project.destroy()
