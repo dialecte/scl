@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A holder LNode assigned to no IED whose data are mapped to logical nodes of B1 (DOS Pos to XCBR1, DOS Beh to GGIO1), and an LNode bound to B1 XCBR1 whose DOS Pos is mapped to GGIO1. RECV holds three SourceRefs and a ControlRef; sr-recv-full names its ExtRef by its full address, sr-recv-below by the address below the IED. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Substation name="S1" dev:db-id="substation">
+		<Function name="F1" dev:db-id="function">
+			<LNode iedName="None" lnClass="XCBR" lnInst="1" uuid="uuid-recv" dev:db-id="recv">
+				<eIEC61850-6-100:DOS name="Pos" mappedLnUuid="uuid-xcbr-b1" dev:db-id="dos-recv-pos"/>
+				<eIEC61850-6-100:DOS name="Beh" mappedLnUuid="uuid-ggio-b1" dev:db-id="dos-recv-beh"/>
+				<eIEC61850-6-100:LNodeInputs dev:db-id="inputs-recv">
+					<eIEC61850-6-100:SourceRef input="Trip" dev:db-id="sr-recv-trip"/>
+					<eIEC61850-6-100:SourceRef input="Full" extRefAddr="B1/LD0/XCBR1.Trip" dev:db-id="sr-recv-full"/>
+					<eIEC61850-6-100:SourceRef input="Below" extRefAddr="LD0/XCBR1.Trip" dev:db-id="sr-recv-below"/>
+				</eIEC61850-6-100:LNodeInputs>
+				<eIEC61850-6-100:LNodeOutputs dev:db-id="outputs-recv">
+					<eIEC61850-6-100:ControlRef output="Close" dev:db-id="cr-recv-close"/>
+				</eIEC61850-6-100:LNodeOutputs>
+			</LNode>
+			<LNode iedName="B1" ldInst="LD0" lnClass="XCBR" lnInst="1" lnUuid="uuid-xcbr-b1" uuid="uuid-bound" dev:db-id="bound">
+				<eIEC61850-6-100:DOS name="Pos" mappedLnUuid="uuid-ggio-b1" dev:db-id="dos-bound-pos"/>
+				<eIEC61850-6-100:LNodeInputs dev:db-id="inputs-bound">
+					<eIEC61850-6-100:SourceRef input="Trip" dev:db-id="sr-bound-trip"/>
+				</eIEC61850-6-100:LNodeInputs>
+			</LNode>
+		</Function>
+	</Substation>
+	<IED name="B1" dev:db-id="ied-b1">
+		<AccessPoint name="AP1" dev:db-id="ap-b1">
+			<Server dev:db-id="server-b1">
+				<Authentication dev:db-id="auth-b1"/>
+				<LDevice inst="LD0" dev:db-id="ld-b1">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-b1"/>
+					<LN lnClass="XCBR" inst="1" lnType="XCBR_T" uuid="uuid-xcbr-b1" dev:db-id="ln-xcbr-b1">
+						<Inputs dev:db-id="inputs-xcbr-b1">
+							<ExtRef intAddr="Trip" uuid="uuid-ext-xcbr" dev:db-id="ext-xcbr"/>
+						</Inputs>
+					</LN>
+					<LN lnClass="GGIO" inst="1" lnType="GGIO_T" uuid="uuid-ggio-b1" dev:db-id="ln-ggio-b1">
+						<Inputs dev:db-id="inputs-ggio-b1">
+							<ExtRef intAddr="Ind1" uuid="uuid-ext-ggio" dev:db-id="ext-ggio"/>
+						</Inputs>
+						<Outputs dev:db-id="outputs-ggio-b1">
+							<ExtCtrl intAddr="Close" uuid="uuid-ctl-ggio" dev:db-id="ctl-ggio"/>
+						</Outputs>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="P2" dev:db-id="ied-p2">
+		<AccessPoint name="AP1" dev:db-id="ap-p2">
+			<Server dev:db-id="server-p2">
+				<Authentication dev:db-id="auth-p2"/>
+				<LDevice inst="LD0" dev:db-id="ld-p2">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-p2"/>
+					<LN lnClass="PTOC" inst="1" lnType="PTOC_T" uuid="uuid-ptoc-p2" dev:db-id="ln-ptoc-p2">
+						<Inputs dev:db-id="inputs-ptoc-p2">
+							<ExtRef intAddr="Trip" uuid="uuid-ext-ptoc" dev:db-id="ext-ptoc"/>
+						</Inputs>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+</SCL>

@@ -196,6 +196,8 @@ type `OtherIedImpact`), once per group bringing it:
   bound to, else the one it is specified on (`LNodeSpecNaming`); one of the updated IED's own specification is not
   another IED's, and is not listed.
 
+An access point rename in an IED update is followed only in a fork, whose document holds one IED, so no other IED's references are impacted.
+
 An IED with the `fix` engineering right (another project's, or checked out) is never written: what the update would
 change there is listed with `kept: 'eng-right-fix'`, left as it is whatever the decisions, and makes no group wait; its
 references keep naming what the update removes, retypes or renames. The removal's `sideEffects` list it the same way.

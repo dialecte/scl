@@ -1,3 +1,5 @@
+import { mappedAttributesOf, mappedDataSourceOf } from './mapped-data-source'
+
 import { MAPPED_NAME_REFS } from '@/v2019C1/extensions/reference/constants'
 import { isUnassignedLNode } from '@/v2019C1/extensions/reference/query/resolve/read-implementations'
 import { resolveMappedDataFrom } from '@/v2019C1/extensions/reference/query/resolve/resolve-mapped-data-from'
@@ -31,12 +33,13 @@ export async function resolveSideAllocation(params: {
 	const index = await context.logicalNodeIndex()
 	const mapped = await context.mappedProcessLNodes()
 
+	const source = mappedDataSourceOf({ section, index, mapped })
 	const chain = matchedDataChain({ lnode, data, section })
 	const lnodeDangling = lnodeUuidDangling({ lnode, index })
 	const deciding = chain.findLast((node) => namesImplementation(node))
 	const chainDangling = chain.flatMap((node) => brokenMappedUuid({ node, index }))
 	if (deciding) {
-		const ln = await implementerOfData({ node: deciding, index, mapped })
+		const ln = await implementerOfData({ node: deciding, source })
 		return { ied: ln?.ied, dangling: [...chainDangling, ...lnodeDangling] }
 	}
 	const own = mapped.get(lnode.record.id)?.ied
@@ -44,7 +47,7 @@ export async function resolveSideAllocation(params: {
 		return { ied: own, dangling: [...chainDangling, ...lnodeDangling] }
 	}
 	return {
-		ied: await iedOfAllData({ lnode, section, index, mapped }),
+		ied: await iedOfAllData({ lnode, section, source }),
 		dangling: [...chainDangling, ...lnodeDangling],
 	}
 }
@@ -92,16 +95,6 @@ function namesImplementation(node: MappedDataNode): boolean {
 	)
 }
 
-function mappedAttributesOf(node: MappedDataNode): { mappedLnUuid?: string; mappedName?: string } {
-	const names = MAPPED_NAME_REFS.get(node.record.tagName)
-	if (!names) return {}
-	const attributes = readAttributes({ record: node.record, defaults: 'none' })
-	return {
-		mappedLnUuid: attributes[names.uuid] || undefined,
-		mappedName: attributes[names.path] || undefined,
-	}
-}
-
 /** The `mappedLnUuid` a record writes that names no logical node of the document. */
 function brokenMappedUuid(params: {
 	node: MappedDataNode
@@ -132,28 +125,9 @@ function lnodeUuidDangling(params: {
  */
 async function implementerOfData(params: {
 	node: MappedDataNode
-	index: LogicalNodeIndex
-	mapped: ReadonlyMap<string, MappedLNode>
+	source: MappedDataSource<MappedDataNode, MappedLNode>
 }): Promise<MappedLNode | undefined> {
-	const { node, index, mapped } = params
-	const source: MappedDataSource<MappedDataNode, MappedLNode> = {
-		async readNode(candidate) {
-			const attributes = readAttributes({ record: candidate.record, defaults: 'none' })
-			const { mappedLnUuid, mappedName } = mappedAttributesOf(candidate)
-			return { name: attributes.name, ix: attributes.ix, mappedName, mappedLnUuid }
-		},
-		async findLNodeLn(candidate) {
-			const lnode = candidate.ancestry.findLast((ancestor) => ancestor.tagName === 'LNode')
-			return lnode && mapped.get(lnode.id)
-		},
-		async findLnByUuid(uuid) {
-			return index.byUuid.get(uuid)
-		},
-		async findLnByPath(path) {
-			return index.byPath.get(path)
-		},
-	}
-	const { mappedData } = await resolveMappedDataFrom(source, { node })
+	const { mappedData } = await resolveMappedDataFrom(params.source, { node: params.node })
 	return mappedData?.origin === 'own' ? mappedData.ln : undefined
 }
 
@@ -161,14 +135,13 @@ async function implementerOfData(params: {
 async function iedOfAllData(params: {
 	lnode: SectionNode<'LNode'>
 	section: ProcessSection
-	index: LogicalNodeIndex
-	mapped: ReadonlyMap<string, MappedLNode>
+	source: MappedDataSource<MappedDataNode, MappedLNode>
 }): Promise<SideAllocation['ied']> {
-	const { lnode, section, index, mapped } = params
+	const { lnode, section, source } = params
 	const ieds = new Map<string, MappedLNode['ied']>()
 	for (const node of section.mappedDataOfLNode.get(lnode.record.id) ?? []) {
 		if (!namesImplementation(node)) continue
-		const implementer = await implementerOfData({ node, index, mapped })
+		const implementer = await implementerOfData({ node, source })
 		if (implementer) ieds.set(implementer.ied.id, implementer.ied)
 	}
 	return ieds.size === 1 ? [...ieds.values()][0] : undefined

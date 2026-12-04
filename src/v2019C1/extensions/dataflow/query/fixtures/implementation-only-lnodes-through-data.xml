@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- LNodes of implementation-only dataflows read through the data mapping (DOS, SDS, DAS). The Function F1 holds, in order: TRIP and TRIP2 (unassigned, DOS mapped to P1 GGIO1 and PTRC1), BOUND (bound to P1 PTRC1, its DOS Op mapped to P2 PTOC1), PHS (a DAS under an unmapped DOS), SPLIT (a DAS named only by the DOS above it), BROKEN and VENDOR (nothing they map to counts), RECV and RECV2 (unassigned, DOS mapped to B1 logical nodes) and RECV-BOUND (bound to B1 XCBR1). The ExtRefs of B1 GGIO1 name data of P1 and P2 by one of their own. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Substation name="S1" dev:db-id="substation">
+		<Function name="F1" dev:db-id="function">
+			<LNode iedName="None" lnClass="PTRC" lnInst="1" uuid="uuid-trip" dev:db-id="lnode-trip"><eIEC61850-6-100:DOS name="Op" mappedLnUuid="uuid-ggio-p1" mappedDoName="Ind1" dev:db-id="dos-trip-op"/><eIEC61850-6-100:DOS name="Str" mappedLnUuid="uuid-ptrc-p1" dev:db-id="dos-trip-str"/></LNode>
+			<LNode iedName="None" lnClass="PTRC" lnInst="2" uuid="uuid-trip2" dev:db-id="lnode-trip2"><eIEC61850-6-100:DOS name="Op" mappedLnUuid="uuid-ggio-p1" mappedDoName="Ind2" dev:db-id="dos-trip2-op"/></LNode>
+			<LNode iedName="P1" ldInst="LD0" lnClass="PTRC" lnInst="1" lnUuid="uuid-ptrc-p1" uuid="uuid-bound" dev:db-id="lnode-bound"><eIEC61850-6-100:DOS name="Op" mappedLnUuid="uuid-ptoc-p2" dev:db-id="dos-bound-op"/></LNode>
+			<LNode iedName="None" lnClass="PTRC" lnInst="3" uuid="uuid-phs" dev:db-id="lnode-phs"><eIEC61850-6-100:DOS name="Tr" dev:db-id="dos-phs-tr"><eIEC61850-6-100:DAS name="general" mappedLnUuid="uuid-ggio-p1" mappedDaName="Ind3.stVal" dev:db-id="das-phs-general"/></eIEC61850-6-100:DOS></LNode>
+			<LNode iedName="None" lnClass="PTRC" lnInst="4" uuid="uuid-split" dev:db-id="lnode-split"><eIEC61850-6-100:DOS name="Tr" dev:db-id="dos-split-tr"><eIEC61850-6-100:DAS name="q" mappedLnUuid="uuid-ggio-p1" dev:db-id="das-split-q"/></eIEC61850-6-100:DOS></LNode>
+			<LNode iedName="None" lnClass="PTRC" lnInst="5" uuid="uuid-broken" dev:db-id="lnode-broken"><eIEC61850-6-100:DOS name="Op" mappedLnUuid="uuid-missing" mappedDoName="Ind1" dev:db-id="dos-broken-op"/></LNode>
+			<LNode iedName="None" lnClass="PTRC" lnInst="6" uuid="uuid-vendor" dev:db-id="lnode-vendor"><eIEC61850-6-100:DOS name="Op" mappedLnUuid="uuid-vendor-ln" dev:db-id="dos-vendor-op"/><Private type="vendor-x" dev:db-id="private-vendor"><DOS name="Ind1" mappedLnUuid="uuid-ggio-p1" dev:db-id="dos-vendor-ind1"/></Private></LNode>
+			<LNode iedName="None" lnClass="XCBR" lnInst="1" uuid="uuid-recv" dev:db-id="lnode-recv"><eIEC61850-6-100:DOS name="Pos" mappedLnUuid="uuid-ggio-b1" dev:db-id="dos-recv-pos"/></LNode>
+			<LNode iedName="None" lnClass="XCBR" lnInst="2" uuid="uuid-recv2" dev:db-id="lnode-recv2"><eIEC61850-6-100:DOS name="Pos" mappedLnUuid="uuid-ggio-b1" dev:db-id="dos-recv2-pos"/><eIEC61850-6-100:DOS name="Beh" mappedLnUuid="uuid-cswi-b1" dev:db-id="dos-recv2-beh"/></LNode>
+			<LNode iedName="B1" ldInst="LD0" lnClass="XCBR" lnInst="1" lnUuid="uuid-xcbr-b1" uuid="uuid-recv-bound" dev:db-id="lnode-recv-bound"><eIEC61850-6-100:DOS name="Pos" mappedLnUuid="uuid-ggio-b1" dev:db-id="dos-recv-bound-pos"/></LNode>
+		</Function>
+	</Substation>
+	<IED name="P1" dev:db-id="ied-p1">
+		<AccessPoint name="AP1" dev:db-id="ap-p1">
+			<Server dev:db-id="server-p1">
+				<Authentication dev:db-id="auth-p1"/>
+				<LDevice inst="LD0" dev:db-id="ld-p1">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-p1">
+						<GSEControl name="gcb1" appID="app1" dev:db-id="gcb1-p1"/>
+					</LN0>
+					<LN lnClass="PTRC" inst="1" lnType="PTRC_T" uuid="uuid-ptrc-p1" dev:db-id="ln-ptrc-p1"/>
+					<LN lnClass="GGIO" inst="1" lnType="GGIO_T" uuid="uuid-ggio-p1" dev:db-id="ln-ggio-p1"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="P2" dev:db-id="ied-p2">
+		<AccessPoint name="AP1" dev:db-id="ap-p2">
+			<Server dev:db-id="server-p2">
+				<Authentication dev:db-id="auth-p2"/>
+				<LDevice inst="LD0" dev:db-id="ld-p2">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-p2">
+						<GSEControl name="gcb1" appID="app1" dev:db-id="gcb1-p2"/>
+					</LN0>
+					<LN lnClass="PTOC" inst="1" lnType="PTOC_T" uuid="uuid-ptoc-p2" dev:db-id="ln-ptoc-p2"/>
+					<Private type="vendor-x" dev:db-id="vendor-p2"><LN lnClass="PTOC" inst="9" lnType="PTOC_T" uuid="uuid-vendor-ln" dev:db-id="ln-vendor-p2"/></Private>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="B1" dev:db-id="ied-b1">
+		<AccessPoint name="AP1" dev:db-id="ap-b1">
+			<Server dev:db-id="server-b1">
+				<Authentication dev:db-id="auth-b1"/>
+				<LDevice inst="LD0" dev:db-id="ld-b1">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-b1"/>
+					<LN lnClass="GGIO" inst="1" lnType="GGIO_T" uuid="uuid-ggio-b1" dev:db-id="ln-ggio-b1">
+						<Inputs dev:db-id="inputs-ggio-b1">
+							<ExtRef iedName="P1" ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Ind1" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcCBName="gcb1" dev:db-id="e-ind1"/>
+							<ExtRef iedName="P1" ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Ind2" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcCBName="gcb1" dev:db-id="e-ind2"/>
+							<ExtRef iedName="P1" ldInst="LD0" lnClass="PTRC" lnInst="1" doName="Str" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcCBName="gcb1" dev:db-id="e-str"/>
+							<ExtRef iedName="P1" ldInst="LD0" lnClass="PTRC" lnInst="1" doName="Op" serviceType="GOOSE" srcLDInst="LD0" srcCBName="gcb1" dev:db-id="e-op"/>
+							<ExtRef iedName="P2" ldInst="LD0" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcCBName="gcb1" dev:db-id="e-ptoc"/>
+							<ExtRef iedName="P1" ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Ind3" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcCBName="gcb1" dev:db-id="e-ind3"/>
+							<ExtRef iedName="P1" ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Ind3" serviceType="GOOSE" srcLDInst="LD0" srcCBName="gcb1" dev:db-id="e-ind3-do"/>
+							<ExtRef iedName="P1" ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Tr" daName="q" serviceType="GOOSE" srcLDInst="LD0" srcCBName="gcb1" dev:db-id="e-tr-q"/>
+							<ExtRef iedName="P1" ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Ind9" serviceType="GOOSE" srcLDInst="LD0" srcCBName="gcb1" dev:db-id="e-ind9"/>
+							<ExtRef iedName="P1" ldInst="LD0" lnClass="GGIO" lnInst="1" serviceType="GOOSE" srcLDInst="LD0" srcCBName="gcb1" dev:db-id="e-no-do"/>
+						</Inputs>
+					</LN>
+					<LN lnClass="CSWI" inst="1" lnType="CSWI_T" uuid="uuid-cswi-b1" dev:db-id="ln-cswi-b1"/>
+					<LN lnClass="XCBR" inst="1" lnType="XCBR_T" uuid="uuid-xcbr-b1" dev:db-id="ln-xcbr-b1">
+						<Inputs dev:db-id="inputs-xcbr-b1">
+							<ExtRef iedName="P1" ldInst="LD0" lnClass="PTRC" lnInst="1" doName="Str" serviceType="GOOSE" srcLDInst="LD0" srcCBName="gcb1" dev:db-id="e-xcbr"/>
+						</Inputs>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+</SCL>
