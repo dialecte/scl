@@ -296,7 +296,7 @@ function planConfRevs(params: {
 }
 
 /** Whether the control block sends the data set: it names it, and both sit in the same logical node (names are unique only there). */
-function dataSetNamed(params: {
+export function dataSetNamed(params: {
 	controlBlock: ControlBlockNode
 	dataSet: IedNode<'DataSet'>
 }): boolean {
@@ -308,7 +308,8 @@ function dataSetNamed(params: {
 	)
 }
 
-function readsFcda(params: { reader: IedNode<'ExtRef'>; fcda: IedNode<'FCDA'> }): boolean {
+/** Whether a data-set entry holds what an ExtRef names: the same logical node and data object, a data attribute left out matching any. */
+export function readsFcda(params: { reader: IedNode<'ExtRef'>; fcda: IedNode<'FCDA'> }): boolean {
 	const reader = readAttributes({
 		record: params.reader.record,
 		defaults: 'none',

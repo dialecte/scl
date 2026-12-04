@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- P (engRight fix) publishes with a GOOSE control block gcb (one IEDName), a report control block rcb (RptEnabled max 2, one ClientLN: a free instance), rcb-full (max 1, one ClientLN) and rcb-none (no RptEnabled); its data set DS1 holds one entry. S (full right) is the subscriber. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<IED name="P" engRight="fix" dev:db-id="ied-p"><AccessPoint name="AP1" dev:db-id="ap-p"><Server dev:db-id="server-p"><Authentication/><LDevice inst="LD0" dev:db-id="ld-p"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-p"><DataSet name="DS1" dev:db-id="ds1"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-op"/></DataSet><GSEControl name="gcb" appID="gcb" confRev="1" datSet="DS1" dev:db-id="gcb"><IEDName apRef="AP1" dev:db-id="iedname-t">T</IEDName></GSEControl><ReportControl name="rcb" rptID="rcb" confRev="1" datSet="DS1" dev:db-id="rcb"><RptEnabled max="2" dev:db-id="rpt-rcb"><ClientLN iedName="T" apRef="AP1" ldInst="LD0" prefix="" lnClass="IHMI" lnInst="1" dev:db-id="client-rcb-t"/></RptEnabled></ReportControl><ReportControl name="rcb-full" rptID="rcb-full" confRev="1" datSet="DS1" dev:db-id="rcb-full"><RptEnabled max="1" dev:db-id="rpt-full"><ClientLN iedName="T" apRef="AP1" ldInst="LD0" prefix="" lnClass="IHMI" lnInst="1" dev:db-id="client-full-t"/></RptEnabled></ReportControl><ReportControl name="rcb-none" rptID="rcb-none" confRev="1" datSet="DS1" dev:db-id="rcb-none"/></LN0><LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" dev:db-id="ln-ptoc"/></LDevice></Server></AccessPoint></IED>
+	<IED name="S" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/><LN lnClass="IHMI" inst="1" prefix="" lnType="IHMI_T" dev:db-id="ln-s-ihmi"/></LDevice></Server></AccessPoint></IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="PTOC_T" lnClass="PTOC"><DO name="Op" type="ACT_T"/></LNodeType>
+		<LNodeType id="IHMI_T" lnClass="IHMI"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="ACT_T" cdc="ACT"><DA name="general" fc="ST" bType="BOOLEAN"/></DOType>
+	</DataTypeTemplates>
+</SCL>

@@ -307,6 +307,15 @@ export const SCL_ERRORS = defineErrors({
 		message: 'The subscription cannot be ended: its IED may not be changed in this project',
 	},
 	/**
+	 * A subscribe the data or the rights do not allow: nothing is written. `meta: { reason, extRef: { tagName, id } }`,
+	 * `reason` one of `eng-right-fix`, `publisher-eng-right-fix`, `poll`, `service-mismatch`, `no-data`,
+	 * `not-the-publisher`, `data-not-in-data-set`, `already-bound`, `rpt-enabled-full`.
+	 */
+	DATAFLOW_SUBSCRIBE_REFUSED: {
+		code: 'SCL3003',
+		message: 'The ExtRef cannot be subscribed to this control block',
+	},
+	/**
 	 * A commit deletes a record and leaves one of its children in the store without a parent: a bug of a hook that
 	 * staged a delete without the subtree. `meta: { record: { tagName, id }, child: { tagName, id } }` — the first
 	 * pair found.

@@ -1,5 +1,5 @@
 ---
-description: 'Dataflow extension for @dialecte/scl v2019C1 -- what each signal of the specification describes, what implements it (ExtRef, ExtCtrl, control block, registration), between which IEDs, and how to link, unlink or unsubscribe it.'
+description: 'Dataflow extension for @dialecte/scl v2019C1 -- what each signal of the specification describes, what implements it (ExtRef, ExtCtrl, control block, registration), between which IEDs, and how to link, unlink, subscribe or unsubscribe it.'
 ---
 
 # Dataflow
@@ -307,6 +307,65 @@ A reference that is not an input of an IED is refused with `ELEMENT_NOT_FOUND`.
 A `ClientLN` kept for its position is not removed by a later unsubscribe that leaves it last. Only the first
 supervision (in document order) naming the control block in the subscriber is cleared.
 
+### `subscribe`
+
+```ts
+const bound = await doc.transaction((tx) =>
+	tx.dataflow.subscribe({
+		extRef: { tagName: 'ExtRef', id },
+		controlBlock: { tagName: 'GSEControl', id: controlBlockId },
+	}),
+)
+// SubscribeResult
+```
+
+Binds an `ExtRef` to an existing control block (`GSEControl`, `SampledValueControl` or `ReportControl`) of its publisher,
+with the `ExtRef`s of its logical node implementing the same data object unless `withCompanions: false`, and registers
+the subscriber on the control block, in one transaction. It is the inverse of `unsubscribe`, except that `unsubscribe`
+also clears the data an `ExtRef` names.
+
+- **The input.** The `ExtRef` gets the `serviceType` of the control block, the names of the control block (`srcLDInst`,
+  `srcPrefix`, `srcLNClass`, `srcLNInst`, `srcCBName`, the left-out ones not written) and its `srcCBUuid` when it has one;
+  its `lnUuid` too when the logical node of its data has a uuid and it holds none. Its internal address, description and
+  expected data (`pXxx`) stay: it needs no `intAddr`. The `pLN`, `pDO`, `pDA` and `pServT` it holds are never written.
+- **The data.** The control block's data set must hold the data the `ExtRef` names already: `subscribe` never writes a
+  data-set entry and never changes a `confRev`. Companions whose data the data set does not hold are not bound.
+- **The registration.** One per subscriber, never a second. On a GOOSE or sampled value control block, one `IEDName` for
+  the subscriber IED, with its `apRef`: none when an `IEDName` of that IED names the `ExtRef`'s logical node, its logical
+  device or the IED already; an `IEDName` of that IED naming only another logical device or logical node is widened to
+  the IED (its `ldInst`, `prefix`, `lnClass`, `lnInst` and their uuids cleared, its `apRef` kept), and listed `widened`.
+  On a report control block, one `ClientLN` for the logical node of the `ExtRef`, appended to its `RptEnabled` (its
+  position is its instance number); none when a `ClientLN` names that logical node already. The `RptEnabled` is created
+  with `max="1"` when the control block has none; a client past its `max` (1 when absent) is refused.
+- **The access point.** The `apRef` is the one an existing registration of the subscriber names; else the access point
+  of the first `ConnectedAP` of the subscriber on the `SubNetwork` of the publisher's `ConnectedAP` holding the `GSE` /
+  `SMV` of the control block (for a report, the one of the access point serving it). When that does not settle it (no
+  Communication, the publisher not found there, the subscriber not on that subnetwork), nothing is written and the
+  result lists it in `mustDecide`, with the access points of the subscriber to choose among.
+- **Already bound.** An `ExtRef` already naming the control block is left as it is (the result is empty); one naming
+  another control block is refused: unsubscribe it first.
+- **Not done here.** The supervision (`setSrcRef` of the subscriber's LGOS / LSVS) is not assigned.
+
+A refusal is `DATAFLOW_SUBSCRIBE_REFUSED` with `meta: { reason, extRef }`, nothing written:
+
+| `reason`                  | Why                                                                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `eng-right-fix`           | the subscriber IED has the engineering right `fix`                                                     |
+| `publisher-eng-right-fix` | the registration to write would be inside a publisher IED whose right is `fix`, which is never written |
+| `poll`                    | the `ExtRef` is polled (`serviceType` or `pServT` is `Poll`): it has no control block                  |
+| `service-mismatch`        | its `pServT` or its `serviceType` is another service than the control block's                          |
+| `no-data`                 | it names no data object (an input to bind later, with no data)                                         |
+| `not-the-publisher`       | it names another IED than the one holding the control block                                            |
+| `data-not-in-data-set`    | the data set of the control block does not hold its data                                               |
+| `already-bound`           | it names another control block                                                                         |
+| `rpt-enabled-full`        | the report control block has no free client instance                                                   |
+
+| Field           | Content                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------- |
+| `bound`         | the `ExtRef`s now naming the control block                                               |
+| `registrations` | each `IEDName` / `ClientLN` `created`, or `IEDName` `widened` to its IED                 |
+| `mustDecide`    | `{ what: 'ap-ref', subscriber, candidates }` when the access point is left to the caller |
+
 ## Exported types
 
 Exported from `@dialecte/scl/v2019C1`; the runtime extension object is not.
@@ -327,3 +386,6 @@ Exported from `@dialecte/scl/v2019C1`; the runtime extension object is not.
 | `RegistrationOperation`, `KeptRegistration`, `KeptRegistrationReason` | a registration removed or cleared, and one kept with why                           |
 | `KeptCleanup`, `KeptCleanupReason`                                    | publisher data kept by cleanup, with why                                           |
 | `UnsubscribeRefusalMeta`                                              | the `meta` of `DATAFLOW_UNSUBSCRIBE_REFUSED`                                       |
+| `SubscribeParams`, `SubscribeResult`                                  | the parameters and result of `subscribe`                                           |
+| `SubscribeRegistration`, `SubscribeMustDecide`                        | a registration written, and an access point left to decide                         |
+| `SubscribeRefusalMeta`, `SubscribeRefusalReason`                      | the `meta` of `DATAFLOW_SUBSCRIBE_REFUSED`, and its reasons                        |

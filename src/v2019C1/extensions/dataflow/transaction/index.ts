@@ -1,4 +1,5 @@
 export { link } from './link'
+export { subscribe } from './subscribe'
 export { unlink } from './unlink'
 export { unsubscribe } from './unsubscribe'
 export { supervisionsOf } from '../query/supervisions-of'
