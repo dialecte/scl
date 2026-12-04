@@ -1,3 +1,4 @@
+import type { OwnershipPolicy } from './change-ownership.types'
 import type { DecisionRequiredReason, KeptTextChange, TextChange } from './diff.types'
 
 /** A value of the template the project may set: the values its enumeration allows, when it has one. */
@@ -12,6 +13,8 @@ export type TypeContext = { kind: 'logical-node' | 'object' | 'attribute'; id: s
 /** What the project keeps of a template's values, for one report or apply. */
 export type ValueOwnership = {
 	settableValues: SettableValues
+	/** What the device file's Services let the system tool configure, and its name plate revisions. */
+	policy: OwnershipPolicy
 	/** The data instances of the project naming data the template's type no longer holds: see `readLostDataInstances`. */
 	lostData: ReadonlySet<string>
 	/** The project elements whose kept value the consumer takes the template's for: see `resolveTakeOvers`. */

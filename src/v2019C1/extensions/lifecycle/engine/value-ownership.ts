@@ -1,4 +1,7 @@
+import { classifyText, readIedCapabilities, readOwnershipPolicy } from './change-ownership'
+import { NO_CAPABILITIES } from './change-ownership.constants'
 import { readLostDataInstances } from './lost-data-instances'
+import { isLowerRevision } from './project-owned-attributes'
 import { textChangeOf } from './text-change'
 import { ENUMERATED_BASIC_TYPE, SETTABLE_VALUE_KIND } from './value-ownership.constants'
 
@@ -18,7 +21,7 @@ import type {
 	TypeContext,
 	ValueOwnership,
 } from './value-ownership.types'
-import type { Config, Scl } from '@/v2019C1/config'
+import type { Config } from '@/v2019C1/config'
 import type {
 	TypeMember,
 	ValueDefinition,
@@ -51,13 +54,22 @@ export async function readValueOwnership(
 	const takeOver = resolveTakeOvers({ takeOver: params.takeOver, tree: instanceTree })
 	// a fork follows the other version's values and names: none is the project's to keep
 	const keepsValues = params.namesFollow === 'project'
-	const projectNamesLogicalDevices = keepsValues && letsTheSystemToolNameDevices(sourceTree)
+	const capabilities = keepsValues ? readIedCapabilities({ sourceTree }) : NO_CAPABILITIES
+	const policy = readOwnershipPolicy({ sourceTree, capabilities })
+	const projectNamesLogicalDevices = keepsValues && capabilities.namesLogicalDevices
 	if (!holdsValue(sourceTree) && !holdsDataInstance(instanceTree)) {
-		return { settableValues: new Map(), lostData: new Set(), takeOver, projectNamesLogicalDevices }
+		return {
+			settableValues: new Map(),
+			policy,
+			lostData: new Set(),
+			takeOver,
+			projectNamesLogicalDevices,
+		}
 	}
 	const types = await readValueTypes(query)
 	return {
 		projectNamesLogicalDevices,
+		policy,
 		settableValues: keepsValues
 			? new Map(settableValuesUnder({ node: sourceTree, context: undefined, types }))
 			: new Map(),
@@ -80,6 +92,13 @@ export function compareText(params: {
 	const { sourceNode, instanceNode, ownership } = params
 	const textChange = textChangeOf({ sourceNode, instanceNode })
 	if (!textChange) return {}
+	// a name plate revision counts what changed: the newer version's, lower than the project's, is not written
+	if (
+		classifyText({ valId: sourceNode.id, policy: ownership.policy }).reason ===
+			'revision-only-rises' &&
+		isLowerRevision({ template: textChange.after, project: textChange.before })
+	)
+		return { keptTextChange: { ...textChange, reason: 'revision-only-rises' } }
 	const settable = ownership.settableValues.get(sourceNode.id)
 	if (!settable) return { textChange }
 	if (ownership.takeOver.all || ownership.takeOver.ids.has(instanceNode.id))
@@ -158,17 +177,6 @@ function takenOverKeys(params: { node: DiffNode; above: readonly string[] }): st
 /** Whether a subtree holds a data instance. */
 function holdsDataInstance(node: AnyTreeRecord): boolean {
 	return node.tagName === VALUE_TAGS.object || node.tree.some(holdsDataInstance)
-}
-
-/** Whether a template's IED lets the system tool name its logical devices: its `Services` hold `ConfLdName`. */
-function letsTheSystemToolNameDevices(sourceTree: AnyTreeRecord): boolean {
-	if (sourceTree.tagName !== ('IED' satisfies Scl.ElementsOf)) return false
-	return sourceTree.tree.some(function offersDeviceNaming(child) {
-		return (
-			child.tagName === ('Services' satisfies Scl.ElementsOf) &&
-			child.tree.some((service) => service.tagName === ('ConfLdName' satisfies Scl.ElementsOf))
-		)
-	})
 }
 
 /** Whether a subtree holds a value. */

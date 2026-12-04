@@ -1,4 +1,6 @@
 import type { CHANGE_OWNERS, IED_TOOL_RESTRICTIONS } from './change-ownership.constants'
+import type { KeptAttributeReason } from './diff.types'
+import type { AnyTreeRecord } from '@dialecte/core'
 
 /** The tool a part of an IED belongs to: the IED's own configurator, or the system configurator. */
 export type ChangeOwner = (typeof CHANGE_OWNERS)[number]
@@ -13,4 +15,72 @@ export type IedToolRestriction = (typeof IED_TOOL_RESTRICTIONS)[number]
 export type ChangeOwnership = {
 	owners: readonly ChangeOwner[]
 	iedToolMayNot?: readonly IedToolRestriction[]
+}
+
+/** Who may change a part of an IED, by the standard's split of engineering rights. */
+export type OwnershipClass = 'system-owned' | 'device-owned' | 'shared'
+
+/**
+ * A part classified: its class, the reason a kept difference of it is listed under (absent: none is kept), and, for a
+ * system-owned element, what the IED's own tool may not change of it.
+ */
+export type ClassifiedPart = {
+	ownership: OwnershipClass
+	reason?: KeptAttributeReason
+	restriction?: IedToolRestriction
+}
+
+/** What a device file's Services settings say of one kind of control block (see `CONTROL_BLOCK_SETTINGS`). */
+export type ControlBlockSettings = {
+	settingsTag: string
+	/** Setting name -> the attribute of the block it stands for. */
+	attributes: ReadonlyMap<string, string>
+	/** Setting name -> the child element whose attributes it stands for. */
+	children: ReadonlyMap<string, string>
+}
+
+/**
+ * What the device file's IED lets the system tool change, read once per walk from its tree: the settings its Services
+ * mark `Conf` or `Dyn`, per access point name (`''` is the IED's own Services), per settings element, and whether it lets
+ * the system tool name the logical devices.
+ */
+export type IedCapabilities = {
+	configurableSettings: ReadonlyMap<string, ReadonlyMap<string, ReadonlySet<string>>>
+	namesLogicalDevices: boolean
+}
+
+/** The ownership of the device file's parts for one walk: its capabilities, as they land on its elements. */
+export type OwnershipPolicy = {
+	capabilities: IedCapabilities
+	/**
+	 * Per element of the device file (a control block, or the child holding the attributes of a setting), the attributes
+	 * the system tool may configure; `'*'` stands for every attribute of the element.
+	 */
+	configurable: ReadonlyMap<string, ReadonlySet<string>>
+	/** The `Val` of a name plate revision (`paramRev`, `valRev`), by record id: it only rises. */
+	revisionValues: ReadonlySet<string>
+}
+
+export type ClassifyElementParams = {
+	tagName: string
+	section: 'ied' | 'communication' | 'process'
+}
+
+export type ClassifyAttributeParams = {
+	tagName: string
+	/** The record id of the device file's element. */
+	recordId: string
+	name: string
+	policy: OwnershipPolicy
+}
+
+export type ClassifyTextParams = {
+	/** The record id of the device file's `Val`. */
+	valId: string
+	policy: OwnershipPolicy
+}
+
+export type ReadOwnershipPolicyParams = {
+	sourceTree: AnyTreeRecord
+	capabilities: IedCapabilities
 }

@@ -622,6 +622,21 @@ lists each as a `textChange` (`takenOver: true`), in a group suggested `accept`.
 template's, listed as any change. The reconcile takes the take-overs as its `takeOver` input: `apply` passes
 `resolution.takeOver` to an IED update, and `tx.lifecycle.update.ied` takes them as its `takeOver`.
 
+#### Control block settings the device lets the system tool configure
+
+An IED's three classes of parts decide who may change them in an update: the system tool's (name, owner, addresses, data
+flow, `confRev`, name plate revisions), the device's (data model, fixed settings), and those both may change. A control
+block attribute the newer file's `Services` mark `Conf` or `Dyn` (`GSESettings`, `SMVSettings`, `ReportSettings`,
+`LogSettings`, per setting, at the IED or at the access point of the block's logical device) is both's: without a base
+the project's stays, each difference listed in `keptAttributeChanges` with reason `system-setting`, and the block's
+`TrgOps`, `OptFields` and `SmvOpts` children follow the same way when their setting is `Conf` or `Dyn`. A setting left
+out is fixed (`Fix`): the newer file's attribute is written as any change, which is every setting of a file without
+`Services`. A take-over naming the control block (or its IED, or `'all'`) lists the newer file's value as a change
+(`takenOver: true`) and writes it. Given the base the same holds until the three-way comparison of a later lot.
+
+A name plate revision (`paramRev`, `valRev` of `NamPlt`) only rises: the newer file's, lower than the project's, is listed
+in `keptTextChange` with reason `revision-only-rises` and not written.
+
 A fork keeps none of them: the other version's values follow (its names do too), listed as any change, so a
 take-over in a fork names no value the project keeps and is refused with `TAKE_OVER_NOT_OFFERED`.
 

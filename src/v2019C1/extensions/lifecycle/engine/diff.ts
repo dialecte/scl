@@ -1,3 +1,4 @@
+import { EVERY_ATTRIBUTE } from './change-ownership.constants'
 import { contributesChild } from './contributed-children'
 import { readDataSetChange } from './data-set-order'
 import { groupDeletedDataReferrers } from './deleted-data-groups'
@@ -410,6 +411,7 @@ async function diffMatched(params: {
 		changes: attributeChanges,
 		typeChanges,
 		kept,
+		takenOver: settingsTakenOver,
 		unresolvedRetargets: retargetUnresolved,
 	} = params.skipOwnAttributes
 		? { changes: [], typeChanges: [], kept: [] }
@@ -423,7 +425,7 @@ async function diffMatched(params: {
 				redirected: params.redirectedSourceUuids,
 				typeComparison: params.typeComparison,
 				boundLogicalNodeTypes: params.diffPolicy.boundLogicalNodeTypes,
-				projectNamesLogicalDevices: params.valueOwnership.projectNamesLogicalDevices,
+				valueOwnership: params.valueOwnership,
 			})
 	// a text the template changed is a change of the element, as an attribute is; so is the vendor data one of its
 	// wrappers holds as text
@@ -731,6 +733,7 @@ async function diffMatched(params: {
 		...(typeChanges.length > 0 ? { typeChanges } : {}),
 		...(textChange ? { textChange } : {}),
 		...textOwnership,
+		...(settingsTakenOver ? { takenOver: true as const } : {}),
 		keptAttributeChanges: kept.length > 0 ? kept : undefined,
 		...(retargetUnresolved ? { retargetUnresolved } : {}),
 		...dataSetChange,
@@ -887,7 +890,7 @@ async function computeAttributeChanges(params: {
 	redirected?: RedirectedSourceUuids
 	typeComparison: TypeComparison
 	boundLogicalNodeTypes: BoundLogicalNodeTypes
-	projectNamesLogicalDevices: boolean
+	valueOwnership: ValueOwnership
 }): Promise<AttributeComparison> {
 	const { sourceQuery, targetQuery, sourceNode, instanceNode, namesFollow, typeComparison } = params
 	const { retargetUuids, redirected } = params
@@ -911,6 +914,9 @@ async function computeAttributeChanges(params: {
 			? { retargets: { uuids: retargetUuids, sourceIs: 'counterpart', redirected } }
 			: {}),
 	})
+	const { valueOwnership } = params
+	const systemSettings = valueOwnership.policy.configurable.get(sourceNode.id)
+	const takenOver = valueOwnership.takeOver.all || valueOwnership.takeOver.ids.has(instanceNode.id)
 	const owned = projectOwnedAttributes({
 		tagName: instanceNode.tagName,
 		instanceAttributes,
@@ -919,7 +925,9 @@ async function computeAttributeChanges(params: {
 		namesFollow,
 		bindingFollows: retargetUuids !== undefined,
 		boundLogicalNodeTypes: params.boundLogicalNodeTypes,
-		projectNamesLogicalDevices: params.projectNamesLogicalDevices,
+		projectNamesLogicalDevices: valueOwnership.projectNamesLogicalDevices,
+		systemSettings,
+		takenOver,
 	})
 
 	const comparison: AttributeComparison = { changes: [], typeChanges: [], kept: [] }
@@ -934,6 +942,15 @@ async function computeAttributeChanges(params: {
 			comparison,
 		})
 	}
+	// a setting the consumer took over is listed as a change, taken over
+	if (
+		takenOver &&
+		systemSettings &&
+		comparison.changes.some(
+			(change) => systemSettings.has(change.name) || systemSettings.has(EVERY_ATTRIBUTE),
+		)
+	)
+		comparison.takenOver = true
 	// a type reference is compared by the type it names, each read in its own document
 	const typeDifferences = await typeChangesOf(sourceQuery, {
 		targetQuery,

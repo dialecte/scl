@@ -975,6 +975,10 @@ async function updateMatchedAttributes(
 		namesFollow,
 		bindingFollows: retargetUuids !== undefined,
 		projectNamesLogicalDevices: params.valueOwnership.projectNamesLogicalDevices,
+		systemSettings: params.valueOwnership.policy.configurable.get(sourceNode.id),
+		takenOver:
+			params.valueOwnership.takeOver.all ||
+			params.valueOwnership.takeOver.ids.has(instanceRecord.id),
 	})
 
 	// Union of both sides: a name present on the template overwrites, a name the
