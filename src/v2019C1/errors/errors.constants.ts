@@ -385,4 +385,20 @@ export const SCL_ERRORS = defineErrors({
 		code: 'SCL4005',
 		message: 'The transaction writes inside an IED with the fix engineering right',
 	},
+	/**
+	 * A transaction writes inside an IED received from another project with the `dataflow` engineering right (its
+	 * `owner` names another project's Header id) a write that is none of the importing project's dataflow actions:
+	 * registering its own IEDs in free control block instances, adding data sets, control blocks and entries within the
+	 * IED's Services, changing a data set whose clients are all its own, adding or binding inputs from its own IEDs.
+	 * Taking the IED out of the right, putting it in, or deleting it whole is not refused; the engine's own cascades
+	 * leave the other writes out and list them. `meta: { ied: { tagName, id, name }, record: { tagName, id }, status,
+	 * reason }`, `reason` one of `not-a-dataflow-action`, `over-capability`, `data-set-client-of-other-project`,
+	 * `source-of-other-project` — the first write in log order; the commit throws it,
+	 * `tx.cleanUp.commitPrune({ collect: true })` lists every one.
+	 */
+	IED_DATAFLOW_WRITTEN: {
+		code: 'SCL4006',
+		message:
+			'The transaction writes inside an IED received with the dataflow engineering right what is no dataflow action of this project',
+	},
 })

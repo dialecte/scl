@@ -1,4 +1,6 @@
+import { createDataflowWriteJudge } from './dataflow-writes'
 import { recordOfOperation } from './operation-record'
+import { readGuardedIedRights } from './received-dataflow-ieds'
 
 import {
 	ENGINEERING_RIGHT_ATTRIBUTE,
@@ -72,24 +74,35 @@ export async function fixedIedOf(
 }
 
 /**
- * The operations of an engine cascade split: those whose record sits in a fix IED are left out and listed (`kept`),
- * the others kept in order. Reads as {@link readFixedIeds} and {@link fixedIedOf}.
+ * The operations of an engine cascade split: those whose record sits in a fix IED, or in an IED received with the
+ * `dataflow` right where they are none of the importing project's dataflow actions ({@link createDataflowWriteJudge}),
+ * are left out and listed (`kept`), the others kept in order; `cause`, the write the cascade follows, is judged
+ * with them and never split. Reads as {@link readGuardedIedRights} (one lookup of the IEDs) and {@link fixedIedOf}.
  */
 export async function splitFixedIedWrites(
 	query: Core.Query<Config>,
-	params: { operations: readonly Scl.Operation[] },
+	params: { operations: readonly Scl.Operation[]; cause?: Scl.Operation },
 ): Promise<SplitFixedIedWrites> {
-	const { operations } = params
+	const { operations, cause } = params
 	if (operations.length === 0) return { operations: [], kept: [] }
-	const fixedIeds = await readFixedIeds(query)
+	const { fix: fixedIeds, dataflow: dataflowIeds } = await readGuardedIedRights(query)
+	const guarded: FixedIeds = new Map([...fixedIeds, ...dataflowIeds])
 	const records = operations.map((operation) => recordOfOperation({ operation }))
 	const held = new Map(records.map((record) => [record.id, record] as const))
-	const iedOf = await fixedIedOf(query, { records, fixedIeds, held })
+	const iedOf = await fixedIedOf(query, { records, fixedIeds: guarded, held })
+	// the write the cascade follows is judged with it: a reference following its IED's rename still names the project
+	const judged = cause ? [cause, ...operations] : operations
+	const judge =
+		dataflowIeds.size > 0 ? createDataflowWriteJudge(query, { operations: judged }) : undefined
 	const split: SplitFixedIedWrites = { operations: [], kept: [] }
 	for (const operation of operations) {
 		const record = recordOfOperation({ operation })
 		const ied = iedOf.get(record.id)
-		if (!ied) {
+		const allowed =
+			ied !== undefined && judge !== undefined && dataflowIeds.has(ied.id)
+				? (await judge({ operation, ied })) === 'allowed'
+				: false
+		if (!ied || allowed) {
 			split.operations.push(operation)
 			continue
 		}

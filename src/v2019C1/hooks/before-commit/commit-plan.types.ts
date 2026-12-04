@@ -7,6 +7,7 @@ import type { ReleasedLNodeBinding } from './release-deleted-logical-nodes.types
 import type { UuidReferenceRefusalReason } from './uuid-references.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { SCL_ERRORS } from '@/v2019C1/errors'
+import type { DataflowWriteReason } from '@/v2019C1/hooks/shared/dataflow-writes.types'
 import type { FixedIed } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type { NormalisedReferenceGroups } from '@/v2019C1/hooks/shared/stray-lnode-uuid.types'
 import type * as Core from '@dialecte/core'
@@ -118,7 +119,9 @@ export type CommitRefusalElement = { tagName: string; id: string }
  * A refusal of the commit as data, with the key, code, meta and detail the commit throws it with: a move it does not
  * follow (`MOVE_NOT_FOLLOWED`, SCL4003), or a uuid reference the transaction writes that cannot be named coherently
  * (`REFERENCE_INCOHERENT`, SCL4004), or a write inside an IED with the `fix` engineering right (`IED_FIXED_WRITTEN`,
- * SCL4005). Only these are collected; every other refusal of the commit still throws.
+ * SCL4005), or a write inside an IED received with the `dataflow` right that is none of the importing project's
+ * dataflow actions (`IED_DATAFLOW_WRITTEN`, SCL4006). Only these are collected; every other refusal of the commit still
+ * throws.
  */
 export type CommitRefusal =
 	| {
@@ -134,6 +137,17 @@ export type CommitRefusal =
 				ied: FixedIed
 				record: CommitRefusalElement
 				status: Scl.Operation['status']
+			}
+			detail: string
+	  }
+	| {
+			key: 'IED_DATAFLOW_WRITTEN'
+			code: (typeof SCL_ERRORS)['IED_DATAFLOW_WRITTEN']['code']
+			meta: {
+				ied: FixedIed
+				record: CommitRefusalElement
+				status: Scl.Operation['status']
+				reason: DataflowWriteReason
 			}
 			detail: string
 	  }

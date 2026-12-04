@@ -22,3 +22,6 @@ export type SplitFixedIedWrites = {
 	operations: Scl.Operation[]
 	kept: FixedIedWrite[]
 }
+
+/** The IEDs a commit guards: those with the `fix` right, and those received from another project with `dataflow`. */
+export type GuardedIedRights = { fix: FixedIeds; dataflow: FixedIeds }

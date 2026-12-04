@@ -36,7 +36,12 @@ export async function followTupleTargetRename(
 	params: { oldRecord: Scl.RawRecord<Scl.ElementsOf>; newRecord: Scl.RawRecord<Scl.ElementsOf> },
 ): Promise<SplitFixedIedWrites> {
 	const operations = await tupleRenameOperations(query, params)
-	return await splitFixedIedWrites(query, { operations })
+	const cause: Scl.Operation = {
+		status: 'updated',
+		oldRecord: params.oldRecord,
+		newRecord: params.newRecord,
+	}
+	return await splitFixedIedWrites(query, { operations, cause })
 }
 
 /** The names the rename brings to every reference naming the renamed element or one below it, by uuid or IED name. */

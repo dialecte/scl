@@ -111,12 +111,14 @@ with `{ collect: true }` (below), which the report never does: a transaction the
     goes with it and is not listed on its own. A data set's control blocks lose their `datSet` (`cleared`) and the
     commit raises their revision (`revised`; a block the transaction already raised is not raised again).
 - `fixedKept`: what the commit leaves as it is inside an IED with the `fix` engineering right (such an IED is never
-  written), each `{ ied: { tagName, id, name }, record: { tagName, id }, status, step }`: a write a step of the commit
+  written), or received from another project with the `dataflow` right where the write is none of this project's
+  dataflow actions, each `{ ied: { tagName, id, name }, record: { tagName, id }, status, step }`: a write a step of the commit
   would make there, taken back (`step` is that step: `objectReferenceValues`, `tupleNames`, ...), then each reference a
-  rename of the transaction left there (`step: 'renames'`), then each fix IED an edit of the transaction would have
+  rename of the transaction left there (`step: 'renames'`), then each such IED an edit of the transaction would have
   stamped with the current SCD (`MinRequestedSCDFiles`), once per IED (`step: 'minRequestedScdFiles'`): its owner is not
   told this project needs a newer file. A write of the transaction itself inside such an IED is
-  refused (`IED_FIXED_WRITTEN`), listed in `refusals` with `{ collect: true }`.
+  refused (`IED_FIXED_WRITTEN`, or `IED_DATAFLOW_WRITTEN` with its `reason`), listed in `refusals` with
+  `{ collect: true }`.
 - `notFollowed`: each `IEDName`, `ClientLN` and `Association` naming an access point renamed by the transaction by its
   names alone that the rename left on the former `apRef`, `{ element: { tagName, id }, attribute: 'apRef', value, reason }`
   with `reason` `ied-name-shared` (two IEDs hold the name of the IED) or `access-point-name-shared` (another access
