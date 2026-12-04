@@ -1,5 +1,4 @@
-import type { RevisionDecision, SettableValues } from './value-ownership.types'
-import type { TakenOver } from './value-ownership.types'
+import type { RevisionDecision, SettableValues, TakenOver } from './value-ownership.types'
 import type { AnyTreeRecord } from '@dialecte/core'
 
 export type ReadRevisionRaisesParams = {
@@ -25,7 +24,5 @@ export type ParameterFacts = {
 	/** The revisions counting a value the update writes: the template's, taken over, added or not settable. */
 	written: ReadonlySet<string>
 }
-
-export type RevisionOutcome = { revision: string; decision: RevisionDecision['kind'] }
 
 export type RevisionDecisions = ReadonlyMap<string, RevisionDecision>

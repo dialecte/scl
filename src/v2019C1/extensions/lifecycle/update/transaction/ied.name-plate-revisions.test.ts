@@ -1,14 +1,19 @@
 import baseNamePlate from './fixtures/icd-p1-version-1-name-plate-limit-3.xml?raw'
+import icdNamePlateAddedValue from './fixtures/icd-p1-version-2-name-plate-added-value.xml?raw'
 import icdNamePlateConfigurationValueDiffers from './fixtures/icd-p1-version-2-name-plate-configuration-value-differs.xml?raw'
+import icdNamePlateDeviceParameterSet from './fixtures/icd-p1-version-2-name-plate-device-parameter-set.xml?raw'
 import icdNamePlateParametersUnchanged from './fixtures/icd-p1-version-2-name-plate-parameters-unchanged.xml?raw'
 import icdNamePlateProjectRevisionAbove from './fixtures/icd-p1-version-2-name-plate-project-revision-above.xml?raw'
 import icdNamePlateSettingDiffers from './fixtures/icd-p1-version-2-name-plate-setting-differs.xml?raw'
 import icdNamePlateSettingEdition from './fixtures/icd-p1-version-2-name-plate-setting-edition.xml?raw'
 import icdNamePlateSettingGroup from './fixtures/icd-p1-version-2-name-plate-setting-group.xml?raw'
 import icdNamePlateStructMember from './fixtures/icd-p1-version-2-name-plate-struct-member.xml?raw'
+import icdNamePlateValueOutsideEnumeration from './fixtures/icd-p1-version-2-name-plate-value-outside-enumeration.xml?raw'
 import icdNamePlateValuesEqual from './fixtures/icd-p1-version-2-name-plate-values-equal.xml?raw'
 import icdNamePlateXcbrWithoutValRev from './fixtures/icd-p1-version-2-name-plate-xcbr-without-val-rev.xml?raw'
+import projectNamePlateAddedValue from './fixtures/project-west-with-bay1-p1-name-plate-added-value.xml?raw'
 import projectNamePlateConfigurationValueDiffers from './fixtures/project-west-with-bay1-p1-name-plate-configuration-value-differs.xml?raw'
+import projectNamePlateDeviceParameterSet from './fixtures/project-west-with-bay1-p1-name-plate-device-parameter-set.xml?raw'
 import projectNamePlateNonIntegerRevision from './fixtures/project-west-with-bay1-p1-name-plate-non-integer-revision.xml?raw'
 import projectNamePlateParametersUnchanged from './fixtures/project-west-with-bay1-p1-name-plate-parameters-unchanged.xml?raw'
 import projectNamePlateProjectRevisionAbove from './fixtures/project-west-with-bay1-p1-name-plate-project-revision-above.xml?raw'
@@ -16,6 +21,7 @@ import projectNamePlateSettingDiffers from './fixtures/project-west-with-bay1-p1
 import projectNamePlateSettingEdition from './fixtures/project-west-with-bay1-p1-name-plate-setting-edition.xml?raw'
 import projectNamePlateSettingGroup from './fixtures/project-west-with-bay1-p1-name-plate-setting-group.xml?raw'
 import projectNamePlateStructMember from './fixtures/project-west-with-bay1-p1-name-plate-struct-member.xml?raw'
+import projectNamePlateValueOutsideEnumeration from './fixtures/project-west-with-bay1-p1-name-plate-value-outside-enumeration.xml?raw'
 import projectNamePlateValuesEqual from './fixtures/project-west-with-bay1-p1-name-plate-values-equal.xml?raw'
 import projectNamePlateXcbrWithoutValRev from './fixtures/project-west-with-bay1-p1-name-plate-xcbr-without-val-rev.xml?raw'
 import { updateAndRead } from './ied.system-settings.test-helpers'
@@ -167,6 +173,38 @@ describe('tx.lifecycle.apply - a name plate revision raised by a value the proje
 				expectedQueries: [
 					'//default:IED[@name="BAY1_P1"]//default:LN0[default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="1"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
 					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="1"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
+				],
+			},
+		'XCBR keeping limit, the PTRC changing its ceiling → the LN0 of the device raised, XCBR keeping its revision':
+			{
+				sourceXml: icdNamePlateDeviceParameterSet,
+				targetXml: projectNamePlateDeviceParameterSet,
+				expectedKept: ['Val text parameters-unchanged', 'Val text settable-value'],
+				expectedTextChanges: ['Val 1→10003', 'Val 1→2', 'Val 1→3', 'Val 1→3'],
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:LN0[default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="10003"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
+					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="1"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
+				],
+			},
+		'the version adding a ceiling to the XCBR keeping limit → paramRev of XCBR and LN0 raised': {
+			sourceXml: icdNamePlateAddedValue,
+			targetXml: projectNamePlateAddedValue,
+			expectedKept: ['Val text settable-value'],
+			expectedTextChanges: ['Val 1→10003', 'Val 1→10003', 'Val 1→3', 'Val 1→3'],
+			expectedQueries: [
+				'//default:IED[@name="BAY1_P1"]//default:LN0[default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="10003"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
+				'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="10003"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
+			],
+		},
+		'mode stating a value its enumeration does not allow, limit kept → the version s mode written, paramRev of XCBR and LN0 raised':
+			{
+				sourceXml: icdNamePlateValueOutsideEnumeration,
+				targetXml: projectNamePlateValueOutsideEnumeration,
+				expectedKept: ['Val text settable-value'],
+				expectedTextChanges: ['Val 1→10003', 'Val 1→10003', 'Val 1→3', 'Val 1→3', 'Val standby→on'],
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:LN0[default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="10003"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
+					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="10003"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
 				],
 			},
 		'values equal, revisions 1 and the version stating 3 → 3 written, no raise': {

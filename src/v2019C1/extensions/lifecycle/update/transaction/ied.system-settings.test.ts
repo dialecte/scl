@@ -1,11 +1,13 @@
 import baseP1 from './fixtures/icd-p1-version-1-kept-with-the-uuids-bay1-p1-names.xml?raw'
 import icdVersion2AccessPointSettings from './fixtures/icd-p1-version-2-access-point-gse-settings-conf-app-id.xml?raw'
+import icdVersion2AccessPointConfLdName from './fixtures/icd-p1-version-2-access-point-offering-conf-ld-name.xml?raw'
 import icdVersion2AppIdFixed from './fixtures/icd-p1-version-2-gcb1-app-id-changed.xml?raw'
 import icdVersion2SettingsConf from './fixtures/icd-p1-version-2-gse-settings-conf-app-id-gcb1-app-id-changed.xml?raw'
 import icdVersion2SettingsDyn from './fixtures/icd-p1-version-2-gse-settings-dyn-app-id-gcb1-app-id-changed.xml?raw'
 import icdVersion2ParamRev3 from './fixtures/icd-p1-version-2-name-plate-param-rev-3.xml?raw'
 import icdVersion2OptFields from './fixtures/icd-p1-version-2-report-settings-conf-opt-fields-rcb1-time-stamp.xml?raw'
 import projectWestAppId from './fixtures/project-west-with-bay1-p1-gcb1-app-id-set-by-the-project.xml?raw'
+import projectWestNamingLogicalDevice from './fixtures/project-west-with-bay1-p1-naming-its-logical-device.xml?raw'
 import projectWestParamRev1 from './fixtures/project-west-with-bay1-p1-param-rev-1.xml?raw'
 import projectWestParamRev10003 from './fixtures/project-west-with-bay1-p1-param-rev-10003.xml?raw'
 import projectWestOptFields from './fixtures/project-west-with-bay1-p1-rcb1-opt-fields-seq-num.xml?raw'
@@ -141,6 +143,23 @@ describe('tx.lifecycle.apply - a name plate revision the newer version states', 
 				'//default:IED[@name="BAY1_P1"]//default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="3"]',
 			],
 		},
+	}
+
+	runSclTestCases.withExport({ testCases, act: actSettings })
+})
+
+// The right to name the logical devices is the IED's: the Services of an access point holding ConfLdName do not keep
+// the project's ldName.
+describe('tx.lifecycle.apply - who names the logical devices of an updated IED', () => {
+	const testCases: SclTest.TestCases<SettingsCase> = {
+		'ConfLdName in the Services of an access point, BAY1_P1 naming LD0 WestBay1Prot → the name follows version 2, none':
+			{
+				sourceXml: icdVersion2AccessPointConfLdName,
+				targetXml: projectWestNamingLogicalDevice,
+				expectedKept: ['Val text settable-value'],
+				expectedQueries: ['//default:IED[@name="BAY1_P1"]//default:LDevice[@inst="LD0"]'],
+				unexpectedQueries: ['//default:IED[@name="BAY1_P1"]//default:LDevice[@ldName]'],
+			},
 	}
 
 	runSclTestCases.withExport({ testCases, act: actSettings })

@@ -20,7 +20,9 @@ import type { AnyTreeRecord } from '@dialecte/core'
  * other values the same revision counts (the template's, taken over, added or not settable), makes a new parameter set
  * — the revision of its logical node, and of the `LN0` of its logical device, becomes the greater of the project's and
  * the template's plus 10000 (`raise`). When the update writes none, the project's values stay as they were, and so does
- * the revision (`keep`). A revision the name plate does not state, or not a whole number, is left as it is.
+ * the revision (`keep`). The `LN0` stands for the device: it is raised when any logical node of the device keeps a
+ * value and the update writes one the revision counts anywhere in the device. A revision the name plate does not state
+ * is left as it is; one that is not a whole number is not raised (the file's is written).
  */
 export function readRevisionRaises(params: ReadRevisionRaisesParams): RevisionDecisions {
 	const { sourceTree, instanceTree, matches } = params
@@ -32,23 +34,21 @@ export function readRevisionRaises(params: ReadRevisionRaisesParams): RevisionDe
 				const instance = instances.get(matches.get(source.id) ?? '')
 				return instance ? [{ source, instance }] : []
 			})
-		const own = paired.map((node) => ({ node, facts: parameterFacts({ ...params, ...node }) }))
-		// a revision a logical node of the device changes: the one of its LN0 follows
-		const changed = new Set(
-			own.flatMap(({ facts }) => [...facts.kept].filter((revision) => facts.written.has(revision))),
-		)
-		// the parameters of a logical node of the device the update leaves as the project's: the revision of its LN0 follows
-		const keptAcross = new Set(own.flatMap(({ facts }) => [...facts.kept]))
+		const own = paired.map((node) => ({
+			node,
+			facts: parameterFacts({ ...params, ...node, instances }),
+		}))
+		// the parameter set of the device: what any of its logical nodes keeps, and what the update writes in any
+		const keptInDevice = new Set(own.flatMap(({ facts }) => [...facts.kept]))
+		const writtenInDevice = new Set(own.flatMap(({ facts }) => [...facts.written]))
 		return own.flatMap(({ node, facts }) => {
+			// the LN0 stands for the device, the others for themselves
 			const isLogicalNodeZero = node.source.tagName === REVISION_TAGS.logicalNodeZero
-			return [...keptAcross].flatMap((revision) => {
-				const raises =
-					changed.has(revision) &&
-					((facts.kept.has(revision) && facts.written.has(revision)) || isLogicalNodeZero)
-				const keeps =
-					!raises && (facts.kept.has(revision) || isLogicalNodeZero) && !facts.written.has(revision)
-				const decision = raises ? ('raise' as const) : keeps ? ('keep' as const) : undefined
-				return decision ? [{ node, revision, decision }] : []
+			const kept = isLogicalNodeZero ? keptInDevice : facts.kept
+			const written = isLogicalNodeZero ? writtenInDevice : facts.written
+			return [...kept].flatMap((revision) => {
+				const decision = written.has(revision) ? ('raise' as const) : ('keep' as const)
+				return [{ node, revision, decision }]
 			})
 		})
 	})
@@ -86,7 +86,10 @@ function findLogicalDevices(node: AnyTreeRecord): AnyTreeRecord[] {
 }
 
 /** The revisions counting the values a logical node holds that the update leaves different or writes. */
-function parameterFacts(params: ReadRevisionRaisesParams & PairedLogicalNode): ParameterFacts {
+function parameterFacts(
+	params: ReadRevisionRaisesParams &
+		PairedLogicalNode & { instances: ReadonlyMap<string, AnyTreeRecord> },
+): ParameterFacts {
 	const { source, instance } = params
 	const constraint = REVISION_OF_CONSTRAINT.get(params.constraints.get(source.id) ?? '')
 	if (source.tagName === VALUE_TAGS.value) {
@@ -103,8 +106,8 @@ function parameterFacts(params: ReadRevisionRaisesParams & PairedLogicalNode): P
 			? { kept: new Set(), written: new Set([constraint]) }
 			: { kept: new Set([constraint]), written: new Set() }
 	}
-	const facts = source.tree.map((child, position): ParameterFacts => {
-		const counterpart = counterpartOf({ instance, source, child, position })
+	const facts = source.tree.map((child): ParameterFacts => {
+		const counterpart = params.instances.get(params.matches.get(child.id) ?? '')
 		return counterpart
 			? parameterFacts({ ...params, source: child, instance: counterpart })
 			: {
@@ -132,25 +135,6 @@ function addedConstraints(params: {
 		...(own ? [own] : []),
 		...node.tree.flatMap((child) => [...addedConstraints({ ...params, node: child })]),
 	])
-}
-
-/** The child of the instance element standing for a child of the template's: by tag and name, a value by rank. */
-function counterpartOf(params: {
-	source: AnyTreeRecord
-	instance: AnyTreeRecord
-	child: AnyTreeRecord
-	position: number
-}): AnyTreeRecord | undefined {
-	const { source, instance, child, position } = params
-	function sameTag(node: AnyTreeRecord): boolean {
-		return node.tagName === child.tagName
-	}
-	if (child.tagName === VALUE_TAGS.value) {
-		const rank = source.tree.slice(0, position).filter(sameTag).length
-		return instance.tree.filter(sameTag)[rank]
-	}
-	const name = nameOf(child)
-	return instance.tree.find((node) => sameTag(node) && nameOf(node) === name)
 }
 
 function nameOf(record: AnyTreeRecord): string {
