@@ -129,7 +129,7 @@ describe('the order of the entries of a data set an instance holds', () => {
 				targetXml: /* xml */ `
 					<SCL ${ns} ${id}="project">
 						<IED name="IED7" uuid="ied-ins" templateUuid="ied-src" ${id}="ied-t">
-			<Services><ReportSettings datSet="Conf"/></Services>
+							<Services><ReportSettings datSet="Conf"/></Services>
 							<AccessPoint name="AP1" uuid="ap-ins" templateUuid="ap-src" ${id}="ap-t">
 								<Server ${id}="srv-t">
 									<Authentication ${id}="auth-t"/>

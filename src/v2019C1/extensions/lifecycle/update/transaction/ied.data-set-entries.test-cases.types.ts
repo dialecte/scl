@@ -5,4 +5,8 @@ export type DataSetEntriesCase = SclTest.BaseXmlTestCase & {
 	baseXml?: string
 	/** What the report lists of the entries, each `<change> <reason or ->`, sorted. */
 	expectedEntries: string[]
+	/** Every decision group skipped, in place of each at its suggested action. */
+	skipEveryGroup?: boolean
+	/** The warnings `data-set-entries-removed` the report lists, each `<code> <reason>`; absent: none. */
+	expectedWarnings?: string[]
 }

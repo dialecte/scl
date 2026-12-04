@@ -6,6 +6,7 @@ import icdDropsPtrc1Conf from './fixtures/icd-p1-version-2-ds1-dropping-the-ptrc
 import icdDropsPtrc1Fix from './fixtures/icd-p1-version-2-ds1-dropping-the-ptrc1-entry-data-set-fix.xml?raw'
 import icdDropsPtrc1NoBlock from './fixtures/icd-p1-version-2-ds1-dropping-the-ptrc1-entry-no-control-block-without-services.xml?raw'
 import icdDropsPtrc1NoServices from './fixtures/icd-p1-version-2-ds1-dropping-the-ptrc1-entry-without-services.xml?raw'
+import icdHoldsOnlyXcbr1QFix from './fixtures/icd-p1-version-2-ds1-holding-only-the-xcbr1-q-entry-data-set-fix.xml?raw'
 import icdSwapsPtrc1Conf from './fixtures/icd-p1-version-2-ds1-swapping-the-ptrc1-entry-for-the-xcbr1-q-entry-data-set-conf.xml?raw'
 import icdSwapsPtrc1Fix from './fixtures/icd-p1-version-2-ds1-swapping-the-ptrc1-entry-for-the-xcbr1-q-entry-data-set-fix.xml?raw'
 import projectWestXcbr1Ptrc1 from './fixtures/project-west-with-bay1-p1-ds1-holding-the-xcbr1-and-ptrc1-entries.xml?raw'
@@ -26,8 +27,9 @@ import type { SclTest } from '@/v2019C1/test'
 async function actEntries(
 	params: SclTest.ActParams<DataSetEntriesCase>,
 ): Promise<SclTest.ActResult> {
-	const entries = await updateAndReadEntries(params)
+	const { entries, warnings } = await updateAndReadEntries(params)
 	expect(entries).toEqual(params.testCase.expectedEntries)
+	expect(warnings).toEqual(params.testCase.expectedWarnings ?? [])
 	return { assertOn: 'target' }
 }
 
@@ -42,7 +44,7 @@ describe('tx.lifecycle.apply - the entries of a data set the device lets the sys
 				sourceXml: icdDropsPtrc1Conf,
 				targetXml: projectWestXcbr1Ptrc1,
 				expectedEntries: ['target-only data-set-modifiable'],
-				expectedQueries: [PTRC1_ENTRY_PROJECT],
+				expectedQueries: [PTRC1_ENTRY_PROJECT, GCB1_CONF_REV_20001],
 			},
 		// base: version 1 holding the PTRC1 entry
 		'the same, the version holding the entry as its base → the entry removed': {
@@ -59,13 +61,14 @@ describe('tx.lifecycle.apply - the entries of a data set the device lets the sys
 				targetXml: projectWestXcbr1Ptrc1,
 				baseXml: baseXcbr1,
 				expectedEntries: ['target-only data-set-modifiable'],
-				expectedQueries: [PTRC1_ENTRY_PROJECT],
+				expectedQueries: [PTRC1_ENTRY_PROJECT, GCB1_CONF_REV_20001],
 			},
 		// version 2 drops the PTRC1 entry of DS1, GSESettings datSet Fix: the device fixes the data set
 		'a data set the device fixes, version 2 dropping an entry, no base → the entry removed': {
 			sourceXml: icdDropsPtrc1Fix,
 			targetXml: projectWestXcbr1Ptrc1,
 			expectedEntries: ['removed data-set-fixed'],
+			expectedWarnings: ['data-set-entries-removed data-set-fixed'],
 			unexpectedQueries: [PTRC1_ENTRY_PROJECT],
 		},
 		// version 2 drops the PTRC1 entry, ConfDataSet modify false
@@ -73,6 +76,7 @@ describe('tx.lifecycle.apply - the entries of a data set the device lets the sys
 			sourceXml: icdDropsPtrc1ModifyFalse,
 			targetXml: projectWestXcbr1Ptrc1,
 			expectedEntries: ['removed data-set-fixed'],
+			expectedWarnings: ['data-set-entries-removed data-set-fixed'],
 			unexpectedQueries: [PTRC1_ENTRY_PROJECT],
 		},
 		// DS1 stays within its ConfDataSet maxAttributes of 1 only without the project's second entry
@@ -80,7 +84,8 @@ describe('tx.lifecycle.apply - the entries of a data set the device lets the sys
 			{
 				sourceXml: icdDropsPtrc1Max1,
 				targetXml: projectWestXcbr1Ptrc1,
-				expectedEntries: ['removed data-set-over-max'],
+				expectedEntries: ['removed data-set-over-max ! data-set-over-max'],
+				expectedWarnings: ['data-set-entries-removed data-set-over-max'],
 				unexpectedQueries: [PTRC1_ENTRY_PROJECT],
 			},
 		// version 2 carries version 1's uuids, so the entry it adds names the project's XCBR1; its gcb1 stands at confRev 20001
@@ -97,7 +102,36 @@ describe('tx.lifecycle.apply - the entries of a data set the device lets the sys
 				sourceXml: icdSwapsPtrc1Fix,
 				targetXml: projectWestXcbr1Ptrc1,
 				expectedEntries: ['added -', 'removed data-set-fixed'],
+				expectedWarnings: ['data-set-entries-removed data-set-fixed'],
 				expectedQueries: [GCB1_CONF_REV_20001],
+				unexpectedQueries: [PTRC1_ENTRY_PROJECT],
+			},
+		// the same version 2 with every decision group skipped: the device's structure is not the consumer's to skip
+		'a data set the device fixes, version 2 dropping an entry, every group skipped → the entry removed all the same':
+			{
+				sourceXml: icdDropsPtrc1Fix,
+				targetXml: projectWestXcbr1Ptrc1,
+				skipEveryGroup: true,
+				expectedEntries: ['removed data-set-fixed'],
+				expectedWarnings: ['data-set-entries-removed data-set-fixed'],
+				unexpectedQueries: [PTRC1_ENTRY_PROJECT],
+			},
+		// the same, the most entries the data set may hold passed: skipped, the data set holds the file's entries only
+		'ConfDataSet maxAttributes 1, every group skipped → the entry removed all the same': {
+			sourceXml: icdDropsPtrc1Max1,
+			targetXml: projectWestXcbr1Ptrc1,
+			skipEveryGroup: true,
+			expectedEntries: ['removed data-set-over-max ! data-set-over-max'],
+			expectedWarnings: ['data-set-entries-removed data-set-over-max'],
+			unexpectedQueries: [PTRC1_ENTRY_PROJECT],
+		},
+		// version 2 holds only the XCBR1 q entry: the project's XCBR1 stVal and PTRC1 entries both go, one warning
+		'a data set the device fixes, version 2 dropping two entries → both removed, the data set told once':
+			{
+				sourceXml: icdHoldsOnlyXcbr1QFix,
+				targetXml: projectWestXcbr1Ptrc1,
+				expectedEntries: ['added -', 'removed data-set-fixed', 'removed data-set-fixed'],
+				expectedWarnings: ['data-set-entries-removed data-set-fixed'],
 				unexpectedQueries: [PTRC1_ENTRY_PROJECT],
 			},
 		// no Services: a control block names DS1, whose datSet defaults to Fix
@@ -106,6 +140,7 @@ describe('tx.lifecycle.apply - the entries of a data set the device lets the sys
 				sourceXml: icdDropsPtrc1NoServices,
 				targetXml: projectWestXcbr1Ptrc1,
 				expectedEntries: ['removed data-set-fixed'],
+				expectedWarnings: ['data-set-entries-removed data-set-fixed'],
 				unexpectedQueries: [PTRC1_ENTRY_PROJECT],
 			},
 		// no Services and no control block naming DS1: ConfDataSet absent, the existing data set may be modified
@@ -122,7 +157,8 @@ describe('tx.lifecycle.apply - the entries of a data set the device lets the sys
 				sourceXml: icdDropsPtrc1Max1,
 				targetXml: projectWestXcbr1Ptrc1,
 				baseXml: baseXcbr1,
-				expectedEntries: ['removed data-set-over-max'],
+				expectedEntries: ['removed data-set-over-max ! data-set-over-max'],
+				expectedWarnings: ['data-set-entries-removed data-set-over-max'],
 				unexpectedQueries: [PTRC1_ENTRY_PROJECT],
 			},
 	}

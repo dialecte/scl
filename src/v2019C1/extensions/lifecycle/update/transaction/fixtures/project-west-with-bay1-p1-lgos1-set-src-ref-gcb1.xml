@@ -21,6 +21,7 @@
 				<Authentication/>
 				<LDevice inst="LD0" templateUuid="a1000000-0000-4000-8000-000000000003" uuid="b1000000-0000-4000-8000-000000000003">
 					<LN0 lnClass="LLN0" inst="" lnType="P1_LLN0" templateUuid="a1000000-0000-4000-8000-000000000004" uuid="b1000000-0000-4000-8000-000000000004">
+						<DOI name="NamPlt"><DAI name="paramRev"><Val>1</Val></DAI></DOI>
 						<DataSet name="DS1" templateUuid="a1000000-0000-4000-8000-000000000005" uuid="b1000000-0000-4000-8000-000000000005">
 							<FCDA ldInst="LD0" prefix="Q0" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST" lnUuid="b1000000-0000-4000-8000-000000000007"/>
 							<FCDA ldInst="LD0" lnClass="PTRC" lnInst="1" doName="Beh" daName="stVal" fc="ST" lnUuid="b1000000-0000-4000-8000-000000000008"/>
@@ -31,6 +32,7 @@
 						<DOI name="Pos">
 							<DAI name="setting"><Val>1</Val></DAI>
 							<DAI name="fixed"><Val>1</Val></DAI>
+							<DAI name="param"><Val>1</Val></DAI>
 						</DOI>
 					</LN>
 					<LN lnClass="PTRC" inst="1" lnType="P1_PTRC" templateUuid="a1000000-0000-4000-8000-000000000008" uuid="b1000000-0000-4000-8000-000000000008"/>
@@ -50,6 +52,7 @@
 				<Authentication/>
 				<LDevice inst="LD0" templateUuid="c1000000-0000-4000-8000-000000000003" uuid="b2000000-0000-4000-8000-000000000003">
 					<LN0 lnClass="LLN0" inst="" lnType="P1_LLN0" templateUuid="c1000000-0000-4000-8000-000000000004" uuid="b2000000-0000-4000-8000-000000000004">
+						<DOI name="NamPlt"><DAI name="paramRev"><Val>1</Val></DAI></DOI>
 						<DataSet name="DS1" templateUuid="c1000000-0000-4000-8000-000000000005" uuid="b2000000-0000-4000-8000-000000000005">
 							<FCDA ldInst="LD0" prefix="Q0" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST" lnUuid="b2000000-0000-4000-8000-000000000007"/>
 						</DataSet>
@@ -59,6 +62,7 @@
 						<DOI name="Pos">
 							<DAI name="setting"><Val>1</Val></DAI>
 							<DAI name="fixed"><Val>1</Val></DAI>
+							<DAI name="param"><Val>1</Val></DAI>
 						</DOI>
 					</LN>
 					<LN lnClass="PTRC" inst="1" lnType="P1_PTRC" templateUuid="c1000000-0000-4000-8000-000000000008" uuid="b2000000-0000-4000-8000-000000000008"/>
@@ -84,16 +88,18 @@
 		</IEDSourceFiles>
 	</IED>
 	<DataTypeTemplates>
-		<LNodeType id="P1_LLN0" lnClass="LLN0"><DO name="Beh" type="P1_ENS"/></LNodeType>
+		<LNodeType id="P1_LLN0" lnClass="LLN0"><DO name="Beh" type="P1_ENS"/><DO name="NamPlt" type="P1_LPL"/></LNodeType>
 		<LNodeType id="P1_XCBR" lnClass="XCBR"><DO name="Pos" type="P1_POS"/></LNodeType>
 		<LNodeType id="P1_PTRC" lnClass="PTRC"><DO name="Beh" type="P1_ENS"/></LNodeType>
 		<LNodeType id="P1_LGOS" lnClass="LGOS"><DO name="Beh" type="P1_ENS"/><DO name="GoCBRef" type="P1_ORG"/></LNodeType>
+		<DOType id="P1_LPL" cdc="LPL"><DA name="paramRev" fc="ST" bType="INT32" valKind="RO"/></DOType>
 		<DOType id="P1_ENS" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
 		<DOType id="P1_ORG" cdc="ORG"><DA name="setSrcRef" fc="SP" bType="ObjRef" valImport="true"/></DOType>
 		<DOType id="P1_POS" cdc="DPC">
 			<DA name="stVal" fc="ST" bType="INT32"/>
 			<DA name="setting" fc="CF" bType="INT32" valKind="Set"/>
 			<DA name="fixed" fc="CF" bType="INT32" valKind="RO"/>
+			<DA name="param" fc="SP" bType="INT32" valKind="RO"/>
 		</DOType>
 	</DataTypeTemplates>
 </SCL>

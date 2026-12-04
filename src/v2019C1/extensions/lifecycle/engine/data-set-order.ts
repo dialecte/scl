@@ -50,7 +50,9 @@ export async function readDataSetChange(
 		...templateIds.filter((templateId) => templateId.startsWith('+')),
 	]
 	const reordered = isReordered({ templateIds, currentIds })
-	const entriesChange = entries.some((node) => node.change === 'added' || node.change === 'removed')
+	const entriesChange = entries.some(
+		(node) => node.change === 'added' || node.change === 'removed' || node.change === 'target-only',
+	)
 	if (!reordered && !entriesChange) return {}
 	const { bumps, notRaised } = await readConfRevBumps(targetQuery, {
 		instanceDataSet: instanceNode,
@@ -112,7 +114,6 @@ export async function writeDataSetChange(
 	const reordered = moved !== undefined
 	if (moved) params.confRevBumps.moved(moved)
 	const removedHere = params.removedTags.includes(tagName)
-	if (!reordered && addedHere.length === 0 && !removedHere) return
 	// a block whose own change the template raises takes the template's value, unless that change is skipped
 	const keepsOwn = await keepsOwnEntries(tx, {
 		instanceParent,
@@ -123,6 +124,8 @@ export async function writeDataSetChange(
 			),
 		),
 	})
+	// an entry the project keeps beside the template's is a structure the template does not state: a change too
+	if (!reordered && addedHere.length === 0 && !removedHere && !keepsOwn) return
 	const { bumps } = await readConfRevBumps(tx, {
 		instanceDataSet: instanceParent,
 		templateBlocks: params.templateBlocks,

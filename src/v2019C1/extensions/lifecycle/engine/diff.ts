@@ -625,7 +625,13 @@ async function diffMatched(params: {
 		const isEntry = entryOfDataSet({ child: instanceChild, dataSet: sourceNode })
 		// a data set the device fixes is the newer version's: an entry it no longer holds goes
 		if (isEntry && entryRule) {
-			children.push({ ...removedNode(instanceChild), reason: entryRule })
+			children.push({
+				...removedNode(
+					instanceChild,
+					entryRule === 'data-set-over-max' ? 'data-set-over-max' : undefined,
+				),
+				reason: entryRule,
+			})
 			continue
 		}
 		const entryReason = isEntry

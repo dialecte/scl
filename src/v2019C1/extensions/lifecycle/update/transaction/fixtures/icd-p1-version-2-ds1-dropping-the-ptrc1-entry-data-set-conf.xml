@@ -18,7 +18,7 @@
 				<LDevice inst="LD0">
 					<LN0 lnClass="LLN0" inst="" lnType="P1_LLN0">
 						<DataSet name="DS1"><FCDA ldInst="LD0" prefix="Q0" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST"/></DataSet>
-						<GSEControl name="gcb1" appID="gcb1" confRev="1" datSet="DS1"/>
+						<GSEControl name="gcb1" appID="gcb1" confRev="10001" datSet="DS1"/>
 					</LN0>
 					<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="P1_XCBR">
 						<DOI name="Pos">

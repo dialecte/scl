@@ -12,6 +12,10 @@ import {
 	SUPERVISION_LN_CLASSES,
 } from './change-ownership.constants'
 
+import {
+	SUPERVISION_KINDS,
+	SUPERVISION_REFERENCE_ATTRIBUTE,
+} from '@/v2019C1/extensions/dataflow/constants/supervision.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type {
@@ -304,12 +308,31 @@ export function isSupervisionLn(record: AnyTreeRecord): boolean {
 	)
 }
 
-/** The ids of the `Val` held under the supervision logical nodes of a tree. */
+/**
+ * The ids of the `Val` of the subscription references of a tree: the `setSrcRef` of the `GoCBRef` or `SvCBRef` data
+ * object of each supervision logical node, not the other values such a logical node holds.
+ */
 function supervisionValuesOf(node: AnyTreeRecord): string[] {
-	function values(below: AnyTreeRecord): string[] {
-		return [...(below.tagName === 'Val' ? [below.id] : []), ...below.tree.flatMap(values)]
-	}
-	return [...(isSupervisionLn(node) ? values(node) : []), ...node.tree.flatMap(supervisionValuesOf)]
+	const own = isSupervisionLn(node)
+		? node.tree
+				.filter(
+					(doi) =>
+						doi.tagName === 'DOI' &&
+						SUPERVISION_KINDS.some(
+							(kind) => kind.dataObject === readAttribute({ record: doi, name: 'name' }),
+						),
+				)
+				.flatMap((doi) => doi.tree)
+				.filter(
+					(dai) =>
+						dai.tagName === 'DAI' &&
+						readAttribute({ record: dai, name: 'name' }) === SUPERVISION_REFERENCE_ATTRIBUTE,
+				)
+				.flatMap((dai) =>
+					dai.tree.filter((value) => value.tagName === 'Val').map((value) => value.id),
+				)
+		: []
+	return [...own, ...node.tree.flatMap(supervisionValuesOf)]
 }
 
 /** Whether an update keeps the project's supervision as its own: asked to, and given no version of the IED. */

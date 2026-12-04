@@ -684,20 +684,22 @@ never held, or no version is given) is, in a fixed data set, removed as the file
 `data-set-entries-removed`, `dataSet`, `reason`). In any other data set it stays the project's: `target-only` with `reason:
 'data-set-modifiable'`, its group suggested `skip`; accepted, it is removed. Keeping the entries would take the data
 set past `maxAttributes` (the newer file's entries and the project's kept ones, given a version too): they are `removed`
-with `reason: 'data-set-over-max'` and the same warning. Given the version the IED was placed from, an entry that version held and the
+with `reason: 'data-set-over-max'`, the group waiting for a decision (`requiresDecision: 'data-set-over-max'`) and the same
+warning. The removal of an entry of a fixed data set, or of one past `maxAttributes`, is written whatever the decision
+(skipped included): the device states that structure. Given the version the IED was placed from, an entry that version held and the
 newer file drops is `removed`, as any element the newer file dropped; an entry the project added after it stays the
 project's (`target-only`). An entry the newer file adds is written. `DataSet` elements the project made (no lineage) are
 untouched.
 
 The `confRev` of a control block naming a data set whose entries change follows what is written. When the project's own
-entries stay beside the file's, the written data set is no copy of the file's: each block takes the greater of the
+entries stay beside the file's (whether or not the update changes anything else in the data set), the written data set is no copy of the file's: each block takes the greater of the
 project's and the file's `confRev`, plus 10000 (the block's change in the file does not replace it). Otherwise a block
 the file raises above the project's takes the file's value, and any other is raised by 10000, as before.
 
 `Resolution.supervision` (`'follow-source'`, the default, or `'keep-project'`) says what an update given no version the
 IED was placed from does with the project's supervision logical nodes (`LGOS`, `LSVS`). `'keep-project'` keeps each one
 the newer file dropped (`target-only` with `reason: 'supervision'`, its group suggested `skip`; accepted, it goes), and the
-value of a supervision logical node the file holds stays the project's (`keptTextChange` with reason `supervision`, taken
+value of a supervision logical node the file holds stays the project's (`keptTextChange` with reason `supervision`; only the `setSrcRef` of the `GoCBRef` or `SvCBRef` data object counts as a subscription reference, and a kept `setSrcRef` beside a written setting raises `paramRev` like any kept setting; taken
 over with `resolution.takeOver`). Given a version the option is ignored: the three-way comparison decides.
 
 #### References to data an IED update deletes

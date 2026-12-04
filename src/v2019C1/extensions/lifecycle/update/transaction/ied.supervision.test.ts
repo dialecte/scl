@@ -6,6 +6,7 @@ import projectSetSrcRefGcb1 from './fixtures/project-west-with-bay1-p1-lgos1-set
 import { updateAndReadSupervision } from './ied.supervision.test-helpers'
 import {
 	LGOS1_PROJECT,
+	LN0_PARAM_REV_10001,
 	LGOS2_PROJECT,
 	SET_SRC_REF_GCB1,
 	SET_SRC_REF_GCB2,
@@ -57,14 +58,15 @@ describe('tx.lifecycle.apply - the supervision of an IED the update finds droppe
 			unexpectedQueries: [LGOS1_PROJECT],
 			expectedQueries: [LGOS2_PROJECT],
 		},
-		// version 2 sets LGOS1's setSrcRef to gcb2, the project's LGOS1 names gcb1
+		// version 2 sets LGOS1's setSrcRef to gcb2 (the project's names gcb1) and changes XCBR1's param (SP): the setSrcRef
+		// kept beside a written setting makes a new parameter set, the device's paramRev goes from 1 to 10001
 		'LGOS1 holding another setSrcRef than the file, the supervision kept → the project s setSrcRef kept, listed supervision':
 			{
 				sourceXml: icdSetSrcRefGcb2,
 				targetXml: projectSetSrcRefGcb1,
 				supervision: 'keep-project',
 				expectedSupervision: ['Val supervision', 'target-only supervision'],
-				expectedQueries: [SET_SRC_REF_GCB1],
+				expectedQueries: [SET_SRC_REF_GCB1, LN0_PARAM_REV_10001],
 				unexpectedQueries: [SET_SRC_REF_GCB2],
 			},
 	}
