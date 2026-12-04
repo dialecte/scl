@@ -5,8 +5,8 @@ import {
 
 import { toRef } from '@dialecte/core/helpers'
 
-import { sortInDocumentOrder } from '@/v2019C1/extensions/lifecycle/source-root/document-order'
 import { readAttribute } from '@/v2019C1/helpers'
+import { sortInDocumentOrder } from '@/v2019C1/helpers/document-order'
 
 import type { FunctionSatelliteContainer } from './satellites.types'
 import type { Config, Scl } from '@/v2019C1/config'

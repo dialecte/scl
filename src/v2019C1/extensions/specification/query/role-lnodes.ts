@@ -6,6 +6,7 @@ import { classifyIeds } from '@/v2019C1/extensions/lifecycle/ied/classify-ieds'
 import { readImplementations } from '@/v2019C1/extensions/reference/query/resolve/read-implementations'
 import { resolveReferencePaths } from '@/v2019C1/extensions/reference/query/resolve/resolve-reference-path'
 import { readAttributes } from '@/v2019C1/helpers'
+import { sortInDocumentOrder } from '@/v2019C1/helpers/document-order'
 
 import type {
 	FunctionTag,
@@ -176,40 +177,6 @@ function lnodesBelow(params: {
 		if (record.tagName === 'LNode') lnodes.push(record as Scl.TrackedRecord<'LNode'>)
 	}
 	return lnodes
-}
-
-/**
- * The records in document order: each placed by its index among its parent's children at every level, the ancestors
- * of all read at once.
- */
-async function sortInDocumentOrder(
-	query: Core.Query<Config>,
-	params: { records: readonly AnyTrackedRecord[] },
-): Promise<AnyTrackedRecord[]> {
-	const { records } = params
-	const ancestorsOfEach = await query.findAncestorsOfEach(
-		records as Scl.TrackedRecord<Scl.ElementsOf>[],
-		// the child positions are read level by level: a Private keeps its level
-		{ order: 'top-down', unwrap: [] },
-	)
-	const positioned = records.map(function positionOf(record, index) {
-		const chain = [...(ancestorsOfEach[index] as AnyTrackedRecord[]), record]
-		const position = chain
-			.slice(1)
-			.map((step, level) => chain[level].children.findIndex((child) => child.id === step.id))
-		return { record, position }
-	})
-	return positioned
-		.sort((first, second) => comparePositions({ first: first.position, second: second.position }))
-		.map((entry) => entry.record)
-}
-
-function comparePositions(params: { first: readonly number[]; second: readonly number[] }): number {
-	const { first, second } = params
-	for (let level = 0; level < Math.min(first.length, second.length); level++) {
-		if (first[level] !== second[level]) return first[level] - second[level]
-	}
-	return first.length - second.length
 }
 
 function uniqueById(records: readonly AnyTrackedRecord[]): AnyTrackedRecord[] {

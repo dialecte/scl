@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Records of mixed depth in document order: the Header (child 0 of the root), a Private of the root, the IED A with its LDevices LD1 and LD2 (LN0 and LN each) and two Privates of its access point, before its Server, then the IED B with its LN, then the IED C with its LN. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="project" dev:db-id="header"/>
+	<Private type="note" dev:db-id="private-root"/>
+	<IED name="A" dev:db-id="ied-a"><AccessPoint name="AP1" dev:db-id="ap-a"><Private type="outer" dev:db-id="private-ap"/><Private type="inner" dev:db-id="private-inner"/><Server dev:db-id="server-a"><Authentication/><LDevice inst="LD1" dev:db-id="ld-a1"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-a1"/><LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" dev:db-id="ln-a1"/></LDevice><LDevice inst="LD2" dev:db-id="ld-a2"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-a2"/><LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" dev:db-id="ln-a2"/></LDevice></Server></AccessPoint></IED>
+	<IED name="B" dev:db-id="ied-b"><AccessPoint name="AP1" dev:db-id="ap-b"><Server dev:db-id="server-b"><Authentication/><LDevice inst="LD1" dev:db-id="ld-b1"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-b1"/><LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" dev:db-id="ln-b1"/></LDevice></Server></AccessPoint></IED>
+	<IED name="C" dev:db-id="ied-c"><AccessPoint name="AP1" dev:db-id="ap-c"><Server dev:db-id="server-c"><Authentication/><LDevice inst="LD1" dev:db-id="ld-c1"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-c1"/><LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" dev:db-id="ln-c1"/></LDevice></Server></AccessPoint></IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="GGIO_T" lnClass="GGIO"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+	</DataTypeTemplates>
+</SCL>
