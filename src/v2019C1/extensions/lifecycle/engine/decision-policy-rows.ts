@@ -2,9 +2,13 @@ import { assertRequiredDecisionsTaken } from './decide'
 
 import type { DecisionGroup, DecisionMap } from './diff.types'
 
-/** `every-change`: the group waits for an explicit decision; one already waiting keeps its own reason. */
+/**
+ * `every-change`: the group waits for an explicit decision; one already waiting keeps its own reason. A forced group
+ * (a removal the device states) waits for none: its decision would be ignored.
+ */
 export function waitForDecision(params: { group: DecisionGroup }): DecisionGroup {
 	const { group } = params
+	if (group.forced) return group
 	return {
 		...group,
 		suggestedAction: 'skip',

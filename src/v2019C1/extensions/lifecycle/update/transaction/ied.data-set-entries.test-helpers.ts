@@ -69,11 +69,11 @@ async function updateOnce(
 	return { report }
 }
 
-// Every decision group of the report skipped.
+// Every decision group of the report skipped, but the forced ones: a skip for one is refused.
 function skipped(report: DiffReport): DecisionMap {
 	return new Map(
 		report.instances
 			.flatMap((instance) => instance.groups)
-			.map((group) => [group.id, 'skip'] as const),
+			.map((group) => [group.id, group.forced ? 'accept' : 'skip'] as const),
 	)
 }

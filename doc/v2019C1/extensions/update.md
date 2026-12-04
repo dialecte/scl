@@ -684,8 +684,10 @@ never held, or no version is given) is, in a fixed data set, removed as the file
 `data-set-entries-removed`, `dataSet`, `reason`). In any other data set it stays the project's: `target-only` with `reason:
 'data-set-modifiable'`, its group suggested `skip`; accepted, it is removed. Keeping the entries would take the data
 set past `maxAttributes` (the newer file's entries and the project's kept ones, given a version too): they are `removed`
-with `reason: 'data-set-over-max'` and the same warning (its `reason` tells the two apart). The removal of an entry of a fixed data set, or of one past `maxAttributes`, is written whatever the decision
-(skipped included): the device states that structure. Given the version the IED was placed from, an entry that version held and the
+with `reason: 'data-set-over-max'` and the same warning (its `reason` tells the two apart). The removal of an entry of a fixed data set, or of one past `maxAttributes`, is written whatever the decisions: the
+device states that structure. Its node carries `forced: true` and its group is a group of its own with `forced: true` (`DiffNode.forced`,
+`DecisionGroup.forced`): suggested `accept`, never waiting for a decision (under the `every-change` policy too), and an explicit `skip` for it is
+refused with `DECISION_FORCED` (`SCL2022`), nothing written. Given the version the IED was placed from, an entry that version held and the
 newer file drops is `removed`, as any element the newer file dropped; an entry the project added after it stays the
 project's (`target-only`). An entry the newer file adds is written. `DataSet` elements the project made (no lineage) are
 untouched.

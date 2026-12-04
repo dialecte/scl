@@ -291,6 +291,16 @@ export const SCL_ERRORS = defineErrors({
 		message: 'The selected IED may be held only partly in this project',
 	},
 	/**
+	 * Decisions given to `apply` that skip a group the report marks `forced` (a removal the device states: an entry of a
+	 * data set it fixes, or past the most it may hold): the apply writes it whatever the decisions, so a skip is refused
+	 * and nothing is written. `meta: { groupIds }` — every such group skipped.
+	 */
+	DECISION_FORCED: {
+		code: 'SCL2022',
+		message:
+			'A skip is given for a change the device states, which is written whatever the decisions',
+	},
+	/**
 	 * A signal linked to an element it cannot be implemented by (a `SourceRef` to an `ExtCtrl`).
 	 * `meta: { signal: { tagName, id }, implementation: { tagName, id } }`
 	 */
