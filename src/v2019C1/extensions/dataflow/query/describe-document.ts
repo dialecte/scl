@@ -3,6 +3,7 @@ import { describeElement } from './describe-element'
 import { describeSignal } from './describe-signal'
 import { extRefDataflowKey } from './ext-ref-dataflow-key'
 import { implementationOnlyLNodes, readLNodesByLogicalNode } from './implementation-only-lnodes'
+import { readLNodesThroughData } from './lnodes-through-data'
 
 import { readAttribute } from '@/v2019C1/helpers'
 
@@ -10,6 +11,7 @@ import type { Dataflow, ImplementationOnlyDataflow, SpecifiedDataflow } from '..
 import type { DataflowContext } from './dataflow-context.types'
 import type { IedNode } from './ied-section.types'
 import type { LNodesByLogicalNode } from './implementation-only-lnodes.types'
+import type { LNodesThroughData } from './lnodes-through-data.types'
 
 /**
  * Every dataflow of the document, read through one context: each signal of the process section
@@ -56,9 +58,10 @@ async function describeImplementationOnly(params: {
 	const unresolved = named.filter(({ key }) => key === undefined || !resolvedKeys.has(key))
 	if (unresolved.length === 0) return []
 	const lnodesByLogicalNode = await readLNodesByLogicalNode({ context })
+	const throughData = await readLNodesThroughData({ context })
 	return Promise.all(
 		unresolved.map(({ extRef }) =>
-			describeExtRefAlone({ element: extRef, lnodesByLogicalNode, context }),
+			describeExtRefAlone({ element: extRef, lnodesByLogicalNode, throughData, context }),
 		),
 	)
 }
@@ -78,11 +81,17 @@ function withKeys(params: {
 async function describeExtRefAlone(params: {
 	element: IedNode<'ExtRef'>
 	lnodesByLogicalNode: LNodesByLogicalNode
+	throughData: LNodesThroughData
 	context: DataflowContext
 }): Promise<ImplementationOnlyDataflow> {
-	const { element, lnodesByLogicalNode, context } = params
+	const { element, lnodesByLogicalNode, throughData, context } = params
 	const facts = await describeElement({ element, context })
-	const lnodes = await implementationOnlyLNodes({ extRef: element, lnodesByLogicalNode, context })
+	const lnodes = await implementationOnlyLNodes({
+		extRef: element,
+		lnodesByLogicalNode,
+		throughData,
+		context,
+	})
 	return {
 		kind: 'implementation-only',
 		element: element.ref,

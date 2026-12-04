@@ -129,11 +129,12 @@ The data of `other`: `doName` / `daName` come from the signal's own data attribu
 
 An `ExtRef` naming a control block that no signal links to.
 
-| Field            | Content                                                                                                                                                                    |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `kind`           | `'implementation-only'`                                                                                                                                                    |
-| `element`        | the `ExtRef`                                                                                                                                                               |
-| `implementation` | like the `implementation` of a `SpecifiedDataflow`, with `state` always `'implemented'`; `binding` is absent when the `ExtRef` is written in none of the documented shapes |
+| Field            | Content                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `kind`           | `'implementation-only'`                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `element`        | the `ExtRef`                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `implementation` | like the `implementation` of a `SpecifiedDataflow`, with `state` always `'implemented'`; `binding` is absent when the `ExtRef` is written in none of the documented shapes                                                                                                                                                                                                                                                                       |
+| `lnodes`         | the `LNode`s on both ends, each side in document order: `sender`, those the logical node the `ExtRef`'s signal names implements, as a whole or through the `DOS`, `SDS` or `DAS` of the data the `ExtRef` names (an `LNode` bound to it whose named data is mapped elsewhere is left out); `subscriber`, those the logical node holding the `ExtRef` implements as a whole, and the `LNode`s assigned to no IED some data of which it implements |
 
 ## States
 
@@ -201,6 +202,8 @@ The address (`extRefAddr` / `extCtrlAddr`) is written in the form the element's 
 | without an `intAddr`                                                                                                      | none                              |                     |
 
 The logical node the `LNode` is mapped to is read from its naming attributes (`iedName`, `ldInst`, `prefix`, `lnClass`, `lnInst`), which setting its `lnUuid` writes; they follow a rename of that logical node, of its logical device and of its IED, so an element in the logical node the `LNode` is mapped to keeps the bare `intAddr` after such a rename.
+
+An `LNode` implemented only through its data (`DOS`, `SDS`, `DAS`) and assigned to no IED is mapped to none: the addresses of its signals are full paths, and mapping or remapping its data rewrites none.
 
 The address then follows the renames of the element's own logical device and IED, and the mapping of the `LNode`: mapping, remapping or unmapping it rewrites the addresses of its signals (and removes one that can no longer be written).
 

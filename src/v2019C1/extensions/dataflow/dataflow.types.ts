@@ -165,9 +165,11 @@ export type ImplementationOnlyDataflow = {
 	kind: 'implementation-only'
 	element: Scl.Ref<'ExtRef'>
 	/**
-	 * The LNodes of the specification on both ends, in document order: those mapped to the logical
-	 * node the ExtRef's signal names (`sender`) and to the one holding the ExtRef (`subscriber`); a side
-	 * is empty while no LNode is mapped to its logical node, or its logical node is not found.
+	 * The LNodes of the specification on both ends, each side in document order. `sender`: those the logical node the
+	 * ExtRef's signal names implements, as a whole or through the `DOS`, `SDS` or `DAS` of the data the ExtRef names (the
+	 * deepest record decides; an LNode bound to it whose named data is mapped elsewhere is left out). `subscriber`: those
+	 * the logical node holding the ExtRef implements as a whole, and the LNodes assigned to no IED some data of which it
+	 * implements. A side is empty while no LNode implements, or its logical node is not found.
 	 */
 	lnodes: ImplementationOnlyLNodes
 	implementation: Omit<SpecifiedDataflow['implementation'], 'binding'> & {
