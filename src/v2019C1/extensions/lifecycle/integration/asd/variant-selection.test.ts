@@ -520,7 +520,7 @@ describe('update of the variant twin: an instance with one variant of each group
 	it('the revision it was made from: only what the project lacks, the tool element inside its wrapper', async () => {
 		const { report, xml, tree, notSelected } = await updatedFrom(1)
 
-		expect(listGroups(report)).toEqual(['added LabelInfo'])
+		expect(listGroups(report)).toEqual(['added Private'])
 		expect(notSelected.sort()).toEqual(['Subtype 01', 'Subtype 03', 'Three pole'])
 		// the store keeps no wrapper (a transparent element): the exported text shows where the tool element sits
 		assertExpectedElementQueries({
@@ -545,7 +545,7 @@ describe('update of the variant twin: an instance with one variant of each group
 	it('the next revision: the change inside the selection, not the one outside it nor the variant it gains; the behaviour file kept', async () => {
 		const { report, xml, tree, notSelected } = await updatedFrom(2)
 
-		expect(listGroups(report)).toEqual(['added LabelInfo', 'modified SubFunction'])
+		expect(listGroups(report)).toEqual(['added Private', 'modified SubFunction'])
 		expect(notSelected.sort()).toEqual(['Subtype 01', 'Subtype 03', 'Subtype 04', 'Three pole'])
 		expect(xml).toContain('desc="Reach revised"')
 		expect(xml).not.toContain('desc="Channel revised"')

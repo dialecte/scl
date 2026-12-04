@@ -1,0 +1,33 @@
+<!-- Version 2 of the ICD of device P1 keeping the uuids of version 1; the logical node Q0XCBR1 dropped. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:acme="urn:acme:p1" version="2007" revision="B" release="4">
+	<Header id="P1_ICD" version="2" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS">
+			<ConnectedAP iedName="TEMPLATE" apName="AP1">
+				<Address>
+					<P type="IP">10.0.0.1</P>
+				</Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="TEMPLATE" manufacturer="ACME" type="P1" configVersion="2" uuid="a2000000-0000-4000-8000-000000000001">
+		<Private type="ACME-NOTE">v1 note</Private>
+		<AccessPoint name="AP1" uuid="a1000000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD0" uuid="a1000000-0000-4000-8000-000000000003">
+					<Private type="ACME-CHANNEL">ch1</Private>
+					<Private type="ACME-CHANNEL">ch2</Private>
+					<Private type="ACME-NOTE">ld note</Private>
+					<LN0 lnClass="LLN0" inst="" lnType="P1_LLN0" uuid="a1000000-0000-4000-8000-000000000004"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="P1_LLN0" lnClass="LLN0"><DO name="Beh" type="P1_ENS"/></LNodeType>
+		<LNodeType id="P1_XCBR" lnClass="XCBR"><DO name="Pos" type="P1_POS"/></LNodeType>
+		<DOType id="P1_ENS" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P1_POS" cdc="DPC"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+	</DataTypeTemplates>
+</SCL>

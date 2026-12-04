@@ -19,6 +19,8 @@ import {
 } from './moved'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
 import { createPairingMemo } from './pairing-memo'
+import { opaqueWrappersOf, walkedChildrenOf } from './private-wrapper-walk'
+import { diffPrivateWrappers, readOwnerTypes } from './private-wrappers'
 import { projectOwnedAttributes } from './project-owned-attributes'
 import {
 	indexRedirectedSourceUuids,
@@ -29,7 +31,6 @@ import {
 import { unresolvedRetargets } from './reference-retargets'
 import { classifyUnmatched, classifyUnpairedReference } from './removal-base'
 import { readTargetLineages } from './target-lineages'
-import { diffTextWrappers } from './text-wrappers'
 import { createTypeComparison, typeChangesOf } from './type-change'
 import { compareText, readValueOwnership } from './value-ownership'
 import { visibleAttributes } from './visible-attributes'
@@ -226,6 +227,8 @@ export async function diff(params: {
 
 	const sourceUuids = new Set<string>()
 	await collectUuids(sourceQuery, { node: sourceTree, out: sourceUuids })
+	// the types of the wrappers the newer version's own subtree holds, read once
+	const ownerTypes = await readOwnerTypes({ sourceQuery, tree: sourceTree })
 
 	const redirected = await indexRedirectedSourceUuids(targetQuery, params.redirectMappings)
 	// in an IED given the version it was placed from, the pairing of the three versions decides, the project-side key
@@ -278,6 +281,7 @@ export async function diff(params: {
 		matchKey,
 		targetLineages,
 		removalBase,
+		ownerTypes,
 		namesFollow,
 		retargetUuids,
 		omit,
@@ -354,6 +358,8 @@ async function diffMatched(params: {
 	/** The lineage of what the instance's references name, read once for the diff. */
 	targetLineages: TargetLineages
 	removalBase: RemovalBase
+	/** The `type`s of the wrappers the newer version's IED holds, read once for the diff. */
+	ownerTypes: ReadonlySet<string>
 	namesFollow: NamesFollow
 	/** In a fork of the file itself: the uuids a reference may be re-targeted onto (`RemovalBase`'s `holds`). */
 	retargetUuids?: ReadonlySet<string>
@@ -394,7 +400,7 @@ async function diffMatched(params: {
 		keepLeftoverRefs,
 		matchKey,
 	} = params
-	const { removalBase, namesFollow } = params
+	const { removalBase, ownerTypes, namesFollow } = params
 	const leftoverRefPolicy = params.leftoverRefPolicy
 	const refsAlwaysAdded = params.refsAlwaysAdded ?? false
 	const omit = params.omit
@@ -426,7 +432,13 @@ async function diffMatched(params: {
 		: compareText({ sourceNode, instanceNode, ownership: params.valueOwnership })
 	const children: DiffNode[] = params.skipOwnAttributes
 		? []
-		: await diffTextWrappers(sourceQuery, { targetQuery, sourceNode, instanceNode })
+		: await diffPrivateWrappers(sourceQuery, {
+				targetQuery,
+				sourceNode,
+				instanceNode,
+				removalBase,
+				ownerTypes,
+			})
 	const matchedInstanceIds = new Set<string>()
 	// what is read of the instance's children while its source children are paired, read once
 	const pairingMemo = createPairingMemo()
@@ -436,7 +448,7 @@ async function diffMatched(params: {
 	const added: AddedChild[] = []
 
 	// source children: matched -> recurse; unmatched -> added subtree
-	for (const sourceChild of sourceNode.tree) {
+	for (const sourceChild of walkedChildrenOf({ node: sourceNode })) {
 		// a boundary tag is covered by another report - exclude its subtree
 		if (omit?.includes(sourceChild.tagName)) continue
 		// below a container the project holds, a contribution brings only the children it is told to
@@ -495,6 +507,7 @@ async function diffMatched(params: {
 				matchKey,
 				targetLineages: params.targetLineages,
 				removalBase,
+				ownerTypes,
 				namesFollow,
 				retargetUuids: params.retargetUuids,
 				omit,
@@ -579,7 +592,7 @@ async function diffMatched(params: {
 		sourceNode,
 		byName: params.placeholderLineages.size > 0,
 	})
-	for (const instanceChild of instanceNode.tree) {
+	for (const instanceChild of walkedChildrenOf({ node: instanceNode })) {
 		if (matchedInstanceIds.has(instanceChild.id)) continue
 		// a boundary tag is covered by another report - never flag it here
 		if (omit?.includes(instanceChild.tagName)) continue
@@ -731,9 +744,19 @@ function addedNode(params: {
 	notSelected: ReadonlySet<string> | undefined
 }): DiffNode {
 	const { node, omit, notSelected } = params
-	const children: DiffNode[] = node.tree
-		.filter((child) => !omit?.includes(child.tagName) && !notSelected?.has(child.id))
-		.map((child) => addedNode({ node: child, omit, notSelected }))
+	// a vendor's XML held in an SCL Private is one change, not a node per element
+	const wrappers: DiffNode[] = [...opaqueWrappersOf({ node }).values()].map((wrapper) => ({
+		change: 'added',
+		tagName: wrapper.tagName,
+		sourceRef: wrapper as DiffNode['sourceRef'],
+		children: [],
+	}))
+	const children: DiffNode[] = [
+		...walkedChildrenOf({ node })
+			.filter((child) => !omit?.includes(child.tagName) && !notSelected?.has(child.id))
+			.map((child) => addedNode({ node: child, omit, notSelected })),
+		...wrappers,
+	]
 	// the report speaks of what the project will hold: a template-only element as what it becomes
 	return { change: 'added', tagName: instanceTagOf(node.tagName), sourceRef: toRef(node), children }
 }

@@ -17,6 +17,8 @@ import type { AnyTreeRecord } from '@dialecte/core'
 export type BasePairing = {
 	/** The project's elements paired with a base element (the roots included): the base element's record id. */
 	projectToBase: ReadonlyMap<string, string>
+	/** The base's elements by record id: what an element paired with a base element held there. */
+	baseById: ReadonlyMap<string, AnyTreeRecord>
 	/** The newer version's elements paired with a base element (the roots included): the base element's record id. */
 	theirsToBase: ReadonlyMap<string, string>
 	/** The newer version's elements below the root: the project element each lands on, `undefined` when it is new. */

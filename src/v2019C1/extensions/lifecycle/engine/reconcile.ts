@@ -6,11 +6,12 @@ import { collectUuids, indexByMatchKey } from './match-key'
 import { findMovedInAdded, movableSourceUuids, topmostBelow, writeMoves } from './moved'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
 import { createPairingMemo } from './pairing-memo'
+import { walkedChildrenOf } from './private-wrapper-walk'
+import { readOwnerTypes, reconcilePrivateWrappers } from './private-wrappers'
 import { projectOwnedAttributes } from './project-owned-attributes'
 import { indexRedirectedSourceUuids } from './reference-match'
 import { acceptsRemoval, classifyUnmatched, classifyUnpairedReference } from './removal-base'
 import { readTargetLineages } from './target-lineages'
-import { reconcileTextWrappers } from './text-wrappers'
 import { createTypeComparison, typeChangesOf } from './type-change'
 import { compareText, readValueOwnership } from './value-ownership'
 import { visibleAttributes } from './visible-attributes'
@@ -215,6 +216,8 @@ export async function reconcile(
 
 	const sourceUuids = new Set<string>()
 	await collectUuids(sourceQuery, { node: sourceTree, out: sourceUuids })
+	// the types of the wrappers the newer version's own subtree holds, read once
+	const ownerTypes = await readOwnerTypes({ sourceQuery, tree: sourceTree })
 
 	const redirected = await indexRedirectedSourceUuids(tx, params.redirectMappings)
 	// in an IED, what the template names by uuids the instance's lineages do not know, paired by key before the walk
@@ -285,11 +288,13 @@ export async function reconcile(
 			typeFollowing,
 			valueOwnership,
 		})
-		await reconcileTextWrappers(tx, {
+		await reconcilePrivateWrappers(tx, {
 			sourceQuery,
 			sourceNode: sourceTree,
 			instanceRecord: instanceTree,
 			accepted,
+			removalBase: params.removalBase,
+			ownerTypes,
 		})
 		// a name written that a sibling of the project already holds is numbered, as a placed element's is. A rename
 		// writes editable fields only: a key it leaves colliding has none, the project held it so before
@@ -304,6 +309,8 @@ export async function reconcile(
 		sourceQuery,
 		sourceNode: sourceTree,
 		instanceParent: instanceTree,
+		removalBase: params.removalBase,
+		ownerTypes,
 		index,
 		accepted: walkAccepted,
 		overrides,
@@ -453,6 +460,10 @@ async function reconcileChildren(
 		typeFollowing: TypeFollowing
 		/** What the project keeps of the template's values: see `compareText`. */
 		valueOwnership: ValueOwnership
+		/** What tells an element the newer version dropped from one the project added: see `RemovalBase`. */
+		removalBase: RemovalBase
+		/** The `type`s of the wrappers the newer version's IED holds, read once: see `readOwnerTypes`. */
+		ownerTypes: ReadonlySet<string>
 		placeholderLineages: PlaceholderLineages
 		/** A first placement onto the project's element: see `reconcile`. */
 		contributeOnly: boolean
@@ -495,7 +506,7 @@ async function reconcileChildren(
 	const removedTags: string[] = []
 	// the children renamed here, numbered once every rename of this parent is written
 	const renamedChildren: AnyTreeRecord[] = []
-	for (const sourceChild of sourceNode.tree) {
+	for (const sourceChild of walkedChildrenOf({ node: sourceNode })) {
 		// a boundary tag is owned by another pass (e.g. fn/app cascade) - leave it untouched
 		if (omit?.includes(sourceChild.tagName)) continue
 		// below a container the project holds, a contribution brings only the children it is told to
@@ -570,17 +581,21 @@ async function reconcileChildren(
 					valueOwnership: params.valueOwnership,
 				})
 				if (renamed) renamedChildren.push(matched)
-				await reconcileTextWrappers(tx, {
+				await reconcilePrivateWrappers(tx, {
 					sourceQuery,
 					sourceNode: sourceChild,
 					instanceRecord: matched,
 					accepted,
+					removalBase: params.removalBase,
+					ownerTypes: params.ownerTypes,
 				})
 			}
 			await reconcileChildren(tx, {
 				sourceQuery,
 				sourceNode: sourceChild,
 				instanceParent: matched,
+				removalBase: params.removalBase,
+				ownerTypes: params.ownerTypes,
 				index,
 				accepted,
 				overrides,
@@ -681,11 +696,13 @@ async function reconcileChildren(
 				typeFollowing: params.typeFollowing,
 				valueOwnership: params.valueOwnership,
 			})
-			await reconcileTextWrappers(tx, {
+			await reconcilePrivateWrappers(tx, {
 				sourceQuery,
 				sourceNode: moved.source,
 				instanceRecord: moved.instance,
 				accepted,
+				removalBase: params.removalBase,
+				ownerTypes: params.ownerTypes,
 			})
 			await reconcileChildren(tx, {
 				...params,

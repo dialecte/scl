@@ -1,0 +1,45 @@
+<!-- Version 2 of the ICD of device P1 (ACME): the IED's ACME-NOTE dropped (the logical device's kept), the second ACME-CHANNEL revised, an empty ACME-FLAG with a source on LLN0, an ACME-MAP of two entries gained on LD0, the ACME-CONFIG of Q0XCBR1 changed (t 20, u dropped). LLN0 no longer carries the mark of another tool. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:acme="urn:acme:p1" version="2007" revision="B" release="4">
+	<Header id="P1_ICD" version="2" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS">
+			<ConnectedAP iedName="TEMPLATE" apName="AP1">
+				<Address>
+					<P type="IP">10.0.0.1</P>
+				</Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="TEMPLATE" manufacturer="ACME" type="P1" configVersion="2">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD0">
+					<Private type="ACME-CHANNEL">ch1</Private>
+					<Private type="ACME-CHANNEL">ch2 rev</Private>
+					<Private type="ACME-NOTE">ld note</Private>
+					<Private type="ACME-MAP">
+						<acme:Entry key="a"/>
+						<acme:Entry key="b"/>
+					</Private>
+					<LN0 lnClass="LLN0" inst="" lnType="P1_LLN0">
+						<Private type="ACME-FLAG" source="p1-flags.xml"/>
+					</LN0>
+					<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="P1_XCBR">
+						<Private type="ACME-CONFIG">
+							<acme:Config>
+								<acme:Param name="t" value="20"/>
+							</acme:Config>
+						</Private>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="P1_LLN0" lnClass="LLN0"><DO name="Beh" type="P1_ENS"/></LNodeType>
+		<LNodeType id="P1_XCBR" lnClass="XCBR"><DO name="Pos" type="P1_POS"/></LNodeType>
+		<DOType id="P1_ENS" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P1_POS" cdc="DPC"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+	</DataTypeTemplates>
+</SCL>

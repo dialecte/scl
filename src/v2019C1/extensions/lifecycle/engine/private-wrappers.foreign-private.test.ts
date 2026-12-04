@@ -1,4 +1,4 @@
-import { diffTextWrappers } from './text-wrappers'
+import { diffPrivateWrappers, readOwnerTypes } from './private-wrappers'
 
 import { describe, expect, it } from 'vitest'
 
@@ -42,7 +42,7 @@ const targetXml = /* xml */ `
 	</SCL>
 `
 
-describe('diffTextWrappers - the text-only wrappers are the SCL Privates', () => {
+describe('diffPrivateWrappers - the text-only wrappers are the SCL Privates', () => {
 	it('a function holding a text-only SCL Private and a text-only vendor Private (another namespace) → the SCL one listed added, the vendor one an element the trees show', async () => {
 		const { source, target } = await createSclTestProject({ sourceXml, targetXml })
 		if (!target) throw new Error('target required')
@@ -57,7 +57,14 @@ describe('diffTextWrappers - the text-only wrappers are the SCL Privates', () =>
 			id: 'function-t',
 		} as Scl.Ref<'Function'>)
 		if (!sourceNode || !instanceNode) throw new Error('trees required')
-		const nodes = await diffTextWrappers(sourceQuery, { targetQuery, sourceNode, instanceNode })
+		const ownerTypes = await readOwnerTypes({ sourceQuery, tree: sourceNode })
+		const nodes = await diffPrivateWrappers(sourceQuery, {
+			targetQuery,
+			sourceNode,
+			instanceNode,
+			removalBase: { kind: 'none' },
+			ownerTypes,
+		})
 
 		expect(
 			nodes.map(function sourceIdOf(node) {

@@ -59,7 +59,7 @@ function targetOnly(node: DiffNode): string[] {
 }
 
 describe('diff - what the project added to an instance, a vendor Private read as core reads it', () => {
-	it('the instance holds a vendor Private (another namespace) with a setting → the vendor Private listed as the project’s own, not its setting', async () => {
+	it('the instance holds a vendor Private (another namespace) with a setting, of a type the template never writes → nothing listed, the project’s data kept', async () => {
 		const { source, target } = await createSclTestProject({ sourceXml, targetXml })
 		if (!target) throw new Error('target required')
 		await target.document.transaction(async function place(tx) {
@@ -94,6 +94,6 @@ describe('diff - what the project added to an instance, a vendor Private read as
 			instanceRootRef: instanceFunction,
 		})
 
-		expect(targetOnly(report.root)).toEqual(['Private'])
+		expect(targetOnly(report.root)).toEqual([])
 	})
 })

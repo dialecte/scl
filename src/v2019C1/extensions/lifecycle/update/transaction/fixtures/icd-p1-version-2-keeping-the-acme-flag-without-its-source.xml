@@ -1,0 +1,43 @@
+<!-- Version 2 of the ICD of device P1 keeping the private data of version 1 and carrying an ACME-FLAG on LLN0 with no source. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:acme="urn:acme:p1" version="2007" revision="B" release="4">
+	<Header id="P1_ICD" version="2" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS">
+			<ConnectedAP iedName="TEMPLATE" apName="AP1">
+				<Address>
+					<P type="IP">10.0.0.1</P>
+				</Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="TEMPLATE" manufacturer="ACME" type="P1" configVersion="2">
+		<Private type="ACME-NOTE">v1 note</Private>
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD0">
+					<Private type="ACME-CHANNEL">ch1</Private>
+					<Private type="ACME-CHANNEL">ch2</Private>
+					<Private type="ACME-NOTE">ld note</Private>
+					<LN0 lnClass="LLN0" inst="" lnType="P1_LLN0">
+						<Private type="ACME-FLAG"/>
+					</LN0>
+					<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="P1_XCBR">
+						<Private type="ACME-CONFIG">
+								<acme:Config>
+									<acme:Param name="t" value="10"/>
+									<acme:Param name="u" value="1"/>
+								</acme:Config>
+						</Private>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="P1_LLN0" lnClass="LLN0"><DO name="Beh" type="P1_ENS"/></LNodeType>
+		<LNodeType id="P1_XCBR" lnClass="XCBR"><DO name="Pos" type="P1_POS"/></LNodeType>
+		<DOType id="P1_ENS" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P1_POS" cdc="DPC"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+	</DataTypeTemplates>
+</SCL>

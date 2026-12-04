@@ -5,5 +5,5 @@
  * with it.
  */
 export const GROUPED_APART_BELOW: ReadonlyMap<string, ReadonlySet<string>> = new Map([
-	['IED', new Set(['AccessPoint', 'LDevice', 'LN0', 'LN'])],
+	['IED', new Set(['AccessPoint', 'LDevice', 'LN0', 'LN', 'Private'])],
 ])

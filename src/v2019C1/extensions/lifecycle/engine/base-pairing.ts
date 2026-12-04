@@ -1,5 +1,6 @@
 import { indexByMatchKey, collectUuids } from './match-key'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
+import { walkedChildrenOf } from './private-wrapper-walk'
 
 import { throwDialecteError } from '@dialecte/core'
 
@@ -184,6 +185,7 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 
 	return {
 		projectToBase,
+		baseById,
 		theirsToBase,
 		pinned,
 		keyPairings: composeKeyPairings({
@@ -266,8 +268,8 @@ function composeKeyPairings(params: ComposeKeyPairingsParams): BasePairing['keyP
 export function subtreeChanged(params: SubtreeChangedParams): boolean {
 	const { from, to, pairs } = params
 	if (differsInContent({ from, to })) return true
-	const fromChildren = from.tree.filter(isCompared)
-	const toChildren = to.tree.filter(isCompared)
+	const fromChildren = walkedChildrenOf({ node: from }).filter(isCompared)
+	const toChildren = walkedChildrenOf({ node: to }).filter(isCompared)
 	const reached = new Set<string>()
 	for (const child of fromChildren) {
 		const counterpartId = pairs.get(child.id)

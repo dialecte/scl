@@ -1,6 +1,7 @@
 import { instanceTagOf } from './instance-tag'
 import { VENDOR_PRIVATE_KEY_FIELDS } from './match-child.constants'
 import { createPairingMemo } from './pairing-memo'
+import { walkedChildrenOf } from './private-wrapper-walk'
 import {
 	placeholderLineageOf,
 	referenceIdentity,
@@ -134,7 +135,7 @@ export async function matchChild(
 		return sameName && { record: sameName }
 	}
 
-	const siblings = instanceParent.tree.filter(
+	const siblings = walkedChildrenOf({ node: instanceParent }).filter(
 		(instanceChild) =>
 			instanceChild.tagName === instanceTag && !params.foreignInstanceIds?.has(instanceChild.id),
 	)
