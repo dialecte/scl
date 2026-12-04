@@ -31,3 +31,11 @@ export type {
 	UnsubscribeRefusalMeta,
 	UnsubscribeResult,
 } from './transaction/unsubscribe.types'
+export type {
+	SubscribeMustDecide,
+	SubscribeParams,
+	SubscribeRefusalMeta,
+	SubscribeRefusalReason,
+	SubscribeRegistration,
+	SubscribeResult,
+} from './transaction/subscribe.types'

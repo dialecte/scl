@@ -1,4 +1,5 @@
 import { refuseWith } from './commit-refusal'
+import { isFreeInstanceRegistration, readOwnFixIeds } from './fixed-ieds-registrations'
 
 import {
 	MIN_REQUESTED_SCD_CONNECTED_AP_TRIGGER_TAGS,
@@ -59,6 +60,7 @@ export async function fixedIeds({ plan }: CommitStepParams): Promise<CommitStepR
 		fixedIeds: guarded,
 	})
 
+	const ownFixIeds = await readOwnFixIeds(query, { operations, guarded })
 	const refusals: CommitRefusal[] = []
 	const refusedIds = new Set<string>()
 	const fixedKept = new Map<string, FixedKeptWrite>()
@@ -80,6 +82,9 @@ export async function fixedIeds({ plan }: CommitStepParams): Promise<CommitStepR
 		// a parent's children list gaining or losing a child follows that child's own write, refused on its own; the same
 		// children in another order is a write of the parent
 		if (isChildFollower({ operation }) || refusedIds.has(record.id)) continue
+		// a subscriber registered in a free control block instance is the one write a fix IED takes (6.md:4543)
+		if (await isFreeInstanceRegistration(query, { operations, operation, ied, ownFixIeds }))
+			continue
 		refusedIds.add(record.id)
 		const refusal: CommitRefusal = {
 			key: 'IED_FIXED_WRITTEN',

@@ -296,7 +296,7 @@ function planConfRevs(params: {
 }
 
 /** Whether the control block sends the data set: it names it, and both sit in the same logical node (names are unique only there). */
-function dataSetNamed(params: {
+export function dataSetNamed(params: {
 	controlBlock: ControlBlockNode
 	dataSet: IedNode<'DataSet'>
 }): boolean {
@@ -308,7 +308,9 @@ function dataSetNamed(params: {
 	)
 }
 
-function readsFcda(params: { reader: IedNode<'ExtRef'>; fcda: IedNode<'FCDA'> }): boolean {
+// dialecte-allow shared-export-changed: unchanged, now also read by the subscribe verb to give an ExtRef the address of its entry
+/** Whether a data-set entry holds what an ExtRef names: the same logical node and data object, a data attribute left out matching any. */
+export function readsFcda(params: { reader: IedNode<'ExtRef'>; fcda: IedNode<'FCDA'> }): boolean {
 	const reader = readAttributes({
 		record: params.reader.record,
 		defaults: 'none',
@@ -323,9 +325,10 @@ function readsFcda(params: { reader: IedNode<'ExtRef'>; fcda: IedNode<'FCDA'> })
 		readerUuid !== undefined && fcdaUuid !== undefined
 			? readerUuid === fcdaUuid
 			: LOGICAL_NODE_ADDRESS_ROLES.every(
+					// a part left out names the same as one written empty (no prefix, no instance)
 					(role) =>
-						reader[EXT_REF_LOGICAL_NODE_PAIR.tuple[role] ?? ''] ===
-						fcda[FCDA_LOGICAL_NODE_PAIR.tuple[role] ?? ''],
+						(reader[EXT_REF_LOGICAL_NODE_PAIR.tuple[role] ?? ''] ?? '') ===
+						(fcda[FCDA_LOGICAL_NODE_PAIR.tuple[role] ?? ''] ?? ''),
 				)
 	return (
 		sameLogicalNode &&
