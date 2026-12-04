@@ -175,6 +175,11 @@ export type DiffNode = {
 	/** Present on a change that cannot be written as suggested: its group waits for a decision, see `DecisionGroup`. */
 	requiresDecision?: DecisionRequiredReason
 	/**
+	 * Present on a removal the device states (an entry of a data set it fixes, or past the most it may hold): written
+	 * whatever the decisions, so its group is not the consumer's to skip (`DecisionGroup.forced`).
+	 */
+	forced?: true
+	/**
 	 * Present on an `added` node that collides with an element the instance holds where it lands, on a key none of
 	 * whose fields can be changed (an `LNode` sharing class, instance, prefix, device and IED with one the project
 	 * added): its group cannot be accepted unless an accepted group removes `collidesWith` — `apply` refuses it with
@@ -328,6 +333,8 @@ export type DecisionGroup = {
 	 * `DECISION_REQUIRED`. Why, from its primary: see `DecisionRequiredReason`.
 	 */
 	requiresDecision?: DecisionRequiredReason
+	/** The group's primary is a forced removal: the apply writes it whatever the decisions, a skip is ignored. */
+	forced?: true
 	/**
 	 * A first placement of an IED asking for a name (`requiresDecision: 'name-taken'` or `'name-template'`): the name it
 	 * cannot keep (`taken`: one the project holds, or `TEMPLATE`) and the one numbering would write (`proposal`), so every

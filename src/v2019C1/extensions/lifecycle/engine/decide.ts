@@ -92,6 +92,8 @@ function resolvedAction(params: {
 	group: DecisionGroup
 	decisions: DecisionMap
 }): 'accept' | 'skip' {
+	// a removal the device states is written whatever the decision
+	if (params.group.forced) return 'accept'
 	const decision = params.decisions.get(params.group.id)
 	if (decision === undefined) return params.group.suggestedAction
 	return decisionAction(decision)

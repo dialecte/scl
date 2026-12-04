@@ -27,9 +27,13 @@ import type { SclTest } from '@/v2019C1/test'
 async function actEntries(
 	params: SclTest.ActParams<DataSetEntriesCase>,
 ): Promise<SclTest.ActResult> {
-	const { entries, warnings } = await updateAndReadEntries(params)
+	const { entries, warnings, forcedGroups } = await updateAndReadEntries(params)
 	expect(entries).toEqual(params.testCase.expectedEntries)
 	expect(warnings).toEqual(params.testCase.expectedWarnings ?? [])
+	// each removal the device states is a group of its own the consumer cannot skip
+	expect(forcedGroups).toBe(
+		params.testCase.expectedEntries.filter((entry) => entry.startsWith('removed data-set-')).length,
+	)
 	return { assertOn: 'target' }
 }
 

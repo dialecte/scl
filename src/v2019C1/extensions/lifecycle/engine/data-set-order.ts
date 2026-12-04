@@ -116,18 +116,18 @@ export async function writeDataSetChange(
 	const reordered = moved !== undefined
 	if (moved) params.confRevBumps.moved(moved)
 	const removedHere = params.removedTags.includes(tagName)
-	// a block whose own change the template raises takes the template's value, unless that change is skipped
-	const keepsOwn = await keepsOwnEntries(tx, {
-		instanceParent,
-		tagName,
-		written: new Set(
-			[...params.pairs.values(), ...addedHere.map(([, target]) => target)].map(
-				(entryId) => moved?.get(entryId) ?? entryId,
-			),
+	const written = new Set(
+		[...params.pairs.values(), ...addedHere.map(([, target]) => target)].map(
+			(entryId) => moved?.get(entryId) ?? entryId,
 		),
-	})
-	// an entry the project keeps beside the template's is a structure the template does not state: a change too
-	if (!reordered && addedHere.length === 0 && !removedHere && !keepsOwn) return
+	)
+	const structureUnchanged = !reordered && addedHere.length === 0 && !removedHere
+	// an entry the project keeps beside the template's is a structure the template does not state: a change too; the
+	// walk wrote none of the entries, so the tree as read still tells
+	const keepsOwn = structureUnchanged
+		? instanceParent.tree.some((child) => child.tagName === tagName && !written.has(child.id))
+		: await keepsOwnEntries(tx, { instanceParent, tagName, written })
+	if (structureUnchanged && !keepsOwn) return
 	const { bumps } = await readConfRevBumps(tx, {
 		instanceDataSet: instanceParent,
 		templateBlocks: params.templateBlocks,
@@ -136,7 +136,7 @@ export async function writeDataSetChange(
 		accepted,
 		writesAll: accepted === undefined,
 		keepsOwnEntries: keepsOwn,
-		structureUnchanged: !reordered && addedHere.length === 0 && !removedHere,
+		structureUnchanged,
 	})
 	params.confRevBumps.defer(bumps)
 }

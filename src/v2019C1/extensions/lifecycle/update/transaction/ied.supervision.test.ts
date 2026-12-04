@@ -1,13 +1,17 @@
 import baseXcbr1Ptrc1 from './fixtures/icd-p1-version-1-ds1-holding-the-xcbr1-and-ptrc1-entries.xml?raw'
 import icdLgos1Dropped from './fixtures/icd-p1-version-2-lgos1-dropped.xml?raw'
+import icdSetSrcRefGcb2OnlyParamRev from './fixtures/icd-p1-version-2-lgos1-set-src-ref-gcb2-param-rev-10001-only.xml?raw'
 import icdSetSrcRefGcb2 from './fixtures/icd-p1-version-2-lgos1-set-src-ref-gcb2.xml?raw'
 import projectWestXcbr1Ptrc1 from './fixtures/project-west-with-bay1-p1-ds1-holding-the-xcbr1-and-ptrc1-entries.xml?raw'
 import projectSetSrcRefGcb1 from './fixtures/project-west-with-bay1-p1-lgos1-set-src-ref-gcb1.xml?raw'
+import projectSetSrcRefGcb2 from './fixtures/project-west-with-bay1-p1-lgos1-set-src-ref-gcb2.xml?raw'
 import { updateAndReadSupervision } from './ied.supervision.test-helpers'
 import {
 	LGOS1_PROJECT,
 	LN0_PARAM_REV_10001,
 	LGOS2_PROJECT,
+	LN0_PARAM_REV_1,
+	LN0_PARAM_REV_20001,
 	SET_SRC_REF_GCB1,
 	SET_SRC_REF_GCB2,
 } from './ied.supervision.test.constants'
@@ -58,16 +62,41 @@ describe('tx.lifecycle.apply - the supervision of an IED the update finds droppe
 			unexpectedQueries: [LGOS1_PROJECT],
 			expectedQueries: [LGOS2_PROJECT],
 		},
-		// version 2 sets LGOS1's setSrcRef to gcb2 (the project's names gcb1) and changes XCBR1's param (SP): the setSrcRef
-		// kept beside a written setting makes a new parameter set, the device's paramRev goes from 1 to 10001
-		'LGOS1 holding another setSrcRef than the file, the supervision kept → the project s setSrcRef kept, listed supervision':
+		// version 2 sets LGOS1's setSrcRef to gcb2 (the project's names gcb1), changes XCBR1's param (SP) and raises the
+		// paramRev of LD0 to 10001: the setSrcRef kept beside a written setting makes a new parameter set, 10001 + 10000
+		'LGOS1 holding another setSrcRef than the file, the supervision kept → the project s setSrcRef kept, listed supervision, paramRev raised above the file s':
 			{
 				sourceXml: icdSetSrcRefGcb2,
 				targetXml: projectSetSrcRefGcb1,
 				supervision: 'keep-project',
 				expectedSupervision: ['Val supervision', 'target-only supervision'],
-				expectedQueries: [SET_SRC_REF_GCB1, LN0_PARAM_REV_10001],
-				unexpectedQueries: [SET_SRC_REF_GCB2],
+				expectedQueries: [SET_SRC_REF_GCB1, LN0_PARAM_REV_20001],
+				unexpectedQueries: [SET_SRC_REF_GCB2, LN0_PARAM_REV_10001],
+			},
+		// the same version 2, the project's setSrcRef already the file's: no setting kept, so the file's paramRev is written
+		'the same file, the project s setSrcRef the file s → no setting kept, the file s paramRev written':
+			{
+				sourceXml: icdSetSrcRefGcb2,
+				targetXml: projectSetSrcRefGcb2,
+				supervision: 'keep-project',
+				expectedSupervision: ['target-only supervision'],
+				expectedQueries: [SET_SRC_REF_GCB2, LN0_PARAM_REV_10001],
+				unexpectedQueries: [LN0_PARAM_REV_20001],
+			},
+		// version 2 changes only the setSrcRef and raises the paramRev to 10001, the project keeps its own setSrcRef and
+		// writes no other setting: its parameters are unchanged, so is its paramRev
+		'a file changing only the setSrcRef, the project s kept → no parameter written, the project s paramRev kept':
+			{
+				sourceXml: icdSetSrcRefGcb2OnlyParamRev,
+				targetXml: projectSetSrcRefGcb1,
+				supervision: 'keep-project',
+				expectedSupervision: [
+					'Val parameters-unchanged',
+					'Val supervision',
+					'target-only supervision',
+				],
+				expectedQueries: [SET_SRC_REF_GCB1, LN0_PARAM_REV_1],
+				unexpectedQueries: [LN0_PARAM_REV_10001, LN0_PARAM_REV_20001],
 			},
 	}
 

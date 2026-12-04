@@ -22,7 +22,7 @@ function entriesOf(nodes: readonly DiffNode[]): string[] {
 /** The update of BAY1_P1, report then apply at the suggested decisions: what the report lists of the entries and warns. */
 export async function updateAndReadEntries(
 	params: SclTest.ActParams<DataSetEntriesCase>,
-): Promise<{ entries: string[]; warnings: string[] }> {
+): Promise<{ entries: string[]; warnings: string[]; forcedGroups: number }> {
 	const { target, testCase } = params
 	if (!target) throw new Error('target required')
 	let last: { report: DiffReport } | undefined
@@ -32,6 +32,9 @@ export async function updateAndReadEntries(
 	if (!last) throw new Error('no pass')
 	const { report } = last
 	return {
+		forcedGroups: report.instances
+			.flatMap((instance) => instance.groups)
+			.filter((group) => group.forced).length,
 		entries: entriesOf(report.instances.map((instance) => instance.tree)).sort(),
 		warnings: (report.warnings ?? []).flatMap((warning) =>
 			warning.code === 'data-set-entries-removed' ? [`${warning.code} ${warning.reason}`] : [],
