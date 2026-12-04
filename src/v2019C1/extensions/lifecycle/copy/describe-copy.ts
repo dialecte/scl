@@ -12,6 +12,7 @@ import { CROSS_CUTTING_SATELLITE_TAGS } from '@/v2019C1/extensions/lifecycle/cro
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { findComposedFunctionRefs } from '@/v2019C1/extensions/lifecycle/instance/composed-functions'
 import { placedFunctionTag } from '@/v2019C1/extensions/lifecycle/layers/function/placed-function-tag'
+import { PLACED_FUNCTION_TAGS } from '@/v2019C1/extensions/lifecycle/layers/function/placed-function-tag.constants'
 import { createLandingOf } from '@/v2019C1/extensions/lifecycle/layers/topology/source-landing'
 
 import type { CopyDescription, DescribeCopyParams } from './copy.types'
@@ -94,8 +95,12 @@ export async function describeCopy(
 	}
 	// the references the copy carries out of what it copies, classified against the document it is pasted into: one group
 	// per family and class the consumer decides, and those dropped with no choice
+	// an application copied from another document brings the roles the target holds none of: they are written whole, so
+	// what they name outside the copy is judged like what the roots name
+	const createdRoles =
+		target.verb === 'asd' && copySource === 'other-document' ? listCreatedRoles({ report }) : []
 	const plan = await planCopyReferences({
-		roots: rootRefs,
+		roots: [...rootRefs, ...createdRoles],
 		sourceQuery,
 		destinationQuery: query,
 		copySource,
@@ -106,6 +111,7 @@ export async function describeCopy(
 		keysTaken,
 		referenceGroups: describeReferenceGroups({ plan }),
 		droppedReferences: describeDroppedReferences({ plan }),
+		judgedReferences: new Set(plan.references.flatMap((reference) => reference.holder.id ?? [])),
 	}
 }
 
@@ -117,6 +123,19 @@ function listLevelLandings(params: { report: DiffReport }): LevelLandings {
 		landings.set(mapping.id, mapping.mapping.existing)
 	}
 	return landings
+}
+
+/** The roles the report lists to be created in the target (the row maps onto none): the application copies them whole. */
+export function listCreatedRoles(params: { report: DiffReport }): Scl.Ref<'AllocationRole'>[] {
+	return params.report.instances
+		.flatMap((instance) => instance.mappings)
+		.filter(
+			(mapping) =>
+				mapping.kind === 'shared' &&
+				mapping.tagName === 'AllocationRole' &&
+				(!mapping.mapping || 'create' in mapping.mapping),
+		)
+		.map((mapping) => ({ tagName: 'AllocationRole', id: mapping.sourceId ?? mapping.id }))
 }
 
 /** The satellites the report lists added (variables, behaviours) outside the roots: what the copy places with them. */
@@ -140,13 +159,15 @@ function idsOf(node: AnyTreeRecord): string[] {
 	return [node.id, ...node.tree.flatMap(idsOf)]
 }
 
-/** The tag a root is placed as under the anchor: a Function under a function is a SubFunction. */
+/** The tag a root is placed as under the anchor: a function is the tag of its family the definition admits there. */
 function placedTagOf(params: {
 	root: AnyTreeRecord
 	anchor: Scl.Ref<Scl.ElementsOf>
 }): Scl.ElementsOf {
 	const { root, anchor } = params
-	return root.tagName === 'Function' ? placedFunctionTag(anchor) : (root.tagName as Scl.ElementsOf)
+	return PLACED_FUNCTION_TAGS.includes(root.tagName as Scl.ElementsOf)
+		? placedFunctionTag(anchor)
+		: (root.tagName as Scl.ElementsOf)
 }
 
 /** A record's attributes by name. */

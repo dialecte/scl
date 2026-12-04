@@ -86,6 +86,12 @@ export type AssertCopyFitsParams = {
 	target: LifecycleTarget & { resolution?: Resolution; report?: DiffReport }
 }
 
+/** What `assertRootOutsideCopy` reads of a placement outside a copy: its verb and the element it starts from. */
+export type RootOutsideCopyParams = {
+	verb: string
+	ref: { tagName: string }
+}
+
 export type AssertNoFunctionLeftOutParams = {
 	/** The document the copy reads. */
 	sourceQuery: Core.Query<Config>
@@ -120,6 +126,8 @@ export type CopyDescription = {
 	referenceGroups: DecisionGroup[]
 	/** The references naming nothing in the document a copy from another document drops with no choice. */
 	droppedReferences: ReportWarning[]
+	/** The record ids of the references the copy judges (its groups and dropped ones): none is also `reference-not-placed`. */
+	judgedReferences: ReadonlySet<string>
 }
 
 export type ResolveCopyLandingParams = {

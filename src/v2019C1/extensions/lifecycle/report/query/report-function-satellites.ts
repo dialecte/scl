@@ -8,7 +8,7 @@ import {
 } from '@/v2019C1/extensions/lifecycle/layers/function'
 
 import type { Config, Scl } from '@/v2019C1/config'
-import type { FsdFunctionRef } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { SourceFunctionRef } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { ContributionScope } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type { InstanceDiff } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
@@ -37,7 +37,7 @@ export async function foldCarriedSatellites(
 	query: Core.Query<Config>,
 	params: {
 		sourceQuery: Core.Query<Config>
-		functionRef: FsdFunctionRef
+		functionRef: SourceFunctionRef
 		instance: AnyRefOrRecord | undefined
 		report: InstanceDiff
 		/** The consumer's choices for the shared elements the function is classified by. */

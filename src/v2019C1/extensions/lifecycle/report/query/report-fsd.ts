@@ -29,7 +29,7 @@ import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 
 import type { PlacementListing } from './placement-listing.types'
 import type { Scl, Config } from '@/v2019C1/config'
-import type { FsdFunctionRef } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { SourceFunctionRef } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { LifecycleScenario } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { CarriedScoping } from '@/v2019C1/extensions/lifecycle/cross-cutting/carried-satellites.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
@@ -58,7 +58,7 @@ export async function reportFsd(
 	query: Core.Query<Config>,
 	params: {
 		sourceQuery: Core.Query<Config>
-		functionRef: FsdFunctionRef
+		functionRef: SourceFunctionRef
 		targetParent: Scl.Ref<Scl.ElementsOf>
 		scenario?: LifecycleScenario
 		/** Placed afresh by a larger operation: a new instance whatever the project holds. */
@@ -254,7 +254,7 @@ async function scopeFunctionPlacedAlone(
 	query: Core.Query<Config>,
 	params: {
 		sourceQuery: Core.Query<Config>
-		functionRef: FsdFunctionRef
+		functionRef: SourceFunctionRef
 		landing: Scl.Ref<Scl.ElementsOf>
 		placementLevels: readonly PlacementLevel[]
 	},

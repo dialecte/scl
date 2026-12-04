@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- LNodes of implementation-only dataflows read through the data mapping (DOS, SDS, DAS). The Function F1 holds, in order: TRIP and TRIP2 (unassigned, DOS mapped to P1 GGIO1 and PTRC1), BOUND (bound to P1 PTRC1, its DOS Op mapped to P2 PTOC1), PHS (a DAS under an unmapped DOS), SPLIT (a DAS named only by the DOS above it), BROKEN and VENDOR (nothing they map to counts), RECV and RECV2 (unassigned, DOS mapped to B1 logical nodes), RECV-BOUND (bound to B1 XCBR1), NESTED (a DAS mapped to another logical node under a DOS mapped to P1 GGIO1), BOUND2 (bound to P1 PTRC1, a DAS under an unmapped DOS mapped to P2 PTOC1) OWN (bound to P2 PTOC1, its DOS Op mapped to that same logical node) and OWN2 (bound to P2 PTOC1, its DOS Op mapped to that logical node as Op2). The ExtRefs of B1 GGIO1 name data of P1 and P2 by one of their own. -->
-<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:vendor="http://vendor.example/private-elements" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
 	<Substation name="S1" dev:db-id="substation">
 		<Function name="F1" dev:db-id="function">
 			<LNode iedName="None" lnClass="PTRC" lnInst="1" uuid="uuid-trip" dev:db-id="lnode-trip"><eIEC61850-6-100:DOS name="Op" mappedLnUuid="uuid-ggio-p1" mappedDoName="Ind1" dev:db-id="dos-trip-op"/><eIEC61850-6-100:DOS name="Str" mappedLnUuid="uuid-ptrc-p1" dev:db-id="dos-trip-str"/></LNode>
@@ -9,7 +9,7 @@
 			<LNode iedName="None" lnClass="PTRC" lnInst="3" uuid="uuid-phs" dev:db-id="lnode-phs"><eIEC61850-6-100:DOS name="Tr" dev:db-id="dos-phs-tr"><eIEC61850-6-100:DAS name="general" mappedLnUuid="uuid-ggio-p1" mappedDaName="Ind3.stVal" dev:db-id="das-phs-general"/></eIEC61850-6-100:DOS></LNode>
 			<LNode iedName="None" lnClass="PTRC" lnInst="4" uuid="uuid-split" dev:db-id="lnode-split"><eIEC61850-6-100:DOS name="Tr" dev:db-id="dos-split-tr"><eIEC61850-6-100:DAS name="q" mappedLnUuid="uuid-ggio-p1" dev:db-id="das-split-q"/></eIEC61850-6-100:DOS></LNode>
 			<LNode iedName="None" lnClass="PTRC" lnInst="5" uuid="uuid-broken" dev:db-id="lnode-broken"><eIEC61850-6-100:DOS name="Op" mappedLnUuid="uuid-missing" mappedDoName="Ind1" dev:db-id="dos-broken-op"/></LNode>
-			<LNode iedName="None" lnClass="PTRC" lnInst="6" uuid="uuid-vendor" dev:db-id="lnode-vendor"><eIEC61850-6-100:DOS name="Op" mappedLnUuid="uuid-vendor-ln" dev:db-id="dos-vendor-op"/><Private type="vendor-x" dev:db-id="private-vendor"><DOS name="Ind1" mappedLnUuid="uuid-ggio-p1" dev:db-id="dos-vendor-ind1"/></Private></LNode>
+			<LNode iedName="None" lnClass="PTRC" lnInst="6" uuid="uuid-vendor" dev:db-id="lnode-vendor"><eIEC61850-6-100:DOS name="Op" mappedLnUuid="uuid-vendor-ln" dev:db-id="dos-vendor-op"/><Private type="vendor-x" dev:db-id="private-vendor"><vendor:Payload dev:db-id="payload-1"><eIEC61850-6-100:DOS name="Ind1" mappedLnUuid="uuid-ggio-p1" dev:db-id="dos-vendor-ind1"/></vendor:Payload></Private></LNode>
 			<LNode iedName="None" lnClass="XCBR" lnInst="1" uuid="uuid-recv" dev:db-id="lnode-recv"><eIEC61850-6-100:DOS name="Pos" mappedLnUuid="uuid-ggio-b1" dev:db-id="dos-recv-pos"/></LNode>
 			<LNode iedName="None" lnClass="XCBR" lnInst="2" uuid="uuid-recv2" dev:db-id="lnode-recv2"><eIEC61850-6-100:DOS name="Pos" mappedLnUuid="uuid-ggio-b1" dev:db-id="dos-recv2-pos"/><eIEC61850-6-100:DOS name="Beh" mappedLnUuid="uuid-cswi-b1" dev:db-id="dos-recv2-beh"/></LNode>
 			<LNode iedName="B1" ldInst="LD0" lnClass="XCBR" lnInst="1" lnUuid="uuid-xcbr-b1" uuid="uuid-recv-bound" dev:db-id="lnode-recv-bound"><eIEC61850-6-100:DOS name="Pos" mappedLnUuid="uuid-ggio-b1" dev:db-id="dos-recv-bound-pos"/></LNode>
@@ -42,7 +42,7 @@
 						<GSEControl name="gcb1" appID="app1" dev:db-id="gcb1-p2"/>
 					</LN0>
 					<LN lnClass="PTOC" inst="1" lnType="PTOC_T" uuid="uuid-ptoc-p2" dev:db-id="ln-ptoc-p2"/>
-					<Private type="vendor-x" dev:db-id="vendor-p2"><LN lnClass="PTOC" inst="9" lnType="PTOC_T" uuid="uuid-vendor-ln" dev:db-id="ln-vendor-p2"/></Private>
+					<Private type="vendor-x" dev:db-id="vendor-p2"><vendor:Payload dev:db-id="payload-2"><LN lnClass="PTOC" inst="9" lnType="PTOC_T" uuid="uuid-vendor-ln" dev:db-id="ln-vendor-p2"/></vendor:Payload></Private>
 				</LDevice>
 			</Server>
 		</AccessPoint>

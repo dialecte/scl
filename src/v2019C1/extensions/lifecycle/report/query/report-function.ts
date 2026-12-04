@@ -10,7 +10,7 @@ import { landAt } from '@/v2019C1/extensions/lifecycle/layers/topology'
 
 import type { PlacementListing } from './placement-listing.types'
 import type { Config, Scl } from '@/v2019C1/config'
-import type { FsdFunctionRef } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { SourceFunctionRef } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type { InstanceDiff } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
@@ -38,7 +38,7 @@ export async function reportFunction(
 	query: Core.Query<Config>,
 	params: {
 		sourceQuery: Core.Query<Config>
-		functionRef: FsdFunctionRef
+		functionRef: SourceFunctionRef
 		instance: AnyRefOrRecord | undefined
 		/** How the instance matches source. `templateUuid` (default) or `uuid` (fork). */
 		matchKey?: MatchKey

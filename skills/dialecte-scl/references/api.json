@@ -109,6 +109,19 @@
 			"declaredAt": "src/v2019C1/extensions/reference/guards.ts:10"
 		},
 		{
+			"path": "@dialecte/scl/v2019C1.placedFunctionTag",
+			"root": "export",
+			"entry": "@dialecte/scl/v2019C1",
+			"otherRoutes": [],
+			"signature": "(parent: { tagName: string; }) => Scl.ElementsOf",
+			"summary": "What a function placed under `parent` is: the tag the definition lets a function land as there (a function nested in a function is, per schema, a subfunction). The one rule the placement and the lookup of its instances read. A parent that admits none of the family answers a function, and the parent check refuses it.",
+			"intents": [
+				"find the tag a copied or moved function takes under a parent: a Function under a level",
+				"a SubFunction under a Function"
+			],
+			"declaredAt": "src/v2019C1/extensions/lifecycle/layers/function/placed-function-tag.ts:16"
+		},
+		{
 			"path": "@dialecte/scl/v2019C1.presentationScope",
 			"root": "export",
 			"entry": "@dialecte/scl/v2019C1",
@@ -1209,12 +1222,12 @@
 			"root": "tx",
 			"otherRoutes": [],
 			"signature": "(params: ApplyMoveParams) => Promise<Scl.RawRecord<Scl.ElementsOf>>",
-			"summary": "Write a move as `reportMove` reported it: the move, then the refusal of an all-identity key the element shares at its new parent (`IDENTITY_COLLISION`), then the editable attributes `rename` gives (the others ignored) with the name numbered when taken there; without a name given, the name the report proposed is written. The commit follows the move and refuses what `reportMove` listed (a move it does not follow).",
+			"summary": "Write a move as `reportMove` reported it: the move (refused by core with `INVALID_PARENT_CHILD` under a parent the definition does not admit), then the refusal of an all-identity key the element shares at its new parent (`IDENTITY_COLLISION`), then the editable attributes `rename` gives (the others ignored) with the name numbered when taken there; without a name given, the name the report proposed is written. The commit follows the move and refuses what `reportMove` listed (a move it does not follow).",
 			"intents": [
 				"write a cut and paste after its review",
 				"move an element to another parent with a new name"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/move/apply-move.ts:19"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/move/apply-move.ts:22"
 		},
 		{
 			"path": "tx.lifecycle.extract.asd",
@@ -1380,7 +1393,7 @@
 				"review a cut and paste before it is written",
 				"report a move of an element to another parent"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/move/report-move.ts:39"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/move/report-move.ts:46"
 		},
 		{
 			"path": "tx.lifecycle.transplant.deep",

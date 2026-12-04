@@ -1,5 +1,5 @@
 import { assertNoFunctionLeftOut } from './assert-no-function-left-out'
-import { COPY_ROOT_TAG_BY_VERB } from './copy.constants'
+import { COPY_ROOT_TAGS_BY_VERB } from './copy.constants'
 import { readCopySource } from './read-copy-source'
 
 import { throwDialecteError } from '@dialecte/core'
@@ -7,6 +7,7 @@ import { invariant } from '@dialecte/core/utils'
 
 import { SCL_DIALECTE_CONFIG } from '@/v2019C1/config'
 import { SCL_ERRORS } from '@/v2019C1/errors'
+import { FSD_PLACEABLE_ROOT_TAGS } from '@/v2019C1/extensions/lifecycle/contract.constants'
 import { findComposedFunctionRefs } from '@/v2019C1/extensions/lifecycle/instance/composed-functions'
 import { placedFunctionTag } from '@/v2019C1/extensions/lifecycle/layers/function/placed-function-tag'
 import { resolveFunctionSatellites } from '@/v2019C1/extensions/lifecycle/layers/function/satellites'
@@ -15,16 +16,17 @@ import { readSourceLevels } from '@/v2019C1/extensions/lifecycle/layers/topology
 import { throwRefusal } from '@/v2019C1/extensions/lifecycle/refusal'
 import { isTopologyLevel } from '@/v2019C1/helpers'
 
-import type { AssertCopyFitsParams } from './copy.types'
+import type { AssertCopyFitsParams, RootOutsideCopyParams } from './copy.types'
 import type { Config, Scl } from '@/v2019C1/config'
+import type { SourceFunctionRef } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping/mapping.types'
 import type * as Core from '@dialecte/core'
 
 /**
  * Refuse, before anything is read beyond the copied root, a copy the report and the apply do not offer, with
  * `OPTION_NOT_AVAILABLE`: one made with another verb than `fsd` or `asd` (`meta: { option: 'scenario', value: 'copy' }`)
- * — read from the document it is pasted into or from another one of the project alike; a root other than a Function (fsd)
- * or an Application (asd) (`{ option: 'ref', value: <its tag> }`); an application merged onto the functions it
+ * — read from the document it is pasted into or from another one of the project alike; a root other than a function (a
+ * Function or a SubFunction, fsd) or an Application (asd); outside a copy, a SubFunction root (`{ option: 'ref', value: <its tag> }`); an application merged onto the functions it
  * composes (`{ option: 'sharedFunctions', value: 'merge' }`); from another document, an application leaving out a function
  * it composes (`{ option: 'leave-out', value: 'Function', sourceId }`, see `assertNoFunctionLeftOut`); a copied function's role to be created in place of the one
  * it joins (`{ option: 'mappings', value: 'create', sourceId }`).
@@ -33,7 +35,7 @@ import type * as Core from '@dialecte/core'
  */
 export async function assertCopyFits(params: AssertCopyFitsParams): Promise<void> {
 	const { query, target } = params
-	if (target.scenario !== 'copy') return
+	if (target.scenario !== 'copy') return assertRootOutsideCopy(target)
 	const operation = `lifecycle (${target.verb}, copy)`
 	const notACopy = { option: 'scenario', value: 'copy' }
 	if (target.verb !== 'fsd' && target.verb !== 'asd') {
@@ -41,16 +43,16 @@ export async function assertCopyFits(params: AssertCopyFitsParams): Promise<void
 			code: 'OPTION_NOT_AVAILABLE',
 			reason: 'copy-not-offered',
 			meta: notACopy,
-			detail: `${operation}: a copy is offered for a Function (fsd) and an Application (asd) only`,
+			detail: `${operation}: a copy is offered for a function (fsd) and an Application (asd) only`,
 		})
 	}
-	const rootTag = COPY_ROOT_TAG_BY_VERB[target.verb]
-	if (target.ref.tagName !== rootTag) {
+	const rootTags: readonly string[] = COPY_ROOT_TAGS_BY_VERB[target.verb]
+	if (!rootTags.includes(target.ref.tagName)) {
 		return throwRefusal({
 			code: 'OPTION_NOT_AVAILABLE',
 			reason: 'copy-not-offered',
 			meta: { option: 'ref', value: target.ref.tagName },
-			detail: `${operation}: a ${target.ref.tagName} is no copy root, a ${rootTag} is`,
+			detail: `${operation}: a ${target.ref.tagName} is no copy root, ${rootTags.join(' or ')} is`,
 		})
 	}
 	assertParentAdmits({
@@ -104,6 +106,22 @@ export async function assertCopyFits(params: AssertCopyFitsParams): Promise<void
 		anchor: target.anchor,
 		mappings: target.resolution?.mappings,
 		operation,
+	})
+}
+
+/**
+ * A function placed outside a copy is the Function (or FunctionTemplate) of a template: the other tags of the function
+ * family are roots of a copy only (`OPTION_NOT_AVAILABLE { option: 'ref', value: <its tag> }`).
+ */
+export function assertRootOutsideCopy(target: RootOutsideCopyParams): void {
+	if (target.verb !== 'fsd') return
+	const placeable: readonly string[] = FSD_PLACEABLE_ROOT_TAGS
+	if (placeable.includes(target.ref.tagName)) return
+	return throwRefusal({
+		code: 'OPTION_NOT_AVAILABLE',
+		reason: 'copy-root-only',
+		meta: { option: 'ref', value: target.ref.tagName },
+		detail: `lifecycle (fsd): a ${target.ref.tagName} is the root of a copy only, a template places ${placeable.join(' or ')}`,
 	})
 }
 
@@ -196,7 +214,7 @@ async function assertLevelChoicesFit(params: {
  */
 async function assertNoRoleCreated(params: {
 	sourceQuery: Core.Query<Config>
-	functionRef: Scl.Ref<Scl.ElementsOf>
+	functionRef: SourceFunctionRef
 	decisionMappings: DecisionMappings | undefined
 	operation: string
 }): Promise<void> {
@@ -204,7 +222,7 @@ async function assertNoRoleCreated(params: {
 	const created = [...(decisionMappings ?? [])].filter(([, decision]) => 'create' in decision)
 	if (created.length === 0) return
 	const roleRefs = await resolveFunctionSatellites(sourceQuery, {
-		primaryRef: functionRef as Scl.Ref<'Function'>,
+		primaryRef: functionRef,
 		containers: FUNCTION_ROLE_CONTAINERS,
 	})
 	const roleIds = new Set(roleRefs.map((roleRef) => roleRef.id))

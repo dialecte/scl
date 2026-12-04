@@ -8,7 +8,7 @@ import { readLinkedSections } from '@/v2019C1/extensions/lifecycle/linked-sectio
 import { assertMappingsDecided } from '@/v2019C1/extensions/lifecycle/mapping'
 
 import type { Config, Scl } from '@/v2019C1/config'
-import type { FsdFunctionRef } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { SourceFunctionRef } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { AcceptedIds } from '@/v2019C1/extensions/lifecycle/engine/decide.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
@@ -33,7 +33,7 @@ export async function readCarriedSatellites(
 	tx: Core.Transaction<Config>,
 	params: {
 		sourceQuery: Core.Query<Config>
-		functionRef: FsdFunctionRef
+		functionRef: SourceFunctionRef
 		instanceRef: AnyRefOrRecord
 		/** The scenario's key an instance of a satellite carries its source satellite's uuid in. */
 		matchKey: MatchKey

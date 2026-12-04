@@ -119,6 +119,12 @@ describe('tx.lifecycle.applyMove - refused as the report refuses', () => {
 				move: { ref: ref('LNode', 'ln4'), parent: ref('Function', 'f2') },
 				expected: 'IDENTITY_COLLISION',
 			},
+		// core refuses a parent the definition does not admit (since 0.19)
+		'SF1 under Bay B2 → INVALID_PARENT_CHILD, reported and refused': {
+			sourceXml: twoBaysXml,
+			move: { ref: ref('SubFunction', 'sf1'), parent: ref('Bay', 'b2') },
+			expected: 'INVALID_PARENT_CHILD',
+		},
 		// gcb1 names DS1 within its own logical node
 		'DS1 to the LLN0 of LD2 → MOVE_NOT_FOLLOWED, reported and refused at the commit': {
 			sourceXml: dataSetsXml,

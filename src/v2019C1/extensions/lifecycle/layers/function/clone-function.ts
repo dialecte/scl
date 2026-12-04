@@ -1,4 +1,5 @@
 import { contributeIntoMapped } from './contribute-into-mapped'
+import { FUNCTION_FAMILY_SEED, NESTED_FUNCTION_TAG } from './placed-function-tag.constants'
 
 import {
 	leaveOutOfScope,
@@ -62,7 +63,8 @@ export async function cloneFunction(
 		ref: functionRef,
 		targetParent: targetParentRef,
 		omit,
-		retagRoot: { from: 'SubFunction', to: 'Function' },
+		// the nested tag of the function family is promoted to its first
+		retagRoot: { from: NESTED_FUNCTION_TAG, to: FUNCTION_FAMILY_SEED },
 		withTypes: { keepNameFrom: keepNameTypesFrom },
 		asTemplate,
 		leaveOut: params.leaveOut,

@@ -43,6 +43,7 @@ export type LifecycleRefusalReason =
 	| 'not-an-instance'
 	| 'several-instances'
 	| 'ied-frozen'
+	| 'copy-root-only'
 	| 'copy-not-offered'
 
 /**
