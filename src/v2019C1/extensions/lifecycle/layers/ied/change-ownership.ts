@@ -1,10 +1,4 @@
-import {
-	COMMUNICATION_TAGS,
-	CONTROL_BLOCK_TAGS,
-	DATA_SET_TAGS,
-	IED_TOOL_FILE_TYPES,
-	REGISTRATION_TAGS,
-} from './change-ownership.constants'
+import { IED_TOOL_FILE_TYPES } from './change-ownership.constants'
 import { groupNodes } from './group-nodes'
 import { readSubscriptionsTo, renames } from './other-ied-impacts'
 
@@ -12,7 +6,13 @@ import { toRef } from '@dialecte/core/helpers'
 
 import { UNALLOCATED_IED_NAME } from '@/v2019C1/constants/naming'
 import {
+	classifyElement,
+	ownersOfClass,
+} from '@/v2019C1/extensions/lifecycle/engine/change-ownership'
+import {
 	CHANGE_OWNERS,
+	CONTROL_BLOCK_TAGS,
+	DATA_SET_TAGS,
 	IED_TOOL_RESTRICTIONS,
 } from '@/v2019C1/extensions/lifecycle/engine/change-ownership.constants'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
@@ -269,14 +269,13 @@ function classifyNode(params: ClassifyNodeParams): OwnershipDraft {
 /** The owner of a node by its tag and place: the table's rows. */
 function baseDraft(params: Omit<ClassifyNodeParams, 'group'>): OwnershipDraft {
 	const { node, section, context, parents } = params
-	function system(restrictions: readonly IedToolRestriction[] = []): OwnershipDraft {
-		return { owners: ['system-tool'], restrictions, dataModel: false }
-	}
-	if (section === 'communication') return system(['communication'])
-	if (section === 'process') return system()
-	if (COMMUNICATION_TAGS.has(node.tagName)) return system(['communication'])
-	if (REGISTRATION_TAGS.has(node.tagName)) return system(['data-flow'])
-	if (node.tagName === 'LNode') return system()
+	const classified = classifyElement({ tagName: node.tagName, section })
+	if (classified.ownership === 'system-owned')
+		return {
+			owners: ownersOfClass(classified.ownership),
+			restrictions: classified.restriction ? [classified.restriction] : [],
+			dataModel: false,
+		}
 	if (SOURCE_ATTRIBUTES_BY_TAG.has(node.tagName)) return inputDraft({ node, context })
 	if (usedByAnotherIed({ node, context, parents }))
 		return { owners: ['system-tool'], restrictions: ['used-by-another-ied'], dataModel: true }

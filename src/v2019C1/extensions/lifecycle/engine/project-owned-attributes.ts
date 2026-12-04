@@ -1,3 +1,4 @@
+import { EVERY_ATTRIBUTE } from './change-ownership.constants'
 import {
 	BOUND_INPUT_OWNED_ATTRIBUTES,
 	CONF_REV_ONLY_RISES,
@@ -22,7 +23,10 @@ import { isAssignedToIed } from '@/v2019C1/extensions/data-model/naming/lnode-na
 import { CONF_REV_CONTROL_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
-import type { ProjectOwnedAttributes } from './project-owned-attributes.types'
+import type {
+	ProjectOwnedAttributes,
+	ProjectOwnedAttributesParams,
+} from './project-owned-attributes.types'
 import type { Scl } from '@/v2019C1/config'
 import type { BoundLogicalNodeTypes } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
@@ -48,21 +52,38 @@ import type { AnyTreeRecord } from '@dialecte/core'
  *
  * Read from the project element's own attributes, so the report and the apply decide alike.
  */
-export function projectOwnedAttributes(params: {
-	tagName: string
-	instanceAttributes: Readonly<Record<string, string | undefined>>
-	/** The template element's attributes: a revision the template gives lower than the project's is not written. */
-	sourceAttributes?: Readonly<Record<string, string | undefined>>
-	/** The template element as held: whether it states an attribute, a schema default aside. */
-	sourceRecord?: AnyTreeRecord
-	/** Whether the template's IED lets the system tool name its logical devices (see `ValueOwnership`). */
-	projectNamesLogicalDevices?: boolean
-	namesFollow: NamesFollow
-	/** A fork of the file itself (see `readUpdateHolds`): a bound LNode's binding follows the newer revision's. */
-	bindingFollows?: boolean
-	/** Whether a bound LNode takes the type the template gives it. Default: `follow`. */
-	boundLogicalNodeTypes?: BoundLogicalNodeTypes
-}): ProjectOwnedAttributes {
+export function projectOwnedAttributes(
+	params: ProjectOwnedAttributesParams,
+): ProjectOwnedAttributes {
+	const owned = ownedByTheProject(params)
+	const settings = systemSettingsOwned(params)
+	if (!settings) return owned
+	return {
+		attributes: new Set([...owned.attributes, ...settings.attributes]),
+		listedAsKept: new Map([...settings.listedAsKept, ...owned.listedAsKept]),
+	}
+}
+
+/**
+ * The attributes of a control block (or of the child holding a setting's attributes) the device file's Services let the
+ * system tool configure: the project's, each difference listed as kept `system-setting`, unless the consumer takes the
+ * newer version's over. None for any other element.
+ */
+function systemSettingsOwned(
+	params: ProjectOwnedAttributesParams,
+): ProjectOwnedAttributes | undefined {
+	const { systemSettings, takenOver } = params
+	if (!systemSettings || takenOver) return undefined
+	const names = systemSettings.has(EVERY_ATTRIBUTE)
+		? [...Object.keys(params.instanceAttributes), ...Object.keys(params.sourceAttributes ?? {})]
+		: [...systemSettings]
+	return {
+		attributes: new Set(names),
+		listedAsKept: new Map(names.map((name) => [name, 'system-setting'] as const)),
+	}
+}
+
+function ownedByTheProject(params: ProjectOwnedAttributesParams): ProjectOwnedAttributes {
 	const { tagName, instanceAttributes, namesFollow } = params
 	if (
 		CONF_REV_CONTROL_TAGS.has(tagName) &&
@@ -125,7 +146,7 @@ function isBound(params: {
 }
 
 /** Whether a template's configuration revision is below the project's (both unsigned counters). */
-function isLowerRevision(params: {
+export function isLowerRevision(params: {
 	template: string | undefined
 	project: string | undefined
 }): boolean {

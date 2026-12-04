@@ -210,7 +210,7 @@ export const SCL_ERRORS = defineErrors({
 	 */
 	TAKE_OVER_NOT_OFFERED: {
 		code: 'SCL2011',
-		message: 'The element named for a take-over keeps no value that can be taken over',
+		message: 'The element named for a take-over keeps no value or setting that can be taken over',
 	},
 	/**
 	 * An update of an IED the project holds several instances of, `targetInstance` naming none of them: an update changes

@@ -1,4 +1,8 @@
+import { classifyText, readIedCapabilities, readOwnershipPolicy } from './change-ownership'
+import { NO_CAPABILITIES } from './change-ownership.constants'
 import { readLostDataInstances } from './lost-data-instances'
+import { isLowerRevision } from './project-owned-attributes'
+import { readRevisionRaises } from './revision-raises'
 import { textChangeOf } from './text-change'
 import { ENUMERATED_BASIC_TYPE, SETTABLE_VALUE_KIND } from './value-ownership.constants'
 
@@ -12,16 +16,17 @@ import { readAttribute, readValueImport } from '@/v2019C1/helpers'
 
 import type { DiffNode, ReportInstance } from './diff.types'
 import type {
+	HeldDefinition,
+	HeldValue,
 	SettableValue,
 	TakenOver,
 	TextComparison,
 	TypeContext,
 	ValueOwnership,
 } from './value-ownership.types'
-import type { Config, Scl } from '@/v2019C1/config'
+import type { Config } from '@/v2019C1/config'
 import type {
 	TypeMember,
-	ValueDefinition,
 	ValueTypes,
 } from '@/v2019C1/extensions/data-model/query/read-value-types.types'
 import type { TakeOvers } from '@/v2019C1/extensions/lifecycle/contract.types'
@@ -45,22 +50,48 @@ export async function readValueOwnership(
 		takeOver: TakeOvers | undefined
 		/** Whose names and values: `'source'` (a fork) keeps none of the project's values. */
 		namesFollow: NamesFollow
+		/** Every source element the walk lands on an instance element (`KeyPairings.matches`). */
+		matches: ReadonlyMap<string, string>
 	},
 ): Promise<ValueOwnership> {
 	const { sourceTree, instanceTree, matchKey } = params
 	const takeOver = resolveTakeOvers({ takeOver: params.takeOver, tree: instanceTree })
 	// a fork follows the other version's values and names: none is the project's to keep
 	const keepsValues = params.namesFollow === 'project'
-	const projectNamesLogicalDevices = keepsValues && letsTheSystemToolNameDevices(sourceTree)
+	const capabilities = keepsValues ? readIedCapabilities({ sourceTree }) : NO_CAPABILITIES
+	const policy = readOwnershipPolicy({ sourceTree, capabilities })
+	const projectNamesLogicalDevices = keepsValues && capabilities.namesLogicalDevices
 	if (!holdsValue(sourceTree) && !holdsDataInstance(instanceTree)) {
-		return { settableValues: new Map(), lostData: new Set(), takeOver, projectNamesLogicalDevices }
+		return {
+			settableValues: new Map(),
+			revisionRaises: new Map(),
+			policy,
+			lostData: new Set(),
+			takeOver,
+			projectNamesLogicalDevices,
+		}
 	}
 	const types = await readValueTypes(query)
+	const held = keepsValues ? heldValuesUnder({ node: sourceTree, context: undefined, types }) : []
+	const settableValues = new Map(
+		held.flatMap(([id, value]): [string, SettableValue][] =>
+			value.settable ? [[id, value.settable]] : [],
+		),
+	)
 	return {
 		projectNamesLogicalDevices,
-		settableValues: keepsValues
-			? new Map(settableValuesUnder({ node: sourceTree, context: undefined, types }))
-			: new Map(),
+		policy,
+		settableValues,
+		revisionRaises: readRevisionRaises({
+			sourceTree,
+			instanceTree,
+			matches: params.matches,
+			constraints: new Map(
+				held.flatMap(([id, value]): [string, string][] => (value.fc ? [[id, value.fc]] : [])),
+			),
+			settableValues,
+			takeOver,
+		}),
 		lostData: readLostDataInstances({ sourceTree, instanceTree, matchKey, types }),
 		takeOver,
 	}
@@ -79,7 +110,21 @@ export function compareText(params: {
 }): TextComparison {
 	const { sourceNode, instanceNode, ownership } = params
 	const textChange = textChangeOf({ sourceNode, instanceNode })
+	const revision = ownership.revisionRaises.get(sourceNode.id)
+	// a name plate revision of a logical node whose parameters the update changes: the project's value raised, not the file's
+	if (revision?.kind === 'raise')
+		return { textChange: { before: instanceNode.value.trim(), after: revision.to } }
 	if (!textChange) return {}
+	// the parameters the revision counts stay the project's: so does the revision
+	if (revision?.kind === 'keep')
+		return { keptTextChange: { ...textChange, reason: 'parameters-unchanged' } }
+	// a name plate revision counts what changed: the newer version's, lower than the project's, is not written
+	if (
+		classifyText({ valId: sourceNode.id, policy: ownership.policy }).reason ===
+			'revision-only-rises' &&
+		isLowerRevision({ template: textChange.after, project: textChange.before })
+	)
+		return { keptTextChange: { ...textChange, reason: 'revision-only-rises' } }
 	const settable = ownership.settableValues.get(sourceNode.id)
 	if (!settable) return { textChange }
 	if (ownership.takeOver.all || ownership.takeOver.ids.has(instanceNode.id))
@@ -160,47 +205,66 @@ function holdsDataInstance(node: AnyTreeRecord): boolean {
 	return node.tagName === VALUE_TAGS.object || node.tree.some(holdsDataInstance)
 }
 
-/** Whether a template's IED lets the system tool name its logical devices: its `Services` hold `ConfLdName`. */
-function letsTheSystemToolNameDevices(sourceTree: AnyTreeRecord): boolean {
-	if (sourceTree.tagName !== ('IED' satisfies Scl.ElementsOf)) return false
-	return sourceTree.tree.some(function offersDeviceNaming(child) {
-		return (
-			child.tagName === ('Services' satisfies Scl.ElementsOf) &&
-			child.tree.some((service) => service.tagName === ('ConfLdName' satisfies Scl.ElementsOf))
-		)
-	})
-}
-
 /** Whether a subtree holds a value. */
 function holdsValue(node: AnyTreeRecord): boolean {
 	return node.tagName === VALUE_TAGS.value || node.tree.some(holdsValue)
 }
 
 /**
- * The settable values below a node, walking its data down the types: a logical node opens its type, a `DOI` / `SDI`
- * the member it names, a `DAI` the data attribute its values are given for.
+ * The values below a node with their functional constraint and, when the project may set them, what they allow,
+ * walking the data down the types: a logical node opens its type, a `DOI` / `SDI` the member it names, a `DAI` the data
+ * attribute its values are given for. The constraint is the data attribute's, carried down a structure to the values of
+ * its members (a member has none).
  */
-function settableValuesUnder(params: {
+function heldValuesUnder(params: {
 	node: AnyTreeRecord
 	context: TypeContext | undefined
 	types: ValueTypes
-	definition?: ValueDefinition
-}): [string, SettableValue][] {
+	definition?: HeldDefinition
+	constraint?: string
+}): [string, HeldValue][] {
 	const { node, types } = params
 	if (node.tagName === VALUE_TAGS.value) {
 		const settable = params.definition && settableValueOf({ definition: params.definition, types })
-		return settable ? [[node.id, settable]] : []
+		return settable || params.definition?.fc
+			? [
+					[
+						node.id,
+						{
+							...(params.definition?.fc ? { fc: params.definition.fc } : {}),
+							...(settable ? { settable } : {}),
+						},
+					],
+				]
+			: []
 	}
 	const lnType = readAttribute({ record: node, name: LNODE_TYPE_ATTRIBUTE, defaults: 'none' })
 	const context: TypeContext | undefined = lnType
 		? { kind: 'logical-node', id: lnType }
 		: params.context && childContextOf({ node, context: params.context, types })
+	const member =
+		params.context && !lnType && isDataInstance(node)
+			? memberNamed({ node, context: params.context, types })
+			: undefined
+	const constraint = member?.fc ?? params.constraint
 	const definition =
 		node.tagName === VALUE_TAGS.attribute
-			? valueDefinitionOf({ node, context: params.context, types })
+			? {
+					...valueDefinitionOf({ node, context: params.context, types }),
+					...(constraint ? { fc: constraint } : {}),
+				}
 			: params.definition
 	return node.tree.flatMap((child) =>
-		settableValuesUnder({ node: child, context, types, definition }),
+		heldValuesUnder({ node: child, context, types, definition, constraint }),
+	)
+}
+
+/** Whether a node is a data object, a sub-instance or a data attribute instance. */
+function isDataInstance(node: AnyTreeRecord): boolean {
+	return (
+		node.tagName === VALUE_TAGS.object ||
+		node.tagName === VALUE_TAGS.subInstance ||
+		node.tagName === VALUE_TAGS.attribute
 	)
 }
 
@@ -226,7 +290,7 @@ function valueDefinitionOf(params: {
 	node: AnyTreeRecord
 	context: TypeContext | undefined
 	types: ValueTypes
-}): ValueDefinition {
+}): HeldDefinition {
 	const { node, context, types } = params
 	const member = context ? memberNamed({ node, context, types }) : undefined
 	const valKind = readAttribute({ record: node, name: 'valKind', defaults: 'none' })
@@ -250,7 +314,7 @@ function memberNamed(params: {
 
 /** A value the project may set, with the values its enumeration allows; none when it may not set it. */
 function settableValueOf(params: {
-	definition: ValueDefinition
+	definition: HeldDefinition
 	types: ValueTypes
 }): SettableValue | undefined {
 	const { definition, types } = params

@@ -47,6 +47,9 @@ export type KeptAttributeReason =
 	| 'conf-rev-only-rises'
 	| 'settable-value'
 	| 'data-flow'
+	| 'system-setting'
+	| 'parameters-unchanged'
+	| 'revision-only-rises'
 
 /** A difference the update lists but does not apply: the project keeps `before`, the template says `after`. */
 export type KeptAttributeChange = AttributeChange & { reason: KeptAttributeReason }
@@ -95,6 +98,8 @@ export type AttributeComparison = {
 	changes: AttributeChange[]
 	typeChanges: AttributeChange[]
 	kept: KeptAttributeChange[]
+	/** A setting the device lets the system tool configure was taken over: the newer version's is listed and written. */
+	takenOver?: true
 	/** A fork: the references the newer revision points at a uuid the fork does not hold. */
 	unresolvedRetargets?: RetargetUnresolved[]
 }

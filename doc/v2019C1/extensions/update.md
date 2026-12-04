@@ -622,6 +622,34 @@ lists each as a `textChange` (`takenOver: true`), in a group suggested `accept`.
 template's, listed as any change. The reconcile takes the take-overs as its `takeOver` input: `apply` passes
 `resolution.takeOver` to an IED update, and `tx.lifecycle.update.ied` takes them as its `takeOver`.
 
+#### Control block settings the device lets the system tool configure
+
+An IED's three classes of parts decide who may change them in an update: the system tool's (name, owner, addresses, data
+flow, `confRev`, name plate revisions), the device's (data model, fixed settings), and those both may change. A control
+block attribute the newer file's `Services` mark `Conf` or `Dyn` (`GSESettings`, `SMVSettings`, `ReportSettings`,
+`LogSettings`, per setting, at the IED or at the access point of the block's logical device) is both's: without a base
+the project's stays, each difference listed in `keptAttributeChanges` with reason `system-setting`, and the block's
+`TrgOps`, `OptFields` and `SmvOpts` children follow the same way when their setting is `Conf` or `Dyn`. A setting left
+out is fixed (`Fix`): the newer file's attribute is written as any change, which is every setting of a file without
+`Services`. A take-over naming the control block (or its IED, or `'all'`) lists the newer file's value as a change
+(`takenOver: true`) and writes it. Given the base the same holds until the three-way comparison of a later lot.
+
+A name plate revision (`paramRev`, `valRev` of `NamPlt`) only rises: the newer file's, lower than the project's, is listed
+in `keptTextChange` with reason `revision-only-rises` and not written.
+
+A value the project kept different from the newer file's (a setting or configuration value the project may set), while
+the update writes other values counted by the same revision (the file's, a take-over, one outside its enumeration, an
+added one, one the device fixes), makes a new parameter set, and the update raises the revisions counting it: for each
+logical node holding such a value, its `NamPlt` `paramRev` (values of functional constraint `SE`, `SP` or `SG`) or
+`valRev` (`CF`) becomes the greater of the project's and the file's, plus 10000. The `LN0` of the logical device stands
+for the whole device: it is raised when any logical node of the device keeps such a value and the update writes one the
+same revision counts in any logical node of the device. The report lists the raised revision as the change
+(`textChange.after`), as the apply writes it. When the update writes none of those values, the project's values stay as
+they were, and so does the revision: it is listed in `keptTextChange` with reason `parameters-unchanged`. A revision the
+name plate does not state is not created; one that is not a whole number is not raised, and the file's is written as
+any text. A value the consumer took over, written as the file's, is not a kept difference. The constraint of a value
+in a structure is its data attribute's.
+
 A fork keeps none of them: the other version's values follow (its names do too), listed as any change, so a
 take-over in a fork names no value the project keeps and is refused with `TAKE_OVER_NOT_OFFERED`.
 

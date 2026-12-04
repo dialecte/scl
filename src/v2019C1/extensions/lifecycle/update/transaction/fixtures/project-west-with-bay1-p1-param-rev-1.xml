@@ -1,0 +1,102 @@
+<!-- Project West, BAY1_P1's name plate stating paramRev 1. BAY1_P1 and BAY2_P1 were placed from version 1 of the ICD of device P1 (two imports, so their
+     lineages name uuids no later import gives), renamed, addressed 10.0.1.1 / 10.0.1.2 by the project. BAY1_P1's own
+     lineage is a2000000-...-0001 (taken from an earlier update); its LGOS2 is the project's (no templateUuid). S1 is a
+     specification IED placed from an ISD. BAY3_P1 is a copy of the device with no lineage, its source file an ICD. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="West" fileType="SCD" uuid="f0000000-0000-4000-8000-000000000101" version="1" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS" templateUuid="a1000000-0000-4000-8000-00000000000f" uuid="e0000000-0000-4000-8000-000000000001">
+			<ConnectedAP iedName="BAY1_P1" apName="AP1" apUuid="b1000000-0000-4000-8000-000000000002">
+				<Address>
+					<P type="IP">10.0.1.1</P>
+				</Address>
+			</ConnectedAP>
+			<ConnectedAP iedName="BAY2_P1" apName="AP1" apUuid="b2000000-0000-4000-8000-000000000002">
+				<Address>
+					<P type="IP">10.0.1.2</P>
+				</Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED dev:db-id="bay1-p1" name="BAY1_P1" manufacturer="ACME" type="P1" configVersion="1" originalSclVersion="2007" originalSclRevision="B" originalSclRelease="4" templateUuid="a2000000-0000-4000-8000-000000000001" uuid="b1000000-0000-4000-8000-000000000001">
+		<AccessPoint name="AP1" templateUuid="a1000000-0000-4000-8000-000000000002" uuid="b1000000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD0" templateUuid="a1000000-0000-4000-8000-000000000003" uuid="b1000000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="P1_LLN0" templateUuid="a1000000-0000-4000-8000-000000000004" uuid="b1000000-0000-4000-8000-000000000004">
+						<DataSet name="DS1" templateUuid="a1000000-0000-4000-8000-000000000005" uuid="b1000000-0000-4000-8000-000000000005">
+							<FCDA ldInst="LD0" prefix="Q0" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST" lnUuid="b1000000-0000-4000-8000-000000000007"/>
+						</DataSet>
+						<DOI name="NamPlt"><DAI name="paramRev"><Val>1</Val></DAI></DOI>
+						<GSEControl name="gcb1" appID="gcb1" confRev="1" datSet="DS1" templateUuid="a1000000-0000-4000-8000-000000000006" uuid="b1000000-0000-4000-8000-000000000006"/>
+					</LN0>
+					<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="P1_XCBR" templateUuid="a1000000-0000-4000-8000-000000000007" uuid="b1000000-0000-4000-8000-000000000007">
+						<DOI name="Pos">
+							<DAI name="setting"><Val>1</Val></DAI>
+							<DAI name="fixed"><Val>1</Val></DAI>
+						</DOI>
+					</LN>
+					<LN lnClass="PTRC" inst="1" lnType="P1_PTRC" templateUuid="a1000000-0000-4000-8000-000000000008" uuid="b1000000-0000-4000-8000-000000000008"/>
+					<LN lnClass="LGOS" inst="1" lnType="P1_LGOS" templateUuid="a1000000-0000-4000-8000-000000000009" uuid="b1000000-0000-4000-8000-000000000009"/>
+					<!-- the project's own supervision: no templateUuid -->
+					<LN lnClass="LGOS" inst="2" lnType="P1_LGOS" uuid="b1000000-0000-4000-8000-00000000000a"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<IEDSourceFiles>
+			<SclFileReference fileType="ICD" fileName="P1.icd" version="1" revision="A"/>
+		</IEDSourceFiles>
+	</IED>
+	<IED dev:db-id="bay2-p1" name="BAY2_P1" manufacturer="ACME" type="P1" configVersion="1" originalSclVersion="2007" originalSclRevision="B" originalSclRelease="4" templateUuid="c1000000-0000-4000-8000-000000000001" uuid="b2000000-0000-4000-8000-000000000001">
+		<AccessPoint name="AP1" templateUuid="c1000000-0000-4000-8000-000000000002" uuid="b2000000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD0" templateUuid="c1000000-0000-4000-8000-000000000003" uuid="b2000000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="P1_LLN0" templateUuid="c1000000-0000-4000-8000-000000000004" uuid="b2000000-0000-4000-8000-000000000004">
+						<DataSet name="DS1" templateUuid="c1000000-0000-4000-8000-000000000005" uuid="b2000000-0000-4000-8000-000000000005">
+							<FCDA ldInst="LD0" prefix="Q0" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST" lnUuid="b2000000-0000-4000-8000-000000000007"/>
+						</DataSet>
+						<GSEControl name="gcb1" appID="gcb1" confRev="1" datSet="DS1" templateUuid="c1000000-0000-4000-8000-000000000006" uuid="b2000000-0000-4000-8000-000000000006"/>
+					</LN0>
+					<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="P1_XCBR" templateUuid="c1000000-0000-4000-8000-000000000007" uuid="b2000000-0000-4000-8000-000000000007">
+						<DOI name="Pos">
+							<DAI name="setting"><Val>1</Val></DAI>
+							<DAI name="fixed"><Val>1</Val></DAI>
+						</DOI>
+					</LN>
+					<LN lnClass="PTRC" inst="1" lnType="P1_PTRC" templateUuid="c1000000-0000-4000-8000-000000000008" uuid="b2000000-0000-4000-8000-000000000008"/>
+					<LN lnClass="LGOS" inst="1" lnType="P1_LGOS" templateUuid="c1000000-0000-4000-8000-000000000009" uuid="b2000000-0000-4000-8000-000000000009"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<IEDSourceFiles>
+			<SclFileReference fileType="ICD" fileName="P1.icd" version="1" revision="A"/>
+		</IEDSourceFiles>
+	</IED>
+	<IED dev:db-id="s1" name="S1" templateUuid="a3000000-0000-4000-8000-000000000001" uuid="b3000000-0000-4000-8000-000000000001">
+		<AccessPoint name="AP1" templateUuid="a3000000-0000-4000-8000-000000000002" uuid="b3000000-0000-4000-8000-000000000002"/>
+		<IEDSourceFiles>
+			<SclFileReference fileType="ISD" fileName="S.isd" fileUuid="f0000000-0000-4000-8000-000000000102" version="1" revision="A"/>
+		</IEDSourceFiles>
+	</IED>
+	<!-- a copy of the device: no templateUuid anywhere -->
+	<IED dev:db-id="bay3-p1-copy" name="BAY3_P1" manufacturer="ACME" type="P1" configVersion="1" uuid="b4000000-0000-4000-8000-000000000001">
+		<AccessPoint name="AP1" uuid="b4000000-0000-4000-8000-000000000002"/>
+		<IEDSourceFiles>
+			<SclFileReference fileType="ICD" fileName="P1.icd" version="1" revision="A"/>
+		</IEDSourceFiles>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="P1_LLN0" lnClass="LLN0"><DO name="Beh" type="P1_ENS"/><DO name="NamPlt" type="P1_LPL"/></LNodeType>
+		<LNodeType id="P1_XCBR" lnClass="XCBR"><DO name="Pos" type="P1_POS"/></LNodeType>
+		<LNodeType id="P1_PTRC" lnClass="PTRC"><DO name="Beh" type="P1_ENS"/></LNodeType>
+		<LNodeType id="P1_LGOS" lnClass="LGOS"><DO name="Beh" type="P1_ENS"/></LNodeType>
+		<DOType id="P1_LPL" cdc="LPL"><DA name="paramRev" fc="ST" bType="INT32" valKind="RO"/></DOType>
+		<DOType id="P1_ENS" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P1_POS" cdc="DPC">
+			<DA name="stVal" fc="ST" bType="INT32"/>
+			<DA name="setting" fc="CF" bType="INT32" valKind="Set"/>
+			<DA name="fixed" fc="CF" bType="INT32" valKind="RO"/>
+		</DOType>
+	</DataTypeTemplates>
+</SCL>

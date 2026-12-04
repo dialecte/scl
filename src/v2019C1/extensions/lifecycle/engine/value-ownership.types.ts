@@ -1,7 +1,21 @@
+import type { OwnershipPolicy } from './change-ownership.types'
 import type { DecisionRequiredReason, KeptTextChange, TextChange } from './diff.types'
+import type { ValueDefinition } from '@/v2019C1/extensions/data-model/query/read-value-types.types'
 
 /** A value of the template the project may set: the values its enumeration allows, when it has one. */
 export type SettableValue = { allowed?: ReadonlySet<string> }
+
+/** A value of the template: its data attribute's functional constraint, and what the project may set of it. */
+export type HeldValue = { fc?: string; settable?: SettableValue }
+
+/**
+ * What the update does to the name plate revision of a logical node, by the template's `Val` record id: `raise` writes
+ * `to` (the project's, raised); `keep` leaves the project's, the parameters it counts being unchanged.
+ */
+export type RevisionDecision = { kind: 'raise'; to: string } | { kind: 'keep' }
+
+/** What a value is held to, with the functional constraint of its data attribute. */
+export type HeldDefinition = ValueDefinition & { fc?: string }
 
 /** Per template `Val` record id, what the project may do with it: only the values it may set are listed. */
 export type SettableValues = ReadonlyMap<string, SettableValue>
@@ -12,6 +26,10 @@ export type TypeContext = { kind: 'logical-node' | 'object' | 'attribute'; id: s
 /** What the project keeps of a template's values, for one report or apply. */
 export type ValueOwnership = {
 	settableValues: SettableValues
+	/** The name plate revisions the update raises or keeps, by the template's `Val` id: see `readRevisionRaises`. */
+	revisionRaises: ReadonlyMap<string, RevisionDecision>
+	/** What the device file's Services let the system tool configure, and its name plate revisions. */
+	policy: OwnershipPolicy
 	/** The data instances of the project naming data the template's type no longer holds: see `readLostDataInstances`. */
 	lostData: ReadonlySet<string>
 	/** The project elements whose kept value the consumer takes the template's for: see `resolveTakeOvers`. */
