@@ -1,7 +1,3 @@
-export const SCL_NS = 'http://www.iec.ch/61850/2003/SCL'
-export const EXT_PREFIX = 'eIEC61850-6-100'
-export const EXT_NS = 'http://www.iec.ch/61850/2019/SCL/6-100'
-
 /** At scale 1 the fixture mirrors a system file of about 15,000 elements under the Substation. */
 export const IEDS_PER_SCALE = 12
 export const LNS_PER_IED = 20

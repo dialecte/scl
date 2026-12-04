@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { SCL_NAMESPACES } from '@/v2019C1/config'
 import {
 	ALL_XMLNS_NAMESPACES,
 	CUSTOM_RECORD_ID_ATTRIBUTE,
@@ -71,7 +72,7 @@ describe('a move - a moved 6-100 root is wrapped in an SCL Private, never a vend
 			id: 'vendor-private',
 		} as Scl.Ref<'Private'>)
 
-		expect(holder?.namespace.uri).toBe('http://www.iec.ch/61850/2003/SCL')
+		expect(holder?.namespace.uri).toBe(SCL_NAMESPACES.default.uri)
 		expect(holder?.parent?.id).toBe('bay-2')
 		expect(vendorPrivate?.children).toEqual([])
 	})
@@ -93,7 +94,7 @@ describe('a move - a moved 6-100 root is wrapped in an SCL Private, never a vend
 			? await query.getRecord(variable.parent as Scl.Ref<Scl.ElementsOf>)
 			: undefined
 
-		expect(holder?.namespace.uri).toBe('http://www.iec.ch/61850/2003/SCL')
+		expect(holder?.namespace.uri).toBe(SCL_NAMESPACES.default.uri)
 		expect(holder?.parent?.id).toBe('vendor-payload')
 	})
 })

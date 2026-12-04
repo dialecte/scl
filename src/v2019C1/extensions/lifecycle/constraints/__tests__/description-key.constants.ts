@@ -1,6 +1,6 @@
-import type * as Core from '@dialecte/core'
+import { SCL_NAMESPACES } from '@/v2019C1/config'
 
-const SCL_NAMESPACE = 'http://www.iec.ch/61850/2003/SCL'
+import type * as Core from '@dialecte/core'
 
 /**
  * A key on the description of a subnetwork's connections, added after the definition's key on their names: no tag of
@@ -9,7 +9,7 @@ const SCL_NAMESPACE = 'http://www.iec.ch/61850/2003/SCL'
 export const DESCRIPTION_KEY: Core.IdentityConstraint = {
 	kind: 'unique',
 	name: 'uniqueDescInSubNetwork',
-	namespace: SCL_NAMESPACE,
-	selector: [{ steps: [{ name: 'ConnectedAP', namespace: SCL_NAMESPACE }] }],
+	namespace: SCL_NAMESPACES.default.uri,
+	selector: [{ steps: [{ name: 'ConnectedAP', namespace: SCL_NAMESPACES.default.uri }] }],
 	fields: [[{ steps: [], attribute: { name: 'desc', namespace: '' } }]],
 }

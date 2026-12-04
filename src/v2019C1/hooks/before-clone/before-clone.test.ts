@@ -28,13 +28,12 @@ describe('beforeClone', () => {
 		status: 'unchanged' as const,
 	}
 
-	const V2019C1_URI = 'http://www.iec.ch/61850/2019/SCL/6-100'
 	function supportedChild(tagName: string) {
 		return {
 			id: `child-${tagName}`,
 			tagName,
 			attributes: [],
-			namespace: { prefix: 'eIEC61850-6-100', uri: V2019C1_URI },
+			namespace: SCL_NAMESPACES.v2019C1,
 			parent: null,
 			children: [],
 			value: '',
@@ -210,7 +209,7 @@ describe('beforeClone', () => {
 				attributes: [{ name: 'desc', value: 'SET_Sample1' }],
 				tree: [],
 			},
-			namespace: { prefix: 'eIEC61850-6-100', uri: V2019C1_URI },
+			namespace: SCL_NAMESPACES.v2019C1,
 			expected: {
 				shouldBeCloned: false,
 				record: {
@@ -228,7 +227,7 @@ describe('beforeClone', () => {
 				attributes: [{ name: 'name', value: 'Pos' }],
 				tree: [],
 			},
-			namespace: { prefix: 'eIEC61850-6-100', uri: V2019C1_URI },
+			namespace: SCL_NAMESPACES.v2019C1,
 			expected: {
 				shouldBeCloned: true,
 				record: {

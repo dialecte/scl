@@ -11,15 +11,13 @@
  * Everything grows linearly with `scale`. Built in memory, never written to disk.
  */
 
+import { SCL_NAMESPACES } from '../../config'
 import {
 	DAS_PER_DOS,
 	DOS_PER_LNODE,
-	EXT_NS,
-	EXT_PREFIX,
 	IEDS_PER_SCALE,
 	LNODES_PER_FUNCTION,
 	LNS_PER_IED,
-	SCL_NS,
 	SIGNAL_GROUPS_PER_SCALE,
 	SIGNALS_PER_GROUP,
 } from './generate-scl-info-fixture.constants'
@@ -38,7 +36,7 @@ export function generateSclInfoFixture(params: { scale: number }): {
 
 	const parts: string[] = [
 		`<?xml version="1.0" encoding="UTF-8"?>`,
-		`<SCL xmlns="${SCL_NS}" xmlns:${EXT_PREFIX}="${EXT_NS}" version="2007" revision="C" release="5">`,
+		`<SCL xmlns="${SCL_NAMESPACES.default.uri}" xmlns:${SCL_NAMESPACES.v2019C1.prefix}="${SCL_NAMESPACES.v2019C1.uri}" version="2007" revision="C" release="5">`,
 		`<Header id="info-bench" uuid="${uuid({ kind: 'header', index: 0 })}"/>`,
 		`<Substation name="S1">`,
 	]
@@ -80,18 +78,18 @@ function lnodeXml(params: { lnode: number; withSignals: boolean }): string {
 		` uuid="${uuid({ kind: 'lnode', index: lnode })}" lnUuid="${uuid({ kind: 'ln', index: lnode })}"`
 
 	const signals = withSignals ? signalsXml({ lnode }) : ''
-	return `<LNode ${attributes}><Private type="${EXT_PREFIX}">${signals}${dataObjectsXml({ lnode })}</Private></LNode>`
+	return `<LNode ${attributes}><Private type="${SCL_NAMESPACES.v2019C1.prefix}">${signals}${dataObjectsXml({ lnode })}</Private></LNode>`
 }
 
 function signalsXml(params: { lnode: number }): string {
 	const refs: string[] = []
 	for (let signal = 0; signal < SIGNALS_PER_GROUP; signal++) {
 		refs.push(
-			`<${EXT_PREFIX}:SourceRef uuid="${uuid({ kind: `signal-${params.lnode}`, index: signal })}" pLN="PTRC" pDO="Tr"` +
+			`<${SCL_NAMESPACES.v2019C1.prefix}:SourceRef uuid="${uuid({ kind: `signal-${params.lnode}`, index: signal })}" pLN="PTRC" pDO="Tr"` +
 				` pDA="general" service="GOOSE" input="Input ${signal % 40}" inputInst="${(signal % 3) + 1}"/>`,
 		)
 	}
-	return `<${EXT_PREFIX}:LNodeInputs>${refs.join('')}</${EXT_PREFIX}:LNodeInputs>`
+	return `<${SCL_NAMESPACES.v2019C1.prefix}:LNodeInputs>${refs.join('')}</${SCL_NAMESPACES.v2019C1.prefix}:LNodeInputs>`
 }
 
 function dataObjectsXml(params: { lnode: number }): string {
@@ -100,12 +98,14 @@ function dataObjectsXml(params: { lnode: number }): string {
 		const attributes: string[] = []
 		for (let das = 0; das < DAS_PER_DOS; das++) {
 			attributes.push(
-				`<${EXT_PREFIX}:DAS name="da${das}"><Labels>` +
+				`<${SCL_NAMESPACES.v2019C1.prefix}:DAS name="da${das}"><Labels>` +
 					`<Label id="L${params.lnode}_${dos}_${das}" lang="EN">Label ${dos}.${das}</Label>` +
-					`</Labels></${EXT_PREFIX}:DAS>`,
+					`</Labels></${SCL_NAMESPACES.v2019C1.prefix}:DAS>`,
 			)
 		}
-		objects.push(`<${EXT_PREFIX}:DOS name="Do${dos}">${attributes.join('')}</${EXT_PREFIX}:DOS>`)
+		objects.push(
+			`<${SCL_NAMESPACES.v2019C1.prefix}:DOS name="Do${dos}">${attributes.join('')}</${SCL_NAMESPACES.v2019C1.prefix}:DOS>`,
+		)
 	}
 	return objects.join('')
 }

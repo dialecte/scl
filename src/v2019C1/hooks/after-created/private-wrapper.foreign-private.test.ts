@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { SCL_NAMESPACES } from '@/v2019C1/config'
 import {
 	ALL_XMLNS_NAMESPACES,
 	CUSTOM_RECORD_ID_ATTRIBUTE,
@@ -10,8 +11,6 @@ import type { Config, Scl } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 
 const id = CUSTOM_RECORD_ID_ATTRIBUTE
-
-const NAMESPACE_6_100 = { prefix: 'eIEC61850-6-100', uri: 'http://www.iec.ch/61850/2019/SCL/6-100' }
 
 /** A bay holding a vendor Private (another namespace) whose type is the 6-100 prefix, and no SCL Private. */
 const sourceXml = /* xml */ `
@@ -60,7 +59,7 @@ describe('the Private wrapper hook - a 6-100 element goes into an SCL Private, n
 				{ tagName: 'Bay', id: 'bay' } as Scl.Ref<'Bay'>,
 				{
 					tagName: 'Variable',
-					namespace: NAMESPACE_6_100,
+					namespace: SCL_NAMESPACES.v2019C1,
 					attributes: { name: 'VX', value: '1' },
 				} as never,
 			)
@@ -71,8 +70,8 @@ describe('the Private wrapper hook - a 6-100 element goes into an SCL Private, n
 		const chain = await storedChain({ query, record: variable as Scl.Ref<Scl.ElementsOf> })
 
 		expect(chain.slice(0, 2)).toEqual([
-			'Private@http://www.iec.ch/61850/2003/SCL',
-			'Bay@http://www.iec.ch/61850/2003/SCL',
+			`Private@${SCL_NAMESPACES.default.uri}`,
+			`Bay@${SCL_NAMESPACES.default.uri}`,
 		])
 		expect(vendorPrivate?.children).toEqual([])
 	})
@@ -84,7 +83,7 @@ describe('the Private wrapper hook - a 6-100 element goes into an SCL Private, n
 				{ tagName: 'Private', id: 'vendor-payload' } as Scl.Ref<'Private'>,
 				{
 					tagName: 'Variable',
-					namespace: NAMESPACE_6_100,
+					namespace: SCL_NAMESPACES.v2019C1,
 					attributes: { name: 'VX', value: '1' },
 				} as never,
 			)
@@ -94,9 +93,9 @@ describe('the Private wrapper hook - a 6-100 element goes into an SCL Private, n
 		const chain = await storedChain({ query, record: variable as Scl.Ref<Scl.ElementsOf> })
 
 		expect(chain.slice(0, 3)).toEqual([
-			'Private@http://www.iec.ch/61850/2003/SCL',
+			`Private@${SCL_NAMESPACES.default.uri}`,
 			'Private@urn:vendor',
-			'Private@http://www.iec.ch/61850/2003/SCL',
+			`Private@${SCL_NAMESPACES.default.uri}`,
 		])
 	})
 })

@@ -2,10 +2,11 @@ import { movedRecordsOf } from './moved-roots'
 
 import { describe, expect, it } from 'vitest'
 
+import { SCL_NAMESPACES } from '@/v2019C1/config'
+
 import type { Scl } from '@/v2019C1/config'
 import type { AnyRawRecord } from '@dialecte/core'
 
-const SCL_NAMESPACE = { prefix: '', uri: 'http://www.iec.ch/61850/2003/SCL' }
 const VENDOR_NAMESPACE = { prefix: 'v', uri: 'urn:vendor' }
 
 /** A record of a test: its tag, id, namespace and parent. */
@@ -30,7 +31,7 @@ function wrappedUnderBay(params: { namespace: { prefix: string; uri: string } })
 	const before = recordOf({
 		tagName: 'Variable',
 		id: 'variable',
-		namespace: SCL_NAMESPACE,
+		namespace: SCL_NAMESPACES.default,
 		parent: bay,
 	})
 	const after = { ...before, parent: { tagName: 'Private', id: 'wrapper' } }
@@ -43,7 +44,9 @@ function wrappedUnderBay(params: { namespace: { prefix: string; uri: string } })
 describe('movedRecordsOf - an element put in an SCL Private where it stood has not moved', () => {
 	it('an element put in a new SCL Private of its parent → not moved', () => {
 		expect([
-			...movedRecordsOf({ operations: wrappedUnderBay({ namespace: SCL_NAMESPACE }) }).keys(),
+			...movedRecordsOf({
+				operations: wrappedUnderBay({ namespace: SCL_NAMESPACES.default }),
+			}).keys(),
 		]).toEqual([])
 	})
 

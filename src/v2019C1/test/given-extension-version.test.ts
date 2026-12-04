@@ -11,6 +11,7 @@ import {
 
 import { describe, expect, it } from 'vitest'
 
+import { SCL_NAMESPACES } from '@/v2019C1/config'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type { OutputGateTestCase } from './output-gate.types'
@@ -180,32 +181,29 @@ describe('the eIEC61850-6-100 version of a given document, on every path a test 
 	})
 })
 
-const EXTENSION_URI = 'http://www.iec.ch/61850/2019/SCL/6-100'
-const SCL_URI = 'http://www.iec.ch/61850/2003/SCL'
-
 // The root is read as XML, not as text: the verdict follows the root element, whatever comes before it or however its
 // start tag is written.
 describe('lacksExtensionVersion - a root written in any well-formed way', () => {
 	const testCases: Record<string, { xml: string; expected: boolean }> = {
 		'the extension version before the namespace declaration → lacks nothing': {
-			xml: `<SCL eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1" xmlns:eIEC61850-6-100="${EXTENSION_URI}" xmlns="${SCL_URI}" version="2007" revision="C" release="5"/>`,
+			xml: `<SCL eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1" xmlns:eIEC61850-6-100="${SCL_NAMESPACES.v2019C1.uri}" xmlns="${SCL_NAMESPACES.default.uri}" version="2007" revision="C" release="5"/>`,
 			expected: false,
 		},
 		'the declaration and the version in single quotes → lacks nothing': {
-			xml: `<SCL xmlns='${SCL_URI}' xmlns:eIEC61850-6-100='${EXTENSION_URI}' eIEC61850-6-100:version='2019' version='2007' revision='C' release='5'/>`,
+			xml: `<SCL xmlns='${SCL_NAMESPACES.default.uri}' xmlns:eIEC61850-6-100='${SCL_NAMESPACES.v2019C1.uri}' eIEC61850-6-100:version='2019' version='2007' revision='C' release='5'/>`,
 			expected: false,
 		},
 		'a comment before the root holding an SCL start tag without the version → the root read, lacks nothing':
 			{
-				xml: `<?xml version="1.0"?><!-- <SCL xmlns:eIEC61850-6-100="${EXTENSION_URI}"> --><SCL xmlns="${SCL_URI}" xmlns:eIEC61850-6-100="${EXTENSION_URI}" eIEC61850-6-100:version="2019" version="2007" revision="C" release="5"/>`,
+				xml: `<?xml version="1.0"?><!-- <SCL xmlns:eIEC61850-6-100="${SCL_NAMESPACES.v2019C1.uri}"> --><SCL xmlns="${SCL_NAMESPACES.default.uri}" xmlns:eIEC61850-6-100="${SCL_NAMESPACES.v2019C1.uri}" eIEC61850-6-100:version="2019" version="2007" revision="C" release="5"/>`,
 				expected: false,
 			},
 		'a > inside an attribute value before the version → lacks nothing': {
-			xml: `<SCL xmlns="${SCL_URI}" xmlns:eIEC61850-6-100="${EXTENSION_URI}" xmlns:dev="urn:a>b" eIEC61850-6-100:version="2019" version="2007" revision="C" release="5"/>`,
+			xml: `<SCL xmlns="${SCL_NAMESPACES.default.uri}" xmlns:eIEC61850-6-100="${SCL_NAMESPACES.v2019C1.uri}" xmlns:dev="urn:a>b" eIEC61850-6-100:version="2019" version="2007" revision="C" release="5"/>`,
 			expected: false,
 		},
 		'a prefixed root declaring the extension without its version → lacks it': {
-			xml: `<scl:SCL xmlns:scl="${SCL_URI}" xmlns:eIEC61850-6-100="${EXTENSION_URI}" version="2007" revision="C" release="5"/>`,
+			xml: `<scl:SCL xmlns:scl="${SCL_NAMESPACES.default.uri}" xmlns:eIEC61850-6-100="${SCL_NAMESPACES.v2019C1.uri}" version="2007" revision="C" release="5"/>`,
 			expected: true,
 		},
 	}
