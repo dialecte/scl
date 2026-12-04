@@ -2,10 +2,10 @@ import { cloneTree } from './clone-tree'
 
 import { UUID_REFERENCE_PAIRS } from '@/v2019C1/constants'
 import { DESCENDANTS } from '@/v2019C1/definition'
-import { sortInDocumentOrder } from '@/v2019C1/extensions/lifecycle/source-root/document-order'
 import { readAttribute } from '@/v2019C1/helpers'
+import { sortInDocumentOrder } from '@/v2019C1/helpers/document-order'
 
-import type { ResolveTargetParent } from './clone-referenced.types'
+import type { CloneRefsFn, ResolveTargetParent } from './clone-referenced.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { RefTagName, TargetOf } from '@/v2019C1/extensions/reference'
 import type * as Core from '@dialecte/core'
@@ -19,6 +19,7 @@ import type { AnyTrackedRecord, OmitEntry } from '@dialecte/core'
  *
  * Returns source-side refs ready to be cloned, in document order.
  */
+// dialecte-allow shared-export-changed: only the name of a local variable changed, the behaviour is the same
 export async function findMissingReferencedRecords<
 	Ref extends RefTagName,
 	Target extends TargetOf<Ref>,
@@ -39,7 +40,7 @@ export async function findMissingReferencedRecords<
 	},
 ): Promise<Scl.Ref<Target>[]> {
 	const { sourceQuery, scopeRef, refTagName, targetTagName, alreadyCloned } = params
-	const uuidAttrName = UUID_REFERENCE_PAIRS[refTagName][0].attribute.uuid
+	const uuidAttribute = UUID_REFERENCE_PAIRS[refTagName][0].attribute.uuid
 
 	const result = await sourceQuery.findDescendants(scopeRef, {
 		collect: refTagName,
@@ -48,7 +49,7 @@ export async function findMissingReferencedRecords<
 
 	const uuids = new Set<string>()
 	for (const ref of refs) {
-		const uuid = readAttribute({ record: ref, name: uuidAttrName, defaults: 'none' })
+		const uuid = readAttribute({ record: ref, name: uuidAttribute, defaults: 'none' })
 		if (uuid) uuids.add(uuid)
 	}
 
@@ -56,6 +57,7 @@ export async function findMissingReferencedRecords<
 	for (const uuid of uuids) {
 		const uuidFilter = { uuid } as Scl.AttributesValueObjectOf<Target>
 
+		// dialecte-allow query-in-loop: one lookup per distinct referenced uuid, each a different target
 		const [source] = await sourceQuery.findByAttributes({
 			tagName: targetTagName,
 			attributes: uuidFilter,
@@ -128,22 +130,6 @@ export async function cloneReferencedRecords<Ref extends RefTagName, Target exte
 }
 
 // ── Config-driven bulk clone ─────────────────────────────────────────────────
-
-// DESCENDANTS guarantees scopeRef is an ancestor of every derived refTagName.
-// TypeScript cannot verify runtime-derived descendant constraints; cast once.
-type CloneRefsFn = (
-	tx: Core.Transaction<Config>,
-	params: {
-		sourceQuery: Core.Query<Config>
-		scopeRef: Scl.Ref<Scl.ElementsOf>
-		refTagName: RefTagName
-		targetTagName: Scl.ElementsOf
-		resolveTargetParent: ResolveTargetParent
-		alreadyCloned?: ReadonlySet<string>
-		omit?: OmitEntry<Config>[]
-		leaveOut?: ReadonlySet<string>
-	},
-) => Promise<Scl.CloneMapping[]>
 
 /**
  * Clones all referenced targets for ref types derived from

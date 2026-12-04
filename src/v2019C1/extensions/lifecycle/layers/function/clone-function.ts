@@ -5,13 +5,13 @@ import {
 	leaveOutOfScope,
 	resolveContributionScope,
 } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope'
-import { sortInDocumentOrder } from '@/v2019C1/extensions/lifecycle/source-root/document-order'
 import {
 	deep as deepExtract,
 	cloneTree,
 	resolveStructureRef,
 } from '@/v2019C1/extensions/lifecycle/transplant/transaction'
 import { reference } from '@/v2019C1/extensions/reference'
+import { sortInDocumentOrder } from '@/v2019C1/helpers/document-order'
 
 import type {
 	CloneFunctionCategoriesParams,
@@ -143,18 +143,19 @@ export async function cloneFunctionCategories(
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 /** The categories classifying a function or one of its subfunctions (record ids), in document order. */
+// dialecte-allow shared-export-changed: only the name of its leading query parameter changed, the behaviour is the same
 export async function findFunctionCategoryIds(
-	sourceQuery: Core.Query<Config>,
+	query: Core.Query<Config>,
 	params: { functionRef: SourceFunctionRef },
 ): Promise<Set<string>> {
-	const refs = await findRefsForFunctionTree(sourceQuery, params.functionRef)
+	const refs = await findRefsForFunctionTree(query, { functionRef: params.functionRef })
 
 	const categories = new Map<string, AnyTrackedRecord>()
 	for (const { container } of refs) {
 		if (container) categories.set(container.id, container)
 	}
 	// a store lists the references by record id: the categories are placed as the template orders them
-	const ordered = await sortInDocumentOrder(sourceQuery, { records: [...categories.values()] })
+	const ordered = await sortInDocumentOrder(query, { records: [...categories.values()] })
 	return new Set(
 		ordered.map(function idOf(category) {
 			return category.id
@@ -163,20 +164,22 @@ export async function findFunctionCategoryIds(
 }
 
 async function findRefsForFunctionTree(
-	sourceQuery: Core.Query<Config>,
-	functionRef: SourceFunctionRef,
+	query: Core.Query<Config>,
+	params: { functionRef: SourceFunctionRef },
 ): Promise<ResolvedReference[]> {
-	const results = await reference.query.findRefsPointingTo(sourceQuery, {
+	const { functionRef } = params
+	const results = await reference.query.findRefsPointingTo(query, {
 		target: functionRef,
 		containerTagName: 'FunctionCategory' as Scl.ElementsOf,
 	})
 
-	const { SubFunction: subFunctions = [] } = await sourceQuery.findDescendants(functionRef, {
+	const { SubFunction: subFunctions = [] } = await query.findDescendants(functionRef, {
 		collect: 'SubFunction',
 	})
 
 	for (const subFunction of subFunctions) {
-		const subFunctionRefs = await reference.query.findRefsPointingTo(sourceQuery, {
+		// dialecte-allow query-in-loop: one reference lookup per subfunction, each a different target
+		const subFunctionRefs = await reference.query.findRefsPointingTo(query, {
 			target: { tagName: 'SubFunction', id: subFunction.id },
 			containerTagName: 'FunctionCategory' as Scl.ElementsOf,
 		})

@@ -22,6 +22,7 @@ export async function sortInDocumentOrder(
 	return positioned.map((entry) => entry.record)
 }
 
+// dialecte-allow argument-mutation: moved as it was; `parents` is the cache the caller owns for the whole sort
 /** The index of the record among the children of each of its ancestors, the document root's child first. */
 async function positionOf(
 	query: Core.Query<Config>,
@@ -33,6 +34,7 @@ async function positionOf(
 	while (current.parent) {
 		const parentRef = current.parent
 		if (!parents.has(parentRef.id)) {
+			// dialecte-allow query-in-loop: moved as it was; each parent is read once, cached in `parents`
 			const read = await query.any.getRecord(parentRef)
 			parents.set(parentRef.id, read as AnyTrackedRecord | undefined)
 		}
