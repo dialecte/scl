@@ -1,4 +1,4 @@
-import type { Config } from '@/v2019C1/config/dialecte.config'
+import type { Config } from '@/v2019C1/config/dialecte.config.types'
 import type { SCL_EXTENSION_MODULES } from '@/v2019C1/extensions'
 import type { AnyRef, Document, Project } from '@dialecte/core'
 

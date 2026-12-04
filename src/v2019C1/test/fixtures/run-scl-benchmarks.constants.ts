@@ -1,6 +1,7 @@
 import { importTypes } from '@/v2019C1/extensions/data-model/transaction/import-types'
 import { ofEach } from '@/v2019C1/extensions/info/query/of-each'
 import { HOOKS, createSclImportSession } from '@/v2019C1/hooks'
+import { ALL_XMLNS_NAMESPACES } from '@/v2019C1/test/scl-xmlns.constants'
 
 import type { Benchmark, InfoBenchmark } from './run-scl-benchmarks.types'
 
@@ -22,7 +23,7 @@ export const IMPORT_TYPES_SPANS = [
 	'scl::importTypes::preExistingIndex',
 ]
 
-export const EMPTY_SCL = `<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="C" release="5" __id="scl-target"></SCL>`
+export const EMPTY_SCL = `<SCL ${ALL_XMLNS_NAMESPACES} __id="scl-target"></SCL>`
 export const SCL_HOOKS = { createImportSession: createSclImportSession, ...HOOKS }
 
 export const BENCHMARKS: Benchmark[] = [

@@ -25,5 +25,6 @@ export const XMLNS_SCL_6_100_NAMESPACE = `xmlns:${SCL_DIALECTE_CONFIG.namespaces
  * with it, `CURRENT_6_100_VERSION`. A root stating no version is a first-edition file: build it from the namespace
  * constants and opt the case in with `editionOneRoot`; a root carrying the extension without its version opts in with
  * `noExtensionVersion`.
+ * @intent declare the namespaces and the edition of a test fixture's SCL root
  */
 export const ALL_XMLNS_NAMESPACES = `${XMLNS_SCL_NAMESPACE} ${XMLNS_SCL_6_100_NAMESPACE} ${XMLNS_DEV_NAMESPACE} ${XMLNS_XSI_NAMESPACE} ${CURRENT_SCL_EDITION} ${CURRENT_6_100_VERSION}`

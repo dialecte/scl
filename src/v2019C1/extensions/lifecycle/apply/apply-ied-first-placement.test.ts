@@ -10,9 +10,10 @@ import projectOnBareW1 from './fixtures/project-on-w1-without-settings.xml?raw'
 import projectOnStationBusWithoutBitRate from './fixtures/project-west-on-a-station-bus-without-a-bit-rate.xml?raw'
 import { importSource, onlyIed, projectRoot } from './ied-placement-test-steps'
 
+import { XMLNS_XSI_NAMESPACE } from '@dialecte/core/helpers'
 import { describe, expect } from 'vitest'
 
-import { runSclTestCases } from '@/v2019C1/test'
+import { runSclTestCases, XMLNS_SCL_NAMESPACE } from '@/v2019C1/test'
 
 import type {
 	IedCollisions,
@@ -23,7 +24,7 @@ import type { SclTest } from '@/v2019C1/test'
 
 /** A vendor ICD of the first edition: its root states no version (inline: a first-edition file is no fixture file). */
 const vendorIcdOfFirstEdition = /* xml */ `
-<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<SCL ${XMLNS_SCL_NAMESPACE} ${XMLNS_XSI_NAMESPACE}>
 	<Header id="P1_ICD" version="1" revision="A"/>
 	<IED name="TEMPLATE" manufacturer="ACME" type="P1">
 		<AccessPoint name="AP1">

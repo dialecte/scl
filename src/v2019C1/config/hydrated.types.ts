@@ -1,4 +1,4 @@
-import type { Config } from './dialecte.config'
+import type { Config } from './dialecte.config.types'
 import type { SCL_EXTENSION_MODULES } from '@/v2019C1/extensions'
 import type * as Core from '@dialecte/core'
 

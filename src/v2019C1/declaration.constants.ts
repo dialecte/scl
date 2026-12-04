@@ -5,7 +5,7 @@ import { HOOKS, createSclImportSession } from './hooks'
 
 import { defineDialecte } from '@dialecte/core'
 
-import type { Config } from './config/dialecte.config'
+import type { Config } from './config/dialecte.config.types'
 import type { DialecteDeclaration } from '@dialecte/core'
 
 /**

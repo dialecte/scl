@@ -6,13 +6,13 @@ import { describe, expect } from 'vitest'
 
 import { createDataflowContext } from '@/v2019C1/extensions/dataflow/query/dataflow-context'
 import { planSubscriptionBookkeeping } from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping'
-import { runSclTestCases } from '@/v2019C1/test'
+import { ALL_XMLNS_NAMESPACES, runSclTestCases } from '@/v2019C1/test'
 
 import type { Scl } from '@/v2019C1/config'
 import type { SclTest } from '@/v2019C1/test'
 
 const fixedSubscriberXml = /* xml */ `
-	<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5">
+	<SCL ${ALL_XMLNS_NAMESPACES}>
 		<IED name="P"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
 			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
 				<GSEControl name="gcb" appID="gcb" confRev="1" dev:db-id="gcb"><IEDName apRef="AP1" dev:db-id="registration">S</IEDName></GSEControl>
