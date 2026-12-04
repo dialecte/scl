@@ -64,15 +64,8 @@ export const ADDRESS_TAG_BY_CONTROL_BLOCK: ReadonlyMap<string, 'GSE' | 'SMV'> = 
 /** The tags of the control blocks whose registrations are `IEDName`s, not clients. */
 export const IED_NAME_PARENTS: ReadonlySet<string> = new Set(ADDRESS_TAG_BY_CONTROL_BLOCK.keys())
 
-/** The attributes through which a data-set entry names the logical node and the data an `ExtRef` reads: copied when it holds none. */
-export const FCDA_ADDRESS_ATTRIBUTES: readonly string[] = [
-	'ldInst',
-	'prefix',
-	'lnClass',
-	'lnInst',
-	'doName',
-	'daName',
-]
+/** The attributes through which a data-set entry names the logical node an `ExtRef` reads: copied when it holds none (the data it names is never narrowed). */
+export const FCDA_ADDRESS_ATTRIBUTES: readonly string[] = ['ldInst', 'prefix', 'lnClass', 'lnInst']
 
 /** The tags of the elements a `ConnectedAP` publishes a control block at. */
 export const PUBLISHED_TAGS = ['GSE', 'SMV'] as const

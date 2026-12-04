@@ -58,8 +58,8 @@ export async function writeBinding(params: {
 }
 
 /**
- * What an ExtRef naming no IED is given to name its publisher: the IED of the control block, and the logical node and
- * data address of the entry it reads, for each part it leaves out. Nothing for one naming an IED already.
+ * What an ExtRef naming no IED is given to name its publisher: the IED of the control block, and the logical node
+ * address of the entry it reads, for each part it leaves out (the data it names stays as it is). Nothing for one naming an IED already.
  */
 function publisherNames(params: {
 	node: IedNode<'ExtRef'>

@@ -1,5 +1,6 @@
 import { GCB, RCB, runSubscribeCases } from './__tests__/subscribe-cases'
 import subscribeGooseNoIedNameByAddress from './fixtures/subscribe/subscribe-goose-no-ied-name-by-address.xml?raw'
+import subscribeGooseNoIedNameWholeObject from './fixtures/subscribe/subscribe-goose-no-ied-name-whole-object.xml?raw'
 import subscribeGooseNoIedName from './fixtures/subscribe/subscribe-goose-no-ied-name.xml?raw'
 import subscribeGooseTwoAccessPoints from './fixtures/subscribe/subscribe-goose-two-access-points.xml?raw'
 import subscribeReportLnUuid from './fixtures/subscribe/subscribe-report-ln-uuid.xml?raw'
@@ -42,6 +43,20 @@ describe('subscribe - the details of what is written', () => {
 				},
 				expectedQueries: [
 					`${SUBSCRIBER}//default:ExtRef[@intAddr="in1"][@iedName="P"][@ldInst="LD0"][@lnClass="PTOC"][@lnInst="1"][@doName="Op"][@serviceType="GOOSE"][@srcCBName="gcb"]`,
+				],
+			},
+		'ext-general names the whole data object Op and no IED, its entry names the attribute general → the iedName P written, the ExtRef still names no daName':
+			{
+				sourceXml: subscribeGooseNoIedNameWholeObject,
+				extRef: 'ext-general',
+				controlBlock: GCB,
+				withCompanions: false,
+				result: {
+					bound: ['ext-general'],
+					registrations: [{ element: 'new IEDName', effect: 'created' }],
+				},
+				expectedQueries: [
+					`${SUBSCRIBER}//default:ExtRef[@intAddr="in1"][@iedName="P"][@doName="Op"][not(@daName)][@srcCBName="gcb"]`,
 				],
 			},
 		'S connected by AP1 on another subnetwork, AP2 and AP3 on the one of P → the IEDName names AP2, the first on the subnetwork of P':
