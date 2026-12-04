@@ -989,7 +989,7 @@
 				"which IEDs implement them",
 				"which are not implemented yet"
 			],
-			"declaredAt": "src/v2019C1/extensions/specification/query/role-lnodes.ts:36"
+			"declaredAt": "src/v2019C1/extensions/specification/query/role-lnodes.ts:37"
 		},
 		{
 			"path": "doc.query.specification.toImplement",

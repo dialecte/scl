@@ -25,6 +25,7 @@ describe('sortInDocumentOrder - the records of mixed depth in document order', (
 	const testCases: SclTest.TestCases<TestCase> = {
 		'the Header, a Private of the root, an LN of A, the IED A, the IED C and a Private of the access point of A given scrambled → IED A before its LN, the Header and the Private of the root first, C last':
 			{
+				// Header and the root Private are the first children of the root, the IEDs follow; A holds a deeper LN, C is the last IED
 				sourceXml: recordsAtMixedDepths,
 				given: [
 					{ tagName: 'IED', id: 'ied-c' },
@@ -37,6 +38,7 @@ describe('sortInDocumentOrder - the records of mixed depth in document order', (
 			},
 		'the two Privates of an access point, its Server and the LN0 of LD1 given scrambled → the Privates of the access point first, the Server after, then the LN0':
 			{
+				// the access point of A holds its two Privates before its Server, whose LN0 sits two levels below
 				sourceXml: recordsAtMixedDepths,
 				given: [
 					{ tagName: 'LN0', id: 'ln0-a1' },
@@ -48,6 +50,7 @@ describe('sortInDocumentOrder - the records of mixed depth in document order', (
 			},
 		'the LN0 and LN of the three IEDs and of both LDevices of A given in reverse → LN0 before LN in each LDevice, the LDevices, then the IEDs in order':
 			{
+				// A has two LDevices, B and C one each: each LDevice lists its LN0 before its LN
 				sourceXml: recordsAtMixedDepths,
 				given: [
 					{ tagName: 'LN', id: 'ln-c1' },
@@ -84,6 +87,7 @@ describe('sortInDocumentOrder - the store reads', () => {
 	const testCases: SclTest.TestCases<ReadsCase> = {
 		'two LNs, then the LNs of three IEDs and of two LDevices, each in a parent of its own → as many store reads for the eight as for the two':
 			{
+				// every LN and LN0 sits in a LDevice of its own or of another IED: eight records, eight different parents
 				sourceXml: recordsAtMixedDepths,
 				few: [
 					{ tagName: 'LN', id: 'ln-a1' },
