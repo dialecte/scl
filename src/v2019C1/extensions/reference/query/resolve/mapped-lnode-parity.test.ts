@@ -118,9 +118,10 @@ describe('one LNode and many LNodes give the same answer', () => {
 			expected: { lnode: 'native-ln' },
 		},
 
-		'LN of the document namespace inside a Private, by lnUuid → nothing': {
-			allowIncoherentReferences: 'the only element carrying the uuid is in a vendor payload',
-			sourceXml: /* xml */ `
+		'an LN of the document namespace wrapped in a vendor element inside a Private, by lnUuid → nothing':
+			{
+				allowIncoherentReferences: 'the only element carrying the uuid is in a vendor payload',
+				sourceXml: /* xml */ `
 				<SCL ${NS} ${ID}="scl-1">
 					<Substation name="S1" ${ID}="sub-1">
 						<LNode iedName="IED1" ldInst="LD0" lnClass="XCBR" lnInst="1" lnUuid="${LN_UUID}" ${ID}="lnode"/>
@@ -130,15 +131,15 @@ describe('one LNode and many LNodes give the same answer', () => {
 							<Server ${ID}="srv-1">
 								<LDevice inst="LD0" ${ID}="ld-1">
 									<!-- no native XCBR1 -->
-									<Private type="vendor" ${ID}="payload"><LN lnClass="XCBR" inst="1" uuid="${LN_UUID}" ${ID}="wrapped-ln"/></Private>
+									<Private type="vendor" ${ID}="payload"><vendor:Payload ${ID}="wrapper"><LN lnClass="XCBR" inst="1" uuid="${LN_UUID}" ${ID}="wrapped-ln"/></vendor:Payload></Private>
 								</LDevice>
 							</Server>
 						</AccessPoint>
 					</IED>
 				</SCL>`,
-			lnodes: ['lnode'],
-			expected: {},
-		},
+				lnodes: ['lnode'],
+				expected: {},
+			},
 
 		'LN0 then LN carrying one uuid → the LN0, first in document order': {
 			allowInvalidFixture: {
@@ -202,13 +203,13 @@ describe('one LNode and many LNodes give the same answer', () => {
 			expected: { lnode: 'first-ln' },
 		},
 
-		'only an LN outside any IED carrying the uuid → nothing': {
+		'only vendor payload outside the IED section carrying the uuid → nothing': {
 			allowIncoherentReferences: 'the only element carrying the uuid is outside the IED section',
 			sourceXml: /* xml */ `
 				<SCL ${NS} ${ID}="scl-1">
 					<Substation name="S1" ${ID}="sub-1">
 						<LNode iedName="IED1" ldInst="LD0" lnClass="XCBR" lnInst="1" lnUuid="${LN_UUID}" ${ID}="lnode"/>
-						<LDevice inst="LD0" ${ID}="stray-ld"><LN lnClass="XCBR" inst="1" uuid="${LN_UUID}" ${ID}="stray-ln"/></LDevice>
+						<Private type="vendor" ${ID}="payload"><vendor:LDevice inst="LD0" ${ID}="stray-ld"><vendor:LN lnClass="XCBR" inst="1" uuid="${LN_UUID}" ${ID}="stray-ln"/></vendor:LDevice></Private>
 					</Substation>
 				</SCL>`,
 			lnodes: ['lnode'],

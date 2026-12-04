@@ -49,9 +49,11 @@ describe('resolveMappedLNode', () => {
 			sourceXml: /* xml */ `
 				<SCL ${ALL_XMLNS_NAMESPACES} ${ID}="scl-1">
 					<Substation name="S1" ${ID}="sub-1">
-						<Bay name="B1" ${ID}="bay-1">
-							<LNode iedName="IED1" ldInst="CTRL" prefix="P" lnClass="CSWI" lnInst="2" ${ID}="lnode-1"/>
-						</Bay>
+						<VoltageLevel name="V1" ${ID}="vl-1">
+							<Bay name="B1" ${ID}="bay-1">
+								<LNode iedName="IED1" ldInst="CTRL" prefix="P" lnClass="CSWI" lnInst="2" ${ID}="lnode-1"/>
+							</Bay>
+						</VoltageLevel>
 					</Substation>
 					<IED name="IED1" ${ID}="ied-1">
 						<AccessPoint name="AP1" ${ID}="ap-1">
@@ -72,9 +74,11 @@ describe('resolveMappedLNode', () => {
 			sourceXml: /* xml */ `
 				<SCL ${ALL_XMLNS_NAMESPACES} ${ID}="scl-1">
 					<Substation name="S1" ${ID}="sub-1">
-						<Bay name="B1" ${ID}="bay-1">
-							<LNode iedName="None" ldInst="" prefix="" lnClass="XCBR" lnInst="1" ${ID}="lnode-1"/>
-						</Bay>
+						<VoltageLevel name="V1" ${ID}="vl-1">
+							<Bay name="B1" ${ID}="bay-1">
+								<LNode iedName="None" ldInst="" prefix="" lnClass="XCBR" lnInst="1" ${ID}="lnode-1"/>
+							</Bay>
+						</VoltageLevel>
 					</Substation>
 				</SCL>
 			`,
@@ -88,9 +92,11 @@ describe('resolveMappedLNode', () => {
 			sourceXml: /* xml */ `
 				<SCL ${ALL_XMLNS_NAMESPACES} ${ID}="scl-1">
 					<Substation name="S1" ${ID}="sub-1">
-						<Bay name="B1" ${ID}="bay-1">
-							<LNode iedName="IED1" ldInst="LD0" prefix="" lnClass="XCBR" lnInst="9" ${ID}="lnode-1"/>
-						</Bay>
+						<VoltageLevel name="V1" ${ID}="vl-1">
+							<Bay name="B1" ${ID}="bay-1">
+								<LNode iedName="IED1" ldInst="LD0" prefix="" lnClass="XCBR" lnInst="9" ${ID}="lnode-1"/>
+							</Bay>
+						</VoltageLevel>
 					</Substation>
 					<IED name="IED1" ${ID}="ied-1">
 						<AccessPoint name="AP1" ${ID}="ap-1">

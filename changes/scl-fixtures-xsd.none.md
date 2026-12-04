@@ -1,0 +1,1 @@
+Test-only: the test fixtures hold only parent/child pairs the SCL definition allows (a Private holds vendor-namespace elements only, a Bay sits under a VoltageLevel, and so on), so they stay valid when core checks wildcard namespaces. Nothing the package exports or writes changes.

@@ -14,7 +14,7 @@ const ns = ALL_XMLNS_NAMESPACES
  * `vendor-uuid`), vendor payload, no logical node of R1. No IED BCU1 yet: the acts create it.
  */
 const project = /* xml */ `
-	<SCL ${ns} ${id}="root">
+	<SCL ${ns} xmlns:vendor="urn:vendor" ${id}="root">
 		<Substation ${id}="substation" name="S1">
 			<Function ${id}="function" name="F1">
 				<LNode ${id}="lnode-free" iedName="None" lnClass="CSWI" lnInst="1" uuid="lnode-free-uuid"/>
@@ -30,7 +30,7 @@ const project = /* xml */ `
 						<LN0 ${id}="r1-lln0" lnClass="LLN0" inst="" lnType="LLN0_T" uuid="r1-lln0-uuid"/>
 						<LN ${id}="r1-cswi" prefix="Q0" lnClass="CSWI" inst="3" lnType="CSWI_T" uuid="r1-cswi-uuid"/>
 						<Private ${id}="r1-vendor" type="vendor">
-							<LN ${id}="r1-vendor-ln" prefix="V" lnClass="CSWI" inst="5" lnType="CSWI_T" uuid="vendor-uuid"/>
+							<vendor:LN ${id}="r1-vendor-ln" prefix="V" lnClass="CSWI" inst="5" lnType="CSWI_T" uuid="vendor-uuid"/>
 						</Private>
 					</LDevice>
 				</Server>

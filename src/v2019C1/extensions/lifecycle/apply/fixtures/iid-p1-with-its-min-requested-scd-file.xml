@@ -11,7 +11,7 @@
 			</Server>
 		</AccessPoint>
 		<MinRequestedSCDFiles>
-			<SclFileReference fileType="SCD" fileName="Other" fileUuid="f0000000-0000-4000-8000-000000000007" version="2" revision="B"/>
+			<MinRequestedSCDFile fileType="SCD" fileName="Other" fileUuid="f0000000-0000-4000-8000-000000000007" version="2" revision="B"/>
 		</MinRequestedSCDFiles>
 	</IED>
 	<DataTypeTemplates>

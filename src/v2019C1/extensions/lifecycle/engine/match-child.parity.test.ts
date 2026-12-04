@@ -38,23 +38,15 @@ describe('engine — diff (report) and reconcile (apply) pair children identical
 	it('cross-type placeholder: reports added AND applies as a distinct add, role untouched', async () => {
 		const sourceXml = /* xml */ `
 			<SCL ${ns} ${id}="asd-src">
-				<Substation name="TEMPLATE" ${id}="sub-s">
-					<Private type="eIEC61850-6-100" ${id}="priv-s">
-						<eIEC61850-6-100:Application name="App" uuid="app-src" ${id}="app-s">
-							<Function name="Fn" uuid="${PLACEHOLDER}" ${id}="fn-s"/>
-						</eIEC61850-6-100:Application>
-					</Private>
+				<Substation name="TEMPLATE" uuid="sub-src" ${id}="sub-s">
+					<Function name="Fn" uuid="${PLACEHOLDER}" ${id}="fn-s"/>
 				</Substation>
 			</SCL>
 		`
 		const targetXml = /* xml */ `
 			<SCL ${ns} ${id}="scd">
-				<Substation name="S1" ${id}="sub-t">
-					<Private type="eIEC61850-6-100" ${id}="priv-t">
-						<eIEC61850-6-100:Application name="App" uuid="app-inst" templateUuid="app-src" ${id}="app-i">
-							<eIEC61850-6-100:AllocationRole name="PIU" uuid="PIU_AR" templateUuid="${PLACEHOLDER}" ${id}="ar-i"/>
-						</eIEC61850-6-100:Application>
-					</Private>
+				<Substation name="S1" templateUuid="sub-src" ${id}="sub-t">
+					<eIEC61850-6-100:AllocationRole name="PIU" uuid="PIU_AR" templateUuid="${PLACEHOLDER}" ${id}="ar-i"/>
 				</Substation>
 			</SCL>
 		`
@@ -69,15 +61,15 @@ describe('engine — diff (report) and reconcile (apply) pair children identical
 		})
 		if (!target) throw new Error('target required')
 
-		const applicationSourceRef = { tagName: 'Application', id: 'app-s' } as Scl.Ref<'Application'>
-		const applicationInstanceRef = { tagName: 'Application', id: 'app-i' } as Scl.Ref<'Application'>
+		const substationSourceRef = { tagName: 'Substation', id: 'sub-s' } as Scl.Ref<'Substation'>
+		const substationInstanceRef = { tagName: 'Substation', id: 'sub-t' } as Scl.Ref<'Substation'>
 
 		// report
 		const report = await diff({
 			sourceQuery: source.document.query,
 			targetQuery: target.document.query,
-			sourceRootRef: applicationSourceRef,
-			instanceRootRef: applicationInstanceRef,
+			sourceRootRef: substationSourceRef,
+			instanceRootRef: substationInstanceRef,
 		})
 		const fnGroup = report.groups.find((group) => group.primary.tagName === 'Function')
 		expect(fnGroup?.change, 'report: Function is a genuine add').toBe('added')
@@ -86,8 +78,8 @@ describe('engine — diff (report) and reconcile (apply) pair children identical
 		await target.document.transaction(async (tx) => {
 			await reconcile(tx, {
 				sourceQuery: source.document.query,
-				sourceRootRef: applicationSourceRef,
-				instanceRootRef: applicationInstanceRef,
+				sourceRootRef: substationSourceRef,
+				instanceRootRef: substationInstanceRef,
 				...TEMPLATE_RECONCILE,
 			})
 		})

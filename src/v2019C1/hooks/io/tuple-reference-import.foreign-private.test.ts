@@ -35,7 +35,7 @@ const sourceXml = /* xml */ `
 					<LDevice ${id}="ld" inst="LD1">
 						<LN0 ${id}="ln0" lnClass="LLN0" inst="" lnType="LLN0_T" uuid="ln0-uuid"/>
 						<Private ${id}="private" type="ACME">
-							<LN ${id}="scl-copy" lnClass="XCBR" inst="1" lnType="XCBR_T" uuid="scl-copy-uuid"/>
+							<v:LN xmlns:v="urn:vendor" ${id}="scl-copy" lnClass="XCBR" inst="1" lnType="XCBR_T" uuid="scl-copy-uuid"/>
 							<v:Private xmlns:v="urn:vendor" ${id}="vendor-private">
 								<LN ${id}="vendor-copy" lnClass="XCBR" inst="2" lnType="XCBR_T" uuid="vendor-copy-uuid"/>
 							</v:Private>

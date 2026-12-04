@@ -259,12 +259,12 @@ describe('boundIeds - what the frame of the scope writes', () => {
 		'an LNode inside a Private of the bay → ignored, vendor payload': {
 			scopeRef: BAY,
 			sourceXml: /* xml */ `
-				<SCL ${ns} ${id}="scl">
+				<SCL ${ns} xmlns:vendor="urn:vendor" ${id}="scl">
 					<Substation name="S1">
 						<VoltageLevel name="E1">
 							<Bay name="Q01" ${id}="q01">
 								<Private type="vendor">
-									<LNode iedName="A" ldInst="LD1" prefix="" lnClass="PTOC" lnInst="1" lnUuid="${A_PTOC1}" ${id}="ln-1"/>
+									<vendor:LNode iedName="A" ldInst="LD1" prefix="" lnClass="PTOC" lnInst="1" lnUuid="${A_PTOC1}" ${id}="ln-1"/>
 								</Private>
 							</Bay>
 						</VoltageLevel>

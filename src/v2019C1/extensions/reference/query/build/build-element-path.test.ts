@@ -197,32 +197,36 @@ describe('buildElementPath', () => {
 			],
 		},
 
-		'SDS under DAS under DOS under LNode/Private (6-100) → full dot-separated data path': {
+		'SDS under SDS under DOS under LNode/Private (6-100) → full dot-separated data path': {
 			sourceXml: /* xml */ `
 				<SCL ${ALL_XMLNS_NAMESPACES} ${ID}="scl-1">
 					<Substation name="S1" ${ID}="sub-1">
-						<Bay name="B1" ${ID}="bay-1">
-							<LNode iedName="None" lnClass="PTRC" lnInst="1" ${ID}="lnode-1">
-								<Private type="eIEC61850-6-100">
-									<eIEC61850-6-100:DOS name="Tr" ${ID}="dos-1">
-										<eIEC61850-6-100:DAS name="general" ${ID}="das-1">
-											<eIEC61850-6-100:SDS name="q" ${ID}="sds-1"/>
-										</eIEC61850-6-100:DAS>
-									</eIEC61850-6-100:DOS>
-								</Private>
-							</LNode>
-						</Bay>
+						<VoltageLevel name="V1" ${ID}="vl-1">
+							<Bay name="B1" ${ID}="bay-1">
+								<LNode iedName="None" lnClass="PTRC" lnInst="1" ${ID}="lnode-1">
+									<Private type="eIEC61850-6-100">
+										<eIEC61850-6-100:DOS name="Tr" ${ID}="dos-1">
+											<eIEC61850-6-100:SDS name="general" ${ID}="sds-0">
+												<eIEC61850-6-100:SDS name="q" ${ID}="sds-1"/>
+											</eIEC61850-6-100:SDS>
+										</eIEC61850-6-100:DOS>
+									</Private>
+								</LNode>
+							</Bay>
+						</VoltageLevel>
 					</Substation>
 				</SCL>
 			`,
 			ref: { tagName: 'SDS', id: 'sds-1' },
-			expected: 'S1/B1/PTRC1.Tr.general.q',
+			expected: 'S1/V1/B1/PTRC1.Tr.general.q',
+			expectedQueries: ['//v2019C1:SDS[@name="general"]/v2019C1:SDS[@name="q"]'],
 			expectedSegments: [
 				{ tagName: 'Substation', segment: 'S1', separator: '/' },
+				{ tagName: 'VoltageLevel', segment: 'V1', separator: '/' },
 				{ tagName: 'Bay', segment: 'B1', separator: '/' },
 				{ tagName: 'LNode', segment: 'PTRC1', separator: '/' },
 				{ tagName: 'DOS', segment: 'Tr', separator: '.' },
-				{ tagName: 'DAS', segment: 'general', separator: '.' },
+				{ tagName: 'SDS', segment: 'general', separator: '.' },
 				{ tagName: 'SDS', segment: 'q', separator: '.' },
 			],
 		},

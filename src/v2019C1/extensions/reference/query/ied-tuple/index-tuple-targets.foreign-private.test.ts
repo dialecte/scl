@@ -16,7 +16,7 @@ const id = CUSTOM_RECORD_ID_ATTRIBUTE
 
 /** An IED's logical node, a copy of it in an SCL Private and one in a vendor Private (another namespace). */
 const sourceXml = /* xml */ `
-	<SCL ${ALL_XMLNS_NAMESPACES} ${id}="root">
+	<SCL ${ALL_XMLNS_NAMESPACES} xmlns:vendor="http://vendor.example/private-elements" ${id}="root">
 		<IED ${id}="ied" name="IED1">
 			<AccessPoint ${id}="ap" name="AP1">
 				<Server ${id}="server">
@@ -24,10 +24,10 @@ const sourceXml = /* xml */ `
 					<LDevice ${id}="ld" inst="LD1">
 						<LN0 ${id}="ln0" lnClass="LLN0" inst="" lnType="LLN0_T" uuid="ln0-uuid"/>
 						<Private ${id}="private" type="ACME">
-							<LN ${id}="scl-copy" lnClass="XCBR" inst="1" lnType="XCBR_T" uuid="scl-copy-uuid"/>
-							<v:Private xmlns:v="urn:vendor" ${id}="vendor-private">
+							<vendor:LN ${id}="scl-copy" lnClass="XCBR" inst="1" lnType="XCBR_T" uuid="scl-copy-uuid"/>
+							<vendor:Private ${id}="vendor-private">
 								<LN ${id}="vendor-copy" lnClass="XCBR" inst="2" lnType="XCBR_T" uuid="vendor-copy-uuid"/>
-							</v:Private>
+							</vendor:Private>
 						</Private>
 					</LDevice>
 				</Server>

@@ -47,7 +47,7 @@
 			</LDevice>
 		</Server></AccessPoint>
 		<IEDSourceFiles><SclFileReference fileType="ICD" fileName="vendor" fileUuid="10000000-0000-4000-8000-000000000003" version="1" revision="0"/></IEDSourceFiles>
-		<MinRequestedSCDFiles><SclFileReference fileType="SCD" fileName="project" fileUuid="10000000-0000-4000-8000-000000000001" version="1" revision="A"/></MinRequestedSCDFiles>
+		<MinRequestedSCDFiles><MinRequestedSCDFile fileType="SCD" fileName="project" fileUuid="10000000-0000-4000-8000-000000000001" version="1" revision="A"/></MinRequestedSCDFiles>
 	</IED>
 	<IED name="Other" uuid="20000000-0000-4000-8000-000000000002">
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD1">
