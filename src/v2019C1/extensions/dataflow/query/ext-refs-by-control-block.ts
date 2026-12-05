@@ -1,7 +1,7 @@
 import { resolveControlBlockInSection } from './resolve-control-block'
 
 import type { DataflowContext } from './dataflow-context.types'
-import type { IedNode } from './ied-section.types'
+import type { IedNode, IedSection } from './ied-section.types'
 
 /**
  * The ExtRefs naming each control block, by the id of the control block, in document order: each
@@ -10,11 +10,17 @@ import type { IedNode } from './ied-section.types'
 export async function readExtRefsByControlBlock(params: {
 	context: DataflowContext
 }): Promise<ReadonlyMap<string, readonly IedNode<'ExtRef'>[]>> {
-	const { context } = params
-	const iedSection = await context.iedSection()
-	const { extRefs } = iedSection
+	const iedSection = await params.context.iedSection()
+	return extRefsByControlBlockOf({ iedSection })
+}
+
+/** The ExtRefs naming each control block of an IED section, by control block id, in document order. */
+export function extRefsByControlBlockOf(params: {
+	iedSection: IedSection
+}): ReadonlyMap<string, readonly IedNode<'ExtRef'>[]> {
+	const { iedSection } = params
 	const byControlBlock = new Map<string, IedNode<'ExtRef'>[]>()
-	for (const extRef of extRefs) {
+	for (const extRef of iedSection.extRefs) {
 		const controlBlock = resolveControlBlockInSection({ extRef, iedSection })
 		if (!controlBlock) continue
 		const held = byControlBlock.get(controlBlock.record.id) ?? []

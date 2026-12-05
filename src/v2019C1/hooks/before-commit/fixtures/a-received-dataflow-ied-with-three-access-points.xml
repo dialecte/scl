@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- This project is "importer". X (engRight dataflow) belongs to the project "exporter": received for dataflow
+     engineering. Each access point rules its own data sets:
+     - AP1 allows 1 data set whose entries may not change (ConfDataSet modify false) and holds DS_A (entry a), sent by
+       no control block;
+     - AP2 allows 1 data set and holds none;
+     - AP3 has Services naming no data set capability, and X has none at IED level. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="importer" dev:db-id="header"/>
+	<IED name="X" engRight="dataflow" owner="exporter" dev:db-id="ied-x">
+		<AccessPoint name="AP1" dev:db-id="ap1">
+			<Services><ConfDataSet max="1" maxAttributes="3" modify="false"/></Services>
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-ap1">
+						<DataSet name="DS_A" dev:db-id="ds-a">
+							<FCDA ldInst="LD1" prefix="" lnClass="LLN0" doName="Beh" daName="stVal" fc="ST" dev:db-id="fcda-a"/>
+						</DataSet>
+					</LN0>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<AccessPoint name="AP2" dev:db-id="ap2">
+			<Services><ConfDataSet max="1" maxAttributes="3"/></Services>
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD2"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-ap2"/></LDevice>
+			</Server>
+		</AccessPoint>
+		<AccessPoint name="AP3" dev:db-id="ap3">
+			<Services><DynAssociation/></Services>
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD3"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-ap3"/></LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/><DA name="q" fc="ST" bType="Quality"/></DOType>
+	</DataTypeTemplates>
+</SCL>

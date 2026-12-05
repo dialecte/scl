@@ -1,40 +1,20 @@
+import { DATAFLOW_IED_REASON, FIXED_IED_REASON } from './fixed-ied-writes.constants'
+import { createGuardReads } from './guard-reads'
+import { readKeptDataflowWrites } from './kept-dataflow-writes'
 import { recordOfOperation } from './operation-record'
 
-import {
-	ENGINEERING_RIGHT_ATTRIBUTE,
-	FIXED_ENGINEERING_RIGHT,
-	NAME_ATTRIBUTE,
-} from '@/v2019C1/constants/attribute-names.constants'
 import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
-import { readAttribute } from '@/v2019C1/helpers'
 
 import type {
 	FixedIed,
 	FixedIeds,
 	FixedIedWrite,
+	GuardedIedReason,
 	SplitFixedIedWrites,
 } from './fixed-ied-writes.types'
+import type { GuardReads } from './guard-reads.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
-
-/**
- * The IEDs of the document, as the reader stands, with the `fix` engineering right: one lookup by the attribute (a
- * transaction's read cache answers a repeated one, its staged operations overlaid). An engine cascade leaves every
- * record inside them as it is (an IED with the `fix` right is never written); the commit's guard judges the right
- * before and after the whole transaction.
- */
-export async function readFixedIeds(query: Core.Query<Config>): Promise<FixedIeds> {
-	const ieds = await query.findByAttributes({
-		tagName: IED_TAG,
-		attributes: { [ENGINEERING_RIGHT_ATTRIBUTE]: FIXED_ENGINEERING_RIGHT },
-	})
-	return new Map(
-		ieds.map(function fixedIed(ied): [string, FixedIed] {
-			const name = readAttribute({ record: ied, name: NAME_ATTRIBUTE, defaults: 'none' })
-			return [ied.id, { tagName: IED_TAG, id: ied.id, name }]
-		}),
-	)
-}
 
 /**
  * The records given that sit in one of the fix IEDs (the IED itself included), each with that IED, by record id. A
@@ -72,24 +52,44 @@ export async function fixedIedOf(
 }
 
 /**
- * The operations of an engine cascade split: those whose record sits in a fix IED are left out and listed (`kept`),
- * the others kept in order. Reads as {@link readFixedIeds} and {@link fixedIedOf}.
+ * The operations of an engine cascade split: those whose record sits in a fix IED, or in an IED received with the
+ * `dataflow` right where they are none of the importing project's dataflow actions ({@link readKeptDataflowWrites}:
+ * a children list follows its children), are left out and listed (`kept`), the others kept in order; `causes`, the
+ * writes the cascade follows, are judged with them and never split. Reads as the guard's (`guard`, shared by the
+ * cascades of one reader; one lookup of the IEDs) and {@link fixedIedOf}.
  */
 export async function splitFixedIedWrites(
 	query: Core.Query<Config>,
-	params: { operations: readonly Scl.Operation[] },
+	params: {
+		operations: readonly Scl.Operation[]
+		causes?: readonly Scl.Operation[]
+		guard?: GuardReads
+	},
 ): Promise<SplitFixedIedWrites> {
-	const { operations } = params
+	const { operations, causes = [] } = params
 	if (operations.length === 0) return { operations: [], kept: [] }
-	const fixedIeds = await readFixedIeds(query)
+	const guard = params.guard ?? createGuardReads(query)
+	const { fix: fixedIeds, dataflow: dataflowIeds } = await guard.rights()
+	const guarded: FixedIeds = new Map([...fixedIeds, ...dataflowIeds])
 	const records = operations.map((operation) => recordOfOperation({ operation }))
 	const held = new Map(records.map((record) => [record.id, record] as const))
-	const iedOf = await fixedIedOf(query, { records, fixedIeds, held })
+	const iedOf = await fixedIedOf(query, { records, fixedIeds: guarded, held })
+	// the writes the cascade follows are judged with it: a reference following its IED's rename still names the project
+	const allowed =
+		dataflowIeds.size > 0
+			? await readKeptDataflowWrites({
+					judge: guard.judge(),
+					operations,
+					batch: [...causes, ...operations],
+					iedOf,
+					dataflow: dataflowIeds,
+				})
+			: new Set<Scl.Operation>()
 	const split: SplitFixedIedWrites = { operations: [], kept: [] }
 	for (const operation of operations) {
 		const record = recordOfOperation({ operation })
 		const ied = iedOf.get(record.id)
-		if (!ied) {
+		if (!ied || allowed.has(operation)) {
 			split.operations.push(operation)
 			continue
 		}
@@ -101,4 +101,39 @@ export async function splitFixedIedWrites(
 		split.kept.push(kept)
 	}
 	return split
+}
+
+/**
+ * Why each write given would be left out of an engine cascade ({@link splitFixedIedWrites}), by record id: the
+ * `fix` right of its IED, or the `dataflow` right of an IED received from another project. A write absent is written.
+ */
+export async function readGuardedIedReasons(
+	query: Core.Query<Config>,
+	params: {
+		operations: readonly Scl.Operation[]
+		causes?: readonly Scl.Operation[]
+		/** The guard's reads over `query`, shared by the reads of one update (absent: one set for this call). */
+		guard?: GuardReads
+	},
+): Promise<Map<string, GuardedIedReason>> {
+	const reasons = new Map<string, GuardedIedReason>()
+	if (params.operations.length === 0) return reasons
+	const guard = params.guard ?? createGuardReads(query)
+	const { kept } = await splitFixedIedWrites(query, { ...params, guard })
+	const { fix } = await guard.rights()
+	for (const write of kept) {
+		reasons.set(write.record.id, fix.has(write.ied.id) ? FIXED_IED_REASON : DATAFLOW_IED_REASON)
+	}
+	return reasons
+}
+
+/** The write a cascade makes to a record: deleted, or the attributes named removed from it. */
+export function cascadeWriteOf(params: {
+	record: Scl.RawRecord<Scl.ElementsOf>
+	cleared?: readonly string[]
+}): Scl.Operation {
+	const { record, cleared } = params
+	if (!cleared) return { status: 'deleted', oldRecord: record, newRecord: undefined }
+	const attributes = record.attributes.filter((attribute) => !cleared.includes(attribute.name))
+	return { status: 'updated', oldRecord: record, newRecord: { ...record, attributes } }
 }

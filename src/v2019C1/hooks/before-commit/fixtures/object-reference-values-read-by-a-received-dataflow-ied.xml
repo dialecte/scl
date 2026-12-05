@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- S1 holds the dataflow engineering right and belongs to another project (received). This project is ThisProject. P1 publishes: LD0 (no ldName) holds the block gcb1 and the breaker Q0XCBR1; CTRL is named BAY1_CTRL. S1 reads them
+     through object reference values (setSrcRef, setSrcCB: ObjRef, valImport true by their type):
+     - val-s1-gocb names P1's block, val-s1-xcbr P1's breaker, val-s1-ctrl P1's CTRL by its ldName;
+     - val-s1-uid names the breaker by its uuid; val-s1-own names S1's own LD0 relatively;
+     - val-s1-not-imported (valImport false on its DAI) and val-s1-text (a VisString) hold P1's names as text.
+     P1's own val-p1-own names its breaker relatively. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" version="2007" revision="C" release="5" dev:db-id="root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="ThisProject"/>
+	<IED name="P1" dev:db-id="ied-p1">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD0" dev:db-id="ld-p1-ld0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+						<DataSet name="DS1"><FCDA ldInst="LD0" prefix="Q0" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST"/></DataSet>
+						<GSEControl name="gcb1" appID="gcb1" confRev="1" datSet="DS1" dev:db-id="gcb-p1"/>
+					</LN0>
+					<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="XCBR_T" uuid="a6000000-0000-4000-8000-000000000001" dev:db-id="ln-p1-xcbr"/>
+					<LN lnClass="GGIO" inst="1" lnType="GGIO_T">
+						<DOI name="InRef1"><DAI name="setSrcRef"><Val dev:db-id="val-p1-own">@LD0/Q0XCBR1.Pos.stVal</Val></DAI></DOI>
+					</LN>
+				</LDevice>
+				<LDevice inst="CTRL" ldName="BAY1_CTRL" dev:db-id="ld-p1-ctrl">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
+					<LN lnClass="CSWI" inst="1" lnType="CSWI_T"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="S1" engRight="dataflow" owner="OtherProject" dev:db-id="ied-s1">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
+					<LN lnClass="GGIO" inst="1" lnType="GGIO_T">
+						<DOI name="NamPlt"><DAI name="d"><Val dev:db-id="val-s1-text">P1LD0/Q0XCBR1</Val></DAI></DOI>
+						<DOI name="InRef1">
+							<DAI name="setSrcRef"><Val dev:db-id="val-s1-xcbr">P1LD0/Q0XCBR1.Pos.stVal</Val></DAI>
+							<DAI name="setSrcCB"><Val dev:db-id="val-s1-gocb">P1LD0/LLN0.gcb1</Val></DAI>
+						</DOI>
+						<DOI name="InRef2"><DAI name="setSrcRef"><Val dev:db-id="val-s1-ctrl">BAY1_CTRL/CSWI1.Pos</Val></DAI></DOI>
+						<DOI name="InRef3"><DAI name="setSrcRef"><Val dev:db-id="val-s1-uid">#UIDa6000000-0000-4000-8000-000000000001.Pos</Val></DAI></DOI>
+						<DOI name="InRef4"><DAI name="setSrcRef"><Val dev:db-id="val-s1-own">@LD0/LLN0.Beh</Val></DAI></DOI>
+						<DOI name="InRef5"><DAI name="setSrcRef" valImport="false"><Val dev:db-id="val-s1-not-imported">P1LD0/Q0XCBR1.Pos</Val></DAI></DOI>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="XCBR_T" lnClass="XCBR"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="CSWI_T" lnClass="CSWI"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="GGIO_T" lnClass="GGIO">
+			<DO name="NamPlt" type="LPL_T"/>
+			<DO name="InRef1" type="ORG_T"/>
+			<DO name="InRef2" type="ORG_T"/>
+			<DO name="InRef3" type="ORG_T"/>
+			<DO name="InRef4" type="ORG_T"/>
+			<DO name="InRef5" type="ORG_T"/>
+		</LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="LPL_T" cdc="LPL"><DA name="d" fc="DC" bType="VisString255" valImport="true"/></DOType>
+		<DOType id="ORG_T" cdc="ORG">
+			<DA name="setSrcRef" fc="SP" bType="ObjRef" valImport="true"/>
+			<DA name="setSrcCB" fc="SP" bType="ObjRef" valImport="true"/>
+		</DOType>
+	</DataTypeTemplates>
+</SCL>

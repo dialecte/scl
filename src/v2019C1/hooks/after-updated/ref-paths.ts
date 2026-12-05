@@ -25,6 +25,7 @@ import {
 } from '@/v2019C1/hooks/shared'
 
 import type { Scl, Config } from '@/v2019C1/config'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -47,8 +48,10 @@ export async function updateRefPaths<GenericElement extends Scl.ElementsOf>(para
 	query: Core.Query<Config>
 	oldRecord: Scl.RawRecord<GenericElement>
 	newRecord: Scl.RawRecord<GenericElement>
+	/** The guard's reads of the hook run (absent: one set for the rename followed). */
+	guard?: GuardReads
 }): Promise<Scl.Operation[]> {
-	const { oldRecord, newRecord, query } = params
+	const { oldRecord, newRecord, query, guard } = params
 	const operations: Scl.Operation[] = []
 
 	const previous = widen(oldRecord)
@@ -128,6 +131,7 @@ export async function updateRefPaths<GenericElement extends Scl.ElementsOf>(para
 	const { operations: tupleOperations } = await followTupleTargetRename(query, {
 		oldRecord: previous,
 		newRecord: current,
+		guard,
 	})
 	operations.push(...tupleOperations)
 	const followingAddressOps = await reconcileSignalAddressesOfFollowing(query, {

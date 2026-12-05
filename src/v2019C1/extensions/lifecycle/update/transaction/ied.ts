@@ -54,6 +54,7 @@ import {
 	scenarioPolicy,
 } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 import { writeProvenance } from '@/v2019C1/extensions/reference/transaction'
+import { createGuardReads } from '@/v2019C1/hooks/shared/guard-reads'
 
 import type {
 	ConnectAccessPointsParams,
@@ -258,6 +259,9 @@ export async function reconcileIed(
 	// no decision to read: what the project changed and the newer version drops, or the project deleted and it changed,
 	// is never settled for the user
 	if (!params.decisions) assertNoUndecidedConflicts(removalBase)
+	// one set of the guard's reads for the IED's update: its reconcile and the subscriptions it loses share it, read
+	// again once the update writes
+	const guard = createGuardReads(tx)
 	// the inputs of other IEDs subscribed to what the IED's data sets send, read before the update changes them
 	const before = await tx.any.getTree(instanceRef)
 	const subscriptions = before ? await readSubscriptionsTo(tx, { instance: before }) : []
@@ -268,6 +272,7 @@ export async function reconcileIed(
 		...params,
 		removalBase,
 		groups,
+		guard,
 	})
 	const connections = await reconcileConnections(tx, {
 		...params,
@@ -287,7 +292,7 @@ export async function reconcileIed(
 			removalBase.kind === 'template-base' ? removalBase.pairing?.redirects : undefined,
 	})
 	// an input of another IED whose entries all went no longer names their control block
-	await clearLostSubscriptions(tx, { subscriptions, instanceRef })
+	await clearLostSubscriptions(tx, { subscriptions, instanceRef, guard })
 	const reportInstance = reportInstanceById(report, instance.id)
 	if (reportInstance) annotateInstance({ reportInstance, added: sourceToTargetMap(added) })
 	// the specification follows, its LNodes bound to the IED as it now stands
@@ -352,6 +357,7 @@ async function reconcileIedTree(
 		placeholderLineages: params.placeholderLineages,
 		takeOver: params.takeOver,
 		supervision: params.supervision,
+		guard: params.guard,
 	})
 }
 

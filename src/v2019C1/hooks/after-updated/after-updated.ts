@@ -9,6 +9,7 @@ import {
 	signalName,
 	signalNamingAttributes,
 } from '@/v2019C1/hooks/shared'
+import { createGuardReads } from '@/v2019C1/hooks/shared/guard-reads'
 
 import type { Scl, Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
@@ -24,11 +25,14 @@ export async function afterUpdated<GenericElement extends Scl.ElementsOf>(params
 	query: Core.Query<Config>
 }): Promise<Scl.Operation[]> {
 	const { oldRecord, newRecord, query } = params
+	// one set of the guard's reads for the hook run: the renames followed and the stamps share it
+	const guard = createGuardReads(query)
 
-	const refPathOps = await updateRefPaths(params)
+	const refPathOps = await updateRefPaths({ oldRecord, newRecord, query, guard })
 	const minRequestedScdFileOps = await syncMinRequestedScdFileOnUpdate(query, {
 		oldRecord,
 		newRecord,
+		guard,
 	})
 	const siblingOps = await reconcileSiblingsOfUpdatedSignal(query, {
 		oldRecord: widen(oldRecord),
