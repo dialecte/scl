@@ -72,6 +72,7 @@ import type { NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { WrittenAttributes } from '@/v2019C1/extensions/lifecycle/transplant/transaction/primitives/clone-tree.types'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRefOrRecord, AnyTreeRecord, OmitEntry } from '@dialecte/core'
 
@@ -185,6 +186,8 @@ export async function reconcile(
 		 * made it) never pairs by key. Default: its lineage decides.
 		 */
 		pinnedRoot?: boolean
+		/** The guard's reads of the lifecycle call (absent: one set for this reconcile). */
+		guard?: GuardReads
 	} & ReconcileAdditions,
 ): Promise<ReconcileResult> {
 	const {
@@ -266,6 +269,7 @@ export async function reconcile(
 		matchKey,
 		removalBase: params.removalBase,
 		typeComparison: typeFollowing.comparison,
+		guard: params.guard,
 	})
 	// the configuration revisions the walk raises, written once it is done: an entry removed here raises its senders too
 	const confRevBumps = createConfRevBumpQueue()

@@ -42,6 +42,7 @@ import { REVISION_TAGS } from '@/v2019C1/extensions/lifecycle/engine/revision-ra
 import type { DataSetClientsView } from './data-set-clients.types'
 import type {
 	DataflowWriteJudge,
+	EntriesMoved,
 	DataflowWriteVerdict,
 	IedContents,
 	JudgeReads,
@@ -103,14 +104,13 @@ function createJudgeReads(params: {
 	const { guard, batch } = params
 	const created = new Map<string, RawRecord>()
 	const deleted = new Map<string, RawRecord>()
-	const firstOperations = new Map<string, Scl.Operation>()
 	for (const operation of batch) {
 		if (operation.status === 'created') created.set(operation.newRecord.id, operation.newRecord)
 		if (operation.status === 'deleted') deleted.set(operation.oldRecord.id, operation.oldRecord)
-		const { id } = recordOfOperation({ operation })
-		if (!firstOperations.has(id)) firstOperations.set(id, operation)
 	}
 	const dataSetVerdicts = new Map<string, Promise<DataflowWriteVerdict>>()
+	const entryCounts = new Map<string, number>()
+	let entriesMoved: EntriesMoved | undefined
 	let ownNames: Promise<ReadonlySet<string>> | undefined
 	let clientViews: Promise<readonly DataSetClientsView[]> | undefined
 	const reads: JudgeReads = {
@@ -119,7 +119,15 @@ function createJudgeReads(params: {
 		created,
 		deleted,
 		changedDataSets: changedDataSetIds({ operations: batch }),
-		firstOperations,
+		entriesBefore: function entriesBefore({ dataSet }) {
+			// one count per data set and batch, over one index of the entries the transaction and the batch moved
+			const known = entryCounts.get(dataSet.id)
+			if (known !== undefined) return known
+			entriesMoved ??= entriesMovedOf({ operations: [guard.transaction(), batch] })
+			const count = countEntriesBefore({ dataSet, moved: entriesMoved })
+			entryCounts.set(dataSet.id, count)
+			return count
+		},
 		sentBefore: dataSetsSentBefore({ operations: batch }),
 		clientViews: function readClientViews() {
 			clientViews ??= readDataSetClientViews({ guard, batch })
@@ -749,29 +757,44 @@ async function mayChangeDataSet(params: {
 }): Promise<boolean> {
 	const { reads, dataSet, ied, capability } = params
 	const contents = await reads.guard.contentsOf(ied)
-	const entries = entriesBefore({ reads, dataSet: contents.byId.get(dataSet.id) ?? dataSet })
+	const entries = reads.entriesBefore({ dataSet: contents.byId.get(dataSet.id) ?? dataSet })
 	return dataSetModifiability({ service: capability, entries }) === 'modifiable'
 }
 
 /**
- * How many entries a data set held before the batch, whatever the batch's operations on the data set itself: those it
- * holds as read, less those the batch created or moved in, with those the batch deleted or moved out (each entry's
- * first operation tells where it stood).
+ * The entries the transaction or the batch wrote, with the data set each stood in before the transaction: an entry's
+ * first operation, the transaction's first, tells where it stood (none for an entry created).
  */
-function entriesBefore(params: { reads: JudgeReads; dataSet: RawRecord }): number {
-	const { reads, dataSet } = params
-	const ids = new Set(
-		dataSet.children.filter((child) => child.tagName === 'FCDA').map((child) => child.id),
-	)
-	for (const [id, operation] of reads.firstOperations) {
-		const record = recordOfOperation({ operation })
-		if (record.tagName !== 'FCDA') continue
-		const heldBefore =
-			operation.status !== 'created' && operation.oldRecord.parent?.id === dataSet.id
-		if (heldBefore) ids.add(id)
-		else ids.delete(id)
+function entriesMovedOf(params: {
+	operations: readonly (readonly Scl.Operation[])[]
+}): EntriesMoved {
+	const written = new Set<string>()
+	const heldBy = new Map<string, Set<string>>()
+	for (const operations of params.operations) {
+		for (const operation of operations) {
+			const { id, tagName } = recordOfOperation({ operation })
+			if (tagName !== 'FCDA' || written.has(id)) continue
+			written.add(id)
+			const dataSetId = operation.status === 'created' ? undefined : operation.oldRecord.parent?.id
+			if (!dataSetId) continue
+			const held = heldBy.get(dataSetId) ?? new Set<string>()
+			held.add(id)
+			heldBy.set(dataSetId, held)
+		}
 	}
-	return ids.size
+	return { written, heldBy }
+}
+
+/**
+ * How many entries a data set held before the transaction: those it holds as read and nothing wrote, with those it
+ * held before among the entries written.
+ */
+function countEntriesBefore(params: { dataSet: RawRecord; moved: EntriesMoved }): number {
+	const { dataSet, moved } = params
+	const untouched = dataSet.children.filter(
+		(child) => child.tagName === 'FCDA' && !moved.written.has(child.id),
+	).length
+	return untouched + (moved.heldBy.get(dataSet.id)?.size ?? 0)
 }
 
 async function isOwnName(params: {

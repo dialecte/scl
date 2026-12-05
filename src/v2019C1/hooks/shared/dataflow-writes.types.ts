@@ -31,8 +31,8 @@ export type IedContents = {
 export type RawRecord = Scl.RawRecord<Scl.ElementsOf>
 
 /**
- * What the judge reads for one batch: the batch's created and deleted records, the data sets it changed, its first
- * operation on each record, the IED section before and after it, the names of the project's IEDs; the reads over the
+ * What the judge reads for one batch: the batch's created and deleted records, the data sets it changed, how many
+ * entries each data set held before the transaction, the IED section before and after it, the names of the project's IEDs; the reads over the
  * document are the guard's, shared by every batch ({@link GuardReads}).
  */
 export type JudgeReads = {
@@ -41,8 +41,8 @@ export type JudgeReads = {
 	created: ReadonlyMap<string, RawRecord>
 	deleted: ReadonlyMap<string, RawRecord>
 	changedDataSets: ReadonlySet<string>
-	/** The batch's first operation on each record, by id: where the record stood before the batch. */
-	firstOperations: ReadonlyMap<string, Scl.Operation>
+	/** How many entries a data set held before the transaction, counted once per data set and batch. */
+	entriesBefore: (params: { dataSet: RawRecord }) => number
 	/** The data set name each control block whose `datSet` the batch changed named before it. */
 	sentBefore: ReadonlyMap<string, string | undefined>
 	/** The IED section before and after the batch: a data set's clients are those of either. */
@@ -60,3 +60,12 @@ export type ValuePlace =
 
 /** The Services element ruling a record, with the access point it rules (none: the whole IED). */
 export type RuledCapability = { capability: RawRecord | undefined; scope: RawRecord | undefined }
+
+/**
+ * The entries (`FCDA`) the transaction or a batch wrote (`written`), and those each data set held before the
+ * transaction among them (`heldBy`, by data set id).
+ */
+export type EntriesMoved = {
+	written: ReadonlySet<string>
+	heldBy: ReadonlyMap<string, ReadonlySet<string>>
+}

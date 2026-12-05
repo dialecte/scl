@@ -40,6 +40,7 @@ export async function reportIedInstance(
 		placeholderLineages: params.placeholderLineages,
 		// an IED the update starts from is the source IED's counterpart by decision
 		pinnedRoot: correlation === 'started-from',
+		guard: params.guard,
 	})
 	// a connection of an access point the IED holds is the project's, as its lineage or the walk's key pass pairs it: the
 	// template's lands on it (read only when the IED's connections are described, not for a fork's own Communication)

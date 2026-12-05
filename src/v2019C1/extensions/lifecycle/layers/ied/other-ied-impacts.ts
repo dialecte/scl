@@ -19,6 +19,7 @@ import { readAttribute } from '@/v2019C1/helpers'
 import { readAncestries } from '@/v2019C1/hooks/before-commit/tuple-names'
 import { cascadeWriteOf, readGuardedIedReasons } from '@/v2019C1/hooks/shared/fixed-ied-writes'
 import { FIXED_IED_REASON } from '@/v2019C1/hooks/shared/fixed-ied-writes.constants'
+import { createGuardReads } from '@/v2019C1/hooks/shared/guard-reads'
 import { CONTROL_BLOCK_ATTRIBUTES_BY_TAG } from '@/v2019C1/hooks/shared/input-source.constants'
 
 import type {
@@ -39,6 +40,7 @@ import type {
 	DiffReport,
 	OtherIedImpact,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord, AnyTreeRecord } from '@dialecte/core'
 
@@ -58,7 +60,11 @@ import type { AnyRawRecord, AnyTreeRecord } from '@dialecte/core'
  */
 export async function readOtherIedImpacts(
 	query: Core.Query<Config>,
-	params: { report: DiffReport },
+	params: {
+		report: DiffReport
+		/** The guard's reads of the report (absent: one set for this read). */
+		guard?: GuardReads
+	},
 ): Promise<OtherIedImpacts> {
 	const none: OtherIedImpacts = { impacts: [], decidingGroupIds: new Set() }
 	const instanceRef = params.report.instances[0]?.rootRef
@@ -86,6 +92,7 @@ export async function readOtherIedImpacts(
 	})
 	const reasons = await readGuardedIedReasons(query, {
 		operations: candidateWritesOf({ candidates, found }),
+		guard: params.guard,
 	})
 	const listed = new Map<string, OtherIedImpact>()
 	for (const candidate of candidates) {
@@ -113,6 +120,8 @@ export async function listOtherIedImpacts(
 	params: ListOtherIedImpactsParams,
 ): Promise<OtherIedImpact[]> {
 	const { report, verb } = params
+	// one set of the guard's reads for every instance listed
+	const guard = params.guard ?? createGuardReads(query)
 	const listed: OtherIedImpact[] = []
 	const impactReports =
 		verb === 'ied'
@@ -121,7 +130,10 @@ export async function listOtherIedImpacts(
 				? report.instances.map((instance) => ({ ...report, instances: [instance] }))
 				: []
 	for (const impactReport of impactReports) {
-		const { impacts, decidingGroupIds } = await readOtherIedImpacts(query, { report: impactReport })
+		const { impacts, decidingGroupIds } = await readOtherIedImpacts(query, {
+			report: impactReport,
+			guard,
+		})
 		for (const group of allGroups(impactReport)) {
 			if (!decidingGroupIds.has(group.id)) continue
 			group.requiresDecision ??= 'changes-another-ied'
@@ -172,7 +184,12 @@ export async function readSubscriptionsTo(
  */
 export async function clearLostSubscriptions(
 	tx: Core.Transaction<Config>,
-	params: { subscriptions: readonly Subscription[]; instanceRef: Scl.Ref<'IED'> },
+	params: {
+		subscriptions: readonly Subscription[]
+		instanceRef: Scl.Ref<'IED'>
+		/** The guard's reads of the lifecycle call (absent: one set for this clearing). */
+		guard?: GuardReads
+	},
 ): Promise<void> {
 	if (params.subscriptions.length === 0) return
 	const after = await tx.any.getTree(params.instanceRef)
@@ -189,6 +206,7 @@ export async function clearLostSubscriptions(
 	// is none of the project's dataflow actions, is left as it is (`readOtherIedImpacts` lists it kept)
 	const reasons = await readGuardedIedReasons(tx, {
 		operations: inputs.map((input) => lostSubscriptionWriteOf({ input })),
+		guard: params.guard,
 	})
 	for (const input of inputs) {
 		if (reasons.has(input.id)) continue

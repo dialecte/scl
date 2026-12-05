@@ -25,6 +25,7 @@ import type { TypeComparison } from './type-change.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { ValueTypes } from '@/v2019C1/extensions/data-model/query/read-value-types.types'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type { InputSourceEffect } from '@/v2019C1/hooks/shared/input-source.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord, AnyRef, AnyTreeRecord } from '@dialecte/core'
@@ -55,6 +56,8 @@ export async function findDeletedDataReferrers(
 		typeComparison: TypeComparison
 		/** Shared by the diffs of one update; none for an apply, which writes between instances. */
 		reads?: DiffReads
+		/** The guard's reads of the lifecycle call (absent: one set for this read). */
+		guard?: GuardReads
 	},
 ): Promise<DeletedDataReferrer[]> {
 	const targets = await readDeletedTargets(query, params)
@@ -88,6 +91,7 @@ export async function findDeletedDataReferrers(
 				cleared: effect.effect === 'cleared' ? effect.attributes : undefined,
 			}),
 		),
+		guard: params.guard,
 	})
 	return named.map((item) => {
 		const kept = reasons.get(item.referrer.id)

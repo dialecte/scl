@@ -38,14 +38,17 @@ import type { AnyRawRecord } from '@dialecte/core'
 export async function cleanOrphanedRefs<GenericElement extends Scl.ElementsOf>(params: {
 	record: Scl.RawRecord<GenericElement>
 	query: Core.Query<Config>
+	/** The guard's reads of the hook run (absent: one set for the cascade). */
+	guard?: GuardReads
 }): Promise<Scl.Operation[]> {
-	const { record, query } = params
+	const { record, query, guard } = params
 	query.perf.start(CASCADE_PERF_SPAN)
 	try {
 		// a container a deleted reference empties is judged at the commit: the transaction may fill it again before
 		const cascade = await collectDeleteCascade(query, {
 			roots: [widen(record)],
 			emptiesContainers: false,
+			guard,
 		})
 		// a data set deleted itself is deleted by the store: what it leaves its control blocks still counts
 		return await buildCascadeOperations(query, {

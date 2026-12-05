@@ -19,10 +19,13 @@ import type { DecisionMappings, ReportPass } from '@/v2019C1/extensions/lifecycl
 import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type { AnyTrackedRecord } from '@dialecte/core'
 import type * as Core from '@dialecte/core'
 
 export type ReportIedParams = {
+	/** The guard's reads of the report (absent: one set for each diff). */
+	guard?: GuardReads
 	sourceQuery: Core.Query<Config>
 	iedRef: Scl.Ref<'IED'>
 	/** The root of the project the IED is placed under. */

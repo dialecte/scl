@@ -58,7 +58,7 @@ export async function planCommit(params: {
 }): Promise<PlannedCommit> {
 	const { operations, query, collect = false } = params
 	// one set of the guard's reads for the whole commit: every step, cascade and preview read shares it
-	const guard = createGuardReads(query)
+	const guard = createGuardReads(query, { transaction: operations })
 	const staged = new Map<CommitStepName, readonly Scl.Operation[]>()
 	const refusals: CommitRefusal[] = []
 	let state: CommitState = {}

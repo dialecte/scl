@@ -55,7 +55,7 @@ import type { AnyRawRecord } from '@dialecte/core'
 export async function fixedIeds({ plan }: CommitStepParams): Promise<CommitStepResult> {
 	const { operations, query, staged, collect } = plan
 	// one set of reads and one judge for the whole commit, whatever the batches judged
-	const guard = plan.guard ?? createGuardReads(query)
+	const guard = plan.guard ?? createGuardReads(query, { transaction: operations })
 	const { fix, dataflow } = await readGuardedIeds({ guard, operations })
 	if (fix.size === 0 && dataflow.size === 0) return { operations: [] }
 	const guarded: FixedIeds = new Map([...fix, ...dataflow])
@@ -342,6 +342,7 @@ export async function readStampKept(
 		iedRefs: [...iedRefs.values()].filter(
 			(ref) => fixedIeds.has(ref.id) || dataflowIeds.has(ref.id),
 		),
+		guard: params.guard,
 	})
 	const byIed = new Map<string, FixedKeptWrite>()
 	for (const { ied } of planned.kept) {
