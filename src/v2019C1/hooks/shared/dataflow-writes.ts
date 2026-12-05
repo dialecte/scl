@@ -67,9 +67,9 @@ import type { Scl } from '@/v2019C1/config'
  * - The revision of a control block raised alone (never lowered) when the batch changed its data set.
  * - Inputs from IEDs of the project added; an input's source cleared, or set or changed from one IED of the project
  *   to another (no other attribute); an input removed.
- * - The control block reference (`setSrcRef`) of a supervision (`LGOS`, `LSVS`) written, each value before and after
- *   empty or naming a control block of an IED of the project; with it, the name plate's `paramRev` raised on that
- *   logical node and on its logical device's LN0.
+ * - The control block reference (`setSrcRef`) of a supervision (`LGOS`, `LSVS`) cleared or removed whatever it named,
+ *   or set, each value before and after empty or naming a control block of an IED of the project; with it, the name
+ *   plate's `paramRev` raised on that logical node and on its logical device's LN0.
  * Everything the operations of the batch create or delete together is judged at its top record. One judge serves a
  * whole commit: the reads over the document are the guard's, made once ({@link GuardReads}); what a batch changes is
  * worked out once per batch, in memory.
@@ -103,16 +103,12 @@ function createJudgeReads(params: {
 	const { guard, batch } = params
 	const created = new Map<string, RawRecord>()
 	const deleted = new Map<string, RawRecord>()
-	const dataSetsBefore = new Map<string, RawRecord>()
+	const firstOperations = new Map<string, Scl.Operation>()
 	for (const operation of batch) {
 		if (operation.status === 'created') created.set(operation.newRecord.id, operation.newRecord)
 		if (operation.status === 'deleted') deleted.set(operation.oldRecord.id, operation.oldRecord)
-		if (
-			operation.status !== 'created' &&
-			operation.oldRecord.tagName === 'DataSet' &&
-			!dataSetsBefore.has(operation.oldRecord.id)
-		)
-			dataSetsBefore.set(operation.oldRecord.id, operation.oldRecord)
+		const { id } = recordOfOperation({ operation })
+		if (!firstOperations.has(id)) firstOperations.set(id, operation)
 	}
 	const dataSetVerdicts = new Map<string, Promise<DataflowWriteVerdict>>()
 	let ownNames: Promise<ReadonlySet<string>> | undefined
@@ -123,7 +119,7 @@ function createJudgeReads(params: {
 		created,
 		deleted,
 		changedDataSets: changedDataSetIds({ operations: batch }),
-		dataSetsBefore,
+		firstOperations,
 		sentBefore: dataSetsSentBefore({ operations: batch }),
 		clientViews: function readClientViews() {
 			clientViews ??= readDataSetClientViews({ guard, batch })
@@ -402,7 +398,10 @@ async function judgeEntryCreated(params: {
 		ied,
 		tagName: DATA_SET_CAPABILITY_TAG,
 	})
-	if (!reads.created.has(dataSet.id) && !mayChangeDataSet({ reads, dataSet, capability }))
+	if (
+		!reads.created.has(dataSet.id) &&
+		!(await mayChangeDataSet({ reads, dataSet, ied, capability }))
+	)
 		return 'over-capability'
 	const maxEntries = capability
 		? storedAttribute({ record: capability, name: DATA_SET_MAX_ENTRIES_ATTRIBUTE })
@@ -454,7 +453,7 @@ async function judgeDataSetClients(params: {
 		ied,
 		tagName: DATA_SET_CAPABILITY_TAG,
 	})
-	if (!mayChangeDataSet({ reads, dataSet, capability })) return 'over-capability'
+	if (!(await mayChangeDataSet({ reads, dataSet, ied, capability }))) return 'over-capability'
 	const contents = await reads.guard.contentsOf(ied)
 	const views = await reads.clientViews()
 	const logControls = contents.byTag.get('LogControl') ?? []
@@ -464,9 +463,10 @@ async function judgeDataSetClients(params: {
 }
 
 /**
- * A `Val` written: the control block reference of a supervision, each value before and after empty or naming a control
- * block of an IED of the project; a name plate's `paramRev` raised on a logical node whose supervision the batch
- * writes, or on its logical device's LN0. Any other value is no dataflow action.
+ * A `Val` written: the control block reference of a supervision cleared (or removed) whatever it named, or set with
+ * each value before and after empty or naming a control block of an IED of the project; a name plate's `paramRev`
+ * raised on a logical node whose supervision the batch writes, or on its logical device's LN0. Any other value is no
+ * dataflow action.
  */
 async function judgeValueWritten(params: {
 	reads: JudgeReads
@@ -479,6 +479,8 @@ async function judgeValueWritten(params: {
 	const contents = await reads.guard.contentsOf(ied)
 	const place = valuePlaceOf({ contents, reads, value: record })
 	if (place?.kind === 'supervision') {
+		// cleared, a supervision names nothing, whatever it named: as an input's source cleared
+		if (!after) return 'allowed'
 		for (const value of [before, after]) {
 			if (value && !(await namesOwnControlBlock({ reads, value, ied })))
 				return 'source-of-other-project'
@@ -737,17 +739,39 @@ function withinCount(params: {
 
 /**
  * Whether a configured data set may change under its `ConfDataSet`: `modify` not false, and no more entries before the
- * batch than its `maxAttributes` ({@link dataSetModifiability}).
+ * transaction than its `maxAttributes` ({@link dataSetModifiability}).
  */
-function mayChangeDataSet(params: {
+async function mayChangeDataSet(params: {
 	reads: JudgeReads
 	dataSet: RawRecord
+	ied: FixedIed
 	capability: RawRecord | undefined
-}): boolean {
-	const { reads, dataSet, capability } = params
-	const before = reads.dataSetsBefore.get(dataSet.id) ?? dataSet
-	const entries = before.children.filter((child) => child.tagName === 'FCDA').length
+}): Promise<boolean> {
+	const { reads, dataSet, ied, capability } = params
+	const contents = await reads.guard.contentsOf(ied)
+	const entries = entriesBefore({ reads, dataSet: contents.byId.get(dataSet.id) ?? dataSet })
 	return dataSetModifiability({ service: capability, entries }) === 'modifiable'
+}
+
+/**
+ * How many entries a data set held before the batch, whatever the batch's operations on the data set itself: those it
+ * holds as read, less those the batch created or moved in, with those the batch deleted or moved out (each entry's
+ * first operation tells where it stood).
+ */
+function entriesBefore(params: { reads: JudgeReads; dataSet: RawRecord }): number {
+	const { reads, dataSet } = params
+	const ids = new Set(
+		dataSet.children.filter((child) => child.tagName === 'FCDA').map((child) => child.id),
+	)
+	for (const [id, operation] of reads.firstOperations) {
+		const record = recordOfOperation({ operation })
+		if (record.tagName !== 'FCDA') continue
+		const heldBefore =
+			operation.status !== 'created' && operation.oldRecord.parent?.id === dataSet.id
+		if (heldBefore) ids.add(id)
+		else ids.delete(id)
+	}
+	return ids.size
 }
 
 async function isOwnName(params: {

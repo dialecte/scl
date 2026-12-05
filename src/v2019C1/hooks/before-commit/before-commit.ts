@@ -2,6 +2,7 @@ import { NO_WRITES } from './before-commit.constants'
 import { reportCommitPrune } from './commit-prune-report'
 import { COMMIT_STEPS } from './commit-steps.constants'
 
+import { createGuardReads } from '@/v2019C1/hooks/shared/guard-reads'
 import { recordOfOperation } from '@/v2019C1/hooks/shared/operation-record'
 
 import type {
@@ -56,11 +57,13 @@ export async function planCommit(params: {
 	collect?: boolean
 }): Promise<PlannedCommit> {
 	const { operations, query, collect = false } = params
+	// one set of the guard's reads for the whole commit: every step, cascade and preview read shares it
+	const guard = createGuardReads(query)
 	const staged = new Map<CommitStepName, readonly Scl.Operation[]>()
 	const refusals: CommitRefusal[] = []
 	let state: CommitState = {}
 	for (const step of COMMIT_STEPS) {
-		const plan: CommitPlan = { operations, query, staged, state, collect }
+		const plan: CommitPlan = { operations, query, guard, staged, state, collect }
 		const writes = step.readsEarlier ? writesOf({ staged }) : NO_WRITES
 		const result = await step.run({ plan, writes })
 		staged.set(step.name, result.operations)
@@ -86,6 +89,7 @@ export async function planCommit(params: {
 		refusals,
 		carried: state.movePlaces?.movedBy.size ?? 0,
 		fixedKept: [...(state.fixedKept ?? [])],
+		guard,
 	}
 }
 

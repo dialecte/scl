@@ -109,11 +109,16 @@ export async function splitFixedIedWrites(
  */
 export async function readGuardedIedReasons(
 	query: Core.Query<Config>,
-	params: { operations: readonly Scl.Operation[]; causes?: readonly Scl.Operation[] },
+	params: {
+		operations: readonly Scl.Operation[]
+		causes?: readonly Scl.Operation[]
+		/** The guard's reads over `query`, shared by the reads of one update (absent: one set for this call). */
+		guard?: GuardReads
+	},
 ): Promise<Map<string, GuardedIedReason>> {
 	const reasons = new Map<string, GuardedIedReason>()
 	if (params.operations.length === 0) return reasons
-	const guard = createGuardReads(query)
+	const guard = params.guard ?? createGuardReads(query)
 	const { kept } = await splitFixedIedWrites(query, { ...params, guard })
 	const { fix } = await guard.rights()
 	for (const write of kept) {

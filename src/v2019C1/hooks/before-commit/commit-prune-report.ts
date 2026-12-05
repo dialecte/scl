@@ -33,8 +33,9 @@ export async function describeCommitPrune(params: {
 	planned: PlannedCommit
 }): Promise<CommitPrune> {
 	const { query, operations, planned } = params
-	const renameKept = await readRenameKept(query, { operations })
-	const stampKept = await readStampKept(query, { operations })
+	// the plan's guard reads, read again here: one set for the commit and its preview
+	const renameKept = await readRenameKept(query, { operations, guard: planned.guard })
+	const stampKept = await readStampKept(query, { operations, guard: planned.guard })
 	const notFollowed = await readRenameNotFollowed(query, { operations })
 	const containers = await describeContainers(query, { containers: planned.containers })
 	return {

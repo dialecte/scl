@@ -10,6 +10,7 @@ import { PRUNED_WHEN_EMPTY_TAGS } from '@/v2019C1/helpers/pruned-when-empty.cons
 import { confRevRaisesOf, dataSetRemovalsOf } from '@/v2019C1/hooks/shared/data-set-entry'
 import { DATA_SET_SENDER_TAGS } from '@/v2019C1/hooks/shared/data-set-entry.constants'
 import { cascadeWriteOf, splitFixedIedWrites } from '@/v2019C1/hooks/shared/fixed-ied-writes'
+import { createGuardReads } from '@/v2019C1/hooks/shared/guard-reads'
 import { inTagReadOrder } from '@/v2019C1/hooks/shared/in-tag-read-order'
 import { updatedOperation, withAttributeValues } from '@/v2019C1/hooks/shared/record-ops'
 
@@ -23,6 +24,7 @@ import type {
 	UuidReferrers,
 } from './orphaned-refs.types'
 import type { Scl, Config } from '@/v2019C1/config'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord } from '@dialecte/core'
 
@@ -78,9 +80,13 @@ export async function collectDeleteCascade(
 		kept?: ReadonlySet<string>
 		/** Elements below a root that do not go with it (moved out before the delete), with what they hold. */
 		stays?: ReadonlySet<string>
+		/** The guard's reads over `query`, shared with the commit running the cascade (absent: one set for the cascade). */
+		guard?: GuardReads
 	},
 ): Promise<DeleteCascade> {
 	const { emptiesContainers, kept } = params
+	// one set of the guard's reads for every round
+	const guard = params.guard ?? createGuardReads(query)
 	const rootSubtree = await readSubtreeRecords(query, {
 		records: params.roots,
 		stays: params.stays,
@@ -101,7 +107,7 @@ export async function collectDeleteCascade(
 	}
 	let subtree: readonly Scl.RawRecord<Scl.ElementsOf>[] = rootSubtree
 	while (subtree.length > 0) {
-		const round = await cascadeRound(query, { subtree, state, emptiesContainers, kept })
+		const round = await cascadeRound(query, { subtree, state, emptiesContainers, kept, guard })
 		state = round.state
 		subtree = round.next
 	}
@@ -131,15 +137,17 @@ async function cascadeRound(
 		state: CascadeState
 		emptiesContainers: boolean
 		kept?: ReadonlySet<string>
+		guard: GuardReads
 	},
 ): Promise<{ state: CascadeState; next: Scl.RawRecord<Scl.ElementsOf>[] }> {
-	const { subtree, emptiesContainers, kept } = params
+	const { subtree, emptiesContainers, kept, guard } = params
 	// what goes in this round is named by references in turn: a relation a deleted equipment took has its own
 	const found = await findOrphanedRefsInSubtrees({ subtree, query })
 	const split = await splitFixedOrphans(query, {
 		orphans: found,
 		gone: params.state.gone,
 		subtree,
+		guard,
 	})
 	const listed = withFixedKept({ state: params.state, kept: split.kept })
 	const written = await writeOrphans(query, {
@@ -288,6 +296,7 @@ async function splitFixedOrphans(
 		orphans: readonly OrphanedRef[]
 		gone: ReadonlySet<string>
 		subtree: readonly Scl.RawRecord<Scl.ElementsOf>[]
+		guard: GuardReads
 	},
 ): Promise<{ writable: OrphanedRef[]; kept: FixedIedRef[] }> {
 	const orphans = params.orphans.filter((orphaned) => !params.gone.has(orphaned.record.id))
@@ -303,7 +312,11 @@ async function splitFixedOrphans(
 		oldRecord: record,
 		newRecord: undefined,
 	}))
-	const { kept } = await splitFixedIedWrites(query, { operations: writes, causes })
+	const { kept } = await splitFixedIedWrites(query, {
+		operations: writes,
+		causes,
+		guard: params.guard,
+	})
 	const keptIn = new Map(kept.map((write) => [write.record.id, write.ied] as const))
 	const split: { writable: OrphanedRef[]; kept: FixedIedRef[] } = { writable: [], kept: [] }
 	for (const orphaned of orphans) {

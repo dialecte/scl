@@ -55,7 +55,7 @@ import type { AnyRawRecord } from '@dialecte/core'
 export async function fixedIeds({ plan }: CommitStepParams): Promise<CommitStepResult> {
 	const { operations, query, staged, collect } = plan
 	// one set of reads and one judge for the whole commit, whatever the batches judged
-	const guard = createGuardReads(query)
+	const guard = plan.guard ?? createGuardReads(query)
 	const { fix, dataflow } = await readGuardedIeds({ guard, operations })
 	if (fix.size === 0 && dataflow.size === 0) return { operations: [] }
 	const guarded: FixedIeds = new Map([...fix, ...dataflow])
@@ -257,10 +257,10 @@ async function readGuardedIeds(params: {
  */
 export async function readRenameKept(
 	query: Core.Query<Config>,
-	params: { operations: ReadonlyArray<Scl.Operation> },
+	params: { operations: ReadonlyArray<Scl.Operation>; guard: GuardReads },
 ): Promise<FixedKeptWrite[]> {
-	// no guarded IED, no reference left in one; the renames followed share the guard's reads and judge
-	const guard = createGuardReads(query)
+	// no guarded IED, no reference left in one; the renames followed share the commit's reads and judge
+	const { guard } = params
 	const guarded = await guard.rights()
 	if (guarded.fix.size === 0 && guarded.dataflow.size === 0) return []
 	const changed = new Map<
@@ -320,10 +320,10 @@ export async function readRenameNotFollowed(
  */
 export async function readStampKept(
 	query: Core.Query<Config>,
-	params: { operations: ReadonlyArray<Scl.Operation> },
+	params: { operations: ReadonlyArray<Scl.Operation>; guard: GuardReads },
 ): Promise<FixedKeptWrite[]> {
 	// no guarded IED, nothing left out; an edit inside an IED stamps that IED only, written or refused on its own
-	const { fix: fixedIeds, dataflow: dataflowIeds } = await createGuardReads(query).rights()
+	const { fix: fixedIeds, dataflow: dataflowIeds } = await params.guard.rights()
 	if (fixedIeds.size === 0 && dataflowIeds.size === 0) return []
 	const communicationEdits = params.operations.filter(function editsCommunication(operation) {
 		const { tagName } = recordOfOperation({ operation })

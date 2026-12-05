@@ -1,4 +1,5 @@
 import { expectDataflowRefusal, refusalOf } from './__tests__/received-dataflow-ieds-test-steps'
+import aReceivedDataflowSubscriberSupervisingOther from './fixtures/a-received-dataflow-subscriber-supervising-other.xml?raw'
 import aReceivedDataflowSubscriber from './fixtures/a-received-dataflow-subscriber.xml?raw'
 
 import { describe, expect } from 'vitest'
@@ -35,6 +36,15 @@ describe('commit - a subscription of a received dataflow IED ended or moved with
 					await unsubscribe(tx, { extRefs: [{ tagName: 'ExtRef', id: 'ext-x-s' }] })
 				},
 				unexpectedQueries: ['//default:ExtRef[@iedName="S"]', '//default:Val[.="SLD0/LLN0.gcb-s"]'],
+			},
+		"ext-x-f unsubscribed while LGOS1 supervises F's gcb-f (the other project's) → its source and the supervision value cleared, committed":
+			{
+				// a-received-dataflow-subscriber-supervising-other.xml: the same, LGOS1 naming F's gcb-f
+				sourceXml: aReceivedDataflowSubscriberSupervisingOther,
+				write: async (tx) => {
+					await unsubscribe(tx, { extRefs: [{ tagName: 'ExtRef', id: 'ext-x-f' }] })
+				},
+				unexpectedQueries: ['//default:ExtRef[@iedName="F"]', '//default:Val[.="FLD0/LLN0.gcb-f"]'],
 			},
 		"LGOS1 moved to S's gcb-s2, paramRev raised on LGOS1 and on LLN0 → committed": {
 			...FIXTURE,

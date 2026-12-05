@@ -9,6 +9,7 @@ import type { Scl, Config } from '@/v2019C1/config'
 import type { SCL_ERRORS } from '@/v2019C1/errors'
 import type { DataflowWriteReason } from '@/v2019C1/hooks/shared/dataflow-writes.types'
 import type { FixedIed } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type { NormalisedReferenceGroups } from '@/v2019C1/hooks/shared/stray-lnode-uuid.types'
 import type * as Core from '@dialecte/core'
 
@@ -55,6 +56,11 @@ export type CommitState = {
 export type CommitPlan = {
 	readonly operations: ReadonlyArray<Scl.Operation>
 	readonly query: Core.Query<Config>
+	/**
+	 * The guard's reads over `query`, one set for the whole commit and its preview ({@link GuardReads}); `planCommit`
+	 * always gives it, a step run on its own builds its own.
+	 */
+	readonly guard?: GuardReads
 	/** What each step before staged, by its name, in run order. */
 	readonly staged: ReadonlyMap<CommitStepName, readonly Scl.Operation[]>
 	readonly state: CommitState
@@ -110,6 +116,8 @@ export type PlannedCommit = {
 	carried: number
 	/** The writes of the commit's steps inside an IED with the `fix` engineering right, left out, in run order. */
 	fixedKept: FixedKeptWrite[]
+	/** The guard's reads the plan made, for the preview to read again without a second set. */
+	guard: GuardReads
 }
 
 /** An element a refusal of the commit names: its tag and record id. */

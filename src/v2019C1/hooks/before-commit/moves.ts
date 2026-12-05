@@ -45,6 +45,7 @@ import type {
 import type { Scl, Config } from '@/v2019C1/config'
 import type { DeleteCascade, OrphanedRef } from '@/v2019C1/hooks/before-delete'
 import type { FollowedRoot } from '@/v2019C1/hooks/shared/follow-ancestry.types'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord } from '@dialecte/core'
 
@@ -134,12 +135,14 @@ function isUnfollowed(params: { places: MovePlaces; record: AnyRawRecord }): boo
 export async function followMovesAtCommit(
 	query: Core.Query<Config>,
 	params: {
+		/** The commit's guard reads, shared by the delete cascade of what the moves remove. */
+		guard?: GuardReads
 		places: MovePlaces
 		roots: readonly MovedRef[]
 		pending: ReadonlyMap<string, AnyRawRecord>
 	},
 ): Promise<FollowedMoves> {
-	const { places, roots, pending } = params
+	const { guard, places, roots, pending } = params
 	const wrapped = await wrapMovedRoots(query, { places, roots, pending })
 	const unbound = referencesLeftOutOfScope(places)
 	const removed = terminalsLeftAcrossContainers(places)
@@ -171,6 +174,7 @@ export async function followMovesAtCommit(
 	for (const record of wrapped.created) merged.set(record.id, record)
 	for (const [id, write] of written) merged.set(id, write.newRecord)
 	const { operations: cascade, removals } = await unbindAndRemove(query, {
+		guard,
 		outOfReach: unbound,
 		terminals: removed,
 		pending: merged,
@@ -304,9 +308,10 @@ async function unbindAndRemove(
 		/** The terminals left naming a node their container may not name: deleted with what they hold. */
 		terminals: readonly AnyRawRecord[]
 		pending: ReadonlyMap<string, AnyRawRecord>
+		guard?: GuardReads
 	},
 ): Promise<FollowedMoves> {
-	const { outOfReach, terminals } = params
+	const { outOfReach, terminals, guard } = params
 	const deleted = [...outOfReach.deleted, ...terminals]
 	if (outOfReach.cleared.length === 0 && deleted.length === 0)
 		return { operations: [], removals: [] }
@@ -315,7 +320,7 @@ async function unbindAndRemove(
 	const pending = params.pending as ReadonlyMap<string, Scl.RawRecord<Scl.ElementsOf>>
 	const cascade =
 		roots.length > 0
-			? await collectDeleteCascade(query, { roots, emptiesContainers: true })
+			? await collectDeleteCascade(query, { roots, emptiesContainers: true, guard })
 			: {
 					gone: new Set<string>(),
 					causeById: new Map<string, string>(),

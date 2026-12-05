@@ -155,9 +155,10 @@ export async function pathReferences({
  * lists it.
  */
 export async function moves({ plan, writes }: CommitStepParams): Promise<CommitStepResult> {
-	const { query, state } = plan
+	const { query, guard, state } = plan
 	if (!state.movePlaces) return { operations: [] }
 	const followed = await followMovesAtCommit(query, {
+		guard,
 		places: state.movePlaces,
 		roots: state.targetRoots ?? [],
 		pending: writes.pending,
@@ -290,10 +291,11 @@ export async function emptiedContainers({
 	plan,
 	writes,
 }: CommitStepParams): Promise<CommitStepResult> {
-	const { operations, query } = plan
+	const { operations, query, guard } = plan
 	const pruned = await pruneEmptiedContainers({
 		operations,
 		query,
+		guard,
 		pending: writes.pending,
 		gone: writes.gone,
 	})
@@ -310,12 +312,13 @@ export async function emptiedTypeContainers({
 	plan,
 	writes,
 }: CommitStepParams): Promise<CommitStepResult> {
-	const { operations, query, staged, state } = plan
+	const { operations, query, guard, staged, state } = plan
 	const typePrune = staged.get('unusedTypes') ?? []
 	if (typePrune.length === 0) return { operations: [] }
 	const pruned = await pruneEmptiedContainers({
 		operations: [...operations, ...typePrune],
 		query,
+		guard,
 		pending: writes.pending,
 		gone: writes.gone,
 	})

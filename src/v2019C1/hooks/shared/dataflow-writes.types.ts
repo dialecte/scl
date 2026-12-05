@@ -31,8 +31,8 @@ export type IedContents = {
 export type RawRecord = Scl.RawRecord<Scl.ElementsOf>
 
 /**
- * What the judge reads for one batch: the batch's created and deleted records, the data sets it changed and their
- * records before it, the IED section before and after it, the names of the project's IEDs; the reads over the
+ * What the judge reads for one batch: the batch's created and deleted records, the data sets it changed, its first
+ * operation on each record, the IED section before and after it, the names of the project's IEDs; the reads over the
  * document are the guard's, shared by every batch ({@link GuardReads}).
  */
 export type JudgeReads = {
@@ -41,8 +41,8 @@ export type JudgeReads = {
 	created: ReadonlyMap<string, RawRecord>
 	deleted: ReadonlyMap<string, RawRecord>
 	changedDataSets: ReadonlySet<string>
-	/** The first record before the batch of each data set it updates: the entries it held. */
-	dataSetsBefore: ReadonlyMap<string, RawRecord>
+	/** The batch's first operation on each record, by id: where the record stood before the batch. */
+	firstOperations: ReadonlyMap<string, Scl.Operation>
 	/** The data set name each control block whose `datSet` the batch changed named before it. */
 	sentBefore: ReadonlyMap<string, string | undefined>
 	/** The IED section before and after the batch: a data set's clients are those of either. */

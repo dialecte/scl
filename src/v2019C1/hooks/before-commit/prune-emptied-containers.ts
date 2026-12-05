@@ -28,6 +28,7 @@ import type {
 import type { RemovedChildren } from './removed-children.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { DeleteCascade } from '@/v2019C1/hooks/before-delete/orphaned-refs.types'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -41,6 +42,8 @@ import type * as Core from '@dialecte/core'
 export async function pruneEmptiedContainers(params: {
 	operations: ReadonlyArray<Scl.Operation>
 	query: Core.Query<Config>
+	/** The commit's guard reads, shared by its delete cascade (absent: the cascade reads its own). */
+	guard?: GuardReads
 	/** The records the commit's other operations write: a container they give a child is not judged empty. */
 	pending: ReadonlyMap<string, Scl.RawRecord<Scl.ElementsOf>>
 	/**
@@ -76,7 +79,12 @@ export async function pruneEmptiedContainers(params: {
 	if (roots.length === 0) return { operations: [], containers: [] }
 	// what the commit's other operations delete already (the types the type prune removes) is no part of the cascade
 	const alreadyGone = new Set(params.gone)
-	const read = await collectDeleteCascade(query, { roots, emptiesContainers: true, kept })
+	const read = await collectDeleteCascade(query, {
+		roots,
+		emptiesContainers: true,
+		kept,
+		guard: params.guard,
+	})
 	const cascade = {
 		...read,
 		within: read.within.filter((record) => !alreadyGone.has(record.id)),
