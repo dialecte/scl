@@ -201,6 +201,9 @@ An access point rename in an IED update is followed only in a fork, whose docume
 An IED with the `fix` engineering right (another project's, or checked out) is never written: what the update would
 change there is listed with `kept: 'eng-right-fix'`, left as it is whatever the decisions, and makes no group wait; its
 references keep naming what the update removes, retypes or renames. The removal's `sideEffects` list it the same way.
+An IED received from another project with the `dataflow` right takes only this project's dataflow actions: a deletion
+or a cleared input there that is none of them (see `IED_DATAFLOW_WRITTEN`) is listed with `kept: 'eng-right-dataflow'`
+and left as it is in the same way.
 Each cascade reads the fix right as the transaction stands when it runs: a write made before the transaction changes
 an IED's `engRight` follows the right as it was then.
 

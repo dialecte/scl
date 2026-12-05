@@ -31,26 +31,20 @@ export const CAPABILITY_BY_CONTROL_BLOCK: ReadonlyMap<string, Scl.ElementsOf> = 
 /** The Services element telling how many data sets, of how many entries, may be configured and whether they change. */
 export const DATA_SET_CAPABILITY_TAG = DATA_SET_SERVICE_TAG
 
-/** The element holding an IED's or an access point's capabilities. */
-export const SERVICES_TAG = 'Services' satisfies Scl.ElementsOf
-
 /** The attribute of a capability element giving how many may be configured. */
 export const CAPABILITY_MAX_ATTRIBUTE = 'max'
 
 /** The attribute of `ConfDataSet` giving how many entries a data set may hold. */
 export const DATA_SET_MAX_ENTRIES_ATTRIBUTE = 'maxAttributes'
 
-/** The attribute of `ConfDataSet` telling whether configured data sets may change (`true` when absent). */
-export const DATA_SET_MODIFY_ATTRIBUTE = 'modify'
+/** The name plate attribute a supervision written in a logical node raises, there and on its logical device's LN0. */
+export const PARAMETER_REVISION_ATTRIBUTE = 'paramRev'
 
 /** The attribute of a control block naming the data set it sends. */
 export const CONTROL_BLOCK_DATA_SET_ATTRIBUTE = 'datSet'
 
 /** The attribute of a control block raised when its data set changes. */
 export const CONTROL_BLOCK_REVISION_ATTRIBUTE = 'confRev'
-
-/** The attribute of an IED naming the project it belongs to. */
-export const IED_OWNER_ATTRIBUTE = 'owner'
 
 /** What a control block's `datSet` cleanup changes when the data set it sends is removed. */
 export const CONTROL_BLOCK_FOLLOWER_ATTRIBUTES: ReadonlySet<string> = new Set([

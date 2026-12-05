@@ -17,7 +17,7 @@ import { getPathSegment } from '@/v2019C1/extensions/reference/query/build/path-
 import { TUPLE_TARGET_KINDS } from '@/v2019C1/extensions/reference/query/ied-tuple/ied-tuple.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 import { readAncestries } from '@/v2019C1/hooks/before-commit/tuple-names'
-import { fixedIedOf, readFixedIeds } from '@/v2019C1/hooks/shared/fixed-ied-writes'
+import { cascadeWriteOf, readGuardedIedReasons } from '@/v2019C1/hooks/shared/fixed-ied-writes'
 import { FIXED_IED_REASON } from '@/v2019C1/hooks/shared/fixed-ied-writes.constants'
 import { CONTROL_BLOCK_ATTRIBUTES_BY_TAG } from '@/v2019C1/hooks/shared/input-source.constants'
 
@@ -84,18 +84,19 @@ export async function readOtherIedImpacts(
 		records: found.flatMap((record) => (record ? [toRawRecord(record) as AnyRawRecord] : [])),
 		updated: readAttribute({ record: instanceTree, name: 'name', defaults: 'none' }),
 	})
+	const reasons = await readGuardedIedReasons(query, {
+		operations: candidateWritesOf({ candidates, found }),
+	})
 	const listed = new Map<string, OtherIedImpact>()
 	for (const candidate of candidates) {
 		const ied = iedOf.get(candidate.element.id)
 		// an element is listed once per group bringing the change
 		const key = `${candidate.element.id}|${candidate.groupId}`
 		if (!ied || listed.has(key)) continue
-		// an element of an IED with the fix engineering right is left as it is: listed, no decision waits on it
-		listed.set(key, {
-			ied: ied.name,
-			...candidate,
-			...(ied.fixed ? { kept: FIXED_IED_REASON } : {}),
-		})
+		// an element of an IED with the fix engineering right, or one of a received dataflow IED the project may not
+		// write so, is left as it is: listed, no decision waits on it
+		const kept = ied.fixed ? FIXED_IED_REASON : reasons.get(candidate.element.id)
+		listed.set(key, { ied: ied.name, ...candidate, ...(kept ? { kept } : {}) })
 	}
 	const impacts = [...listed.values()]
 	const deciding = impacts.filter((impact) => !impact.kept)
@@ -166,8 +167,8 @@ export async function readSubscriptionsTo(
 /**
  * Clear the control block of each input subscribed before the update and no longer once it is written
  * (`CONTROL_BLOCK_ATTRIBUTES_BY_TAG`): its data source and internal address kept, it names no control block that no
- * longer sends its data. An input the update deleted, or one inside an IED with the `fix` engineering right, is left as
- * it is. The subscriptions read again from the IED as it stands, the inputs at once.
+ * longer sends its data. An input the update deleted, or one inside an IED with the `fix` engineering right (or received
+ * with `dataflow`, the clearing none of the project's dataflow actions), is left as it is. The subscriptions read again from the IED as it stands, the inputs at once.
  */
 export async function clearLostSubscriptions(
 	tx: Core.Transaction<Config>,
@@ -184,11 +185,13 @@ export async function clearLostSubscriptions(
 			lost.map((subscription) => subscription.input as Scl.Ref<Scl.ElementsOf>),
 		)
 	).flatMap((input) => (input ? [toRawRecord(input) as Scl.RawRecord<Scl.ElementsOf>] : []))
-	// an input of an IED with the fix engineering right is left as it is (`readOtherIedImpacts` lists it kept)
-	const fixedIeds = await readFixedIeds(tx)
-	const fixed = await fixedIedOf(tx, { records: inputs, fixedIeds })
+	// an input of an IED with the fix engineering right, or of one received with the dataflow right where clearing it
+	// is none of the project's dataflow actions, is left as it is (`readOtherIedImpacts` lists it kept)
+	const reasons = await readGuardedIedReasons(tx, {
+		operations: inputs.map((input) => lostSubscriptionWriteOf({ input })),
+	})
 	for (const input of inputs) {
-		if (fixed.has(input.id)) continue
+		if (reasons.has(input.id)) continue
 		const names = CONTROL_BLOCK_ATTRIBUTES_BY_TAG.get(input.tagName) ?? []
 		const cleared = Object.fromEntries(names.map((name) => [name, undefined]))
 		// `update` removes an attribute given `undefined`; the untyped surface takes string values only
@@ -196,6 +199,43 @@ export async function clearLostSubscriptions(
 			attributes: cleared as unknown as Record<string, string>,
 		})
 	}
+}
+
+/**
+ * The writes the candidates make, to judge them in a received dataflow IED: a deletion, an input's control block
+ * cleared; a rename followed is judged when the rename writes (`followTupleTargetRename`).
+ */
+function candidateWritesOf(params: {
+	candidates: readonly Candidate[]
+	found: readonly (Core.AnyTrackedRecord | undefined)[]
+}): Scl.Operation[] {
+	const { candidates, found } = params
+	const records = new Map(
+		found.flatMap((record) =>
+			record ? [[record.id, toRawRecord(record) as Scl.RawRecord<Scl.ElementsOf>] as const] : [],
+		),
+	)
+	const writes = new Map<string, Scl.Operation>()
+	for (const candidate of candidates) {
+		const record = records.get(candidate.element.id)
+		if (!record || writes.has(record.id) || candidate.effect === 'renamed') continue
+		writes.set(
+			record.id,
+			candidate.effect === 'deleted'
+				? cascadeWriteOf({ record })
+				: lostSubscriptionWriteOf({ input: record }),
+		)
+	}
+	return [...writes.values()]
+}
+
+/** The write losing its subscription makes to an input: its control block attributes cleared. */
+function lostSubscriptionWriteOf(params: { input: Scl.RawRecord<Scl.ElementsOf> }): Scl.Operation {
+	const { input } = params
+	return cascadeWriteOf({
+		record: input,
+		cleared: CONTROL_BLOCK_ATTRIBUTES_BY_TAG.get(input.tagName) ?? [],
+	})
 }
 
 /** The references of other IEDs a group's removal deletes or clears, and those waiting for a decision on it. */

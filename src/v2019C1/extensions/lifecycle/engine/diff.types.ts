@@ -19,7 +19,7 @@ import type {
 import type { ProcessReferenceFamily } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/reference-closure.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type { CommitRefusal } from '@/v2019C1/hooks/before-commit/commit-plan.types'
-import type { FixedIedReason } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
+import type { GuardedIedReason } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type { AnyRawRecord } from '@dialecte/core'
 import type { AnyRefOrRecord, AnyTreeRecord } from '@dialecte/core'
 
@@ -393,20 +393,22 @@ export type OtherIedImpact = {
 	effect: 'deleted' | 'cleared' | 'renamed'
 	groupId: string
 	/**
-	 * Present when the element sits in an IED with the `fix` engineering right: never written, it is left as it is
-	 * whatever the decision, and makes no group wait for one.
+	 * Present when the element sits in an IED with the `fix` engineering right, or received with the `dataflow` right
+	 * where its write is none of the project's dataflow actions: never written, it is left as it is whatever the
+	 * decision, and makes no group wait for one.
 	 */
-	kept?: FixedIedReason
+	kept?: GuardedIedReason
 }
 
 /**
  * A reference outside what a group removes that the removal deletes or clears: see `DecisionGroup.sideEffects`. With
- * `kept`, it sits in an IED with the `fix` engineering right and the removal leaves it as it is.
+ * `kept`, it sits in an IED with the `fix` engineering right (or received with `dataflow`, the write none of the
+ * project's dataflow actions) and the removal leaves it as it is.
  */
 export type RemovalSideEffect = {
 	element: { tagName: string; id: string }
 	effect: 'deleted' | 'cleared'
-	kept?: FixedIedReason
+	kept?: GuardedIedReason
 }
 
 /**

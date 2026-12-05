@@ -16,6 +16,7 @@ import { targetTupleParts } from '@/v2019C1/extensions/reference/query/ied-tuple
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type { SplitFixedIedWrites } from './fixed-ied-writes.types'
+import type { GuardReads } from './guard-reads.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { TupleReferencePair } from '@/v2019C1/constants'
 import type { TupleTargetParts } from '@/v2019C1/extensions/reference/query/ied-tuple/ied-tuple.types'
@@ -33,15 +34,17 @@ import type { AnyRawRecord } from '@dialecte/core'
  */
 export async function followTupleTargetRename(
 	query: Core.Query<Config>,
-	params: { oldRecord: Scl.RawRecord<Scl.ElementsOf>; newRecord: Scl.RawRecord<Scl.ElementsOf> },
+	params: {
+		oldRecord: Scl.RawRecord<Scl.ElementsOf>
+		newRecord: Scl.RawRecord<Scl.ElementsOf>
+		/** The guard's reads, shared by the renames followed over one reader. */
+		guard?: GuardReads
+	},
 ): Promise<SplitFixedIedWrites> {
-	const operations = await tupleRenameOperations(query, params)
-	const cause: Scl.Operation = {
-		status: 'updated',
-		oldRecord: params.oldRecord,
-		newRecord: params.newRecord,
-	}
-	return await splitFixedIedWrites(query, { operations, cause })
+	const { oldRecord, newRecord, guard } = params
+	const operations = await tupleRenameOperations(query, { oldRecord, newRecord })
+	const cause: Scl.Operation = { status: 'updated', oldRecord, newRecord }
+	return await splitFixedIedWrites(query, { operations, causes: [cause], guard })
 }
 
 /** The names the rename brings to every reference naming the renamed element or one below it, by uuid or IED name. */

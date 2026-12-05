@@ -101,6 +101,21 @@ describe('commit - a write in a received dataflow IED that the standard does not
 			record: { tagName: 'IED', id: 'ied-x' },
 			expectedQueries: ['//default:IED[@name="X"][@owner="exporter"]', '//default:Val[.="1"]'],
 		},
+		'S given to the project "exporter", then registered under gcb-ext → refused on the IEDName, S no longer this project\'s':
+			{
+				...FIXTURE,
+				write: async (tx) => {
+					await tx.update({ tagName: 'IED', id: 'ied-s' }, { attributes: { owner: 'exporter' } })
+					await tx.addChild(
+						{ tagName: 'GSEControl', id: 'gcb-ext' },
+						{ tagName: 'IEDName', attributes: { apRef: 'AP1' }, value: 'S' },
+					)
+				},
+				reason: 'not-a-dataflow-action',
+				record: { tagName: 'IEDName' },
+				expectedQueries: ['//default:IED[@name="S"][@owner="importer"]'],
+				unexpectedQueries: ['//default:GSEControl[@name="gcb-ext"]/default:IEDName'],
+			},
 		'gcb-own deleted, its only client S of this project → refused on the control block, never removed':
 			{
 				...FIXTURE,

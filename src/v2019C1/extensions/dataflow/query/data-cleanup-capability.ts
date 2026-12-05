@@ -19,12 +19,12 @@ import {
 
 import type {
 	CleanupCapabilities,
-	CleanupServiceTag,
 	DataCleanupCapability,
 	DataCleanupCapabilityParams,
+	ServiceEntry,
+	ServiceHolder,
 } from './data-cleanup-capability.types'
 import type { ControlBlockNode, IedNode } from './ied-section.types'
-import type { UnusedDataSection } from './unused-data-section.types'
 import type { AnyRawRecord } from '@dialecte/core'
 
 /** Whether an IED's capabilities and engineering right allow cleanup of a data set entry, data set or control block. */
@@ -68,17 +68,26 @@ function dataSetCapability(params: {
 		services: params.unusedData.services,
 		tagName: DATA_SET_SERVICE_TAG,
 	})
-	if (!service) return 'modifiable'
-	const modify = readAttribute({ record: service.record, name: 'modify' })
-	if (!BOOLEAN_TRUE_VALUES.has(modify)) return 'not-modifiable'
-	const maxAttributes = readAttribute({
-		record: service.record,
-		name: 'maxAttributes',
-		defaults: 'none',
-	})
 	const dataSet =
 		params.node.ref.tagName === 'DataSet' ? params.node.record : params.node.ancestry.at(-1)
 	const entries = dataSet?.children.filter((child) => child.tagName === 'FCDA').length ?? 0
+	return dataSetModifiability({ service: service?.record, entries })
+}
+
+/**
+ * Whether a configured data set of the given number of entries may change under its `ConfDataSet` (`service`): always
+ * without one; never when it says `modify` false, or when the data set holds more entries than its `maxAttributes`
+ * (the system configurator leaves such a data set as it is).
+ */
+export function dataSetModifiability(params: {
+	service: AnyRawRecord | undefined
+	entries: number
+}): 'modifiable' | 'not-modifiable' {
+	const { service, entries } = params
+	if (!service) return 'modifiable'
+	const modify = readAttribute({ record: service, name: 'modify' })
+	if (!BOOLEAN_TRUE_VALUES.has(modify)) return 'not-modifiable'
+	const maxAttributes = readAttribute({ record: service, name: 'maxAttributes', defaults: 'none' })
 	return maxAttributes !== '' && entries > Number(maxAttributes) ? 'not-modifiable' : 'modifiable'
 }
 
@@ -159,11 +168,15 @@ function dataSetReferenceCapability(params: {
 		: 'modifiable'
 }
 
-function serviceOf(params: {
-	node: IedNode
-	services: UnusedDataSection['services']
-	tagName: CleanupServiceTag
-}): UnusedDataSection['services'][number] | undefined {
+/**
+ * The Services element of a tag ruling a node: its access point's first, else its IED's own (outside any access point).
+ * `services` holds every Services element of the tag read, each with its IED and ancestry.
+ */
+export function serviceOf<GenericService extends ServiceEntry>(params: {
+	node: ServiceHolder
+	services: readonly GenericService[]
+	tagName: string
+}): GenericService | undefined {
 	const accessPoint = params.node.ancestry.find((record) => record.tagName === 'AccessPoint')
 	const sameIed = params.services.filter(
 		(service) => service.record.tagName === params.tagName && service.ied.id === params.node.ied.id,

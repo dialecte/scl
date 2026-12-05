@@ -387,14 +387,15 @@ export const SCL_ERRORS = defineErrors({
 	},
 	/**
 	 * A transaction writes inside an IED received from another project with the `dataflow` engineering right (its
-	 * `owner` names another project's Header id) a write that is none of the importing project's dataflow actions:
-	 * registering its own IEDs in free control block instances, adding data sets, control blocks and entries within the
-	 * IED's Services, changing a data set whose clients are all its own, adding or binding inputs from its own IEDs.
+	 * `owner` names another project's Header id, read on the IED as it was before the transaction) a write that is none
+	 * of the importing project's dataflow actions: registering its own IEDs in free control block instances, adding
+	 * data sets, control blocks and entries within the IED's Services, changing a data set whose clients are all its
+	 * own, adding, binding or clearing inputs from its own IEDs, writing a supervision's control block reference.
 	 * Taking the IED out of the right, putting it in, or deleting it whole is not refused; the engine's own cascades
 	 * leave the other writes out and list them. `meta: { ied: { tagName, id, name }, record: { tagName, id }, status,
 	 * reason }`, `reason` one of `not-a-dataflow-action`, `over-capability`, `data-set-client-of-other-project`,
-	 * `source-of-other-project` — the first write in log order; the commit throws it,
-	 * `tx.cleanUp.commitPrune({ collect: true })` lists every one.
+	 * `source-of-other-project`, `owner-changed` (the IED's `owner` set or removed) — the first write in log order;
+	 * the commit throws it, `tx.cleanUp.commitPrune({ collect: true })` lists every one.
 	 */
 	IED_DATAFLOW_WRITTEN: {
 		code: 'SCL4006',

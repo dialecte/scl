@@ -7,30 +7,37 @@ import {
 	CONTROL_BLOCK_REVISION_ATTRIBUTE,
 	DATA_SET_CAPABILITY_TAG,
 	DATA_SET_MAX_ENTRIES_ATTRIBUTE,
-	DATA_SET_MODIFY_ATTRIBUTE,
 	EXT_REF_SOURCE_ATTRIBUTES,
 	EXT_REF_SOURCE_IED_ATTRIBUTE,
-	IED_OWNER_ATTRIBUTE,
+	PARAMETER_REVISION_ATTRIBUTE,
 	REGISTRATION_ADDRESS_ATTRIBUTES,
-	SERVICES_TAG,
 } from './dataflow-writes.constants'
 import { recordOfOperation } from './operation-record'
-import { isOwnProjectIed, readOwnProjectIedNames } from './own-project'
+import { isOwnProjectIed } from './own-project'
 import { changedAttributeNames } from './record-ops'
 import { storedAttribute } from './stored-attribute'
 
-import { NAME_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
+import { NAME_ATTRIBUTE, OWNER_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import { ACCESS_POINT_TAG, IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import {
 	CLIENTS_CONTAINER_TAG,
 	DEFAULT_MAX_CLIENTS,
 	IED_NAME_PARENTS,
 } from '@/v2019C1/extensions/dataflow/constants/subscribe.constants'
+import {
+	SUPERVISION_KINDS,
+	SUPERVISION_LN_TAG,
+	SUPERVISION_REFERENCE_ATTRIBUTE,
+} from '@/v2019C1/extensions/dataflow/constants/supervision.constants'
+import {
+	dataSetModifiability,
+	serviceOf,
+} from '@/v2019C1/extensions/dataflow/query/data-cleanup-capability'
 import { extRefsByControlBlockOf } from '@/v2019C1/extensions/dataflow/query/ext-refs-by-control-block'
-import { readIedSectionSnapshots } from '@/v2019C1/extensions/dataflow/query/ied-section'
+import { iedSectionSnapshotsOf } from '@/v2019C1/extensions/dataflow/query/ied-section'
 import { maxClientsOf } from '@/v2019C1/extensions/dataflow/query/max-clients-of'
-import { readProjectId } from '@/v2019C1/extensions/dataflow/query/own-fix-ied'
-import { BOOLEAN_TRUE_VALUES } from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping.constants'
+import { referenceFormsOf } from '@/v2019C1/extensions/dataflow/query/supervisions'
+import { REVISION_TAGS } from '@/v2019C1/extensions/lifecycle/engine/revision-raises.constants'
 
 import type { DataSetClientsView } from './data-set-clients.types'
 import type {
@@ -40,78 +47,41 @@ import type {
 	JudgeReads,
 	RawRecord,
 	RuledCapability,
+	ValuePlace,
 } from './dataflow-writes.types'
 import type { FixedIed } from './fixed-ied-writes.types'
-import type { Scl, Config } from '@/v2019C1/config'
-import type * as Core from '@dialecte/core'
+import type { GuardReads } from './guard-reads.types'
+import type { Scl } from '@/v2019C1/config'
 
 /**
  * The judge of the writes inside IEDs received from another project with the `dataflow` right: the importing
  * project's dataflow actions are allowed, every other write is refused with its reason.
  * - A subscriber (`IEDName`) or client (`ClientLN`) of the project registered in a control block the document held,
- *   a client within its `RptEnabled` max; such a registration removed, or renamed to another IED of the project.
- * - Data sets and control blocks added within the IED's Services (`max`; the access point's Services first, counting
- *   that access point's records), with
- *   whatever they hold; entries added within `maxAttributes`.
+ *   a client within its `RptEnabled` max; such a registration removed, or renamed from one IED of the project to
+ *   another. An `RptEnabled` created is no free instance: refused, whatever it holds.
+ * - Data sets and control blocks added within the Services (`max`; the access point's Services first, counting that
+ *   access point's records), with whatever they hold; entries added within `maxAttributes`.
  * - A data set's entries removed or reordered, or the data set removed when no control block sends it, only when
- *   every client of the data set belongs to the project and the data set may change (`ConfDataSet` `modify`).
- * - The revision of a control block raised alone (never lowered) when the transaction changed its data set.
- * - Inputs from IEDs of the project added; an input's source set, changed from one IED of the project to another, or
- *   cleared (no other attribute); an input removed.
- * Everything the operations of the batch create or delete together is judged at its top record. Reads, made once
- * per judge and only when a write needs them: the Header and the IEDs (the project's IED names), and each judged
- * IED's records (one descendant read).
+ *   every client of the data set belongs to the project and the data set may change (`ConfDataSet` `modify`, and no
+ *   more entries before the batch than its `maxAttributes`).
+ * - The revision of a control block raised alone (never lowered) when the batch changed its data set.
+ * - Inputs from IEDs of the project added; an input's source cleared, or set or changed from one IED of the project
+ *   to another (no other attribute); an input removed.
+ * - The control block reference (`setSrcRef`) of a supervision (`LGOS`, `LSVS`) written, each value before and after
+ *   empty or naming a control block of an IED of the project; with it, the name plate's `paramRev` raised on that
+ *   logical node and on its logical device's LN0.
+ * Everything the operations of the batch create or delete together is judged at its top record. One judge serves a
+ * whole commit: the reads over the document are the guard's, made once ({@link GuardReads}); what a batch changes is
+ * worked out once per batch, in memory.
  */
-export function createDataflowWriteJudge(
-	query: Core.Query<Config>,
-	params: { operations: readonly Scl.Operation[] },
-): DataflowWriteJudge {
-	const { operations } = params
-	const created = new Map<string, RawRecord>()
-	const deleted = new Map<string, RawRecord>()
-	for (const operation of operations) {
-		if (operation.status === 'created') created.set(operation.newRecord.id, operation.newRecord)
-		if (operation.status === 'deleted') deleted.set(operation.oldRecord.id, operation.oldRecord)
-	}
-	const changedDataSets = changedDataSetIds({ operations, created })
-	const sentBefore = dataSetsSentBefore({ operations })
-	const contentsByIed = new Map<string, Promise<IedContents>>()
-	const dataSetVerdicts = new Map<string, Promise<DataflowWriteVerdict>>()
-	let ownNames: Promise<ReadonlySet<string>> | undefined
-	let clientViews: Promise<readonly DataSetClientsView[]> | undefined
-
-	const reads: JudgeReads = {
-		query,
-		created,
-		deleted,
-		changedDataSets,
-		sentBefore,
-		clientViews: function readClientViews() {
-			clientViews ??= readDataSetClientViews(query, { operations })
-			return clientViews
-		},
-		dataSetVerdict: function dataSetVerdict({ dataSet, ied }) {
-			// one verdict per data set and judge: its entries removed one by one read its clients once
-			const known = dataSetVerdicts.get(dataSet.id)
-			if (known) return known
-			const verdict = judgeDataSetClients({ reads, dataSet, ied })
-			dataSetVerdicts.set(dataSet.id, verdict)
-			return verdict
-		},
-		contentsOf: function contentsOf(ied) {
-			const known = contentsByIed.get(ied.id)
-			if (known) return known
-			const read = readIedContents(query, { ied })
-			contentsByIed.set(ied.id, read)
-			return read
-		},
-		ownNames: function readOwnNames() {
-			ownNames ??= readOwnNamesBeforeAndAfter(query, { operations })
-			return ownNames
-		},
-	}
-
-	return async function judgeDataflowWrite({ operation, ied }) {
+export function createDataflowWriteJudge(guard: GuardReads): DataflowWriteJudge {
+	const byBatch = new WeakMap<readonly Scl.Operation[], JudgeReads>()
+	return async function judgeDataflowWrite({ operation, ied, batch }) {
+		let reads = byBatch.get(batch)
+		if (!reads) {
+			reads = createJudgeReads({ guard, batch })
+			byBatch.set(batch, reads)
+		}
 		if (operation.status === 'created')
 			return judgeCreated({ reads, record: operation.newRecord, ied })
 		if (operation.status === 'deleted')
@@ -125,35 +95,112 @@ export function createDataflowWriteJudge(
 	}
 }
 
+/** What the judge reads for one batch, worked out once ({@link JudgeReads}). */
+function createJudgeReads(params: {
+	guard: GuardReads
+	batch: readonly Scl.Operation[]
+}): JudgeReads {
+	const { guard, batch } = params
+	const created = new Map<string, RawRecord>()
+	const deleted = new Map<string, RawRecord>()
+	const dataSetsBefore = new Map<string, RawRecord>()
+	for (const operation of batch) {
+		if (operation.status === 'created') created.set(operation.newRecord.id, operation.newRecord)
+		if (operation.status === 'deleted') deleted.set(operation.oldRecord.id, operation.oldRecord)
+		if (
+			operation.status !== 'created' &&
+			operation.oldRecord.tagName === 'DataSet' &&
+			!dataSetsBefore.has(operation.oldRecord.id)
+		)
+			dataSetsBefore.set(operation.oldRecord.id, operation.oldRecord)
+	}
+	const dataSetVerdicts = new Map<string, Promise<DataflowWriteVerdict>>()
+	let ownNames: Promise<ReadonlySet<string>> | undefined
+	let clientViews: Promise<readonly DataSetClientsView[]> | undefined
+	const reads: JudgeReads = {
+		guard,
+		batch,
+		created,
+		deleted,
+		changedDataSets: changedDataSetIds({ operations: batch }),
+		dataSetsBefore,
+		sentBefore: dataSetsSentBefore({ operations: batch }),
+		clientViews: function readClientViews() {
+			clientViews ??= readDataSetClientViews({ guard, batch })
+			return clientViews
+		},
+		dataSetVerdict: function dataSetVerdict({ dataSet, ied }) {
+			// one verdict per data set and batch: its entries removed one by one read its clients once
+			const known = dataSetVerdicts.get(dataSet.id)
+			if (known) return known
+			const verdict = judgeDataSetClients({ reads, dataSet, ied })
+			dataSetVerdicts.set(dataSet.id, verdict)
+			return verdict
+		},
+		ownNames: function readOwnNames() {
+			ownNames ??= readOwnNamesBeforeAndAfter({ guard, batch })
+			return ownNames
+		},
+	}
+	return reads
+}
+
 /**
- * The names of the project's IEDs as the reader stands, with the former names of the project's IEDs the operations
- * renamed or deleted: a registration or an input renamed with its IED still names the project.
+ * The names of the project's IEDs before and after the batch: an IED the batch leaves as it is counts as read; one it
+ * writes counts by its last state, with its former name while it stays the project's (a registration or an input
+ * renamed with it still names the project) or when the batch deletes it. An IED the batch gives to another project
+ * no longer counts, under either name.
  */
-async function readOwnNamesBeforeAndAfter(
-	query: Core.Query<Config>,
-	params: { operations: readonly Scl.Operation[] },
-): Promise<ReadonlySet<string>> {
-	const projectId = await readProjectId(query)
-	const current = await readOwnProjectIedNames(query, { projectId })
-	const names = new Set(current)
-	for (const operation of params.operations) {
-		if (operation.status === 'created' || operation.oldRecord.tagName !== IED_TAG) continue
-		if (!isOwnProjectIed({ ied: operation.oldRecord, projectId })) continue
-		const name = storedAttribute({ record: operation.oldRecord, name: NAME_ATTRIBUTE })
+async function readOwnNamesBeforeAndAfter(params: {
+	guard: GuardReads
+	batch: readonly Scl.Operation[]
+}): Promise<ReadonlySet<string>> {
+	const { guard, batch } = params
+	const projectId = await guard.projectId()
+	const first = new Map<string, Scl.Operation>()
+	const last = new Map<string, Scl.Operation>()
+	for (const operation of batch) {
+		const record = recordOfOperation({ operation })
+		if (record.tagName !== IED_TAG) continue
+		if (!first.has(record.id)) first.set(record.id, operation)
+		last.set(record.id, operation)
+	}
+	const names = new Set<string>()
+	const ieds = await guard.ieds()
+	for (const ied of ieds) {
+		if (last.has(ied.id) || !isOwnProjectIed({ ied, projectId })) continue
+		const name = storedAttribute({ record: ied, name: NAME_ATTRIBUTE })
 		if (name !== undefined) names.add(name)
+	}
+	for (const [id, lastOperation] of last) {
+		const firstOperation = first.get(id)
+		const before = firstOperation?.status === 'created' ? undefined : firstOperation?.oldRecord
+		const after = lastOperation.status === 'deleted' ? undefined : lastOperation.newRecord
+		const ownBefore = before !== undefined && isOwnProjectIed({ ied: before, projectId })
+		const ownAfter = after !== undefined && isOwnProjectIed({ ied: after, projectId })
+		const kept = [
+			...(ownAfter ? [after] : []),
+			...(ownBefore && (ownAfter || after === undefined) ? [before] : []),
+		]
+		for (const ied of kept) {
+			const name = storedAttribute({ record: ied, name: NAME_ATTRIBUTE })
+			if (name !== undefined) names.add(name)
+		}
 	}
 	return names
 }
 
 /**
- * The IED section before and after the operations, from one read, with the ExtRefs naming each control block: a data
- * set's clients are those of either.
+ * The IED section before and after the batch, from the guard's one read, with the ExtRefs naming each control block:
+ * a data set's clients are those of either.
  */
-async function readDataSetClientViews(
-	query: Core.Query<Config>,
-	params: { operations: readonly Scl.Operation[] },
-): Promise<readonly DataSetClientsView[]> {
-	const { before, after } = await readIedSectionSnapshots({ query, operations: params.operations })
+async function readDataSetClientViews(params: {
+	guard: GuardReads
+	batch: readonly Scl.Operation[]
+}): Promise<readonly DataSetClientsView[]> {
+	const { guard, batch } = params
+	const current = await guard.iedSection()
+	const { before, after } = iedSectionSnapshotsOf({ current, operations: batch })
 	return [before, after].map((iedSection) => ({
 		iedSection,
 		extRefsByControlBlock: extRefsByControlBlockOf({ iedSection }),
@@ -179,7 +226,7 @@ async function judgeCreated(params: {
 		case 'FCDA':
 			return judgeEntryCreated({ reads, record, ied })
 		case 'DataSet': {
-			const contents = await reads.contentsOf(ied)
+			const contents = await reads.guard.contentsOf(ied)
 			const { capability, scope } = await capabilityOf({
 				reads,
 				record,
@@ -191,6 +238,9 @@ async function judgeCreated(params: {
 		}
 		case 'Inputs':
 			return 'allowed'
+		case 'Val':
+			if (parentCreated) break
+			return judgeValueWritten({ reads, record, ied, before: undefined, after: record.value })
 	}
 	if (CAPABILITY_BY_CONTROL_BLOCK.has(record.tagName))
 		return judgeControlBlockCreated({ reads, record, ied })
@@ -221,16 +271,18 @@ async function judgeDeleted(params: {
 				: 'not-a-dataflow-action'
 		case 'FCDA': {
 			const dataSet = record.parent
-				? (await reads.contentsOf(ied)).byId.get(record.parent.id)
+				? (await reads.guard.contentsOf(ied)).byId.get(record.parent.id)
 				: undefined
 			return dataSet ? judgeDataSetChanged({ reads, dataSet, ied }) : 'not-a-dataflow-action'
 		}
 		case 'DataSet': {
-			const contents = await reads.contentsOf(ied)
+			const contents = await reads.guard.contentsOf(ied)
 			const senders = controlBlocksSending({ reads, contents, dataSet: record })
 			if (senders.length > 0) return 'not-a-dataflow-action'
 			return judgeDataSetChanged({ reads, dataSet: record, ied })
 		}
+		case 'Val':
+			return judgeValueWritten({ reads, record, ied, before: record.value, after: undefined })
 	}
 	return 'not-a-dataflow-action'
 }
@@ -250,17 +302,17 @@ async function judgeUpdated(params: {
 		case 'ExtRef': {
 			if (!sameParent || [...changed].some((name) => !EXT_REF_SOURCE_ATTRIBUTES.has(name)))
 				return 'not-a-dataflow-action'
-			// an input rebound: from a source of the project (or none) to one of the project; cleared, it goes back to
-			// its template
+			// cleared, an input goes back to its template, whatever it read; rebound, from a source of the project (or
+			// none) to one of the project
+			const source = storedAttribute({ record: newRecord, name: EXT_REF_SOURCE_IED_ATTRIBUTE })
+			if (source === undefined) return 'allowed'
 			const formerSource = storedAttribute({
 				record: oldRecord,
 				name: EXT_REF_SOURCE_IED_ATTRIBUTE,
 			})
 			const former =
 				formerSource === undefined ? 'allowed' : await judgeSource({ reads, source: formerSource })
-			if (former !== 'allowed') return former
-			const source = storedAttribute({ record: newRecord, name: EXT_REF_SOURCE_IED_ATTRIBUTE })
-			return source === undefined ? 'allowed' : judgeSource({ reads, source })
+			return former === 'allowed' ? judgeSource({ reads, source }) : former
 		}
 		case 'IEDName':
 		case 'ClientLN': {
@@ -273,7 +325,16 @@ async function judgeUpdated(params: {
 		}
 		case 'IED':
 			// the received IED itself: its owner never changes here, the rest is no dataflow action
-			return changed.has(IED_OWNER_ATTRIBUTE) ? 'owner-changed' : 'not-a-dataflow-action'
+			return changed.has(OWNER_ATTRIBUTE) ? 'owner-changed' : 'not-a-dataflow-action'
+		case 'Val':
+			if (!sameParent || changed.size > 0) return 'not-a-dataflow-action'
+			return judgeValueWritten({
+				reads,
+				record: newRecord,
+				ied,
+				before: oldRecord.value,
+				after: newRecord.value,
+			})
 		case 'DataSet':
 			// the same entries in another order
 			if (changed.size > 0 || !sameParent || oldRecord.value !== newRecord.value || !sameChildren)
@@ -291,7 +352,7 @@ async function judgeUpdated(params: {
 			return 'allowed'
 		const onlyRevision = changed.size === 1 && changed.has(CONTROL_BLOCK_REVISION_ATTRIBUTE)
 		if (!onlyRevision || !revisionRaised({ oldRecord, newRecord })) return 'not-a-dataflow-action'
-		const contents = await reads.contentsOf(ied)
+		const contents = await reads.guard.contentsOf(ied)
 		const dataSet = dataSetSentBy({ contents, controlBlock: newRecord })
 		return dataSet && reads.changedDataSets.has(dataSet.id) ? 'allowed' : 'not-a-dataflow-action'
 	}
@@ -310,7 +371,7 @@ async function judgeRegistrationCreated(params: {
 	// a registration in a control block added with it
 	if (parentCreated) return 'allowed'
 	if (!record.parent) return 'not-a-dataflow-action'
-	const contents = await reads.contentsOf(ied)
+	const contents = await reads.guard.contentsOf(ied)
 	const parent = contents.byId.get(record.parent.id)
 	if (!parent) return 'not-a-dataflow-action'
 	const siblings = parent.children.filter(
@@ -332,7 +393,7 @@ async function judgeEntryCreated(params: {
 	ied: FixedIed
 }): Promise<DataflowWriteVerdict> {
 	const { reads, record, ied } = params
-	const contents = await reads.contentsOf(ied)
+	const contents = await reads.guard.contentsOf(ied)
 	const dataSet = record.parent ? contents.byId.get(record.parent.id) : undefined
 	if (!dataSet) return 'not-a-dataflow-action'
 	const { capability } = await capabilityOf({
@@ -341,7 +402,8 @@ async function judgeEntryCreated(params: {
 		ied,
 		tagName: DATA_SET_CAPABILITY_TAG,
 	})
-	if (!reads.created.has(dataSet.id) && !mayModifyDataSets({ capability })) return 'over-capability'
+	if (!reads.created.has(dataSet.id) && !mayChangeDataSet({ reads, dataSet, capability }))
+		return 'over-capability'
 	const maxEntries = capability
 		? storedAttribute({ record: capability, name: DATA_SET_MAX_ENTRIES_ATTRIBUTE })
 		: undefined
@@ -358,7 +420,7 @@ async function judgeControlBlockCreated(params: {
 	const { reads, record, ied } = params
 	const tagName = CAPABILITY_BY_CONTROL_BLOCK.get(record.tagName)
 	if (!tagName) return 'not-a-dataflow-action'
-	const contents = await reads.contentsOf(ied)
+	const contents = await reads.guard.contentsOf(ied)
 	const { capability, scope } = await capabilityOf({ reads, record, ied, tagName })
 	const blocks = recordsIn({ contents, reads, tagName: record.tagName, scope })
 	const count =
@@ -392,13 +454,111 @@ async function judgeDataSetClients(params: {
 		ied,
 		tagName: DATA_SET_CAPABILITY_TAG,
 	})
-	if (!mayModifyDataSets({ capability })) return 'over-capability'
-	const contents = await reads.contentsOf(ied)
+	if (!mayChangeDataSet({ reads, dataSet, capability })) return 'over-capability'
+	const contents = await reads.guard.contentsOf(ied)
 	const views = await reads.clientViews()
 	const logControls = contents.byTag.get('LogControl') ?? []
 	const clients = clientsOfDataSet({ dataSet, views, logControls })
 	const ownNames = await reads.ownNames()
 	return allClientsOwn({ clients, ownNames }) ? 'allowed' : 'data-set-client-of-other-project'
+}
+
+/**
+ * A `Val` written: the control block reference of a supervision, each value before and after empty or naming a control
+ * block of an IED of the project; a name plate's `paramRev` raised on a logical node whose supervision the batch
+ * writes, or on its logical device's LN0. Any other value is no dataflow action.
+ */
+async function judgeValueWritten(params: {
+	reads: JudgeReads
+	record: RawRecord
+	ied: FixedIed
+	before: string | undefined
+	after: string | undefined
+}): Promise<DataflowWriteVerdict> {
+	const { reads, record, ied, before, after } = params
+	const contents = await reads.guard.contentsOf(ied)
+	const place = valuePlaceOf({ contents, reads, value: record })
+	if (place?.kind === 'supervision') {
+		for (const value of [before, after]) {
+			if (value && !(await namesOwnControlBlock({ reads, value, ied })))
+				return 'source-of-other-project'
+		}
+		return 'allowed'
+	}
+	if (place?.kind !== 'revision' || before === undefined || after === undefined)
+		return 'not-a-dataflow-action'
+	if (!(Number(after) > Number(before))) return 'not-a-dataflow-action'
+	return supervisionWrittenUnder({ contents, reads, node: place.ln })
+		? 'allowed'
+		: 'not-a-dataflow-action'
+}
+
+/**
+ * Where a `Val` sits: the `setSrcRef` of a supervising data object (`GoCBRef` in an `LGOS`, `SvCBRef` in an `LSVS`), or
+ * the `paramRev` of a logical node's name plate; neither, `undefined`.
+ */
+function valuePlaceOf(params: {
+	contents: IedContents
+	reads: JudgeReads
+	value: RawRecord
+}): ValuePlace | undefined {
+	const { contents, reads, value } = params
+	const [attribute, dataObject, ln] = ancestryOf({ contents, reads, record: value })
+	if (!attribute || !dataObject || !ln) return undefined
+	if (attribute.tagName !== 'DAI' || dataObject.tagName !== 'DOI') return undefined
+	const attributeName = storedAttribute({ record: attribute, name: NAME_ATTRIBUTE })
+	const dataObjectName = storedAttribute({ record: dataObject, name: NAME_ATTRIBUTE })
+	if (attributeName === SUPERVISION_REFERENCE_ATTRIBUTE && ln.tagName === SUPERVISION_LN_TAG) {
+		const lnClass = storedAttribute({ record: ln, name: 'lnClass' })
+		const supervising = SUPERVISION_KINDS.some(
+			(kind) => kind.lnClass === lnClass && kind.dataObject === dataObjectName,
+		)
+		return supervising ? { kind: 'supervision', ln } : undefined
+	}
+	if (
+		attributeName === PARAMETER_REVISION_ATTRIBUTE &&
+		dataObjectName === REVISION_TAGS.namePlate &&
+		REVISION_TAGS.logicalNodes.has(ln.tagName)
+	)
+		return { kind: 'revision', ln }
+	return undefined
+}
+
+/** Whether the batch writes a supervision's reference in a logical node, or, for an LN0, in its logical device. */
+function supervisionWrittenUnder(params: {
+	contents: IedContents
+	reads: JudgeReads
+	node: RawRecord
+}): boolean {
+	const { contents, reads, node } = params
+	return reads.batch.some((operation) => {
+		const value = recordOfOperation({ operation })
+		if (value.tagName !== 'Val') return false
+		const place = valuePlaceOf({ contents, reads, value })
+		if (place?.kind !== 'supervision') return false
+		if (place.ln.id === node.id) return true
+		return node.tagName === REVISION_TAGS.logicalNodeZero && place.ln.parent?.id === node.parent?.id
+	})
+}
+
+/** Whether a supervision's reference names a control block of an IED of the project, before or after the batch. */
+async function namesOwnControlBlock(params: {
+	reads: JudgeReads
+	value: string
+	ied: FixedIed
+}): Promise<boolean> {
+	const { reads, value, ied } = params
+	const ownNames = await reads.ownNames()
+	const subscriber = { tagName: IED_TAG, id: ied.id } as const
+	for (const { iedSection } of await reads.clientViews()) {
+		const namesById = new Map([...iedSection.iedByName].map(([name, ref]) => [ref.id, name]))
+		for (const controlBlock of iedSection.controlBlocks.values()) {
+			const publisher = namesById.get(controlBlock.ied.id)
+			if (publisher === undefined || !ownNames.has(publisher)) continue
+			if (referenceFormsOf({ controlBlock, subscriber }).includes(value)) return true
+		}
+	}
+	return false
 }
 
 async function judgeSource(params: {
@@ -483,7 +643,7 @@ function reportInstancesOf(params: { contents: IedContents; block: RawRecord }):
 
 /**
  * The Services element of the given tag that rules a record, with the access point it rules (`scope`): its access
- * point's first, else its IED's (no scope: the whole IED). A record of the IED outside any access point reads the IED's.
+ * point's first, else its IED's (no scope: the whole IED), as the unused-data cleanup reads them ({@link serviceOf}).
  */
 async function capabilityOf(params: {
 	reads: JudgeReads
@@ -492,18 +652,37 @@ async function capabilityOf(params: {
 	tagName: Scl.ElementsOf
 }): Promise<RuledCapability> {
 	const { reads, record, ied, tagName } = params
-	const contents = await reads.contentsOf(ied)
-	const accessPoint = accessPointOf({ contents, reads, record })
-	const capabilities = contents.byTag.get(tagName) ?? []
-	function servicesOf(holderId: string | undefined): RawRecord | undefined {
-		return capabilities.find((capability) => {
-			const services = capability.parent ? contents.byId.get(capability.parent.id) : undefined
-			return services?.tagName === SERVICES_TAG && services.parent?.id === holderId
-		})
+	const contents = await reads.guard.contentsOf(ied)
+	const services = (contents.byTag.get(tagName) ?? []).map((capability) => ({
+		record: capability,
+		ied,
+		ancestry: ancestryOf({ contents, reads, record: capability }),
+	}))
+	const service = serviceOf({
+		node: { ied, ancestry: ancestryOf({ contents, reads, record }) },
+		services,
+		tagName,
+	})
+	const scope = service?.ancestry.find((ancestor) => ancestor.tagName === ACCESS_POINT_TAG)
+	return { capability: service?.record, scope }
+}
+
+/** A record's parents up to its IED, nearest first, through the IED's records and the batch's. */
+function ancestryOf(params: {
+	contents: IedContents
+	reads: JudgeReads
+	record: RawRecord
+}): RawRecord[] {
+	const { contents, reads, record } = params
+	const ancestry: RawRecord[] = []
+	for (let parent = record.parent; parent;) {
+		const found = contents.byId.get(parent.id) ?? reads.created.get(parent.id)
+		if (!found) break
+		ancestry.push(found)
+		if (found.tagName === IED_TAG) break
+		parent = found.parent
 	}
-	const ofAccessPoint = accessPoint && servicesOf(accessPoint.id)
-	if (ofAccessPoint) return { capability: ofAccessPoint, scope: accessPoint }
-	return { capability: servicesOf(ied.id), scope: undefined }
+	return ancestry
 }
 
 /** The access point a record of the IED sits in, climbing its parents through the IED and the batch's records. */
@@ -556,12 +735,19 @@ function withinCount(params: {
 	return max !== undefined && count <= Number(max) ? 'allowed' : 'over-capability'
 }
 
-/** Whether configured data sets may change: a `ConfDataSet` naming `modify` false forbids it. */
-function mayModifyDataSets(params: { capability: RawRecord | undefined }): boolean {
-	const { capability } = params
-	if (!capability) return true
-	const modify = storedAttribute({ record: capability, name: DATA_SET_MODIFY_ATTRIBUTE })
-	return modify === undefined || BOOLEAN_TRUE_VALUES.has(modify)
+/**
+ * Whether a configured data set may change under its `ConfDataSet`: `modify` not false, and no more entries before the
+ * batch than its `maxAttributes` ({@link dataSetModifiability}).
+ */
+function mayChangeDataSet(params: {
+	reads: JudgeReads
+	dataSet: RawRecord
+	capability: RawRecord | undefined
+}): boolean {
+	const { reads, dataSet, capability } = params
+	const before = reads.dataSetsBefore.get(dataSet.id) ?? dataSet
+	const entries = before.children.filter((child) => child.tagName === 'FCDA').length
+	return dataSetModifiability({ service: capability, entries }) === 'modifiable'
 }
 
 async function isOwnName(params: {
@@ -573,10 +759,7 @@ async function isOwnName(params: {
 }
 
 /** The data sets whose entries the operations add, remove or reorder. */
-function changedDataSetIds(params: {
-	operations: readonly Scl.Operation[]
-	created: ReadonlyMap<string, RawRecord>
-}): ReadonlySet<string> {
+function changedDataSetIds(params: { operations: readonly Scl.Operation[] }): ReadonlySet<string> {
 	const { operations } = params
 	const ids = new Set<string>()
 	for (const operation of operations) {
@@ -595,24 +778,4 @@ function sameChildIds(params: { oldRecord: RawRecord; newRecord: RawRecord }): b
 		before.size === newRecord.children.length &&
 		newRecord.children.every((child) => before.has(child.id))
 	)
-}
-
-/** The records under an IED, as the reader stands: one descendant read. */
-async function readIedContents(
-	query: Core.Query<Config>,
-	params: { ied: FixedIed },
-): Promise<IedContents> {
-	const { ied } = params
-	const descendants = (await query.findDescendants({
-		tagName: IED_TAG,
-		id: ied.id,
-	})) as unknown as Readonly<Record<string, readonly RawRecord[] | undefined>>
-	const byTag = new Map<string, readonly RawRecord[]>()
-	const byId = new Map<string, RawRecord>()
-	for (const [tagName, records] of Object.entries(descendants)) {
-		const list = records ?? []
-		byTag.set(tagName, list)
-		for (const record of list) byId.set(record.id, record)
-	}
-	return { byTag, byId, ied: byId.get(ied.id) }
 }

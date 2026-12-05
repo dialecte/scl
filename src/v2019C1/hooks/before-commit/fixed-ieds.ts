@@ -12,21 +12,21 @@ import {
 } from '@/v2019C1/constants/attribute-names.constants'
 import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { SCL_ERRORS } from '@/v2019C1/errors'
-import { readProjectId } from '@/v2019C1/extensions/dataflow/query/own-fix-ied'
 import { isFixed } from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping'
 import { readAttribute } from '@/v2019C1/helpers'
 import { iedsStampedOnCreate } from '@/v2019C1/hooks/after-created/min-requested-scd-file'
 import { iedsStampedOnUpdate } from '@/v2019C1/hooks/after-updated/min-requested-scd-file'
 import { iedsStampedOnDelete } from '@/v2019C1/hooks/before-delete/min-requested-scd-file'
 import { listAccessPointRenameNotFollowed } from '@/v2019C1/hooks/shared/access-point-name-rename'
-import { createDataflowWriteJudge } from '@/v2019C1/hooks/shared/dataflow-writes'
 import { fixedIedOf } from '@/v2019C1/hooks/shared/fixed-ied-writes'
+import { createGuardReads } from '@/v2019C1/hooks/shared/guard-reads'
+import {
+	isChildFollower,
+	readKeptDataflowWrites,
+} from '@/v2019C1/hooks/shared/kept-dataflow-writes'
 import { planMinRequestedScdFiles } from '@/v2019C1/hooks/shared/min-requested-scd-file/sync-min-requested-scd-files'
 import { recordOfOperation } from '@/v2019C1/hooks/shared/operation-record'
-import {
-	isReceivedDataflowIed,
-	readGuardedIedRights,
-} from '@/v2019C1/hooks/shared/received-dataflow-ieds'
+import { isReceivedDataflowIed } from '@/v2019C1/hooks/shared/received-dataflow-ieds'
 import { followTupleTargetRename } from '@/v2019C1/hooks/shared/tuple-reference-rename'
 
 import type {
@@ -35,17 +35,18 @@ import type {
 	CommitStepParams,
 	CommitStepResult,
 } from './commit-plan.types'
-import type { FixedKeptWrite, GuardedIeds, WrittenInGuarded } from './fixed-ieds.types'
+import type { FixedKeptWrite, WrittenInGuarded } from './fixed-ieds.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { NotFollowedReference } from '@/v2019C1/hooks/shared/access-point-name-rename.types'
-import type { FixedIeds } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
+import type { FixedIeds, GuardedIedRights } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord } from '@dialecte/core'
 
 /**
  * The last step of the commit: an IED with the `fix` engineering right is never written, and an IED received from
  * another project with the `dataflow` right takes only the importing project's dataflow actions
- * ({@link createDataflowWriteJudge}). A write of the transaction inside an IED guarded for this commit
+ * (the guard's one judge, `createDataflowWriteJudge`). A write of the transaction inside an IED guarded for this commit
  * ({@link readGuardedIeds}) refuses it otherwise (`IED_FIXED_WRITTEN` / `IED_DATAFLOW_WRITTEN` with its reason, the
  * first in log order; in collect mode each record once, listed); a write an earlier step staged there is taken back
  * (`withdrawn`) and listed in `fixedKept` with its step. Reads: the fix IEDs once, then one ancestor read per level for every record
@@ -53,15 +54,17 @@ import type { AnyRawRecord } from '@dialecte/core'
  */
 export async function fixedIeds({ plan }: CommitStepParams): Promise<CommitStepResult> {
 	const { operations, query, staged, collect } = plan
-	const { fix, dataflow } = await readGuardedIeds(query, { operations })
+	// one set of reads and one judge for the whole commit, whatever the batches judged
+	const guard = createGuardReads(query)
+	const { fix, dataflow } = await readGuardedIeds({ guard, operations })
 	if (fix.size === 0 && dataflow.size === 0) return { operations: [] }
 	const guarded: FixedIeds = new Map([...fix, ...dataflow])
 	const { written, iedOf } = await readWrittenInGuarded(query, { operations, staged, guarded })
 	const ownFixIeds = await readOwnFixIeds(query, { operations, guarded: fix })
 	// the transaction's writes follow only what it created or deleted itself; a step's, what the transaction and that
 	// step did
-	const judge = dataflow.size > 0 ? createDataflowWriteJudge(query, { operations }) : undefined
-	const keptStepWrites = await readKeptStepWrites(query, { operations, staged, iedOf, dataflow })
+	const judge = guard.judge()
+	const keptStepWrites = await readKeptStepWrites({ guard, operations, staged, iedOf, dataflow })
 	const refusals: CommitRefusal[] = []
 	const refusedIds = new Set<string>()
 	const fixedKept = new Map<string, FixedKeptWrite>()
@@ -85,7 +88,9 @@ export async function fixedIeds({ plan }: CommitStepParams): Promise<CommitStepR
 		// a parent's children list gaining or losing a child follows that child's own write, refused on its own; the same
 		// children in another order is a write of the parent
 		if (isChildFollower({ operation }) || refusedIds.has(record.id)) continue
-		const verdict = judge && dataflow.has(ied.id) ? await judge({ operation, ied }) : undefined
+		const verdict = dataflow.has(ied.id)
+			? await judge({ operation, ied, batch: operations })
+			: undefined
 		if (verdict !== undefined) {
 			if (verdict === 'allowed') continue
 			refusedIds.add(record.id)
@@ -152,50 +157,27 @@ async function readWrittenInGuarded(
 
 /**
  * The writes of each commit step inside a received dataflow IED that are dataflow actions of the importing project,
- * judged with the transaction's and that step's operations (a subtree the step removes follows its root). A children
- * list the step changes follows the children it gains or loses: kept when every one of them is kept.
+ * judged with the transaction's and that step's operations (a subtree the step removes follows its root) by the
+ * commit's one judge; a children list the step changes follows its children ({@link readKeptDataflowWrites}).
  */
-async function readKeptStepWrites(
-	query: Core.Query<Config>,
-	params: {
-		operations: ReadonlyArray<Scl.Operation>
-		staged: CommitStepParams['plan']['staged']
-		iedOf: WrittenInGuarded['iedOf']
-		dataflow: FixedIeds
-	},
-): Promise<Map<CommitStepName, Set<Scl.Operation>>> {
-	const { operations, staged, iedOf, dataflow } = params
+async function readKeptStepWrites(params: {
+	guard: GuardReads
+	operations: ReadonlyArray<Scl.Operation>
+	staged: CommitStepParams['plan']['staged']
+	iedOf: WrittenInGuarded['iedOf']
+	dataflow: FixedIeds
+}): Promise<Map<CommitStepName, Set<Scl.Operation>>> {
+	const { guard, operations, staged, iedOf, dataflow } = params
 	const kept = new Map<CommitStepName, Set<Scl.Operation>>()
 	if (dataflow.size === 0) return kept
 	for (const [step, stepOperations] of staged) {
-		const judge = createDataflowWriteJudge(query, {
-			operations: [...operations, ...stepOperations],
+		const keptOfStep = await readKeptDataflowWrites({
+			judge: guard.judge(),
+			operations: stepOperations,
+			batch: [...operations, ...stepOperations],
+			iedOf,
+			dataflow,
 		})
-		const keptOfStep = new Set<Scl.Operation>()
-		const withdrawnIds = new Set<string>()
-		const followers: Scl.Operation[] = []
-		for (const operation of stepOperations) {
-			const record = recordOfOperation({ operation })
-			const ied = iedOf.get(record.id)
-			if (!ied || !dataflow.has(ied.id)) continue
-			if (isChildFollower({ operation })) {
-				followers.push(operation)
-				continue
-			}
-			const verdict = await judge({ operation, ied })
-			if (verdict === 'allowed') keptOfStep.add(operation)
-			else withdrawnIds.add(record.id)
-		}
-		for (const follower of followers) {
-			if (follower.status !== 'updated') continue
-			const before = follower.oldRecord.children.map((child) => child.id)
-			const after = follower.newRecord.children.map((child) => child.id)
-			const changed = [
-				...before.filter((id) => !after.includes(id)),
-				...after.filter((id) => !before.includes(id)),
-			]
-			if (changed.every((id) => !withdrawnIds.has(id))) keptOfStep.add(follower)
-		}
 		kept.set(step, keptOfStep)
 	}
 	return kept
@@ -203,16 +185,17 @@ async function readKeptStepWrites(
 
 /**
  * The IEDs guarded for this commit: their `engRight` is `fix`, or `dataflow` with another project as owner
- * (`readGuardedIedRights`, one lookup), after the transaction and before it (the first old record of an IED the
+ * (the guard's rights, one lookup), after the transaction and before it (the first old record of an IED the
  * transaction writes, else the stored one); a received IED whose owner the transaction sets or removes stays guarded
  * while it keeps the dataflow right. An IED the transaction creates, deletes, takes out of the right or puts in
  * it is not guarded: the right transfer and a whole IED's removal are no write the rule blocks.
  */
-async function readGuardedIeds(
-	query: Core.Query<Config>,
-	params: { operations: ReadonlyArray<Scl.Operation> },
-): Promise<GuardedIeds> {
-	const { fix, dataflow: receivedNow } = await readGuardedIedRights(query)
+async function readGuardedIeds(params: {
+	guard: GuardReads
+	operations: ReadonlyArray<Scl.Operation>
+}): Promise<GuardedIedRights> {
+	const { guard } = params
+	const { fix, dataflow: receivedNow } = await guard.rights()
 	const firstOfIed = new Map<string, Scl.Operation>()
 	const lastOfIed = new Map<string, Scl.Operation>()
 	for (const operation of params.operations) {
@@ -223,8 +206,9 @@ async function readGuardedIeds(
 	}
 	if (fix.size === 0 && receivedNow.size === 0 && firstOfIed.size === 0)
 		return { fix, dataflow: receivedNow }
+	// the Header read once, the guarded rights' read answering it
 	const projectId =
-		receivedNow.size > 0 || firstOfIed.size > 0 ? await readProjectId(query) : undefined
+		receivedNow.size > 0 || firstOfIed.size > 0 ? await guard.projectId() : undefined
 	// an IED received before the transaction stays guarded while it keeps the dataflow right, whatever the transaction
 	// writes as its owner: ownership moves only by import
 	const dataflow = new Map(receivedNow)
@@ -275,8 +259,9 @@ export async function readRenameKept(
 	query: Core.Query<Config>,
 	params: { operations: ReadonlyArray<Scl.Operation> },
 ): Promise<FixedKeptWrite[]> {
-	// no guarded IED, no reference left in one
-	const guarded = await readGuardedIedRights(query)
+	// no guarded IED, no reference left in one; the renames followed share the guard's reads and judge
+	const guard = createGuardReads(query)
+	const guarded = await guard.rights()
 	if (guarded.fix.size === 0 && guarded.dataflow.size === 0) return []
 	const changed = new Map<
 		string,
@@ -290,7 +275,7 @@ export async function readRenameKept(
 	}
 	const kept = new Map<string, FixedKeptWrite>()
 	for (const pair of changed.values()) {
-		const followed = await followTupleTargetRename(query, pair)
+		const followed = await followTupleTargetRename(query, { ...pair, guard })
 		for (const write of followed.kept) {
 			if (!kept.has(write.record.id)) kept.set(write.record.id, { ...write, step: 'renames' })
 		}
@@ -338,7 +323,7 @@ export async function readStampKept(
 	params: { operations: ReadonlyArray<Scl.Operation> },
 ): Promise<FixedKeptWrite[]> {
 	// no guarded IED, nothing left out; an edit inside an IED stamps that IED only, written or refused on its own
-	const { fix: fixedIeds, dataflow: dataflowIeds } = await readGuardedIedRights(query)
+	const { fix: fixedIeds, dataflow: dataflowIeds } = await createGuardReads(query).rights()
 	if (fixedIeds.size === 0 && dataflowIeds.size === 0) return []
 	const communicationEdits = params.operations.filter(function editsCommunication(operation) {
 		const { tagName } = recordOfOperation({ operation })
@@ -385,34 +370,4 @@ async function iedsStampedBy(
 		oldRecord: operation.oldRecord,
 		newRecord: operation.newRecord,
 	})
-}
-
-/**
- * Whether an update only follows a child's own write: the record's attributes, value and parent unchanged, and its
- * children list gaining or losing children, not the same children in another order.
- */
-function isChildFollower(params: { operation: Scl.Operation }): boolean {
-	const { operation } = params
-	if (operation.status !== 'updated') return false
-	const { oldRecord, newRecord } = operation
-	if (oldRecord.value !== newRecord.value || oldRecord.parent?.id !== newRecord.parent?.id)
-		return false
-	if (!sameAttributes({ before: oldRecord.attributes, after: newRecord.attributes })) return false
-	const before = oldRecord.children.map((child) => child.id)
-	const after = newRecord.children.map((child) => child.id)
-	const sameSet = before.length === after.length && before.every((id) => after.includes(id))
-	return !sameSet
-}
-
-/** Whether two attribute lists hold the same names with the same values, in any order. */
-function sameAttributes(params: {
-	before: Scl.RawRecord<Scl.ElementsOf>['attributes']
-	after: Scl.RawRecord<Scl.ElementsOf>['attributes']
-}): boolean {
-	const { before, after } = params
-	const values = new Map(before.map((attribute) => [attribute.name, attribute.value] as const))
-	return (
-		before.length === after.length &&
-		after.every((attribute) => values.get(attribute.name) === attribute.value)
-	)
 }

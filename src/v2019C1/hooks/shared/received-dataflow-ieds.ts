@@ -7,12 +7,10 @@ import {
 	NAME_ATTRIBUTE,
 } from '@/v2019C1/constants/attribute-names.constants'
 import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
-import { readProjectId } from '@/v2019C1/extensions/dataflow/query/own-fix-ied'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type { FixedIed, GuardedIedRights } from './fixed-ied-writes.types'
-import type { Config } from '@/v2019C1/config'
-import type * as Core from '@dialecte/core'
+import type { GuardReads } from './guard-reads.types'
 import type { AnyRawRecord } from '@dialecte/core'
 
 /**
@@ -31,10 +29,10 @@ export function isReceivedDataflowIed(params: {
 /**
  * The IEDs a commit guards, as the reader stands, from one lookup of the IEDs holding either right: those with the `fix`
  * engineering right, and those received from another project with `dataflow` ({@link isReceivedDataflowIed}). The
- * Header is read only when one IED has the `dataflow` right.
+ * Header is read only when one IED has the `dataflow` right; the reads given answer it once ({@link GuardReads}).
  */
-export async function readGuardedIedRights(query: Core.Query<Config>): Promise<GuardedIedRights> {
-	const ieds = await query.findByAttributes({
+export async function readGuardedIedRights(reads: GuardReads): Promise<GuardedIedRights> {
+	const ieds = await reads.query.findByAttributes({
 		tagName: IED_TAG,
 		attributes: {
 			[ENGINEERING_RIGHT_ATTRIBUTE]: [FIXED_ENGINEERING_RIGHT, DATAFLOW_ENGINEERING_RIGHT],
@@ -42,7 +40,7 @@ export async function readGuardedIedRights(query: Core.Query<Config>): Promise<G
 	})
 	const fix = ieds.filter((ied) => rightOf({ ied }) === FIXED_ENGINEERING_RIGHT)
 	const withDataflow = ieds.filter((ied) => rightOf({ ied }) === DATAFLOW_ENGINEERING_RIGHT)
-	const projectId = withDataflow.length > 0 ? await readProjectId(query) : undefined
+	const projectId = withDataflow.length > 0 ? await reads.projectId() : undefined
 	return {
 		fix: new Map(fix.map((ied) => guardedEntry({ ied }))),
 		dataflow: new Map(

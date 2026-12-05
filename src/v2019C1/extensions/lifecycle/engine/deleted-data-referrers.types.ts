@@ -1,5 +1,5 @@
 import type { Config } from '@/v2019C1/config'
-import type { FixedIedReason } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
+import type { GuardedIedReason } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type { InputSourceEffect, InputSourceScope } from '@/v2019C1/hooks/shared/input-source.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord } from '@dialecte/core'
@@ -16,8 +16,11 @@ export type DeletedDataReferrer = {
 	scope: InputSourceScope
 	effect: InputSourceEffect
 	deletedBy: string
-	/** Present when the reference sits in an IED with the `fix` engineering right: never written, no decision of its own. */
-	kept?: FixedIedReason
+	/**
+	 * Present when the reference sits in an IED with the `fix` engineering right, or received with the `dataflow` right
+	 * where its write is none of the project's dataflow actions: never written, no decision of its own.
+	 */
+	kept?: GuardedIedReason
 }
 
 /** The project elements an update deletes data of, by the uuid a reference names them by: the element's own id. */
