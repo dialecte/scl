@@ -4,19 +4,15 @@ import { readGuardedIeds } from './fixed-ieds'
 import { toRawRecord } from '@dialecte/core/helpers'
 
 import { NAME_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
-import {
-	ACCESS_POINT_TAG,
-	IED_TAG,
-	LOGICAL_DEVICE_TAG,
-} from '@/v2019C1/constants/element-tags.constants'
+import { ACCESS_POINT_TAG, LOGICAL_DEVICE_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { SCL_ERRORS } from '@/v2019C1/errors'
 import { readAttribute } from '@/v2019C1/helpers'
 import { createGuardReads } from '@/v2019C1/hooks/shared/guard-reads'
 import { isChildFollower } from '@/v2019C1/hooks/shared/kept-dataflow-writes'
 import { recordOfOperation } from '@/v2019C1/hooks/shared/operation-record'
-import { isOwnProjectIed } from '@/v2019C1/hooks/shared/own-project'
 import {
 	isInReceivedSectionTags,
+	readReceivedBefore,
 	readReceivedSections,
 } from '@/v2019C1/hooks/shared/received-ied-sections'
 import {
@@ -28,6 +24,8 @@ import {
 	CONTROL_BLOCK_OF_ADDRESS,
 	ELEMENT_UUID_ATTRIBUTE,
 	LOGICAL_DEVICE_INST_ATTRIBUTE,
+	SERVER_AT_AP_NAME_ATTRIBUTE,
+	SERVER_AT_TAG,
 } from '@/v2019C1/hooks/shared/received-ied-sections.constants'
 
 import type {
@@ -51,7 +49,6 @@ import type { FixedIed, FixedIeds } from '@/v2019C1/hooks/shared/fixed-ied-write
 import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type { ReceivedSection } from '@/v2019C1/hooks/shared/received-ied-sections.types'
 import type * as Core from '@dialecte/core'
-import type { AnyRawRecord } from '@dialecte/core'
 
 /**
  * The step before the last: the LN links and the addresses of an IED received from another project with the `fix` or
@@ -79,7 +76,7 @@ export async function receivedIedSections({ plan }: CommitStepParams): Promise<C
 	const { received, dataflow } = await readReceivedForCommit({ guard, operations })
 	if (received.size === 0) return { operations: [] }
 	const batch = written.map(({ operation }) => operation)
-	const sections = await readReceivedSections(query, { records, operations: batch, received })
+	const sections = await readReceivedSections({ guard, records, operations: batch, received })
 	if (sections.size === 0) return { operations: [] }
 	const held = heldRecordsOf({ operations: batch })
 	const firstStatusOf = firstStatusesOf({ operations: batch })
@@ -159,8 +156,7 @@ function judgeSectionWrites(params: {
 /**
  * The IEDs whose LN links and addresses this commit guards: those a commit guards ({@link readGuardedIeds}: the right
  * held before and after the transaction, the IED neither created nor deleted by it) that are received from another
- * project, as the reader stands or as the transaction found them (the first old record of the IED); and among them
- * those with the `dataflow` right.
+ * project as the transaction found them ({@link readReceivedBefore}); and among them those with the `dataflow` right.
  */
 async function readReceivedForCommit(params: {
 	guard: GuardReads
@@ -169,23 +165,7 @@ async function readReceivedForCommit(params: {
 	const { guard, operations } = params
 	const { fix, dataflow } = await readGuardedIeds({ guard, operations })
 	if (fix.size === 0 && dataflow.size === 0) return { received: new Map(), dataflow }
-	const receivedNow = await guard.received()
-	const firstOfIed = new Map<string, Scl.Operation>()
-	for (const operation of operations) {
-		const record = recordOfOperation({ operation })
-		if (record.tagName === IED_TAG && !firstOfIed.has(record.id))
-			firstOfIed.set(record.id, operation)
-	}
-	const changedOwners = [...fix.keys()].some(
-		(id) => !receivedNow.has(id) && firstOfIed.get(id)?.status === 'updated',
-	)
-	const projectId = changedOwners ? await guard.projectId() : undefined
-	const receivedFix = [...fix].filter(function receivedBefore([id]) {
-		if (receivedNow.has(id)) return true
-		const first = firstOfIed.get(id)
-		if (first?.status !== 'updated') return false
-		return !isOwnProjectIed({ ied: first.oldRecord as AnyRawRecord, projectId })
-	})
+	const receivedFix = await readReceivedBefore({ guard, fix })
 	// a received dataflow IED the commit guards is received by its definition
 	return { received: new Map([...receivedFix, ...dataflow]), dataflow }
 }
@@ -425,7 +405,8 @@ function isConnectedApOf(params: {
 
 /**
  * Whether the IED holds the control block a GSE or SMV names (its `ldInst` and `cbName`, of the address's kind) in a
- * logical device of the access point the ConnectedAP names by `apName`.
+ * logical device served at the access point the ConnectedAP names by `apName`: the server's own access point, or one
+ * whose `ServerAt` names it ({@link accessPointNamesReaching}).
  */
 // dialecte-allow duplicate-read: walks the IED's contents the guard read; the others resolve references through the store
 function servesControlBlock(params: {
@@ -468,9 +449,34 @@ function servesControlBlock(params: {
 				name: LOGICAL_DEVICE_INST_ATTRIBUTE,
 				defaults: 'none',
 			}) === ldInst &&
-			readAttribute({ record: accessPoint, name: NAME_ATTRIBUTE, defaults: 'none' }) === apName
+			accessPointNamesReaching({ accessPoint, contents }).has(apName)
 		)
 	})
+}
+
+/**
+ * The names of the access points reaching a server's access point: its own, and each of the IED's access points whose
+ * `ServerAt` names it (another access point to the same server, its control blocks served there too).
+ */
+// dialecte-allow duplicate-read: reads the IED's contents the guard read; the closure's servingAccessPoints walks its own index
+function accessPointNamesReaching(params: {
+	accessPoint: RawRecord
+	contents: IedContents
+}): Set<string> {
+	const { accessPoint, contents } = params
+	const name = readAttribute({ record: accessPoint, name: NAME_ATTRIBUTE, defaults: 'none' })
+	const names = new Set([name])
+	for (const serverAt of contents.byTag.get(SERVER_AT_TAG) ?? []) {
+		if (
+			readAttribute({ record: serverAt, name: SERVER_AT_AP_NAME_ATTRIBUTE, defaults: 'none' }) !==
+			name
+		)
+			continue
+		const reaching = serverAt.parent ? contents.byId.get(serverAt.parent.id) : undefined
+		if (reaching?.tagName === ACCESS_POINT_TAG)
+			names.add(readAttribute({ record: reaching, name: NAME_ATTRIBUTE, defaults: 'none' }))
+	}
+	return names
 }
 
 /** The nearest ancestor of a tag of a record of the IED, walked up through the IED's records. */

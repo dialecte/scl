@@ -14,8 +14,9 @@ import { ACCESS_POINT_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 import { iedsOfConnectedAps } from '@/v2019C1/hooks/shared/min-requested-scd-file/resolve-affected-ieds'
 import { recordOfOperation } from '@/v2019C1/hooks/shared/operation-record'
+import { readUnheldParents } from '@/v2019C1/hooks/shared/read-unheld-parents'
 
-import type { StampAnchor } from './stamps-of-deletes-below.types'
+import type { AnchorLevel, AnchorStep, StampAnchor } from './stamps-of-deletes-below.types'
 import type { Scl } from '@/v2019C1/config'
 import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type { AnyRawRecord } from '@dialecte/core'
@@ -37,12 +38,11 @@ export function isDeletedBelowAnchor(params: { operation: Scl.Operation }): bool
 
 /**
  * The IEDs the deletes below a SubNetwork or ConnectedAP stamp, as the delete hook read them in the transaction: each
- * deleted record's old parents walked step by step through the records the transaction holds up to the SubNetwork or
- * ConnectedAP that stays (one the transaction deletes stamps on its own delete; a record under a `PhysConn` stamps
- * nothing); then the IEDs of each: every ConnectedAP of a subnetwork, or the ConnectedAP itself
- * ({@link iedsOfConnectedAps}). Reads: those elements in
- * one read, the ConnectedAPs of the subnetworks in one, the access points once when one is named by uuid, and the
- * guard's IEDs.
+ * deleted record's old parents walked a level at a time, through the records the transaction holds or else one read per
+ * level for the others, up to the SubNetwork or ConnectedAP that stays (one the transaction deletes stamps on its own
+ * delete; a record under a `PhysConn` stamps nothing); then the IEDs of each: every ConnectedAP of a subnetwork, or the ConnectedAP itself
+ * ({@link iedsOfConnectedAps}). Reads: one per level for the parents not held, those elements in one read, the
+ * ConnectedAPs of the subnetworks in one, the access points once when one is named by uuid, and the guard's IEDs.
  */
 export async function readIedsStampedByDeletesBelow(params: {
 	guard: GuardReads
@@ -56,30 +56,68 @@ export async function readIedsStampedByDeletesBelow(params: {
 		held.set(record.id, record)
 		if (operation.status === 'deleted') deleted.add(record.id)
 	}
+	const starts = operations.flatMap((operation) =>
+		isDeletedBelowAnchor({ operation }) && operation.status === 'deleted'
+			? [operation.oldRecord]
+			: [],
+	)
 	const anchors = new Map<string, StampAnchor>()
-	for (const operation of operations) {
-		if (!isDeletedBelowAnchor({ operation }) || operation.status !== 'deleted') continue
-		const anchor = anchorOf({ record: operation.oldRecord, held })
-		if (anchor && !deleted.has(anchor.id)) anchors.set(anchor.id, anchor)
+	for (const anchor of await readAnchors({ guard, starts, held })) {
+		if (!deleted.has(anchor.id)) anchors.set(anchor.id, anchor)
 	}
 	if (anchors.size === 0) return []
 	const connectedAps = await readConnectedApsOf({ guard, anchors: [...anchors.values()] })
 	return await ownersOf({ guard, connectedAps })
 }
 
-/** The SubNetwork or ConnectedAP above a record, its parents walked through the records held; none under a PhysConn. */
-function anchorOf(params: {
-	record: Scl.RawRecord<Scl.ElementsOf>
+/**
+ * The SubNetwork or ConnectedAP above each record, its old parents walked a level at a time: through the records the
+ * transaction holds, else one read per level for the parents it does not hold; none under a `PhysConn`.
+ */
+async function readAnchors(params: {
+	guard: GuardReads
+	starts: readonly Scl.RawRecord<Scl.ElementsOf>[]
 	held: ReadonlyMap<string, Scl.RawRecord<Scl.ElementsOf>>
-}): StampAnchor | undefined {
-	const { held } = params
-	let parent = params.record.parent
-	while (parent) {
-		if (parent.tagName === STAMPLESS_UNDER_CONNECTED_AP_TAG) return undefined
-		if (STAMP_ANCHOR_TAGS.has(parent.tagName)) return toRef(parent) as StampAnchor
-		parent = held.get(parent.id)?.parent ?? null
+}): Promise<StampAnchor[]> {
+	const { guard, held } = params
+	const anchors: StampAnchor[] = []
+	let climbing: readonly Scl.RawRecord<Scl.ElementsOf>[] = params.starts
+	while (climbing.length > 0) {
+		const level = anchorLevel({ climbing, held })
+		anchors.push(...level.anchors)
+		const readById = await readUnheldParents(guard.query, { unread: level.unread })
+		climbing = level.next.flatMap((step) => {
+			const at = step.at ?? readById.get(step.parentId)
+			return at ? [at] : []
+		})
 	}
-	return undefined
+	return anchors
+}
+
+/**
+ * One level of the walk: a record whose parent is a SubNetwork or ConnectedAP gives that anchor, one under a `PhysConn`
+ * or with no parent leaves the walk; the others go on with their parent, held or to read.
+ */
+function anchorLevel(params: {
+	climbing: readonly Scl.RawRecord<Scl.ElementsOf>[]
+	held: ReadonlyMap<string, Scl.RawRecord<Scl.ElementsOf>>
+}): AnchorLevel {
+	const { climbing, held } = params
+	const anchors: StampAnchor[] = []
+	const next: AnchorStep[] = []
+	const unread = new Map<string, Scl.Ref<Scl.ElementsOf>>()
+	for (const record of climbing) {
+		const parent = record.parent
+		if (!parent || parent.tagName === STAMPLESS_UNDER_CONNECTED_AP_TAG) continue
+		if (STAMP_ANCHOR_TAGS.has(parent.tagName)) {
+			anchors.push(toRef(parent) as StampAnchor)
+			continue
+		}
+		const heldParent = held.get(parent.id)
+		if (!heldParent) unread.set(parent.id, parent as Scl.Ref<Scl.ElementsOf>)
+		next.push({ at: heldParent, parentId: parent.id })
+	}
+	return { anchors, next, unread }
 }
 
 /** The ConnectedAPs the anchors name: a ConnectedAP itself, or those of a subnetwork; two reads in all. */

@@ -1,5 +1,6 @@
-import { findTargetsByUuid } from './find-targets-by-uuid'
 import { recordOfOperation } from './operation-record'
+import { isOwnProjectIed } from './own-project'
+import { readUnheldParents } from './read-unheld-parents'
 import {
 	ACCESS_POINT_TARGET_TAGS,
 	ADDRESS_SECTION_TAGS,
@@ -11,24 +12,28 @@ import {
 	LN_LINK_TAG,
 	LN_LINK_TARGET_TAGS,
 	LN_LINK_UUID_ATTRIBUTE,
+	ELEMENT_UUID_ATTRIBUTE,
+	UUID_TARGET_TAGS,
 } from './received-ied-sections.constants'
-
-import { toRawRecord } from '@dialecte/core/helpers'
 
 import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type { FixedIed, FixedIeds } from './fixed-ied-writes.types'
+import type { GuardReads } from './guard-reads.types'
 import type {
 	ReceivedSection,
+	ReceivedUuidTarget,
 	SectionClimb,
 	SectionClimbLevel,
 	SectionClimbStep,
+	SectionOwnersByName,
 	SectionRootOf,
 	SoughtBinding,
 } from './received-ied-sections.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
+import type { AnyRawRecord } from '@dialecte/core'
 
 /**
  * The records given that sit in what a received IED's project fixes outside the IED ({@link ReceivedSection}), by
@@ -41,25 +46,25 @@ import type * as Core from '@dialecte/core'
  * LNode or ConnectedAP; and, for those not bound by name, one uuid lookup per tag and one ancestor read per level up
  * to their IED.
  */
-export async function readReceivedSections(
-	query: Core.Query<Config>,
-	params: {
-		records: readonly Scl.RawRecord<Scl.ElementsOf>[]
-		/** The batch the records come from: the records it holds, and each LNode's or ConnectedAP's writes. */
-		operations: readonly Scl.Operation[]
-		received: FixedIeds
-	},
-): Promise<Map<string, ReceivedSection>> {
-	const { operations, received } = params
+export async function readReceivedSections(params: {
+	/** The guard's reads over the reader: its query, and the received IEDs' records. */
+	guard: GuardReads
+	records: readonly Scl.RawRecord<Scl.ElementsOf>[]
+	/** The batch the records come from: the records it holds, and each LNode's or ConnectedAP's writes. */
+	operations: readonly Scl.Operation[]
+	received: FixedIeds
+}): Promise<Map<string, ReceivedSection>> {
+	const { guard, operations, received } = params
 	const found = new Map<string, ReceivedSection>()
 	if (received.size === 0) return found
 	const records = params.records.filter(isInReceivedSectionTags)
 	if (records.length === 0) return found
 	const placed = [...records, ...movedFrom({ records, operations })]
-	const rootOf = await readSectionRoots(query, { records: placed, operations })
+	const rootOf = await readSectionRoots(guard.query, { records: placed, operations })
 	if (rootOf.size === 0) return found
 	const roots = new Map([...rootOf.values()].map((root) => [root.id, root] as const))
-	const ownerOf = await readSectionOwners(query, {
+	const ownerOf = await readSectionOwners({
+		guard,
 		roots: [...roots.values()],
 		operations,
 		received,
@@ -72,6 +77,35 @@ export async function readReceivedSections(
 		found.set(record.id, { ied, kind: root.tagName === LN_LINK_TAG ? 'ln-link' : 'address', root })
 	}
 	return found
+}
+
+/**
+ * The IEDs of `fix` received from another project as the transaction found them: an IED the transaction updates is
+ * judged on its record before its first update (one handed to another project in the transaction is still this
+ * project's for it, one taken back is still received); the others as the reader stands. Reads: the guard's received
+ * IEDs, and the Header id once when the transaction updates one of them.
+ */
+export async function readReceivedBefore(params: {
+	guard: GuardReads
+	fix: FixedIeds
+}): Promise<FixedIeds> {
+	const { guard, fix } = params
+	if (fix.size === 0) return new Map()
+	const receivedNow = await guard.received()
+	const firstOfIed = new Map<string, Scl.Operation>()
+	for (const operation of guard.transaction()) {
+		const record = recordOfOperation({ operation })
+		if (fix.has(record.id) && !firstOfIed.has(record.id)) firstOfIed.set(record.id, operation)
+	}
+	const updated = [...firstOfIed.values()].some((operation) => operation.status === 'updated')
+	const projectId = updated ? await guard.projectId() : undefined
+	return new Map(
+		[...fix].filter(function receivedBefore([id]) {
+			const first = firstOfIed.get(id)
+			if (first?.status !== 'updated') return receivedNow.has(id)
+			return !isOwnProjectIed({ ied: first.oldRecord as AnyRawRecord, projectId })
+		}),
+	)
 }
 
 /** The ids of the IEDs `causes` delete whole: their LN links and addresses go with them. */
@@ -139,7 +173,7 @@ async function readSectionRoots(
 	while (climbing.length > 0) {
 		const { found, next, unread } = climbOneLevel({ climbing, held })
 		for (const [key, root] of found) rootOf.set(key, root)
-		const read = await readParents(query, { unread })
+		const read = await readUnheldParents(query, { unread })
 		climbing = next.flatMap(function placeRead(entry) {
 			const at = entry.at ?? read.get(entry.parentId)
 			return at ? [{ key: entry.key, at }] : []
@@ -174,35 +208,18 @@ function climbOneLevel(params: {
 	return { found, next, unread }
 }
 
-/** The parents no operation holds, read once for the level, by id. */
-async function readParents(
-	query: Core.Query<Config>,
-	params: { unread: ReadonlyMap<string, Scl.Ref<Scl.ElementsOf>> },
-): Promise<Map<string, Scl.RawRecord<Scl.ElementsOf>>> {
-	const { unread } = params
-	if (unread.size === 0) return new Map()
-	const records = await query.getRecords<Scl.ElementsOf>([...unread.values()])
-	return new Map(
-		records.flatMap((record) =>
-			record ? [[record.id, toRawRecord(record) as Scl.RawRecord<Scl.ElementsOf>] as const] : [],
-		),
-	)
-}
-
 /**
  * The received IED each LNode or ConnectedAP names, by its id: by name first, over the record as it stands then as
- * each operation on it left it; else by the uuid each names (`lnUuid`, `apUuid`), one lookup for all, the IED of each
- * element found read a level at a time.
+ * each operation on it left it; else by the uuid each names (`lnUuid`, `apUuid`), among the logical nodes and access
+ * points of the received IEDs, which the guard reads once each.
  */
-async function readSectionOwners(
-	query: Core.Query<Config>,
-	params: {
-		roots: readonly Scl.RawRecord<Scl.ElementsOf>[]
-		operations: readonly Scl.Operation[]
-		received: FixedIeds
-	},
-): Promise<Map<string, FixedIed>> {
-	const { roots, operations, received } = params
+async function readSectionOwners(params: {
+	guard: GuardReads
+	roots: readonly Scl.RawRecord<Scl.ElementsOf>[]
+	operations: readonly Scl.Operation[]
+	received: FixedIeds
+}): Promise<Map<string, FixedIed>> {
+	const { guard, roots, operations, received } = params
 	const versionsOf = new Map<string, Scl.RawRecord<Scl.ElementsOf>[]>(
 		roots.map((root) => [root.id, [root]]),
 	)
@@ -214,27 +231,33 @@ async function readSectionOwners(
 	}
 	const { owners, sought } = ownersByName({ versionsOf, received })
 	if (sought.length === 0) return owners
-	const targets = await findTargetsByUuid(query, { sought })
-	const elements = targets.filter((target) => target !== undefined)
-	if (elements.length === 0) return owners
-	const ancestries = await query.findAncestorsOfEach(elements, { stopAtTagName: IED_TAG })
-	const iedOfTarget = new Map(
-		elements.map(
-			(element, index) =>
-				[
-					element.id,
-					(ancestries[index] ?? []).find((ancestor) => ancestor.tagName === IED_TAG)?.id,
-				] as const,
-		),
-	)
-	sought.forEach(function ownBySought(entry, index) {
-		if (owners.has(entry.root)) return
-		const target = targets[index]
-		const iedId = target ? iedOfTarget.get(target.id) : undefined
-		const ied = iedId ? received.get(iedId) : undefined
-		if (ied) owners.set(entry.root, ied)
-	})
+	const targetOf = await readReceivedUuidTargets({ guard, received })
+	for (const entry of sought) {
+		if (owners.has(entry.root)) continue
+		const target = targetOf.get(entry.uuid)
+		if (target && entry.targetTagNames.includes(target.tagName)) owners.set(entry.root, target.ied)
+	}
 	return owners
+}
+
+/** The logical nodes and access points of the received IEDs, by their uuid, each with its IED: no read but the guard's. */
+async function readReceivedUuidTargets(params: {
+	guard: GuardReads
+	received: FixedIeds
+}): Promise<Map<string, ReceivedUuidTarget>> {
+	const { guard, received } = params
+	const ieds = [...received.values()]
+	const contents = await Promise.all(ieds.map((ied) => guard.contentsOf(ied)))
+	const targetOf = new Map<string, ReceivedUuidTarget>()
+	ieds.forEach(function collectUuids(ied, index) {
+		for (const tagName of UUID_TARGET_TAGS) {
+			for (const record of contents[index]?.byTag.get(tagName) ?? []) {
+				const uuid = readAttribute({ record, name: ELEMENT_UUID_ATTRIBUTE, defaults: 'none' })
+				if (uuid) targetOf.set(uuid, { ied, tagName })
+			}
+		}
+	})
+	return targetOf
 }
 
 /**
@@ -244,7 +267,7 @@ async function readSectionOwners(
 function ownersByName(params: {
 	versionsOf: ReadonlyMap<string, readonly Scl.RawRecord<Scl.ElementsOf>[]>
 	received: FixedIeds
-}): { owners: Map<string, FixedIed>; sought: SoughtBinding[] } {
+}): SectionOwnersByName {
 	const { versionsOf, received } = params
 	const byName = new Map<string, FixedIed>()
 	for (const ied of received.values()) if (ied.name) byName.set(ied.name, ied)

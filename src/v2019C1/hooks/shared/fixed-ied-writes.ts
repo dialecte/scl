@@ -2,7 +2,7 @@ import { DATAFLOW_IED_REASON, FIXED_IED_REASON } from './fixed-ied-writes.consta
 import { createGuardReads } from './guard-reads'
 import { readKeptDataflowWrites } from './kept-dataflow-writes'
 import { recordOfOperation } from './operation-record'
-import { iedsDeletedBy, readReceivedSections } from './received-ied-sections'
+import { iedsDeletedBy, readReceivedBefore, readReceivedSections } from './received-ied-sections'
 
 import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 
@@ -79,9 +79,12 @@ export async function splitFixedIedWrites(
 	const iedOf = await fixedIedOf(query, { records, fixedIeds: guarded, held })
 	// an IED deleted whole takes its LN links and addresses with it
 	const gone = iedsDeletedBy({ causes })
-	const receivedNow = await guard.received()
-	const received: FixedIeds = new Map([...receivedNow].filter(([id]) => !gone.has(id)))
-	const sections = await readReceivedSections(query, {
+	const receivedFix = await readReceivedBefore({ guard, fix: fixedIeds })
+	const received: FixedIeds = new Map(
+		[...receivedFix, ...dataflowIeds].filter(([id]) => !gone.has(id)),
+	)
+	const sections = await readReceivedSections({
+		guard,
 		records,
 		operations: [...causes, ...operations],
 		received,

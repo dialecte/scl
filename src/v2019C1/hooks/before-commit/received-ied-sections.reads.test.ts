@@ -242,3 +242,48 @@ runSclTestCases.withoutExport({
 		])
 	},
 })
+
+// The same LNode, read counted: X's logical nodes come from the guard's read of X's records, so no uuid lookup and no
+// ancestor read is made for the lnUuid.
+runSclTestCases.withoutExport({
+	testCases: {
+		"an LNode named None created, its lnUuid naming X's XCBR1 → no uuid lookup, no ancestor read":
+			FIXTURE,
+	},
+	act: async ({ source }) => {
+		const bay = await readRaw({ source, ref: { tagName: 'Bay', id: 'b1' } })
+		const lnode = {
+			id: 'lnode-new',
+			tagName: 'LNode',
+			namespace: bay.namespace,
+			attributes: [
+				{ name: 'iedName', value: 'None' },
+				{ name: 'lnClass', value: 'XCBR' },
+				{ name: 'lnInst', value: '' },
+				{ name: 'lnUuid', value: 'x-xcbr1-uuid' },
+			],
+			value: '',
+			parent: { tagName: bay.tagName, id: bay.id },
+			children: [],
+		} as unknown as Scl.RawRecord<Scl.ElementsOf>
+		const counting = countDocumentQueryReads(source.query)
+		const result = await receivedIedSections({
+			plan: {
+				query: counting.query,
+				operations: [{ status: 'created', oldRecord: undefined, newRecord: lnode }],
+				staged: new Map(),
+				state: {},
+				collect: true,
+			},
+			writes: { pending: new Map(), gone: new Set() },
+		})
+		expect(result.refusals?.map((refusal) => refusal.key)).toEqual(['LNODE_BINDING_FIXED'])
+		// the received IEDs (and the Header), then F's and X's records, which the guard keeps for the commit
+		expect(counting.calls().map((call) => call.method)).toEqual([
+			'findByAttributes',
+			'getRecordsByTagName',
+			'findDescendants',
+			'findDescendants',
+		])
+	},
+})

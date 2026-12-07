@@ -35,6 +35,16 @@ export const LN_LINK_TARGET_TAGS = ['LN', 'LN0'] as const satisfies readonly Scl
 /** The tag an access point's uuid is carried by. */
 export const ACCESS_POINT_TARGET_TAGS = ['AccessPoint'] as const satisfies readonly Scl.ElementsOf[]
 
+/** The element of an access point reaching another access point's server, and the attribute naming that access point. */
+export const SERVER_AT_TAG = 'ServerAt' satisfies Scl.ElementsOf
+export const SERVER_AT_AP_NAME_ATTRIBUTE = 'apName' satisfies Scl.AttributesOf<'ServerAt'>
+
+/** The tags an LNode's `lnUuid` or a ConnectedAP's `apUuid` may name. */
+export const UUID_TARGET_TAGS: readonly Scl.ElementsOf[] = [
+	...LN_LINK_TARGET_TAGS,
+	...ACCESS_POINT_TARGET_TAGS,
+]
+
 /** The control block a ConnectedAP's GSE or SMV gives the address of, by the address's tag. */
 export const CONTROL_BLOCK_OF_ADDRESS: ReadonlyMap<string, Scl.ElementsOf> = new Map([
 	['GSE', 'GSEControl'],

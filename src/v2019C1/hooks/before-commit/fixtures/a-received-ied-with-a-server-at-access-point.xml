@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- This project is "OWN". X holds the dataflow right and belongs to the project "OTHER": received. X's AP1 serves LD0, which sends gcb-x (no address yet); X's AP2 is another access point to that server (ServerAt AP1). SubNetwork W1 holds X's AP1 connection, W2 its AP2 connection, neither with an address of gcb-x. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5">
+	<Header id="OWN" version="1" revision="A" dev:db-id="header"/>
+	<Communication dev:db-id="communication">
+		<SubNetwork name="W1" dev:db-id="w1">
+			<ConnectedAP iedName="X" apName="AP1" dev:db-id="cap-x-ap1"/>
+		</SubNetwork>
+		<SubNetwork name="W2" dev:db-id="w2">
+			<ConnectedAP iedName="X" apName="AP2" dev:db-id="cap-x-ap2"/>
+		</SubNetwork>
+	</Communication>
+	<IED name="X" engRight="dataflow" owner="OTHER" dev:db-id="ied-x">
+		<Services>
+			<ConfDataSet max="4" maxAttributes="4"/>
+			<GOOSE max="4"/>
+		</Services>
+		<AccessPoint name="AP1" uuid="x-ap1-uuid" dev:db-id="ap1-x">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD0" dev:db-id="ld-x">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-x">
+						<DataSet name="DS1" dev:db-id="ds-x"><FCDA ldInst="LD0" prefix="" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST"/></DataSet>
+						<GSEControl name="gcb-x" appID="gcb-x" confRev="1" datSet="DS1" dev:db-id="gcb-x"/>
+					</LN0>
+					<LN lnClass="XCBR" inst="1" prefix="" lnType="XCBR_T" uuid="x-xcbr1-uuid" dev:db-id="x-xcbr1"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<AccessPoint name="AP2" uuid="x-ap2-uuid" dev:db-id="ap2-x">
+			<ServerAt apName="AP1" dev:db-id="ap2-x-server-at"/>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="XCBR_T" lnClass="XCBR"><DO name="Pos" type="DPC_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="DPC_T" cdc="DPC"><DA name="stVal" fc="ST" bType="Dbpos"/></DOType>
+	</DataTypeTemplates>
+</SCL>

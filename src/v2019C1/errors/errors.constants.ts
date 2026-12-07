@@ -424,7 +424,7 @@ export const SCL_ERRORS = defineErrors({
 	 * created, deleted or changed, or anything under it. The one address the importing project adds there is the GSE or
 	 * SMV of a control block of a received `dataflow` IED that has none yet (no GSE or SMV of the same `ldInst` and
 	 * `cbName` under any of the IED's ConnectedAPs), under the ConnectedAP of the access point serving that control
-	 * block's logical device, created with what it holds. Deleting the IED whole, or taking it out of the right, is not
+	 * block's logical device or of one whose ServerAt names it, created with what it holds. Deleting the IED whole, or taking it out of the right, is not
 	 * refused; the engine's own cascades leave its addresses as they are and list them. `meta: { ied: { tagName, id,
 	 * name }, record: { tagName, id }, status }` — the first write in log order (an element created or deleted with what
 	 * it holds is named once, by that element); the commit throws it, `tx.cleanUp.commitPrune({ collect: true })` lists
