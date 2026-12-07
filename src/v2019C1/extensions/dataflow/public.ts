@@ -38,4 +38,8 @@ export type {
 	SubscribeRefusalReason,
 	SubscribeRegistration,
 	SubscribeResult,
+	SubscribeSupervisionLeft,
+	SubscribeSupervisions,
+	SubscribeSupervisionWhy,
 } from './transaction/subscribe.types'
+export type { ParamRevChange } from './transaction/param-rev.types'

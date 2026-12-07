@@ -11,7 +11,11 @@ export type RegistrationOperation =
 	| { element: Scl.Ref<'IEDName' | 'ClientLN'>; effect: 'cleared'; attributes: readonly string[] }
 
 /** A supervision value an ended subscription clears: the `setSrcRef` value, its logical node kept. */
-export type SupervisionOperation = { dai: Scl.Ref<'DAI'>; val: Scl.Ref<'Val'> }
+export type SupervisionOperation = {
+	ln: Scl.Ref<'LN'>
+	dai: Scl.Ref<'DAI'>
+	val: Scl.Ref<'Val'>
+}
 
 export type KeptRegistration = {
 	/** The registration or supervision value protected from bookkeeping. */

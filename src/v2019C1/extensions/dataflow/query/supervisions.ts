@@ -12,7 +12,12 @@ import { readAttribute } from '@/v2019C1/helpers'
 import type { Supervision } from '../dataflow.types'
 import type { DataflowContext } from './dataflow-context.types'
 import type { ControlBlockNode, IedNode } from './ied-section.types'
-import type { IndexedSupervision, SupervisionIndex, SupervisionKind } from './supervisions.types'
+import type {
+	FreeSupervision,
+	IndexedSupervision,
+	SupervisionIndex,
+	SupervisionKind,
+} from './supervisions.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 
@@ -32,35 +37,31 @@ export async function readSupervisionIndex(params: {
 		return kind ? [{ node, kind }] : []
 	})
 	const byValue = new Map<string, IndexedSupervision>()
-	if (supervising.length === 0) return createSupervisionIndex({ byValue })
+	const free = new Map<string, FreeSupervision[]>()
+	if (supervising.length === 0) return createSupervisionIndex({ byValue, free })
 
-	const dataObjects = await namedChildrenOfEach({
+	const { dataObjects, references, valuesOfEach } = await readSupervisingReferences({
 		query,
-		parents: supervising.map(({ node, kind }) => ({ record: node.record, name: kind.dataObject })),
-		tagName: 'DOI',
+		supervising,
 	})
-	const references = await namedChildrenOfEach({
-		query,
-		parents: dataObjects.map(({ child }) => ({
-			record: child,
-			name: SUPERVISION_REFERENCE_ATTRIBUTE,
-		})),
-		tagName: 'DAI',
-	})
-	const valuesOfEach =
-		references.length > 0
-			? await query.any.getChildrenOfEach(
-					references.map(({ child }) => child),
-					{ tagName: 'Val' },
-				)
-			: []
 
 	let position = 0
 	for (let referenceIndex = 0; referenceIndex < references.length; referenceIndex++) {
 		const reference = references[referenceIndex]
 		const dataObject = dataObjects[reference.parent]
 		const { node, kind } = supervising[dataObject.parent]
-		for (const value of valuesOfEach[referenceIndex] ?? []) {
+		const values = valuesOfEach[referenceIndex] ?? []
+		const unassigned = freeSupervisionOf({
+			node,
+			doi: dataObject.child,
+			dai: reference.child,
+			values,
+		})
+		if (unassigned) {
+			const key = freeKey({ iedId: node.ied.id, lnClass: kind.lnClass })
+			free.set(key, [...(free.get(key) ?? []), unassigned])
+		}
+		for (const value of values) {
 			const key = supervisionKey({
 				iedId: node.ied.id,
 				lnClass: kind.lnClass,
@@ -80,19 +81,22 @@ export async function readSupervisionIndex(params: {
 			position++
 		}
 	}
-	return createSupervisionIndex({ byValue })
+	return createSupervisionIndex({ byValue, free })
 }
 
 /**
  * The index over the supervisions read: the supervision of a control block in a subscriber IED is
  * the first (in document order) whose value names the control block in one of its reference forms;
  * `undefined` for a control block that is not supervised (a report control block) or no match.
- * Each pair is answered once for the call.
+ * Each pair is answered once for the call. The free ones of an IED and a class are the logical nodes whose `setSrcRef`
+ * holds no value (absent or only empty), in document order: those without the data object or the `setSrcRef` are not
+ * among them.
  */
 function createSupervisionIndex(params: {
 	byValue: ReadonlyMap<string, IndexedSupervision>
+	free: ReadonlyMap<string, readonly FreeSupervision[]>
 }): SupervisionIndex {
-	const { byValue } = params
+	const { byValue, free } = params
 	const answers = new Map<string, Supervision | undefined>()
 	return {
 		supervisionOf({ controlBlock, subscriber }) {
@@ -101,6 +105,9 @@ function createSupervisionIndex(params: {
 				answers.set(answerKey, findSupervision({ byValue, controlBlock, subscriber }))
 			}
 			return answers.get(answerKey)
+		},
+		freeOf({ subscriber, lnClass }) {
+			return free.get(freeKey({ iedId: subscriber.id, lnClass })) ?? []
 		},
 	}
 }
@@ -124,6 +131,18 @@ function findSupervision(params: {
 		return indexed ? [indexed] : []
 	})
 	return found.sort((first, second) => first.position - second.position)[0]?.supervision
+}
+
+/**
+ * The reference a subscribe writes to a `setSrcRef` for a control block: `<ldName>/LLN0.<name>` when its logical device
+ * has an `ldName`, else `<IED name><inst>/LLN0.<name>`; the control block's own, whatever the subscriber.
+ * `undefined` when the control block lacks a name or a place.
+ */
+export function writtenReferenceOf(params: { controlBlock: ControlBlockNode }): string | undefined {
+	const { controlBlock } = params
+	return referenceFormsOf({ controlBlock, subscriber: controlBlock.ied }).find(
+		(form) => !form.startsWith(UUID_REFERENCE_PREFIX),
+	)
 }
 
 /**
@@ -177,7 +196,8 @@ function supervisionKindOf(node: IedNode<'LN' | 'LN0'>): SupervisionKind | undef
  * parent, in document order: one store read for every parent. Not `readSignalChildrenOfEach`: that
  * one reads the signal tags of parents given by ref; this one keeps the children of one tag by name.
  */
-async function namedChildrenOfEach(params: {
+// dialecte-allow shared-export-changed: also read by the paramRev raise of the transaction folder, which names its children the same way
+export async function namedChildrenOfEach(params: {
 	query: Core.Query<Config>
 	parents: readonly { record: Core.AnyRawRecord; name: string }[]
 	tagName: 'DOI' | 'DAI'
@@ -196,8 +216,67 @@ async function namedChildrenOfEach(params: {
 }
 
 /** The attribute of a record as written, `undefined` when absent or empty. */
-function attributeOf(params: { record: Core.AnyRawRecord; name: string }): string | undefined {
+export function attributeOf(params: {
+	record: Core.AnyRawRecord
+	name: string
+}): string | undefined {
 	return readAttribute({ ...params, defaults: 'none' }) || undefined
+}
+
+/** The supervising data objects, their `setSrcRef` and its values, one read per level. */
+async function readSupervisingReferences(params: {
+	query: Core.Query<Config>
+	supervising: readonly { node: IedNode<'LN' | 'LN0'>; kind: SupervisionKind }[]
+}): Promise<{
+	dataObjects: { parent: number; child: Core.AnyTrackedRecord }[]
+	references: { parent: number; child: Core.AnyTrackedRecord }[]
+	valuesOfEach: readonly (readonly Core.AnyTrackedRecord[])[]
+}> {
+	const { query, supervising } = params
+	const dataObjects = await namedChildrenOfEach({
+		query,
+		parents: supervising.map(({ node, kind }) => ({ record: node.record, name: kind.dataObject })),
+		tagName: 'DOI',
+	})
+	const references = await namedChildrenOfEach({
+		query,
+		parents: dataObjects.map(({ child }) => ({
+			record: child,
+			name: SUPERVISION_REFERENCE_ATTRIBUTE,
+		})),
+		tagName: 'DAI',
+	})
+	const valuesOfEach =
+		references.length > 0
+			? await query.any.getChildrenOfEach(
+					references.map(({ child }) => child),
+					{ tagName: 'Val' },
+				)
+			: []
+	return { dataObjects, references, valuesOfEach }
+}
+
+/** The supervising logical node as free when its `setSrcRef` holds no value (no `Val`, or only empty ones). */
+function freeSupervisionOf(params: {
+	node: IedNode<'LN' | 'LN0'>
+	doi: Core.AnyTrackedRecord
+	dai: Core.AnyTrackedRecord
+	values: readonly Core.AnyTrackedRecord[]
+}): FreeSupervision | undefined {
+	const { node, doi, dai, values } = params
+	if (values.some((value) => value.value?.trim())) return undefined
+	const emptyVal = values[0] && { tagName: 'Val' as const, id: values[0].id }
+	return {
+		node,
+		doi: { tagName: 'DOI', id: doi.id },
+		dai,
+		...(emptyVal ? { emptyVal } : {}),
+	}
+}
+
+/** The key of the free supervisions of an IED and a class. */
+function freeKey(params: { iedId: string; lnClass: string }): string {
+	return JSON.stringify([params.iedId, params.lnClass])
 }
 
 /** The key of a supervision in the index. */

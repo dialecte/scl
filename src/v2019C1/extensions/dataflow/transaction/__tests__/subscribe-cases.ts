@@ -6,7 +6,11 @@ import { expect } from 'vitest'
 
 import { runSclTestCases } from '@/v2019C1/test'
 
-import type { SubscribeRefusalReason, SubscribeResult } from '../subscribe.types'
+import type {
+	SubscribeRefusalReason,
+	SubscribeResult,
+	SubscribeSupervisionWhy,
+} from '../subscribe.types'
 import type { SclTest } from '@/v2019C1/test'
 
 /** The control blocks the fixtures hold, by the ref a case names. */
@@ -23,6 +27,18 @@ export type SubscribeResultIds = {
 	bound: string[]
 	registrations: { element: string; effect: 'created' | 'widened' }[]
 	mustDecide: { what: 'ap-ref'; subscriber: string; candidates: string[] }[]
+	supervisions: SubscribeSupervisionIds
+}
+
+/** The supervision a subscribe assigned or left to `implement`, by `dev:db-id`; the case names it to check it, else it is not compared. */
+export type SubscribeSupervisionIds = {
+	assigned: string[]
+	leftToImplement: {
+		category: 'LGOS' | 'LSVS'
+		why: SubscribeSupervisionWhy
+		candidates: string[]
+	}[]
+	paramRevs: { val: string; from: string; to: string }[]
 }
 
 /** The one call of a case and what it gives (any part left out is expected empty), or the reason it is refused. */
@@ -31,8 +47,13 @@ export type SubscribeTestCase = SclTest.BaseXmlTestCase & {
 	controlBlock: ControlBlockRef
 	withCompanions?: boolean
 } & (
-		| { result: Partial<SubscribeResultIds>; refused?: undefined }
-		| { refused: SubscribeRefusalReason }
+		| {
+				result: Partial<Omit<SubscribeResultIds, 'supervisions'>> & {
+					supervisions?: Partial<SubscribeSupervisionIds>
+				}
+				refused?: undefined
+		  }
+		| { refused: SubscribeRefusalReason; result?: undefined }
 	)
 
 /** One ExtRef subscribed alone, then unsubscribed alone: the registration created is the one that goes. */
@@ -42,7 +63,13 @@ export type RoundTripTestCase = SclTest.BaseXmlTestCase & {
 	created: 'IEDName' | 'ClientLN'
 }
 
-const NOTHING: SubscribeResultIds = { bound: [], registrations: [], mustDecide: [] }
+const NOTHING: Omit<SubscribeResultIds, 'supervisions'> = {
+	bound: [],
+	registrations: [],
+	mustDecide: [],
+}
+
+const NO_SUPERVISION: SubscribeSupervisionIds = { assigned: [], leftToImplement: [], paramRevs: [] }
 
 /** Subscribes the ExtRef of each case; the document by its queries. */
 export function runSubscribeCases(params: {
@@ -58,8 +85,15 @@ export function runSubscribeCases(params: {
 					...(testCase.withCompanions === false && { withCompanions: false }),
 				}),
 			)
-			const outcome = done.then(idsOf, refusalReasonOf)
-			await expect(outcome).resolves.toEqual(testCase.refused ?? { ...NOTHING, ...testCase.result })
+			const actual = await done.then(idsOf, refusalReasonOf)
+			const { supervisions, ...result } = testCase.result ?? {}
+			const expected = testCase.refused ?? {
+				...NOTHING,
+				...result,
+				...(supervisions && { supervisions: { ...NO_SUPERVISION, ...supervisions } }),
+			}
+			// a case that does not name the supervision does not look at it
+			expect(supervisions ? actual : withoutSupervision(actual)).toEqual(expected)
 		},
 	})
 }
@@ -101,6 +135,14 @@ export function runRoundTripCases(params: {
 	})
 }
 
+function withoutSupervision(
+	outcome: SubscribeResultIds | string,
+): Omit<SubscribeResultIds, 'supervisions'> | string {
+	if (typeof outcome === 'string') return outcome
+	const { bound, registrations, mustDecide } = outcome
+	return { bound, registrations, mustDecide }
+}
+
 function refusalReasonOf(error: unknown): string {
 	const refusal = toDialecteError(error)
 	const meta = refusal?.meta as { reason?: SubscribeRefusalReason } | undefined
@@ -121,5 +163,18 @@ function idsOf(result: SubscribeResult): SubscribeResultIds {
 			subscriber: entry.subscriber.id ?? '',
 			candidates: entry.candidates,
 		})),
+		supervisions: {
+			assigned: result.supervisions.assigned.map((ref) => ref.id ?? ''),
+			leftToImplement: result.supervisions.leftToImplement.map((left) => ({
+				category: left.category,
+				why: left.why,
+				candidates: left.candidates.map((ref) => ref.id ?? ''),
+			})),
+			paramRevs: result.supervisions.paramRevs.map((change) => ({
+				val: change.val.id ?? '',
+				from: change.from,
+				to: change.to,
+			})),
+		},
 	}
 }

@@ -64,8 +64,9 @@ export function readRevisionRaises(params: ReadRevisionRaisesParams): RevisionDe
 	)
 }
 
+// dialecte-allow shared-export-changed: exported unchanged so the dataflow verbs raise a paramRev as the update does
 /** The greater of the project's and the file's revision, plus 10000; none when either is not a whole number. */
-function raisedRevision(params: { file: string; project: string }): string | undefined {
+export function raisedRevision(params: { file: string; project: string }): string | undefined {
 	const file = Number(params.file.trim())
 	const project = Number(params.project.trim())
 	if (!Number.isInteger(file) || !Number.isInteger(project) || params.file.trim() === '')

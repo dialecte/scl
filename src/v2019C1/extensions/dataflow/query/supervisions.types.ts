@@ -1,6 +1,7 @@
 import type { Supervision } from '../dataflow.types'
-import type { ControlBlockNode } from './ied-section.types'
+import type { ControlBlockNode, IedNode } from './ied-section.types'
 import type { Scl } from '@/v2019C1/config'
+import type { AnyTrackedRecord } from '@dialecte/core'
 
 /** How one kind of control block is supervised: the class of the supervising logical node and its data object. */
 export type SupervisionKind = { lnClass: string; dataObject: string }
@@ -11,6 +12,18 @@ export type SupervisionKind = { lnClass: string; dataObject: string }
  */
 export type SupervisionIndex = {
 	supervisionOf: (params: SupervisionLookup) => Supervision | undefined
+	/** The supervising logical nodes of a class in an IED whose `setSrcRef` holds no value, in document order. */
+	freeOf: (params: { subscriber: Scl.Ref<'IED'>; lnClass: string }) => readonly FreeSupervision[]
+}
+
+/** A supervising logical node whose `setSrcRef` holds no value: where a reference to a control block can be written. */
+export type FreeSupervision = {
+	node: IedNode<'LN' | 'LN0'>
+	doi: Scl.Ref<'DOI'>
+	/** The `setSrcRef` data attribute instance as read: its `valKind` and `valImport` tell whether it may be written. */
+	dai: AnyTrackedRecord
+	/** The empty `Val` it holds, when it has one. */
+	emptyVal?: Scl.Ref<'Val'>
 }
 
 /** A control block and the subscriber IED whose supervision of it is looked up. */

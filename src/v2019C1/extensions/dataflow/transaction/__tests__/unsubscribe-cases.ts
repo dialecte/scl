@@ -22,6 +22,7 @@ export type UnsubscribeResultIds = {
 	fcdas: string[]
 	dataSets: string[]
 	controlBlocks: string[]
+	paramRevs: { val: string; from: string; to: string }[]
 	confRevs: { controlBlock: string; from: string; to: string }[]
 }
 
@@ -43,6 +44,7 @@ const NOTHING: UnsubscribeResultIds = {
 	fcdas: [],
 	dataSets: [],
 	controlBlocks: [],
+	paramRevs: [],
 	confRevs: [],
 }
 
@@ -83,6 +85,11 @@ function idsOf(result: UnsubscribeResult): UnsubscribeResultIds {
 		fcdas: result.fcdas.map(idOf),
 		dataSets: result.dataSets.map(idOf),
 		controlBlocks: result.controlBlocks.map(idOf),
+		paramRevs: result.paramRevs.map((change) => ({
+			val: idOf(change.val),
+			from: change.from,
+			to: change.to,
+		})),
 		confRevs: result.confRevs.map((change) => ({
 			controlBlock: idOf(change.controlBlock),
 			from: change.from,
