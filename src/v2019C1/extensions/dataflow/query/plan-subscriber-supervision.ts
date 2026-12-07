@@ -50,8 +50,9 @@ export async function planSubscriberSupervision(
 	if (index.supervisionOf({ controlBlock, subscriber })) return { kind: 'none' }
 
 	const unassigned = index.freeOf({ subscriber, lnClass: kind.lnClass })
-	const free = await withoutTypeValue({ context, kind, candidates: unassigned })
-	const types = free.length > 0 ? await readValueTypes(context.query) : undefined
+	// the template's types, read once for both the type values and the settability
+	const types = unassigned.length > 0 ? await readValueTypes(context.query) : undefined
+	const free = types ? await withoutTypeValue({ context, kind, candidates: unassigned, types }) : []
 	const states = free.map((candidate) => ({
 		candidate,
 		state: types ? settabilityOf({ candidate, kind, types }) : ('absent' as const),
@@ -73,18 +74,19 @@ export async function planSubscriberSupervision(
 
 /**
  * The free logical nodes whose type gives the `setSrcRef` no value: a type giving it one gives it to every logical node
- * of the type, so those are not free. The types are read only when a logical node is free.
+ * of the type, so those are not free. The types given are those of the template, read once by the caller.
  */
 async function withoutTypeValue(params: {
 	context: PlanSubscriberSupervisionParams['context']
 	kind: SupervisionKind
 	candidates: readonly FreeSupervision[]
+	types: ValueTypes
 }): Promise<readonly FreeSupervision[]> {
-	const { context, kind, candidates } = params
-	if (candidates.length === 0) return candidates
+	const { context, kind, candidates, types } = params
 	const valuesByNode = await readTypeAttributeValues(context.query, {
 		nodes: candidates.map(({ node }) => ({ record: node.record, dataObject: kind.dataObject })),
 		attribute: SUPERVISION_REFERENCE_ATTRIBUTE,
+		types,
 	})
 	return candidates.filter(
 		({ node }) => !valuesByNode.get(node.record.id)?.some((value) => value.value?.trim()),
