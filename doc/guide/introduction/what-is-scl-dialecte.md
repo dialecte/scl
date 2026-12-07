@@ -29,6 +29,7 @@ import { createSclProject } from '@dialecte/scl/v2019C1'
 - Default-namespace attributes and elements use **bare** local names (`version`, `name`, `Substation`).
 - 6-100 and `xsi` names are **prefixed**: attributes such as `eIEC61850-6-100:version` and `xsi:type` (on polymorphic slots like `BodyContent`). This holds whether the record was imported or created, so you read and write them by the same name.
 - An element's namespace can depend on its **parent**: `Labels` is bare under `Substation`/`VoltageLevel`/`Bay` but `eIEC61850-6-100:Labels` under `DAS`/`DOS`/`SDS`. You always refer to it by the bare tag `Labels`; the correct namespace is applied automatically on serialization.
+- A 6-100 element sits under the parents its definition lists, or in an SCL `Private` whose `type` is `eIEC61850-6-100`, nowhere else: `SCL_DIALECTE_CONFIG` declares that `Private` as core's `wildcardHolders`. `tx.move` into a `Private` of another `type` or a vendor `Private` is refused (`INVALID_PARENT_CHILD`); the test helpers' schema assertions report 6-100 content in a `Private` of another `type` (`[containment]`). Import does not check placement.
 
 ### 2. Domain extensions
 

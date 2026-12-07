@@ -77,24 +77,22 @@ describe('a move - a moved 6-100 root is wrapped in an SCL Private, never a vend
 		expect(vendorPrivate?.children).toEqual([])
 	})
 
-	it('a variable moved inside a vendor Private (another namespace) → wrapped in a new SCL Private there, as under any element', async () => {
+	it('a variable moved inside a vendor Private (another namespace) → refused, the variable stays in its SCL Private', async () => {
 		const { source } = await createSclTestProject({ sourceXml: vendorPayloadXml })
-		await source.document.transaction(async function move(tx) {
-			await tx.any.move(
-				{ tagName: 'Variable', id: 'variable' },
-				{ parent: { tagName: 'Private', id: 'vendor-payload' } },
-			)
-		})
+		await expect(
+			source.document.transaction(async function move(tx) {
+				await tx.any.move(
+					{ tagName: 'Variable', id: 'variable' },
+					{ parent: { tagName: 'Private', id: 'vendor-payload' } },
+				)
+			}),
+		).rejects.toMatchObject({ cause: { key: 'INVALID_PARENT_CHILD' } })
 		const query = source.document.query as Core.Query<Config>
 		const variable = await query.getRecord({
 			tagName: 'Variable',
 			id: 'variable',
 		} as Scl.Ref<'Variable'>)
-		const holder = variable?.parent
-			? await query.getRecord(variable.parent as Scl.Ref<Scl.ElementsOf>)
-			: undefined
 
-		expect(holder?.namespace.uri).toBe(SCL_NAMESPACES.default.uri)
-		expect(holder?.parent?.id).toBe('vendor-payload')
+		expect(variable?.parent?.id).toBe('private-1')
 	})
 })

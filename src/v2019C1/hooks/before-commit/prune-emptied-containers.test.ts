@@ -183,14 +183,18 @@ async function deleteInOneTransaction({
 	return { assertOn: 'source' }
 }
 
+/** A function whose 6-100 wrapper holds a relation list, and whose tool's wrapper holds one setting of the tool. */
 const functionXml = /* xml */ `
-	<SCL ${ns} ${id}="root">
+	<SCL ${ns} xmlns:acme="http://example.com/acme" ${id}="root">
 		<Substation ${id}="substation" name="S1">
 			<Function ${id}="function" name="F1" uuid="uuid-f1">
-				<Private ${id}="tool-private" type="ACME">
+				<Private ${id}="private" type="eIEC61850-6-100">
 					<eIEC61850-6-100:PowerSystemRelations ${id}="relations">
 						<eIEC61850-6-100:PowerSystemRelation ${id}="psr1" name="PSR1" uuid="uuid-psr1" />
 					</eIEC61850-6-100:PowerSystemRelations>
+				</Private>
+				<Private ${id}="tool-private" type="ACME">
+					<acme:Setting ${id}="tool-setting" name="mode" />
 				</Private>
 			</Function>
 		</Substation>
@@ -207,16 +211,15 @@ const FUNCTION = { tagName: 'Function', id: 'function' } as const
 // What the transaction fills again, or what a tool holds, is not removed at the commit.
 describe('the commit leaves what is filled again, or a tool holds', () => {
 	const testCases: SclTest.TestCases<WriteCase> = {
-		"a tool's wrapper holding the list emptied stays, the list goes": {
+		"a tool's wrapper the transaction empties stays": {
 			sourceXml: functionXml,
-			write: deleteTheRelation,
-			expectedQueries: ['//default:Function/default:Private[@type="ACME"]'],
-			unexpectedQueries: ['//v2019C1:PowerSystemRelations'],
+			write: deleteTheToolSetting,
+			expectedQueries: ['//default:Function/default:Private[@type="ACME"][not(*)]'],
 		},
 		'a wrapper of the dialecte created and left empty goes': {
 			sourceXml: functionXml,
 			write: addAnEmptyWrapper,
-			unexpectedQueries: ['//default:Function/default:Private[@type="eIEC61850-6-100"]'],
+			unexpectedQueries: ['//default:Function/default:Private[@type="eIEC61850-6-100"][not(*)]'],
 		},
 		'a logical node created, its inputs emptied: the inputs go, its wrapper keeps the naming the commit writes':
 			{
@@ -248,8 +251,8 @@ async function writeInOneTransaction({
 	return { assertOn: 'source' }
 }
 
-async function deleteTheRelation(tx: Scl.Transaction): Promise<void> {
-	await tx.delete(RELATION_1)
+async function deleteTheToolSetting(tx: Scl.Transaction): Promise<void> {
+	await tx.any.delete({ tagName: 'Setting', id: 'tool-setting' })
 }
 
 async function addAnEmptyWrapper(tx: Scl.Transaction): Promise<void> {
