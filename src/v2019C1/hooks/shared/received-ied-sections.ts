@@ -1,3 +1,4 @@
+import { findTargetsByUuid } from './find-targets-by-uuid'
 import { recordOfOperation } from './operation-record'
 import { isOwnProjectIed } from './own-project'
 import { readUnheldParents } from './read-unheld-parents'
@@ -12,8 +13,6 @@ import {
 	LN_LINK_TAG,
 	LN_LINK_TARGET_TAGS,
 	LN_LINK_UUID_ATTRIBUTE,
-	ELEMENT_UUID_ATTRIBUTE,
-	UUID_TARGET_TAGS,
 } from './received-ied-sections.constants'
 
 import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
@@ -23,7 +22,6 @@ import type { FixedIed, FixedIeds } from './fixed-ied-writes.types'
 import type { GuardReads } from './guard-reads.types'
 import type {
 	ReceivedSection,
-	ReceivedUuidTarget,
 	SectionClimb,
 	SectionClimbLevel,
 	SectionClimbStep,
@@ -43,8 +41,8 @@ import type { AnyRawRecord } from '@dialecte/core'
  * LNode or ConnectedAP is judged as it stands and as each operation on it left it, so a link to a received IED made,
  * changed or undone is one: bound before or after. Reads: nothing when no record carries a tag of those parts; else
  * one read per level for the parents the operations do not hold, climbing only while a parent's tag may sit under an
- * LNode or ConnectedAP; and, for those not bound by name, one uuid lookup per tag and one ancestor read per level up
- * to their IED.
+ * LNode or ConnectedAP; and, for those not bound by name, one uuid lookup per tag over all their uuids, placed in their
+ * IED by the guard's IED section.
  */
 export async function readReceivedSections(params: {
 	/** The guard's reads over the reader: its query, and the received IEDs' records. */
@@ -231,33 +229,34 @@ async function readSectionOwners(params: {
 	}
 	const { owners, sought } = ownersByName({ versionsOf, received })
 	if (sought.length === 0) return owners
-	const targetOf = await readReceivedUuidTargets({ guard, received })
-	for (const entry of sought) {
-		if (owners.has(entry.root)) continue
-		const target = targetOf.get(entry.uuid)
-		if (target && entry.targetTagNames.includes(target.tagName)) owners.set(entry.root, target.ied)
-	}
+	const targets = await readReceivedUuidTargets({ guard, sought, received })
+	sought.forEach(function bindByUuid(entry, index) {
+		const ied = targets[index]
+		if (ied && !owners.has(entry.root)) owners.set(entry.root, ied)
+	})
 	return owners
 }
 
-/** The logical nodes and access points of the received IEDs, by their uuid, each with its IED: no read but the guard's. */
+/**
+ * The received IED holding the element each sought uuid names, `undefined` when it names none or one outside them: one
+ * uuid lookup per tag over every uuid sought ({@link findTargetsByUuid}), pending writes seen, and each element placed
+ * in its IED by the guard's IED section, with no ancestor read.
+ */
+// dialecte-allow duplicate-read: one lookup per tag over the sought uuids only; readLiveTargetUuids reads every target tag whole
 async function readReceivedUuidTargets(params: {
 	guard: GuardReads
+	sought: readonly SoughtBinding[]
 	received: FixedIeds
-}): Promise<Map<string, ReceivedUuidTarget>> {
-	const { guard, received } = params
-	const ieds = [...received.values()]
-	const contents = await Promise.all(ieds.map((ied) => guard.contentsOf(ied)))
-	const targetOf = new Map<string, ReceivedUuidTarget>()
-	ieds.forEach(function collectUuids(ied, index) {
-		for (const tagName of UUID_TARGET_TAGS) {
-			for (const record of contents[index]?.byTag.get(tagName) ?? []) {
-				const uuid = readAttribute({ record, name: ELEMENT_UUID_ATTRIBUTE, defaults: 'none' })
-				if (uuid) targetOf.set(uuid, { ied, tagName })
-			}
-		}
+}): Promise<(FixedIed | undefined)[]> {
+	const { guard, sought, received } = params
+	const found = await findTargetsByUuid(guard.query, { sought })
+	if (found.every((target) => target === undefined)) return found.map(() => undefined)
+	const section = await guard.iedSection()
+	return found.map(function receivedIedOf(target) {
+		if (!target) return undefined
+		const ied = section.ancestryOf(target.id).find((record) => record.tagName === IED_TAG)
+		return ied ? received.get(ied.id) : undefined
 	})
-	return targetOf
 }
 
 /**

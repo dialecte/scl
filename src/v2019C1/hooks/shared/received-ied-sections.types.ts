@@ -40,6 +40,3 @@ export type SectionClimbLevel = {
 
 /** The received IEDs the LNodes and ConnectedAPs name by name, and the uuids the others name, to look up. */
 export type SectionOwnersByName = { owners: Map<string, FixedIed>; sought: SoughtBinding[] }
-
-/** A logical node or access point of a received IED, as its uuid names it: its tag and its IED. */
-export type ReceivedUuidTarget = { ied: FixedIed; tagName: string }

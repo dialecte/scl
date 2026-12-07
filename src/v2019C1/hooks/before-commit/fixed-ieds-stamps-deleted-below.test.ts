@@ -18,7 +18,8 @@ describe('tx.cleanUp.commitPrune - the SCD stamp a delete deep below a Connected
 	}
 
 	const testCases: SclTest.TestCases<TestCase> = {
-		// gse-mac sits two levels below bcu1-connected-ap (Address, GSE), neither held by the transaction
+		// gse-mac sits two levels below bcu1-connected-ap (Address, GSE): the Address is held through its children-list
+		// update, only the GSE is read
 		"the MAC-Address of BCU1's GSE deleted (the Address and GSE stay) → BCU1 listed": {
 			sourceXml: aFixIedWithAGooseAddress,
 			write: async (tx) => {

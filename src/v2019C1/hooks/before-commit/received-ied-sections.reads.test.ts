@@ -243,11 +243,11 @@ runSclTestCases.withoutExport({
 	},
 })
 
-// The same LNode, read counted: X's logical nodes come from the guard's read of X's records, so no uuid lookup and no
-// ancestor read is made for the lnUuid.
+// The same LNode, read counted: its lnUuid is looked up once per tag tried (LN holds it), and X's XCBR1 is placed in X
+// by the guard's IED section (its root and one read below it), with no ancestor read and no read per received IED.
 runSclTestCases.withoutExport({
 	testCases: {
-		"an LNode named None created, its lnUuid naming X's XCBR1 → no uuid lookup, no ancestor read":
+		"an LNode named None created, its lnUuid naming X's XCBR1 → one uuid lookup, no ancestor read":
 			FIXTURE,
 	},
 	act: async ({ source }) => {
@@ -278,11 +278,12 @@ runSclTestCases.withoutExport({
 			writes: { pending: new Map(), gone: new Set() },
 		})
 		expect(result.refusals?.map((refusal) => refusal.key)).toEqual(['LNODE_BINDING_FIXED'])
-		// the received IEDs (and the Header), then F's and X's records, which the guard keeps for the commit
+		// the received IEDs (and the Header), the lnUuid among the LNs, then the IED section
 		expect(counting.calls().map((call) => call.method)).toEqual([
 			'findByAttributes',
 			'getRecordsByTagName',
-			'findDescendants',
+			'findByAttributes',
+			'getRecord',
 			'findDescendants',
 		])
 	},
