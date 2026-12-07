@@ -1,6 +1,9 @@
-<!-- Version 2 of the ICD of device P1, no uuid anywhere: data set DS1 holds only the XCBR1 Pos entry; GSESettings datSet Conf, ConfDataSet modify false: the system tool may not modify an existing data set. -->
+<!-- Version 2 of the ICD of device P1 (ACME), no uuid anywhere: configVersion 2; Q0XCBR1's settable "setting" and its
+     "fixed" value both 2 (were 1); PTRC1 dropped; PTOC1 gained; GGIO1 gained, reading the breaker by the object reference
+     TEMPLATELD0/Q0XCBR1.Pos.stVal (ObjRef, valImport true by its type); LGOS2 gained; LGOS1, DS1, gcb1 and the connection
+     unchanged. Its IED declares SupSubscription maxGo="3". -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="B" release="4">
-	<Header id="P1_ICD" version="1" revision="A"/>
+	<Header id="P1_ICD" version="2" revision="A"/>
 	<Communication>
 		<SubNetwork name="W1" type="8-MMS">
 			<ConnectedAP iedName="TEMPLATE" apName="AP1">
@@ -10,8 +13,8 @@
 			</ConnectedAP>
 		</SubNetwork>
 	</Communication>
-	<IED name="TEMPLATE" manufacturer="ACME" type="P1" configVersion="1">
-		<Services><ConfDataSet modify="false"/><GSESettings cbName="Fix" datSet="Conf" appID="Fix"/></Services>
+	<IED name="TEMPLATE" manufacturer="ACME" type="P1" configVersion="2">
+		<Services><ReportSettings datSet="Conf"/><GSESettings datSet="Conf"/><SMVSettings datSet="Conf"/><LogSettings datSet="Conf"/><SupSubscription maxGo="3"/></Services>
 		<AccessPoint name="AP1">
 			<Server>
 				<Authentication/>
@@ -22,12 +25,16 @@
 					</LN0>
 					<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="P1_XCBR">
 						<DOI name="Pos">
-							<DAI name="setting"><Val>1</Val></DAI>
-							<DAI name="fixed"><Val>1</Val></DAI>
+							<DAI name="setting"><Val>2</Val></DAI>
+							<DAI name="fixed"><Val>2</Val></DAI>
 						</DOI>
 					</LN>
-					<LN lnClass="PTRC" inst="1" lnType="P1_PTRC"/>
+					<LN lnClass="PTOC" inst="1" lnType="P1_PTOC"/>
 					<LN lnClass="LGOS" inst="1" lnType="P1_LGOS"/>
+					<LN lnClass="LGOS" inst="2" lnType="P1_LGOS"/>
+					<LN lnClass="GGIO" inst="1" lnType="P1_GGIO">
+						<DOI name="InRef1"><DAI name="setSrcRef"><Val>TEMPLATELD0/Q0XCBR1.Pos.stVal</Val></DAI></DOI>
+					</LN>
 				</LDevice>
 			</Server>
 		</AccessPoint>

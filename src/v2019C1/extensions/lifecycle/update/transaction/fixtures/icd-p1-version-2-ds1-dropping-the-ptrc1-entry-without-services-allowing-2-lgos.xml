@@ -1,4 +1,4 @@
-<!-- Version 2 of the ICD of device P1, no uuid anywhere and no Services: no control block names DS1, so ConfDataSet absent lets the existing data set be modified; DS1 holds only the XCBR1 Pos entry. -->
+<!-- Version 2 of the ICD of device P1, no uuid anywhere and no Services: every default holds, a GOOSE control block names DS1 so its datSet is Fix; DS1 holds only the XCBR1 Pos entry. Its IED declares SupSubscription maxGo="2", room for the project's own LGOS2. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="B" release="4">
 	<Header id="P1_ICD" version="1" revision="A"/>
 	<Communication>
@@ -11,12 +11,14 @@
 		</SubNetwork>
 	</Communication>
 	<IED name="TEMPLATE" manufacturer="ACME" type="P1" configVersion="1">
+		<Services><SupSubscription maxGo="2"/></Services>
 		<AccessPoint name="AP1">
 			<Server>
 				<Authentication/>
 				<LDevice inst="LD0">
 					<LN0 lnClass="LLN0" inst="" lnType="P1_LLN0">
 						<DataSet name="DS1"><FCDA ldInst="LD0" prefix="Q0" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST"/></DataSet>
+						<GSEControl name="gcb1" appID="gcb1" confRev="1" datSet="DS1"/>
 					</LN0>
 					<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="P1_XCBR">
 						<DOI name="Pos">

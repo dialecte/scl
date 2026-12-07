@@ -5,7 +5,7 @@ import revisedWithServices from '../../integration/ied/fixtures/isd-template-of-
 import withoutDisconnectorInput from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-revised-without-the-disconnector-input.xml?raw'
 import projectNorthWithSub1 from '../../integration/ied/fixtures/project-north-with-bcu1-and-sub1-subscribing-to-it.xml?raw'
 import projectNorth from '../../integration/ied/fixtures/project-north-with-bcu1-placed-from-the-template-first-revision.xml?raw'
-import icdVersion2 from '../../update/transaction/fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc.xml?raw'
+import icdVersion2Allowing3 from '../../update/transaction/fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc-allowing-3-lgos.xml?raw'
 import projectWestReadingOwnLgos from '../../update/transaction/fixtures/project-west-with-bay1-p1-reading-its-own-lgos2.xml?raw'
 import { assertOwnership } from './change-ownership.test-helpers'
 
@@ -22,8 +22,9 @@ describe('query.lifecycle.report - who owns the changes of an IED update', () =>
 	const testCases: SclTest.TestCases<OwnershipCase> = {
 		'a value changed and a logical node dropped that only its own IED reads, an ICD → the value and the logical node ied-tool, no flag':
 			{
-				// BAY1_P1's version 2 drops PTRC1, which only its own LGOS2 reads, and changes a value
-				sourceXml: icdVersion2,
+				// BAY1_P1's version 2 drops PTRC1, which only its own LGOS2 reads, and changes a value; its IED declares the
+				// SupSubscription that admits the project's LGOS2
+				sourceXml: icdVersion2Allowing3,
 				targetXml: projectWestReadingOwnLgos,
 				sourceFileName: 'P1.icd',
 				updates: 'bay1-p1',
@@ -42,6 +43,7 @@ describe('query.lifecycle.report - who owns the changes of an IED update', () =>
 					'added LN: ied-tool',
 					'added LN: ied-tool',
 					'added LN: ied-tool',
+					'added SupSubscription: ied-tool',
 					'added Val: ied-tool',
 					'modified IED: ied-tool',
 					'modified Val: ied-tool',

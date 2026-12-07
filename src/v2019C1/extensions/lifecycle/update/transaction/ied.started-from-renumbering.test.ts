@@ -1,3 +1,4 @@
+import icdVersion2Allowing3 from './fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc-allowing-3-lgos.xml?raw'
 import icdVersion2 from './fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc.xml?raw'
 import projectWestReadingItsLgos2 from './fixtures/project-west-with-bay1-p1-reading-its-own-lgos2.xml?raw'
 
@@ -66,7 +67,7 @@ describe('tx.lifecycle.apply - a logical node the project made giving way to one
 		'BAY1_P1 holding its own LGOS2 read by its GGIO9, version 2 gaining LGOS2 → the project s LGOS3 read as LGOS3, version 2 s LGOS2 under its own name':
 			{
 				// BAY1_P1's GGIO9 reads BAY1_P1LD0/LGOS2.Beh.stVal (ObjRef, valImport true); version 2 gains LGOS2
-				sourceXml: icdVersion2,
+				sourceXml: icdVersion2Allowing3,
 				targetXml: projectWestReadingItsLgos2,
 				expectedQueries: [
 					'//default:IED[@name="BAY1_P1"]//default:LDevice[@inst="LD0"]/default:LN[@lnClass="LGOS"][@inst="3"][@uuid="b1000000-0000-4000-8000-00000000000a"][not(@templateUuid)]',

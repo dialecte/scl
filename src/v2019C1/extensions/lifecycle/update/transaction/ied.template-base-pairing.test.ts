@@ -1,5 +1,7 @@
 import baseP1 from './fixtures/icd-p1-version-1-kept-with-the-uuids-bay1-p1-names.xml?raw'
+import icdVersion2Allowing3 from './fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc-allowing-3-lgos.xml?raw'
 import icdVersion2 from './fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc.xml?raw'
+import icdVersion2Lgos1BehAllowing2 from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value-allowing-2-lgos.xml?raw'
 import icdVersion2Lgos1Beh from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value.xml?raw'
 import projectWestDs1ReCreated from './fixtures/project-west-with-bay1-p1-ds1-re-created.xml?raw'
 import projectWestLgos1Sup from './fixtures/project-west-with-bay1-p1-lgos1-prefixed-sup.xml?raw'
@@ -59,7 +61,7 @@ describe('tx.lifecycle.apply - an IED update given its base, the project unchang
 		'version 2 gaining LGOS2, BAY1_P1 holding its own LGOS2, version 1 as its base → the project s LGOS renumbered LGOS3, version 2 s LGOS2 added under its own name':
 			{
 				// the project's LGOS2 (b1000000-...-000a) carries no templateUuid
-				sourceXml: icdVersion2,
+				sourceXml: icdVersion2Allowing3,
 				targetXml: projectWest,
 				expectedQueries: [
 					'//default:IED[@name="BAY1_P1"]//default:LDevice[@inst="LD0"]/default:LN[@lnClass="LGOS"][@inst="3"][@uuid="b1000000-0000-4000-8000-00000000000a"][not(@templateUuid)]',
@@ -78,7 +80,7 @@ describe('tx.lifecycle.apply - a logical node the project renamed, a new version
 		'LGOS1 prefixed SUP by the project, version 2 giving LGOS1 a Beh value, version 1 as its base → the value added under that LGOS1, no logical node added or removed':
 			{
 				// only LGOS1 differs between version 1 and version 2: a Beh value
-				sourceXml: icdVersion2Lgos1Beh,
+				sourceXml: icdVersion2Lgos1BehAllowing2,
 				targetXml: projectWestLgos1Sup,
 				expectedQueries: [
 					'//default:IED[@name="BAY1_P1"]//default:LDevice[@inst="LD0"]/default:LN[@lnClass="LGOS"][@uuid="b1000000-0000-4000-8000-000000000009"]/default:DOI[@name="Beh"]/default:DAI[@name="stVal"][default:Val="1"]',

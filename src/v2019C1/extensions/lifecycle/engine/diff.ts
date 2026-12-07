@@ -279,6 +279,8 @@ export async function diff(params: {
 		namesFollow,
 		matches: byKey.matches,
 		keepsSupervision: keepsSupervision({ supervision: diffPolicy.supervision, removalBase }),
+		targetQuery,
+		typeComparison,
 	})
 	// a fork of the file itself: the re-target scope the update holds, read once at its entry
 	const retargetUuids = 'holds' in removalBase ? removalBase.holds : undefined
@@ -350,8 +352,10 @@ export async function diff(params: {
 	const grouped = groupDeletedDataReferrers({ root, scopePrefix: instanceTree.id, referrers })
 	// a move into an added parent waits for it, a removal of what a moved element sits in waits for the move
 	const groups = linkMoveDependencies({ groups: grouped.groups, instanceTree })
+	const findings = valueOwnership.supervision.findings
 	return {
-		root: grouped.root,
+		root:
+			findings.length > 0 ? { ...grouped.root, supervisionFindings: [...findings] } : grouped.root,
 		groups,
 		summary: summarize(grouped.root, ...grouped.items),
 		keyPairings: byKey,
@@ -627,6 +631,23 @@ async function diffMatched(params: {
 		if (omit?.includes(instanceChild.tagName)) continue
 		const lineage = readAttribute({ record: instanceChild, name: matchKey, defaults: 'none' })
 		const isEntry = entryOfDataSet({ child: instanceChild, dataSet: sourceNode })
+		// the device's supervision limits: a logical node the project made that they do not admit goes, whatever the
+		// decisions; the last one of a category they keep stays the project's
+		const refusal = params.valueOwnership.supervision.refused.get(instanceChild.id)
+		if (refusal) {
+			children.push({ ...removedNode(instanceChild), reason: refusal, forced: true })
+			continue
+		}
+		if (params.valueOwnership.supervision.keptLast.has(instanceChild.id)) {
+			pushInstanceOnly({
+				node: instanceChild,
+				out: children,
+				policy: params.diffPolicy,
+				mayBeTemplates: false,
+				reason: 'supervision',
+			})
+			continue
+		}
 		// a data set the device fixes is the newer version's: an entry it no longer holds goes
 		if (isEntry && entryRule) {
 			children.push({ ...removedNode(instanceChild), reason: entryRule, forced: true })

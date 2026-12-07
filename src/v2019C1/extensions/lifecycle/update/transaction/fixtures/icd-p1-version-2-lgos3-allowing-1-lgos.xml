@@ -1,4 +1,4 @@
-<!-- Version 2 of the ICD of device P1, carrying the uuids of version 1: data set DS1 holds the XCBR1 Pos stVal and XCBR1 Pos q entries (the PTRC1 Beh entry of version 1 is replaced), gcb1 at confRev 20001; GSESettings datSet Fix. -->
+<!-- Version 2 of the ICD of device P1, no uuid anywhere: only LGOS1 gains a Beh value; everything else as version 1. Its IED declares SupSubscription maxGo="1". Its supervision logical node is the LGOS3, not an LGOS1. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="B" release="4">
 	<Header id="P1_ICD" version="1" revision="A"/>
 	<Communication>
@@ -10,24 +10,24 @@
 			</ConnectedAP>
 		</SubNetwork>
 	</Communication>
-	<IED name="TEMPLATE" manufacturer="ACME" type="P1" configVersion="1" uuid="a2000000-0000-4000-8000-000000000001">
-		<Services><GSESettings cbName="Fix" datSet="Fix" appID="Fix"/></Services>
-		<AccessPoint name="AP1" uuid="a1000000-0000-4000-8000-000000000002">
+	<IED name="TEMPLATE" manufacturer="ACME" type="P1" configVersion="1">
+		<Services><SupSubscription maxGo="1"/></Services>
+		<AccessPoint name="AP1">
 			<Server>
 				<Authentication/>
-				<LDevice inst="LD0" uuid="a1000000-0000-4000-8000-000000000003">
-					<LN0 lnClass="LLN0" inst="" lnType="P1_LLN0" uuid="a1000000-0000-4000-8000-000000000004">
-						<DataSet name="DS1" uuid="a1000000-0000-4000-8000-000000000005"><FCDA ldInst="LD0" prefix="Q0" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST"/><FCDA ldInst="LD0" prefix="Q0" lnClass="XCBR" lnInst="1" doName="Pos" daName="q" fc="ST"/></DataSet>
-						<GSEControl name="gcb1" appID="gcb1" confRev="20001" datSet="DS1" uuid="a1000000-0000-4000-8000-000000000006"/>
+				<LDevice inst="LD0">
+					<LN0 lnClass="LLN0" inst="" lnType="P1_LLN0">
+						<DataSet name="DS1"><FCDA ldInst="LD0" prefix="Q0" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST"/></DataSet>
+						<GSEControl name="gcb1" appID="gcb1" confRev="1" datSet="DS1"/>
 					</LN0>
-					<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="P1_XCBR" uuid="a1000000-0000-4000-8000-000000000007">
+					<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="P1_XCBR">
 						<DOI name="Pos">
 							<DAI name="setting"><Val>1</Val></DAI>
 							<DAI name="fixed"><Val>1</Val></DAI>
 						</DOI>
 					</LN>
-					<LN lnClass="PTRC" inst="1" lnType="P1_PTRC" uuid="a1000000-0000-4000-8000-000000000008"/>
-					<LN lnClass="LGOS" inst="1" lnType="P1_LGOS" uuid="a1000000-0000-4000-8000-000000000009"/>
+					<LN lnClass="PTRC" inst="1" lnType="P1_PTRC"/>
+					<LN lnClass="LGOS" inst="3" lnType="P1_LGOS"><DOI name="Beh"><DAI name="stVal"><Val>1</Val></DAI></DOI></LN>
 				</LDevice>
 			</Server>
 		</AccessPoint>

@@ -4,7 +4,7 @@ import baseP1UnboundInput from './fixtures/icd-p1-version-1-ptrc1-holding-an-unb
 import baseP1WithoutIdentity from './fixtures/icd-p1-version-1-without-manufacturer-and-type.xml?raw'
 import icdVersion2Ds1Fcda from './fixtures/icd-p1-version-2-ds1-gaining-an-fcda.xml?raw'
 import icdVersion2 from './fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc.xml?raw'
-import icdVersion2Uuids from './fixtures/icd-p1-version-2-keeping-the-uuids-of-version-1.xml?raw'
+import icdVersion2UuidsAllowing3 from './fixtures/icd-p1-version-2-keeping-the-uuids-of-version-1-allowing-3-lgos.xml?raw'
 import icdVersion2Lgos1Beh from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value.xml?raw'
 import icdVersion2WithoutIdentity from './fixtures/icd-p1-version-2-without-manufacturer-and-type.xml?raw'
 import projectWestDeletedDs1 from './fixtures/project-west-with-bay1-p1-having-deleted-ds1-and-gcb1.xml?raw'
@@ -260,7 +260,8 @@ describe('tx.lifecycle.apply - a logical node the project made holding the key o
 	const testCases: SclTest.TestCases<BranchCase> = {
 		'version 2 gaining LGOS2 carrying a uuid, BAY1_P1 holding its own LGOS2 → the project s LGOS renumbered LGOS3, the version s LGOS2 added':
 			{
-				sourceXml: icdVersion2Uuids,
+				// version 2 keeps the uuids of version 1 and gains LGOS2; its IED declares maxGo 3, room for the project's own LGOS
+				sourceXml: icdVersion2UuidsAllowing3,
 				targetXml: projectWest,
 				baseXml: baseP1,
 				expectedQueries: [

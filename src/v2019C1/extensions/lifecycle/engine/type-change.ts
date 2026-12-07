@@ -60,6 +60,35 @@ export async function typeChangesOf(
 	return changes
 }
 
+/**
+ * Whether the type of `tagName` the template names by `sourceId` and the one the project names by `instanceId` hold the
+ * same content (see `typeChangesOf`): an equal type under another id is the same type, another type under the same id is
+ * not. False when either document lacks the type.
+ */
+export async function sameTypeAcross(
+	sourceQuery: Core.Query<Config>,
+	params: {
+		targetQuery: Core.Query<Config>
+		tagName: string
+		sourceId: string
+		instanceId: string
+		comparison: TypeComparison
+	},
+): Promise<boolean> {
+	const { targetQuery, tagName, comparison } = params
+	const templateType = await signatureOf(sourceQuery, {
+		side: comparison.source,
+		tagName,
+		id: params.sourceId,
+	})
+	const instanceType = await signatureOf(targetQuery, {
+		side: comparison.target,
+		tagName,
+		id: params.instanceId,
+	})
+	return templateType !== undefined && templateType === instanceType
+}
+
 /** The types of a tag a document holds, by id, read once per comparison side (the first of an id kept). */
 async function typeRecordsOf(
 	query: Core.Query<Config>,

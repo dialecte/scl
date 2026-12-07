@@ -47,6 +47,7 @@ export function collectReportWarnings(report: DiffReport): ReportWarning[] {
 		...notPlaced,
 		...referencesNotPlacedOf(report),
 		...report.instances.flatMap(deviceIdentityWarnings),
+		...report.instances.flatMap(supervisionWarnings),
 	]
 }
 
@@ -71,6 +72,32 @@ function deviceIdentityWarnings(instance: ReportInstance): ReportWarning[] {
 			...(type ? { type } : {}),
 		},
 	]
+}
+
+/**
+ * The warnings of the device's supervision limits, one per category: the findings the engine read on the instance's IED,
+ * told against the IED the update changes.
+ */
+function supervisionWarnings(instance: ReportInstance): ReportWarning[] {
+	const { tree } = instance
+	if (!tree.instanceRef) return []
+	const ied = tree.instanceRef
+	return (tree.supervisionFindings ?? []).map(function warnOf(finding): ReportWarning {
+		return finding.kind === 'over-max'
+			? {
+					code: 'supervision-over-max',
+					instance: ied,
+					lnClass: finding.lnClass,
+					maximum: finding.maximum,
+					written: finding.written,
+				}
+			: {
+					code: 'supervision-last-removed',
+					instance: ied,
+					lnClass: finding.lnClass,
+					logicalNode: finding.logicalNode,
+				}
+	})
 }
 
 /** A field naming the device the IED node's attribute changes list, as the project holds it and as the file does. */
