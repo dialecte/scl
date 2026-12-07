@@ -8,6 +8,7 @@ import icdLgos1Allowing1 from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-v
 import icdLgos1Allowing2 from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value-allowing-2-lgos.xml?raw'
 import icdLgos1 from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value.xml?raw'
 import icdLgos1TwoAccessPoints from './fixtures/icd-p1-version-2-lgos1-in-two-access-points-allowing-2-lgos.xml?raw'
+import icdLgos1TwoAccessPointsApLimits from './fixtures/icd-p1-version-2-lgos1-in-two-access-points-declaring-max-go-3-and-1.xml?raw'
 import icdLgos1TypeB from './fixtures/icd-p1-version-2-lgos1-of-type-p1-lgos-b-allowing-2-lgos.xml?raw'
 import icdLgos1Renamed from './fixtures/icd-p1-version-2-lgos1-of-type-p1-lgos-renamed-allowing-2-lgos.xml?raw'
 import icdLgos3Allowing1 from './fixtures/icd-p1-version-2-lgos3-allowing-1-lgos.xml?raw'
@@ -138,6 +139,16 @@ describe('tx.lifecycle.apply - the supervision logical nodes the IED allows the 
 				targetXml: projectTwoAccessPoints,
 				expectedSupervision: ['removed supervision-over-max', 'removed supervision-over-max'],
 				expectedWarnings: ['supervision-over-max LGOS 2 2'],
+				expectedQueries: [LGOS_COUNT_TWO_IN_IED],
+			},
+		// no SupSubscription at the IED: the access points declare maxGo 3 and 1, the lowest applies, so the file's two
+		// LGOS (one per access point) pass it and both own LGOS2 go
+		'no IED-level SupSubscription, two access points declaring maxGo 3 and 1 → the lowest applies, both own removed, one warning':
+			{
+				sourceXml: icdLgos1TwoAccessPointsApLimits,
+				targetXml: projectTwoAccessPoints,
+				expectedSupervision: ['removed supervision-over-max', 'removed supervision-over-max'],
+				expectedWarnings: ['supervision-over-max LGOS 1 2'],
 				expectedQueries: [LGOS_COUNT_TWO_IN_IED],
 			},
 		// keep-project, maxGo 1, the file holding an LGOS3: the file's one fills the maximum, the kept LGOS1 and the own
