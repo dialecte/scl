@@ -9,7 +9,7 @@ export type SupervisionPlan =
 	/** A report control block has none, or the subscriber supervises the control block already. */
 	| { kind: 'none' }
 	/** The one free supervising logical node the system tool may write: `reference` goes into its `setSrcRef`. */
-	| { kind: 'assign'; free: FreeSupervision; reference: string }
+	| { kind: 'assign'; free: FreeSupervision; reference: string; dataObject: string }
 	/** Not assigned: left to `implement`, with the reason. */
 	| { kind: 'left'; left: SubscribeSupervisionLeft }
 

@@ -369,16 +369,19 @@ also clears the data an `ExtRef` names.
   when the publisher's logical device has an `ldName`, else `<publisher IED name><inst>/LLN0.<name>` (the subscriber's
   own names play no part). A logical node is free when it holds a `GoCBRef` / `SvCBRef` with a `setSrcRef` that holds no
   value (absent or empty) and the system tool may write it: its `valKind` (the `DAI`'s, else the `DA` of its type, else
-  `Set`) is `Set`, or its `valImport` is true. A data object or `setSrcRef` that is missing is never created. Only the
+  `Set`) is `Set`, or its `valImport` is true. A logical node that lacks the data object, or its `setSrcRef`, is free too when its type holds it and the
+  type's `setSrcRef` may be written (the same rule on the type's `valKind` and `valImport`): the write creates the data
+  object and the `setSrcRef` instance. A type without it makes the logical node not free. Only the
   subscriber IED's logical nodes count, never the publisher's. A supervision of the control block by the subscriber
   already, in any of its logical nodes, writes nothing, whatever others are free; a report control block has none.
   Not assigned, nothing written, and listed in `supervisions.leftToImplement` as `{ subscriber, controlBlock,
   category: 'LGOS' | 'LSVS', why, candidates }` for `implement` to settle: `none-free` (no free logical node),
-  `several-free` (the choice is not made here, `candidates` are the free logical nodes) or `not-settable` (the only free
-  ones are read-only, `candidates` are those). Writing the value changes a parameter (`setSrcRef` is a setting), so the
+  `several-free` (the choice is not made here, `candidates` are the free logical nodes), `not-settable` (the only free
+  ones are read-only, `candidates` are those) or `no-reference` (the control block has no name or place to refer to it by). Writing the value changes a parameter (`setSrcRef` is a setting), so the
   `paramRev` of the name plate of the logical node and of the `LN0` of its logical device is raised by 10000, as for
-  any change made in a configuration file, once per call and only where the name plate states a whole-number revision
-  (`supervisions.paramRevs` lists them). An `ExtRef` already bound to the control block gets no supervision afterwards.
+  any change made in a configuration file, once per call and only where the logical node states a whole-number revision: its instance's `paramRev` value, else
+  the value its type gives, in which case the instance takes the `NamPlt` data object, the `paramRev` data attribute and
+  the raised value it lacks (`supervisions.paramRevs` lists them). An `ExtRef` already bound to the control block gets no supervision afterwards.
   The subscriber IED is never `fix` here: it is refused, as the rest of the verb.
 
 A refusal is `DATAFLOW_SUBSCRIBE_REFUSED` with `meta: { reason, extRef }`, nothing written:

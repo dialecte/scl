@@ -3,8 +3,10 @@ import emptyValue from './fixtures/subscribe/subscribe-supervision-empty-value.x
 import imported from './fixtures/subscribe/subscribe-supervision-imported.xml?raw'
 import ldName from './fixtures/subscribe/subscribe-supervision-ldname.xml?raw'
 import noNamePlate from './fixtures/subscribe/subscribe-supervision-no-name-plate.xml?raw'
+import noObject from './fixtures/subscribe/subscribe-supervision-no-object.xml?raw'
 import noReference from './fixtures/subscribe/subscribe-supervision-no-reference.xml?raw'
 import none from './fixtures/subscribe/subscribe-supervision-none.xml?raw'
+import notInType from './fixtures/subscribe/subscribe-supervision-not-in-type.xml?raw'
 import oneSettable from './fixtures/subscribe/subscribe-supervision-one-settable.xml?raw'
 import publisherOnly from './fixtures/subscribe/subscribe-supervision-publisher-only.xml?raw'
 import readOnlyType from './fixtures/subscribe/subscribe-supervision-read-only-type.xml?raw'
@@ -14,6 +16,9 @@ import supervised from './fixtures/subscribe/subscribe-supervision-supervised.xm
 import sv from './fixtures/subscribe/subscribe-supervision-sv.xml?raw'
 import taken from './fixtures/subscribe/subscribe-supervision-taken.xml?raw'
 import twoFree from './fixtures/subscribe/subscribe-supervision-two-free.xml?raw'
+import typeParamRevNoAttribute from './fixtures/subscribe/subscribe-supervision-type-param-rev-no-attribute.xml?raw'
+import typeParamRev from './fixtures/subscribe/subscribe-supervision-type-param-rev.xml?raw'
+import unnamed from './fixtures/subscribe/subscribe-supervision-unnamed.xml?raw'
 import supervision from './fixtures/subscribe/subscribe-supervision.xml?raw'
 
 import { describe } from 'vitest'
@@ -176,8 +181,36 @@ describe('subscribe - the supervision of the subscriber', () => {
 				supervisions: { leftToImplement: [{ category: 'LGOS', why: 'none-free', candidates: [] }] },
 			},
 		},
-		'the LGOS of S has no setSrcRef → it is not free, nothing is created': {
-			sourceXml: noReference,
+		// the LGOS holds its GoCBRef data object without a setSrcRef: its type has one
+		'the LGOS of S holds a GoCBRef but no setSrcRef, its type has one → the setSrcRef is created with the value':
+			{
+				sourceXml: noReference,
+				extRef: 'ext-general',
+				controlBlock: GCB,
+				withCompanions: false,
+				result: {
+					bound: ['ext-general'],
+					registrations: [...REGISTERED],
+				},
+				expectedQueries: [`${REFERENCE('1')}/default:Val[.="PLD0/LLN0.gcb"]`],
+				unexpectedQueries: [`${SUPERVISING('1')}/default:DOI[@name="GoCBRef"][2]`],
+			},
+		// the LGOS holds no GoCBRef at all: its type has one
+		'the LGOS of S holds no GoCBRef, its type has one → the data object and its setSrcRef are created with the value':
+			{
+				sourceXml: noObject,
+				extRef: 'ext-general',
+				controlBlock: GCB,
+				withCompanions: false,
+				result: {
+					bound: ['ext-general'],
+					registrations: [...REGISTERED],
+				},
+				expectedQueries: [`${REFERENCE('1')}/default:Val[.="PLD0/LLN0.gcb"]`],
+			},
+		// the LGOS holds no GoCBRef and its type has none either
+		'the LGOS of S holds no GoCBRef and its type has none → not free, nothing is created': {
+			sourceXml: notInType,
 			extRef: 'ext-general',
 			controlBlock: GCB,
 			withCompanions: false,
@@ -186,7 +219,48 @@ describe('subscribe - the supervision of the subscriber', () => {
 				registrations: [...REGISTERED],
 				supervisions: { leftToImplement: [{ category: 'LGOS', why: 'none-free', candidates: [] }] },
 			},
-			unexpectedQueries: [`${SUBSCRIBER}//default:DAI[@name="setSrcRef"]`],
+			unexpectedQueries: [`${SUPERVISING('1')}/default:DOI[@name="GoCBRef"]`],
+		},
+		// the name plate is only in the types: LN0 and LGOS state no paramRev themselves, the type gives 5
+		'the revision is only in the type of the logical nodes → the name plate is created with the value raised by 10000':
+			{
+				sourceXml: typeParamRev,
+				extRef: 'ext-general',
+				controlBlock: GCB,
+				withCompanions: false,
+				result: {
+					bound: ['ext-general'],
+					registrations: [...REGISTERED],
+				},
+				expectedQueries: [LN0_REVISION('10005'), LGOS_REVISION('1', '10005')],
+			},
+		// LN0 holds a NamPlt data object without paramRev, the type gives 5
+		'the LN0 holds a NamPlt without paramRev, the type gives 5 → the paramRev is created in that NamPlt':
+			{
+				sourceXml: typeParamRevNoAttribute,
+				extRef: 'ext-general',
+				controlBlock: GCB,
+				withCompanions: false,
+				result: {
+					bound: ['ext-general'],
+					registrations: [...REGISTERED],
+				},
+				expectedQueries: [LN0_REVISION('10005')],
+				unexpectedQueries: [`${SUBSCRIBER}//default:LN0/default:DOI[@name="NamPlt"][2]`],
+			},
+		// the control block of P has an empty name (S is registered on it already): nothing to refer to it by
+		'the control block has no name to refer to → listed as having no reference, nothing written': {
+			sourceXml: unnamed,
+			extRef: 'ext-general',
+			controlBlock: GCB,
+			withCompanions: false,
+			result: {
+				bound: ['ext-general'],
+				supervisions: {
+					leftToImplement: [{ category: 'LGOS', why: 'no-reference', candidates: [] }],
+				},
+			},
+			unexpectedQueries: [ANY_REFERENCE_VALUE],
 		},
 		'gcb is supervised by an LGOS of S already, another LGOS is free → nothing written, nothing listed':
 			{

@@ -45,22 +45,21 @@ export async function readSupervisionIndex(params: {
 		supervising,
 	})
 
+	for (const { key, free: unassigned } of freeSupervisionsOf({
+		supervising,
+		dataObjects,
+		references,
+		valuesOfEach,
+	})) {
+		free.set(key, [...(free.get(key) ?? []), unassigned])
+	}
+
 	let position = 0
 	for (let referenceIndex = 0; referenceIndex < references.length; referenceIndex++) {
 		const reference = references[referenceIndex]
 		const dataObject = dataObjects[reference.parent]
 		const { node, kind } = supervising[dataObject.parent]
 		const values = valuesOfEach[referenceIndex] ?? []
-		const unassigned = freeSupervisionOf({
-			node,
-			doi: dataObject.child,
-			dai: reference.child,
-			values,
-		})
-		if (unassigned) {
-			const key = freeKey({ iedId: node.ied.id, lnClass: kind.lnClass })
-			free.set(key, [...(free.get(key) ?? []), unassigned])
-		}
 		for (const value of values) {
 			const key = supervisionKey({
 				iedId: node.ied.id,
@@ -256,22 +255,37 @@ async function readSupervisingReferences(params: {
 	return { dataObjects, references, valuesOfEach }
 }
 
-/** The supervising logical node as free when its `setSrcRef` holds no value (no `Val`, or only empty ones). */
-function freeSupervisionOf(params: {
-	node: IedNode<'LN' | 'LN0'>
-	doi: Core.AnyTrackedRecord
-	dai: Core.AnyTrackedRecord
-	values: readonly Core.AnyTrackedRecord[]
-}): FreeSupervision | undefined {
-	const { node, doi, dai, values } = params
-	if (values.some((value) => value.value?.trim())) return undefined
-	const emptyVal = values[0] && { tagName: 'Val' as const, id: values[0].id }
-	return {
-		node,
-		doi: { tagName: 'DOI', id: doi.id },
-		dai,
-		...(emptyVal ? { emptyVal } : {}),
-	}
+/**
+ * The supervising logical nodes whose `setSrcRef` holds no value, in document order: one without the data object, one
+ * with it but without `setSrcRef`, and each `setSrcRef` holding no `Val` or only empty ones.
+ */
+function freeSupervisionsOf(params: {
+	supervising: readonly { node: IedNode<'LN' | 'LN0'>; kind: SupervisionKind }[]
+	dataObjects: readonly { parent: number; child: Core.AnyTrackedRecord }[]
+	references: readonly { parent: number; child: Core.AnyTrackedRecord }[]
+	valuesOfEach: readonly (readonly Core.AnyTrackedRecord[])[]
+}): { key: string; free: FreeSupervision }[] {
+	const { supervising, dataObjects, references, valuesOfEach } = params
+	return supervising.flatMap(({ node, kind }, index) => {
+		const key = freeKey({ iedId: node.ied.id, lnClass: kind.lnClass })
+		const own = dataObjects.filter((dataObject) => dataObject.parent === index)
+		if (own.length === 0) return [{ key, free: { node } }]
+		return own.flatMap((dataObject) => {
+			const doi = { tagName: 'DOI' as const, id: dataObject.child.id }
+			const held = references.flatMap((reference, referenceIndex) =>
+				dataObjects[reference.parent] === dataObject ? [{ reference, referenceIndex }] : [],
+			)
+			if (held.length === 0) return [{ key, free: { node, doi } }]
+			return held.flatMap(({ reference, referenceIndex }) => {
+				const values = valuesOfEach[referenceIndex] ?? []
+				if (values.some((value) => value.value?.trim())) return []
+				const emptyVal = values[0] && { tagName: 'Val' as const, id: values[0].id }
+				return [
+					{ key, free: { node, doi, dai: reference.child, ...(emptyVal ? { emptyVal } : {}) } },
+				]
+			})
+		})
+	})
 }
 
 /** The key of the free supervisions of an IED and a class. */

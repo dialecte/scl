@@ -16,12 +16,16 @@ export type SupervisionIndex = {
 	freeOf: (params: { subscriber: Scl.Ref<'IED'>; lnClass: string }) => readonly FreeSupervision[]
 }
 
-/** A supervising logical node whose `setSrcRef` holds no value: where a reference to a control block can be written. */
+/**
+ * A supervising logical node whose `setSrcRef` holds no value: where a reference to a control block can be written.
+ * The data object and its `setSrcRef` are those the logical node holds; a missing one is left for the type to tell.
+ */
 export type FreeSupervision = {
 	node: IedNode<'LN' | 'LN0'>
-	doi: Scl.Ref<'DOI'>
-	/** The `setSrcRef` data attribute instance as read: its `valKind` and `valImport` tell whether it may be written. */
-	dai: AnyTrackedRecord
+	/** The supervising data object it holds, when it holds one. */
+	doi?: Scl.Ref<'DOI'>
+	/** The `setSrcRef` data attribute instance as read, when it holds one: its `valKind` and `valImport` tell whether it may be written. */
+	dai?: AnyTrackedRecord
 	/** The empty `Val` it holds, when it has one. */
 	emptyVal?: Scl.Ref<'Val'>
 }
