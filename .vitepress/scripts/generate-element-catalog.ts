@@ -1,15 +1,16 @@
 /**
  * Generates doc/v2019C1/api/elements.md from the definition source-of-truth.
  *
- * Run:  npx tsx scripts/generate-element-catalog.ts
+ * Run:  npm run doc:generate
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { ELEMENT_NAMES, CHILDREN, PARENTS, DEFINITION } from '../../src/v2019C1/definition/index'
+import { DIAGRAMS, GITHUB_BASE } from './generate-element-catalog.constants'
 
-const GITHUB_BASE = 'https://github.com/dialecte/scl/blob/main/src/v2019C1/definition'
+import type { DiagramConfig } from './generate-element-catalog.types'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -139,253 +140,6 @@ function buildDomainGroups(): DomainGroup[] {
 // Mermaid diagrams - fully data-driven from CHILDREN/PARENTS/DEFINITION
 // ---------------------------------------------------------------------------
 
-/** Style definition for a category of nodes in a diagram. */
-interface CategoryStyle {
-	fill: string
-	stroke: string
-	color: string
-	edgeColor: string
-	label: string
-}
-
-/** Configuration for a single mermaid diagram. */
-interface DiagramConfig {
-	title: string
-	categories: Record<string, CategoryStyle>
-	/** Assign each element to a category. Unlisted elements are excluded. */
-	elementCategory: Record<string, string>
-	/** Elements excluded from edges (too many parents). Noted textually. */
-	sharedChildren?: string[]
-	note?: string
-	/** Dashed reference edges (source -> target). */
-	referenceEdges?: Record<string, string>
-}
-
-const DIAGRAMS: DiagramConfig[] = [
-	{
-		title: 'Substation hierarchy',
-		categories: {
-			root: {
-				fill: '#4a6fa5',
-				stroke: '#2d4a7a',
-				color: '#fff',
-				edgeColor: '#8aadd4',
-				label: 'root',
-			},
-			topo: {
-				fill: '#5b9bd5',
-				stroke: '#3a7cc0',
-				color: '#fff',
-				edgeColor: '#9dcaec',
-				label: 'topology containers',
-			},
-			equip: {
-				fill: '#70ad47',
-				stroke: '#4e8830',
-				color: '#fff',
-				edgeColor: '#a3cf82',
-				label: 'primary equipment',
-			},
-			func: {
-				fill: '#ed7d31',
-				stroke: '#c65d1a',
-				color: '#fff',
-				edgeColor: '#f4aa74',
-				label: 'functional model',
-			},
-		},
-		elementCategory: {
-			SCL: 'root',
-			Substation: 'topo',
-			VoltageLevel: 'topo',
-			Bay: 'topo',
-			Line: 'topo',
-			Process: 'topo',
-			PowerTransformer: 'equip',
-			TransformerWinding: 'equip',
-			ConductingEquipment: 'equip',
-			GeneralEquipment: 'equip',
-			SubEquipment: 'equip',
-			TapChanger: 'equip',
-			NeutralPoint: 'equip',
-			ConnectivityNode: 'equip',
-			Terminal: 'equip',
-			Function: 'func',
-			SubFunction: 'func',
-			EqFunction: 'func',
-			EqSubFunction: 'func',
-		},
-		sharedChildren: ['LNode', 'Text', 'Private', 'Labels', 'GeneralEquipment'],
-		note: '**Shared children not shown:** `LNode` and `GeneralEquipment` can appear under almost every topology container and equipment element. See the element table below for full parent lists.',
-	},
-	{
-		title: 'IED / Server stack',
-		categories: {
-			root: {
-				fill: '#4a6fa5',
-				stroke: '#2d4a7a',
-				color: '#fff',
-				edgeColor: '#8aadd4',
-				label: 'IED root',
-			},
-			srv: {
-				fill: '#5b9bd5',
-				stroke: '#3a7cc0',
-				color: '#fff',
-				edgeColor: '#9dcaec',
-				label: 'server path',
-			},
-			ln: {
-				fill: '#70ad47',
-				stroke: '#4e8830',
-				color: '#fff',
-				edgeColor: '#a3cf82',
-				label: 'logical nodes',
-			},
-			ctrl: {
-				fill: '#ed7d31',
-				stroke: '#c65d1a',
-				color: '#fff',
-				edgeColor: '#f4aa74',
-				label: 'control blocks',
-			},
-			data: {
-				fill: '#ffc000',
-				stroke: '#d4a000',
-				color: '#333',
-				edgeColor: '#ffd966',
-				label: 'data model',
-			},
-			io: {
-				fill: '#7f7f7f',
-				stroke: '#5a5a5a',
-				color: '#fff',
-				edgeColor: '#b3b3b3',
-				label: 'inputs/outputs',
-			},
-		},
-		elementCategory: {
-			IED: 'root',
-			AccessPoint: 'srv',
-			Server: 'srv',
-			ServerAt: 'srv',
-			LDevice: 'srv',
-			LN0: 'ln',
-			LN: 'ln',
-			ReportControl: 'ctrl',
-			LogControl: 'ctrl',
-			GSEControl: 'ctrl',
-			SampledValueControl: 'ctrl',
-			SettingControl: 'ctrl',
-			DataSet: 'data',
-			FCDA: 'data',
-			DOI: 'data',
-			SDI: 'data',
-			DAI: 'data',
-			Inputs: 'io',
-			ExtRef: 'io',
-			Outputs: 'io',
-			Log: 'io',
-		},
-		sharedChildren: ['Text', 'Private', 'Labels'],
-	},
-	{
-		title: 'Communication network',
-		categories: {
-			root: {
-				fill: '#4a6fa5',
-				stroke: '#2d4a7a',
-				color: '#fff',
-				edgeColor: '#8aadd4',
-				label: 'root',
-			},
-			net: {
-				fill: '#5b9bd5',
-				stroke: '#3a7cc0',
-				color: '#fff',
-				edgeColor: '#9dcaec',
-				label: 'network',
-			},
-			proto: {
-				fill: '#70ad47',
-				stroke: '#4e8830',
-				color: '#fff',
-				edgeColor: '#a3cf82',
-				label: 'protocol',
-			},
-			addr: {
-				fill: '#ffc000',
-				stroke: '#d4a000',
-				color: '#333',
-				edgeColor: '#ffd966',
-				label: 'addressing',
-			},
-		},
-		elementCategory: {
-			Communication: 'root',
-			SubNetwork: 'net',
-			ConnectedAP: 'net',
-			BitRate: 'net',
-			GSE: 'proto',
-			SMV: 'proto',
-			PhysConn: 'proto',
-			Address: 'addr',
-			P: 'addr',
-		},
-		sharedChildren: ['Text', 'Private'],
-	},
-	{
-		title: 'Data type templates',
-		categories: {
-			root: {
-				fill: '#4a6fa5',
-				stroke: '#2d4a7a',
-				color: '#fff',
-				edgeColor: '#8aadd4',
-				label: 'root',
-			},
-			type: {
-				fill: '#5b9bd5',
-				stroke: '#3a7cc0',
-				color: '#fff',
-				edgeColor: '#9dcaec',
-				label: 'type definitions',
-			},
-			member: {
-				fill: '#70ad47',
-				stroke: '#4e8830',
-				color: '#fff',
-				edgeColor: '#a3cf82',
-				label: 'type members',
-			},
-			leaf: {
-				fill: '#ffc000',
-				stroke: '#d4a000',
-				color: '#333',
-				edgeColor: '#ffd966',
-				label: 'leaf values',
-			},
-		},
-		elementCategory: {
-			DataTypeTemplates: 'root',
-			LNodeType: 'type',
-			DOType: 'type',
-			DAType: 'type',
-			EnumType: 'type',
-			DO: 'member',
-			SDO: 'member',
-			DA: 'member',
-			BDA: 'member',
-			EnumVal: 'leaf',
-			Val: 'leaf',
-			ProtNs: 'leaf',
-		},
-		sharedChildren: ['Text', 'Private', 'Labels'],
-		referenceEdges: { DO: 'DOType', SDO: 'DOType', DA: 'DAType', BDA: 'DAType' },
-		note: 'dashed = type reference (DO.type attribute points to a DOType.id)',
-	},
-]
-
 // ---- Generic diagram builder -----------------------------------------------
 
 interface Edge {
@@ -456,10 +210,9 @@ function buildMermaidDiagram(config: DiagramConfig): string {
 	lines.push('')
 
 	// Group edges by (source, isDashed, label) to use & fan-out syntax
-	const groupKey = (e: Edge) => `${e.from}|${e.isDashed}|${e.label ?? ''}`
 	const edgeGroups = new Map<string, Edge[]>()
 	for (const edge of edges) {
-		const key = groupKey(edge)
+		const key = groupKeyOf(edge)
 		const group = edgeGroups.get(key)
 		if (group) group.push(edge)
 		else edgeGroups.set(key, [edge])
@@ -483,7 +236,7 @@ function buildMermaidDiagram(config: DiagramConfig): string {
 	// linkStyle grouped by edge color
 	const byColor = new Map<string, number[]>()
 	for (const { index, category } of edgeIndices) {
-		const color = config.categories[category]?.edgeColor ?? '#999'
+		const color = config.categories[category]?.edgeColor ?? '#999f'
 		const arr = byColor.get(color)
 		if (arr) arr.push(index)
 		else byColor.set(color, [index])
@@ -528,7 +281,7 @@ function buildCatalogData() {
 			attrDetails[attrName] = {
 				required: !!detail.required,
 				default: detail.default != null ? String(detail.default) : null,
-				facets: detail.facets || null,
+				facets: (detail.type as { facets?: Record<string, unknown> } | undefined)?.facets ?? null,
 			}
 		}
 
@@ -576,7 +329,7 @@ This page lists every SCL element recognized by \`@dialecte/scl/v2019C1\` (**${t
 
 Source of truth: [\`definition.generated.ts\`](${GITHUB_BASE}/definition.generated.ts) | [\`constants.generated.ts\`](${GITHUB_BASE}/constants.generated.ts) | [\`types.generated.ts\`](${GITHUB_BASE}/types.generated.ts)
 
-Regenerate: \`npx tsx scripts/generate-element-catalog.ts\`
+Regenerate: \`npm run doc:generate\` (runs \`.vitepress/scripts/generate-element-catalog.ts\`)
 `)
 
 	// Schema overview - mermaid diagrams
@@ -609,3 +362,8 @@ const output = generateMarkdown()
 const outPath = resolve(import.meta.dirname!, '../../doc/v2019C1/api/elements.md')
 writeFileSync(outPath, output, 'utf-8')
 console.log(`Wrote ${outPath} (${output.split('\n').length} lines)`)
+
+/** The key grouping edges that share a source, a dash style and a label (mermaid's & fan-out). */
+function groupKeyOf(edge: Edge): string {
+	return `${edge.from}|${edge.isDashed}|${edge.label ?? ''}`
+}

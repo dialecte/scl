@@ -32,7 +32,7 @@
 		"build-only": "tsc -p tsconfig.json && vite build",
 		"build:watch": "vite build --watch",
 		"//====== VITEPRESS ======//": "",
-		"doc:generate": "tsx .vitepress/scripts/generate-element-catalog.ts",
+		"doc:generate": "tsx .vitepress/scripts/generate-element-catalog.ts && oxfmt .vitepress/data/elements-catalog.json doc/v2019C1/api/elements.md",
 		"doc:dev": "npm run doc:generate && vitepress dev",
 		"doc:build": "npm run doc:generate && vitepress build",
 		"doc:preview": "vitepress preview",
