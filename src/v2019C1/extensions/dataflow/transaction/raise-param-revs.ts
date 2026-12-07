@@ -1,8 +1,7 @@
 import { PARAMETER_REVISION } from '../constants/supervision.constants'
+import { readTypeAttributeValues } from '../query/read-type-attribute-values'
 import { namedChildrenOfEach } from '../query/supervisions'
-import { typeMemberOf } from '../query/type-member-of'
 
-import { readValueTypes } from '@/v2019C1/extensions/data-model/query/read-value-types'
 import { raisedRevision } from '@/v2019C1/extensions/lifecycle/engine/revision-raises'
 
 import type { IedNode } from '../query/ied-section.types'
@@ -102,26 +101,17 @@ async function readTypeValues(params: {
 	plates: readonly NamePlate[]
 }): Promise<ReadonlyMap<string, string>> {
 	const { query, plates } = params
-	if (plates.length === 0) return new Map()
-	const types = await readValueTypes(query)
-	const members = plates.flatMap(({ node }) => {
-		const member = typeMemberOf({
-			types,
-			node,
-			object: PARAMETER_REVISION.object,
-			attribute: PARAMETER_REVISION.attribute,
-		})
-		return member ? [{ node, member }] : []
+	const found = await readTypeAttributeValues(query, {
+		nodes: plates.map(({ node }) => ({
+			record: node.record,
+			dataObject: PARAMETER_REVISION.object,
+		})),
+		attribute: PARAMETER_REVISION.attribute,
 	})
-	if (members.length === 0) return new Map()
-	const valuesOfEach = await query.any.getChildrenOfEach(
-		members.map(({ member }) => member.record),
-		{ tagName: 'Val' },
-	)
 	return new Map(
-		members.flatMap(({ node }, index) => {
-			const value = valuesOfEach[index]?.[0]?.value
-			return value === undefined ? [] : [[node.record.id, value] as const]
+		[...found].flatMap(([id, values]) => {
+			const value = values[0]?.value
+			return value === undefined ? [] : [[id, value] as const]
 		}),
 	)
 }

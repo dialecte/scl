@@ -18,7 +18,7 @@ export async function readTypeAttributeValues(
 ): Promise<ReadonlyMap<string, readonly Core.AnyTrackedRecord[]>> {
 	const { nodes, attribute: attributeName } = params
 	if (nodes.length === 0) return new Map()
-	const { membersById } = await readValueTypes(query)
+	const { membersById } = params.types ?? (await readValueTypes(query))
 	const attributeOfEach = nodes.map(({ record, dataObject }) => {
 		const lnType = readAttribute({ record, name: 'lnType', defaults: 'none' })
 		const dataObjectType = lnType && membersById.get(lnType)?.get(dataObject)?.type

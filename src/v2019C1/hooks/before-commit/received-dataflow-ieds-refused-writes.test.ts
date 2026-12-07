@@ -15,6 +15,31 @@ import type { SclTest } from '@/v2019C1/test'
 
 const FIXTURE = { sourceXml: aReceivedDataflowIed }
 
+/**
+ * LGOS1's supervision written, then its NamPlt created with a paramRev: the revision's attributes and value, and an
+ * element beside the revision, as given.
+ */
+async function writeSupervisionAndNamePlate(
+	tx: Parameters<WriteTestCase['write']>[0],
+	params: { revisionAttributes?: Record<string, string>; revision: string; beside?: string },
+): Promise<void> {
+	await tx.addChild(
+		{ tagName: 'DAI', id: 'dai-x-lgos1' },
+		{ tagName: 'Val', attributes: {}, value: 'SLD0/LLN0.gcb-s' },
+	)
+	const plate = await tx.addChild(
+		{ tagName: 'LN', id: 'ln-x-lgos1' },
+		{ tagName: 'DOI', attributes: { name: 'NamPlt' } },
+	)
+	const revision = await tx.addChild(plate, {
+		tagName: 'DAI',
+		attributes: { name: 'paramRev', ...params.revisionAttributes },
+	})
+	await tx.addChild(revision, { tagName: 'Val', attributes: {}, value: params.revision })
+	if (params.beside)
+		await tx.addChild(plate, { tagName: params.beside as 'SDI', attributes: { name: 'extra' } })
+}
+
 // a-received-dataflow-ied.xml: X holds the dataflow right and belongs to the project "exporter"; this project is
 // "importer". The importing project may write there only what the standard lists for it. A write the standard does not
 // list for it refuses the commit (IED_DATAFLOW_WRITTEN), naming the record.
@@ -220,6 +245,42 @@ describe('commit - a write in a received dataflow IED that the standard does not
 				},
 				reason: 'not-a-dataflow-action',
 				record: { tagName: 'Val' },
+				expectedQueries: ['//default:DAI[@name="setSrcRef"][not(default:Val)]'],
+			},
+		"LGOS1's supervision written, a paramRev of 10007 created where the type gives 5 → refused on the revision, only the type's value raised by 10000 is taken":
+			{
+				sourceXml: aReceivedDataflowIedWithATypeOnlyNamePlate,
+				write: (tx) => writeSupervisionAndNamePlate(tx, { revision: '10007' }),
+				reason: 'not-a-dataflow-action',
+				record: { tagName: 'Val' },
+				expectedQueries: ['//default:DAI[@name="setSrcRef"][not(default:Val)]'],
+			},
+		"LGOS1's supervision written, its paramRev created with a valKind and a valImport → refused on the data attribute, only its name is taken":
+			{
+				sourceXml: aReceivedDataflowIedWithATypeOnlyNamePlate,
+				write: (tx) =>
+					writeSupervisionAndNamePlate(tx, {
+						revision: '10005',
+						revisionAttributes: { valKind: 'Set', valImport: 'true' },
+					}),
+				reason: 'not-a-dataflow-action',
+				record: { tagName: 'DAI' },
+				expectedQueries: ['//default:DAI[@name="setSrcRef"][not(default:Val)]'],
+			},
+		"LGOS1's supervision written, an SDI created beside the paramRev of its NamPlt → refused on the SDI, only the paramRev is taken":
+			{
+				sourceXml: aReceivedDataflowIedWithATypeOnlyNamePlate,
+				write: (tx) => writeSupervisionAndNamePlate(tx, { revision: '10005', beside: 'SDI' }),
+				reason: 'not-a-dataflow-action',
+				record: { tagName: 'SDI' },
+				expectedQueries: ['//default:DAI[@name="setSrcRef"][not(default:Val)]'],
+			},
+		"LGOS1's supervision written, a Private created beside the paramRev of its NamPlt → refused on the Private, only the paramRev is taken":
+			{
+				sourceXml: aReceivedDataflowIedWithATypeOnlyNamePlate,
+				write: (tx) => writeSupervisionAndNamePlate(tx, { revision: '10005', beside: 'Private' }),
+				reason: 'not-a-dataflow-action',
+				record: { tagName: 'Private' },
 				expectedQueries: ['//default:DAI[@name="setSrcRef"][not(default:Val)]'],
 			},
 	}
