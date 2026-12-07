@@ -1,9 +1,9 @@
-import { sortInDocumentOrder } from './document-order'
 import { ASD_ROOT_TAG, FSD_UNSUPPORTED_ROOT_TAG, IED_ROOT_TAG } from './source-root.constants'
 
 import { FSD_PLACEABLE_ROOT_TAGS } from '@/v2019C1/extensions/lifecycle/contract.constants'
 import { readSsdScope } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import { readAttribute } from '@/v2019C1/helpers'
+import { sortInDocumentOrder } from '@/v2019C1/helpers/document-order'
 
 import type {
 	SourceRoot,
@@ -111,6 +111,7 @@ async function readInDocumentOrder(
 ): Promise<AnyTrackedRecord[]> {
 	const records: AnyTrackedRecord[] = []
 	for (const tagName of params.tagNames) {
+		// dialecte-allow query-in-loop: debt, no read of several tags at once (`getRecordsByTagNames(tags)`); one read per source root tag, a handful
 		const ofTag = await query.any.getRecordsByTagName(tagName)
 		records.push(...ofTag)
 	}
