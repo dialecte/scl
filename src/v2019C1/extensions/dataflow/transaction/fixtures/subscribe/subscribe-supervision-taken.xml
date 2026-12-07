@@ -1,0 +1,17 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Communication><SubNetwork name="N" type="8-MMS"><ConnectedAP iedName="P" apName="AP1"><Address><P type="IP">10.0.0.1</P></Address><GSE ldInst="LD0" cbName="gcb"/></ConnectedAP><ConnectedAP iedName="S" apName="AP1"><Address><P type="IP">10.0.0.2</P></Address></ConnectedAP></SubNetwork></Communication>
+	<IED name="P" dev:db-id="ied-p"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"><DataSet name="DS1"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" fc="ST"/></DataSet><GSEControl name="gcb" appID="gcb" confRev="10000" datSet="DS1" uuid="a6000000-0000-4000-8000-000000000002" dev:db-id="gcb"></GSEControl></LN0><LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" uuid="a6000000-0000-4000-8000-000000000001" dev:db-id="ln-ptoc"/></LDevice></Server></AccessPoint></IED>
+	<IED name="S" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"><DOI name="NamPlt"><DAI name="paramRev"><Val dev:db-id="rev-ln0">1</Val></DAI></DOI></LN0><LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" dev:db-id="ln-s-ggio1"><Inputs><ExtRef iedName="P" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" intAddr="in1" dev:db-id="ext-general"/><ExtRef iedName="P" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="q" intAddr="in2" dev:db-id="ext-q"/></Inputs></LN><LN lnClass="LGOS" inst="1" prefix="" lnType="LGOS_T" dev:db-id="lgos1"><DOI name="NamPlt"><DAI name="paramRev"><Val dev:db-id="rev-lgos1">1</Val></DAI></DOI><DOI name="GoCBRef" dev:db-id="doi-lgos1"><DAI name="setSrcRef" dev:db-id="dai-lgos1"><Val dev:db-id="val-lgos1">PLD0/LLN0.other</Val></DAI></DOI></LN></LDevice></Server></AccessPoint></IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/><DO name="NamPlt" type="LPL_T"/></LNodeType>
+		<LNodeType id="PTOC_T" lnClass="PTOC"><DO name="Op" type="ACT_T"/><DO name="Str" type="ACT_T"/></LNodeType>
+		<LNodeType id="GGIO_T" lnClass="GGIO"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="IHMI_T" lnClass="IHMI"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="LGOS_T" lnClass="LGOS"><DO name="NamPlt" type="LPL_T"/><DO name="GoCBRef" type="ORG_T"/></LNodeType>
+		<LNodeType id="LSVS_T" lnClass="LSVS"><DO name="NamPlt" type="LPL_T"/><DO name="SvCBRef" type="ORG_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="ACT_T" cdc="ACT"><DA name="general" fc="ST" bType="BOOLEAN"/><DA name="q" fc="ST" bType="Quality"/></DOType>
+		<DOType id="LPL_T" cdc="LPL"><DA name="paramRev" fc="ST" bType="INT32"/></DOType>
+		<DOType id="ORG_T" cdc="ORG"><DA name="setSrcRef" fc="SP" bType="ObjRef"/></DOType>
+	</DataTypeTemplates>
+</SCL>

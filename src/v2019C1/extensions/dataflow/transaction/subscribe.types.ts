@@ -1,4 +1,5 @@
 import type { SUBSCRIBE_REFUSAL_REASONS } from '../constants/subscribe.constants'
+import type { ParamRevChange } from './param-rev.types'
 import type { Scl } from '@/v2019C1/config'
 import type { ConfRevControlTag } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.types'
 
@@ -29,11 +30,35 @@ export type SubscribeMustDecide = {
 	candidates: string[]
 }
 
+/** Why a supervising logical node of the subscriber is not assigned: none to assign, several to choose from, or none the system tool may write. */
+export type SubscribeSupervisionWhy = 'none-free' | 'several-free' | 'not-settable'
+
+/** A supervision a subscribe leaves to `implement`: nothing was written. */
+export type SubscribeSupervisionLeft = {
+	subscriber: Scl.Ref<'IED'>
+	controlBlock: Scl.Ref<'GSEControl' | 'SampledValueControl'>
+	/** The class of the supervising logical node. */
+	category: 'LGOS' | 'LSVS'
+	why: SubscribeSupervisionWhy
+	/** The supervising logical nodes to choose from (`several-free`) or that the tool may not write (`not-settable`). */
+	candidates: Scl.Ref<'LN'>[]
+}
+
+/** What a subscribe did of the supervision of a GOOSE or sampled value control block: empty for a report. */
+export type SubscribeSupervisions = {
+	/** The `setSrcRef` data attributes now holding the reference to the control block. */
+	assigned: Scl.Ref<'DAI'>[]
+	leftToImplement: SubscribeSupervisionLeft[]
+	/** The parameter revisions raised for the value written. */
+	paramRevs: ParamRevChange[]
+}
+
 export type SubscribeResult = {
 	/** The ExtRefs now naming the control block. */
 	bound: Scl.Ref<'ExtRef'>[]
 	registrations: SubscribeRegistration[]
 	mustDecide: SubscribeMustDecide[]
+	supervisions: SubscribeSupervisions
 }
 
 /** Why a subscribe is refused. */

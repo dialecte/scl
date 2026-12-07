@@ -1100,13 +1100,13 @@
 			"root": "tx",
 			"otherRoutes": [],
 			"signature": "(params: SubscribeParams) => Promise<SubscribeResult>",
-			"summary": "Transaction extension: binds an ExtRef to a control block of its publisher, with the ExtRefs implementing the same data object in its logical node unless `withCompanions: false`, and registers the subscriber on the control block. The ExtRef gets the service of the control block, the names (and uuid) of the control block and, when the logical node of its data has a uuid, that uuid; its internal address and expected data are left as they are. The registration is one per subscriber: an `IEDName` for the IED of a GOOSE / SV control block (one naming only another logical device or node of the IED is widened to the IED), a `ClientLN` (with the uuid of its logical node) for the logical node of a report, none past `RptEnabled@max`, none in a report control block of a fix IED the project exported itself. It names the access point of the subscriber on the subnetwork of the publisher's connection (the best available one of the import rule), else the result lists what to decide (`mustDecide`) and nothing is written. The configuration revision and the data set are never changed: the data must be in the data set already. Binding an ExtRef already bound to the control block writes nothing. Refused, nothing written, as `DATAFLOW_SUBSCRIBE_REFUSED` says.",
+			"summary": "Transaction extension: binds an ExtRef to a control block of its publisher, with the ExtRefs implementing the same data object in its logical node unless `withCompanions: false`, and registers the subscriber on the control block. The ExtRef gets the service of the control block, the names (and uuid) of the control block and, when the logical node of its data has a uuid, that uuid; its internal address and expected data are left as they are. The registration is one per subscriber: an `IEDName` for the IED of a GOOSE / SV control block (one naming only another logical device or node of the IED is widened to the IED), a `ClientLN` (with the uuid of its logical node) for the logical node of a report, none past `RptEnabled@max`, none in a report control block of a fix IED the project exported itself. It names the access point of the subscriber on the subnetwork of the publisher's connection (the best available one of the import rule), else the result lists what to decide (`mustDecide`) and nothing is written. A GOOSE / sampled value control block the subscriber IED does not supervise yet is supervised: the `setSrcRef` of its one free LGOS / LSVS (no value, and one the system tool may write: `valKind` Set, or `valImport`) takes the reference to the control block of the publisher (`<ldName>/LLN0.<name>`, else `<IED name><inst>/LLN0.<name>`), and the `paramRev` of that logical node and of the `LN0` of its device is raised by 10000. With none free, several free or only read-only ones, nothing is written and the result lists it as left to `implement`. The configuration revision and the data set are never changed: the data must be in the data set already. Binding an ExtRef already bound to the control block writes nothing. Refused, nothing written, as `DATAFLOW_SUBSCRIBE_REFUSED` says.",
 			"intents": [
 				"subscribe an ExtRef to a control block",
 				"bind an input to GOOSE/SV/report data",
 				"register a subscriber on a control block"
 			],
-			"declaredAt": "src/v2019C1/extensions/dataflow/transaction/subscribe.ts:32"
+			"declaredAt": "src/v2019C1/extensions/dataflow/transaction/subscribe.ts:38"
 		},
 		{
 			"path": "tx.dataflow.unlink",
@@ -1125,13 +1125,13 @@
 			"root": "tx",
 			"otherRoutes": [],
 			"signature": "(params: UnsubscribeParams) => Promise<UnsubscribeResult>",
-			"summary": "Transaction extension: ends the subscriptions of ExtRefs, with the ExtRefs implementing the same data object signal unless `withCompanions: false`. An ExtRef holding an internal address is kept, its binding and service cleared (the delete cascade's rule), and the signal it implemented unlinked; one holding none is removed. Each registration (`IEDName`, `ClientLN`) and supervision value (`setSrcRef`) no ExtRef of its subscriber uses any more goes, as `planSubscriptionBookkeeping` plans it. With `cleanup: 'unused-data'`, entries no remaining subscriber reads, empty data sets and then unused control blocks go where the publisher's capabilities allow. Refused, nothing written, when the IED of an ExtRef has the engineering right `fix`.",
+			"summary": "Transaction extension: ends the subscriptions of ExtRefs, with the ExtRefs implementing the same data object signal unless `withCompanions: false`. An ExtRef holding an internal address is kept, its binding and service cleared (the delete cascade's rule), and the signal it implemented unlinked; one holding none is removed. Each registration (`IEDName`, `ClientLN`) and supervision value (`setSrcRef`) no ExtRef of its subscriber uses any more goes, as `planSubscriptionBookkeeping` plans it; a value cleared raises the `paramRev` of its logical node and of the `LN0` of its device by 10000. With `cleanup: 'unused-data'`, entries no remaining subscriber reads, empty data sets and then unused control blocks go where the publisher's capabilities allow. Refused, nothing written, when the IED of an ExtRef has the engineering right `fix`.",
 			"intents": [
 				"unsubscribe an ExtRef",
 				"end a GOOSE/SV/report subscription",
 				"remove subscriptions and unused publisher data"
 			],
-			"declaredAt": "src/v2019C1/extensions/dataflow/transaction/unsubscribe.ts:39"
+			"declaredAt": "src/v2019C1/extensions/dataflow/transaction/unsubscribe.ts:44"
 		},
 		{
 			"path": "tx.dataModel.importTypes",

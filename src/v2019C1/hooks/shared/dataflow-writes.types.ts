@@ -3,6 +3,7 @@ import type { DATAFLOW_WRITE_REASONS } from './dataflow-writes.constants'
 import type { FixedIed } from './fixed-ied-writes.types'
 import type { GuardReads } from './guard-reads.types'
 import type { Scl } from '@/v2019C1/config'
+import type { ValueTypes } from '@/v2019C1/extensions/data-model/query/read-value-types.types'
 
 /** Why a write inside an IED received with the `dataflow` right is refused. */
 export type DataflowWriteReason = (typeof DATAFLOW_WRITE_REASONS)[number]
@@ -51,6 +52,8 @@ export type JudgeReads = {
 	dataSetVerdict: (params: { dataSet: RawRecord; ied: FixedIed }) => Promise<DataflowWriteVerdict>
 	/** The names of the project's IEDs before and after the batch. */
 	ownNames: () => Promise<ReadonlySet<string>>
+	/** The template's types, read once for the batch. */
+	valueTypes: () => Promise<ValueTypes>
 }
 
 /** Where a `Val` written inside a received IED sits: a supervision's control block reference, or a name plate revision. */

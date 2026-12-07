@@ -3,6 +3,7 @@ import type {
 	KeptRegistration,
 	RegistrationOperation,
 } from '../query/plan-subscription-bookkeeping.types'
+import type { ParamRevChange } from './param-rev.types'
 import type { Scl } from '@/v2019C1/config'
 import type { ConfRevControlTag } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.types'
 
@@ -38,6 +39,8 @@ export type UnsubscribeResult = {
 	dataSets: Scl.Ref<'DataSet'>[]
 	/** Removed control blocks. */
 	controlBlocks: Scl.Ref<ConfRevControlTag>[]
+	/** The parameter revisions raised for the `setSrcRef` values cleared. */
+	paramRevs: ParamRevChange[]
 	/** Configuration revisions raised by data-set structure or reference changes. */
 	confRevs: {
 		controlBlock: Scl.Ref<ConfRevControlTag>

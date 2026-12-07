@@ -28,3 +28,6 @@ export const IED_RELATIVE_REFERENCE_PREFIX = '@'
 export const SUPERVISION_KINDS: readonly SupervisionKind[] = Object.values(
 	SUPERVISION_BY_CONTROL_BLOCK,
 )
+
+/** Where a logical node states its parameter revision: the `NamPlt` data object and its `paramRev` data attribute. */
+export const PARAMETER_REVISION = { object: 'NamPlt', attribute: 'paramRev' } as const

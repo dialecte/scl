@@ -18,6 +18,7 @@ const ns = ALL_XMLNS_NAMESPACES
  * (`naming`): its Pos and its ctlModel instantiated in the LN, a trip input and an operate output
  * implemented in the IED.
  */
+// dialecte-allow fixture-builder: one document with its few varying attributes, six cases read it
 function boundBreakerXml(
 	params: { binding?: string; naming?: string; specifiedNaming?: string } = {},
 ): string {
@@ -171,8 +172,9 @@ describe('unlockLNode without subscriptions', () => {
 		act: async ({ source }) => {
 			const { rootReads, unsubscribeResult } = await source.transaction(async (tx) => {
 				const counting = countDocumentQueryReads(tx)
-				const counted = new Proxy(counting.query, {
-					get(target, property, receiver) {
+				const counted = new Proxy<typeof counting.query>(counting.query, {
+					get(...trap: [typeof counting.query, string | symbol, unknown]) {
+						const [target, property, receiver] = trap
 						if (property === 'dataflow') {
 							return {
 								...tx.dataflow,
@@ -206,6 +208,7 @@ describe('unlockLNode without subscriptions', () => {
 				fcdas: [],
 				dataSets: [],
 				controlBlocks: [],
+				paramRevs: [],
 				confRevs: [],
 			})
 			return { assertOn: 'source' }

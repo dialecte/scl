@@ -19,6 +19,7 @@ import { storedAttribute } from './stored-attribute'
 
 import { NAME_ATTRIBUTE, OWNER_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import { ACCESS_POINT_TAG, IED_TAG } from '@/v2019C1/constants/element-tags.constants'
+import { readValueTypes } from '@/v2019C1/extensions/data-model/query/read-value-types'
 import {
 	CLIENTS_CONTAINER_TAG,
 	DEFAULT_MAX_CLIENTS,
@@ -36,7 +37,9 @@ import {
 import { extRefsByControlBlockOf } from '@/v2019C1/extensions/dataflow/query/ext-refs-by-control-block'
 import { iedSectionSnapshotsOf } from '@/v2019C1/extensions/dataflow/query/ied-section'
 import { maxClientsOf } from '@/v2019C1/extensions/dataflow/query/max-clients-of'
+import { readTypeAttributeValues } from '@/v2019C1/extensions/dataflow/query/read-type-attribute-values'
 import { referenceFormsOf } from '@/v2019C1/extensions/dataflow/query/supervisions'
+import { raisedRevision } from '@/v2019C1/extensions/lifecycle/engine/revision-raises'
 import { REVISION_TAGS } from '@/v2019C1/extensions/lifecycle/engine/revision-raises.constants'
 
 import type { DataSetClientsView } from './data-set-clients.types'
@@ -53,6 +56,7 @@ import type {
 import type { FixedIed } from './fixed-ied-writes.types'
 import type { GuardReads } from './guard-reads.types'
 import type { Scl } from '@/v2019C1/config'
+import type { ValueTypes } from '@/v2019C1/extensions/data-model/query/read-value-types.types'
 
 /**
  * The judge of the writes inside IEDs received from another project with the `dataflow` right: the importing
@@ -113,6 +117,7 @@ function createJudgeReads(params: {
 	let entriesMoved: EntriesMoved | undefined
 	let ownNames: Promise<ReadonlySet<string>> | undefined
 	let clientViews: Promise<readonly DataSetClientsView[]> | undefined
+	let valueTypes: Promise<ValueTypes> | undefined
 	const reads: JudgeReads = {
 		guard,
 		batch,
@@ -144,6 +149,10 @@ function createJudgeReads(params: {
 		ownNames: function readOwnNames() {
 			ownNames ??= readOwnNamesBeforeAndAfter({ guard, batch })
 			return ownNames
+		},
+		valueTypes: function readTypes() {
+			valueTypes ??= readValueTypes(guard.query)
+			return valueTypes
 		},
 	}
 	return reads
@@ -242,14 +251,25 @@ async function judgeCreated(params: {
 		}
 		case 'Inputs':
 			return 'allowed'
-		case 'Val':
-			if (parentCreated) break
+		case 'DOI':
+		case 'DAI':
+			return judgeInstanceCreated({ reads, record, ied })
+		case 'Val': {
+			// under a data attribute the batch creates, a value is held to what its place allows, else it follows its parent
+			const contents = await reads.guard.contentsOf(ied)
+			const place = valuePlaceOf({ contents, reads, value: record })
+			if (parentCreated && !place) break
 			return judgeValueWritten({ reads, record, ied, before: undefined, after: record.value })
+		}
 	}
 	if (CAPABILITY_BY_CONTROL_BLOCK.has(record.tagName))
 		return judgeControlBlockCreated({ reads, record, ied })
-	// whatever a data set or control block added with it holds
-	return parentCreated ? 'allowed' : 'not-a-dataflow-action'
+	// whatever a data set or control block added with it holds; under a data object or attribute instance, only what is judged
+	if (!parentCreated) return 'not-a-dataflow-action'
+	const parent = reads.created.get(record.parent?.id ?? '')
+	return parent?.tagName === 'DOI' || parent?.tagName === 'DAI'
+		? 'not-a-dataflow-action'
+		: 'allowed'
 }
 
 async function judgeDeleted(params: {
@@ -495,10 +515,72 @@ async function judgeValueWritten(params: {
 		}
 		return 'allowed'
 	}
-	if (place?.kind !== 'revision' || before === undefined || after === undefined)
-		return 'not-a-dataflow-action'
-	if (!(Number(after) > Number(before))) return 'not-a-dataflow-action'
+	if (place?.kind !== 'revision' || after === undefined) return 'not-a-dataflow-action'
+	if (!(await revisionAllowed({ reads, place, before, after }))) return 'not-a-dataflow-action'
 	return supervisionWrittenUnder({ contents, reads, node: place.ln })
+		? 'allowed'
+		: 'not-a-dataflow-action'
+}
+
+/**
+ * Whether a name plate's `paramRev` may take the value: raised over the instance's value; or, with no instance value
+ * before, the value its type gives raised by the update's step (what instantiating it in a configuration file writes).
+ */
+async function revisionAllowed(params: {
+	reads: JudgeReads
+	place: Extract<ValuePlace, { kind: 'revision' }>
+	before: string | undefined
+	after: string
+}): Promise<boolean> {
+	const { reads, place, before, after } = params
+	if (before !== undefined) return Number(after) > Number(before)
+	const types = await reads.valueTypes()
+	const given = await readTypeAttributeValues(reads.guard.query, {
+		nodes: [{ record: place.ln, dataObject: REVISION_TAGS.namePlate }],
+		attribute: PARAMETER_REVISION_ATTRIBUTE,
+		types,
+	})
+	const typed = given.get(place.ln.id)?.[0]?.value
+	return typed !== undefined && raisedRevision({ file: typed, project: typed }) === after.trim()
+}
+
+/**
+ * A data object or data attribute instance created: only what a supervision's type already defines, the control block
+ * reference (`GoCBRef` / `SvCBRef` and its `setSrcRef`) of a supervising logical node and the name plate `paramRev`
+ * of a logical node whose supervision the batch writes or of its logical device's LN0, each with its name and no other
+ * attribute (a `valKind` or `valImport` would override the type's). What it holds beyond a data attribute and its `Val`
+ * is no dataflow action either; any other is no dataflow action.
+ */
+async function judgeInstanceCreated(params: {
+	reads: JudgeReads
+	record: RawRecord
+	ied: FixedIed
+}): Promise<DataflowWriteVerdict> {
+	const { reads, record, ied } = params
+	const contents = await reads.guard.contentsOf(ied)
+	const [first, second] = ancestryOf({ contents, reads, record })
+	const name = storedAttribute({ record, name: NAME_ATTRIBUTE })
+	const [dataObject, ln] = record.tagName === 'DAI' ? [first, second] : [record, first]
+	const attribute = record.tagName === 'DAI' ? name : undefined
+	if (!dataObject || !ln || dataObject.tagName !== 'DOI') return 'not-a-dataflow-action'
+	// the instance takes the type as it is: nothing but its name, never a valKind or a valImport overriding the type's
+	if (record.attributes.some((stored) => stored.name !== NAME_ATTRIBUTE))
+		return 'not-a-dataflow-action'
+	const dataObjectName = storedAttribute({ record: dataObject, name: NAME_ATTRIBUTE })
+	const lnClass = storedAttribute({ record: ln, name: 'lnClass' })
+	const supervising = SUPERVISION_KINDS.some(
+		(kind) =>
+			ln.tagName === SUPERVISION_LN_TAG &&
+			kind.lnClass === lnClass &&
+			kind.dataObject === dataObjectName,
+	)
+	if (supervising && (attribute === undefined || attribute === SUPERVISION_REFERENCE_ATTRIBUTE))
+		return 'allowed'
+	const revision =
+		dataObjectName === REVISION_TAGS.namePlate &&
+		REVISION_TAGS.logicalNodes.has(ln.tagName) &&
+		(attribute === undefined || attribute === PARAMETER_REVISION_ATTRIBUTE)
+	return revision && supervisionWrittenUnder({ contents, reads, node: ln })
 		? 'allowed'
 		: 'not-a-dataflow-action'
 }

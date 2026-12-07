@@ -3,12 +3,14 @@ import { createDataflowContext } from '../query/dataflow-context'
 import { describeDocument } from '../query/describe-document'
 import { isOwnFixIed, readProjectId } from '../query/own-fix-ied'
 import { planSubscriberRegistration } from '../query/plan-subscriber-registration'
+import { planSubscriberSupervision } from '../query/plan-subscriber-supervision'
 import { resolveSignalLogicalNode } from '../query/resolve-signal-logical-node'
 import { signalsByElement } from '../query/signals-by-element'
 import { guardBinding, guardRegistration, readSubscribed } from './subscribe-guards'
+import { writeSupervision } from './subscribe-supervision'
 import { settleApRef, writeBinding, writeRegistration } from './subscribe-writes'
 
-import type { SubscribeParams, SubscribeResult } from './subscribe.types'
+import type { SubscribeParams, SubscribeResult, SubscribeSupervisions } from './subscribe.types'
 import type { Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 
@@ -22,13 +24,17 @@ import type * as Core from '@dialecte/core'
  * none past `RptEnabled@max`, none in a report control block of a fix IED the project exported itself. It
  * names the access point of the subscriber on the subnetwork of the publisher's connection (the best available one of
  * the import rule), else the result lists what
- * to decide (`mustDecide`) and nothing is written. The configuration revision and the data set are never changed: the
- * data must be in the data set already. Binding an ExtRef already bound to the control block writes nothing. Refused,
+ * to decide (`mustDecide`) and nothing is written. A GOOSE / sampled value control block the subscriber IED does not
+ * supervise yet is supervised: the `setSrcRef` of its one free LGOS / LSVS (no value, and one the system tool may write:
+ * `valKind` Set, or `valImport`) takes the reference to the control block of the publisher (`<ldName>/LLN0.<name>`, else
+ * `<IED name><inst>/LLN0.<name>`), and the `paramRev` of that logical node and of the `LN0` of its device is raised by
+ * 10000. With none free, several free or only read-only ones, nothing is written and the result lists it as left to
+ * `implement`. The configuration revision and the data set are never changed: the data must be in the data set already. Binding an ExtRef already bound to the control block writes nothing. Refused,
  * nothing written, as `DATAFLOW_SUBSCRIBE_REFUSED` says.
  *
  * @intent subscribe an ExtRef to a control block, bind an input to GOOSE/SV/report data, register a subscriber on a control block
  */
-// dialecte-allow duplicate-read, shared-export-changed: a verb of the dataflow extension, used by its tests and its consumers
+// dialecte-allow shared-export-changed: a verb of the dataflow extension, used by its tests and its consumers
 export async function subscribe(
 	tx: Core.Transaction<Config>,
 	params: SubscribeParams,
@@ -55,6 +61,11 @@ export async function subscribe(
 
 	const publisher = await resolveSignalLogicalNode({ element: input, context })
 	const publisherUuid = publisher && iedSection.uuidById.get(publisher.record.id)
+	const supervision = await planSubscriberSupervision({
+		context,
+		controlBlock,
+		subscriber: input.ied,
+	})
 	const binding = [input, ...companions]
 	await writeBinding({ tx, binding, controlBlock, entries, publisherUuid })
 	const registrations = await writeRegistration({
@@ -64,10 +75,15 @@ export async function subscribe(
 		subscriber: input,
 		apRef: apRef.apRef,
 	})
-	return { bound: binding.map((node) => node.ref), registrations, mustDecide: [] }
+	const supervisions = await writeSupervision({ tx, context, plan: supervision })
+	return { bound: binding.map((node) => node.ref), registrations, mustDecide: [], supervisions }
 }
 
 /** The result of a subscribe that changes nothing. */
 export function emptySubscribeResult(): SubscribeResult {
-	return { bound: [], registrations: [], mustDecide: [] }
+	return { bound: [], registrations: [], mustDecide: [], supervisions: emptySupervisions() }
+}
+
+function emptySupervisions(): SubscribeSupervisions {
+	return { assigned: [], leftToImplement: [], paramRevs: [] }
 }

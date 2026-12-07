@@ -7,6 +7,7 @@ import {
 	planUnusedDataCleanup,
 } from '../query/plan-unused-data-cleanup'
 import { signalsByElement } from '../query/signals-by-element'
+import { raiseParamRevs } from './raise-param-revs'
 import { unlink } from './unlink'
 
 import { invariant } from '@dialecte/core/utils'
@@ -16,7 +17,9 @@ import { inputSourceEffect } from '@/v2019C1/hooks/shared/input-source'
 
 import type { DataflowContext } from '../query/dataflow-context.types'
 import type { IedNode } from '../query/ied-section.types'
+import type { SubscriptionBookkeeping } from '../query/plan-subscription-bookkeeping.types'
 import type { UnusedDataCleanupPlan } from '../query/plan-unused-data-cleanup.types'
+import type { ParamRevChange } from './param-rev.types'
 import type {
 	UnsubscribeParams,
 	UnsubscribeRefusalMeta,
@@ -30,12 +33,14 @@ import type * as Core from '@dialecte/core'
  * unless `withCompanions: false`. An ExtRef holding an internal address is kept, its binding and service cleared (the
  * delete cascade's rule), and the signal it implemented unlinked; one holding none is removed. Each registration
  * (`IEDName`, `ClientLN`) and supervision value (`setSrcRef`) no ExtRef of its subscriber uses any more goes, as
- * `planSubscriptionBookkeeping` plans it. With `cleanup: 'unused-data'`, entries no remaining subscriber reads, empty
+ * `planSubscriptionBookkeeping` plans it; a value cleared raises the `paramRev` of its logical node and of the `LN0` of
+ * its device by 10000. With `cleanup: 'unused-data'`, entries no remaining subscriber reads, empty
  * data sets and then unused control blocks go where the publisher's capabilities allow. Refused, nothing written, when
  * the IED of an ExtRef has the engineering right `fix`.
  *
  * @intent unsubscribe an ExtRef, end a GOOSE/SV/report subscription, remove subscriptions and unused publisher data
  */
+// dialecte-allow shared-export-changed: a verb of the dataflow extension; its result gains `paramRevs`, read by its tests
 export async function unsubscribe(
 	tx: Core.Transaction<Config>,
 	params: UnsubscribeParams,
@@ -89,10 +94,13 @@ export async function unsubscribe(
 			})
 	}
 	for (const { val } of bookkeeping.supervisions) await tx.delete(val)
+	const paramRevs = await clearedParamRevs({ tx, context, bookkeeping })
+	result.paramRevs.push(...paramRevs)
 	await applyUnusedDataCleanup(tx, cleanup)
 	return result
 }
 
+// dialecte-allow shared-export-changed: the result gains `paramRevs`, empty here; its other readers are the unlock tests, updated
 export function emptyUnsubscribeResult(): UnsubscribeResult {
 	return {
 		unbound: [],
@@ -104,6 +112,7 @@ export function emptyUnsubscribeResult(): UnsubscribeResult {
 		fcdas: [],
 		dataSets: [],
 		controlBlocks: [],
+		paramRevs: [],
 		confRevs: [],
 	}
 }
@@ -128,6 +137,23 @@ async function applyUnusedDataCleanup(
 	for (const change of cleanup.confRevs) {
 		await tx.any.update(change.controlBlock.ref, { attributes: { confRev: change.to } })
 	}
+}
+
+/** Raises the parameter revisions of the supervising logical nodes whose value is cleared: a parameter changed in the file. */
+async function clearedParamRevs(params: {
+	tx: Core.Transaction<Config>
+	context: DataflowContext
+	bookkeeping: SubscriptionBookkeeping
+}): Promise<ParamRevChange[]> {
+	const { tx, context, bookkeeping } = params
+	if (bookkeeping.supervisions.length === 0) return []
+	const { logicalNodes } = await context.iedSection()
+	const cleared = new Set(bookkeeping.supervisions.map(({ ln }) => ln.id))
+	return raiseParamRevs({
+		tx,
+		context,
+		logicalNodes: logicalNodes.filter((node) => cleared.has(node.record.id)),
+	})
 }
 
 /** The ExtRefs given, each once, as the IED section holds them; refused when one is in an IED whose engineering right is `fix`. */

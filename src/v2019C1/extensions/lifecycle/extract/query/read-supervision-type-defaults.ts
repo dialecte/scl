@@ -1,10 +1,10 @@
 import { toRawRecord } from '@dialecte/core/helpers'
 
-import { readValueTypes } from '@/v2019C1/extensions/data-model/query/read-value-types'
 import {
 	SUPERVISION_KINDS,
 	SUPERVISION_REFERENCE_ATTRIBUTE,
 } from '@/v2019C1/extensions/dataflow/constants/supervision.constants'
+import { readTypeAttributeValues } from '@/v2019C1/extensions/dataflow/query/read-type-attribute-values'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type { ReadSupervisionTypeDefaultsParams } from './read-supervision-type-defaults.types'
@@ -27,22 +27,17 @@ export async function readSupervisionTypeDefaults(
 		const lnClass = readAttribute({ record: ln, name: 'lnClass', defaults: 'none' })
 		const kind = SUPERVISION_KINDS.find((candidate) => candidate.lnClass === lnClass)
 		const lnType = readAttribute({ record: ln, name: 'lnType', defaults: 'none' })
-		return kind && lnType ? [{ kind, lnType }] : []
+		return kind && lnType ? [{ kind, ln }] : []
 	})
 	if (supervising.length === 0) return []
-	const { membersById } = await readValueTypes(query)
-	const attributes = new Map<string, Core.AnyRawRecord>()
-	for (const { kind, lnType } of supervising) {
-		const dataObjectType = membersById.get(lnType)?.get(kind.dataObject)?.type
-		const attribute = dataObjectType
-			? membersById.get(dataObjectType)?.get(SUPERVISION_REFERENCE_ATTRIBUTE)
-			: undefined
-		if (attribute) attributes.set(attribute.record.id, attribute.record)
-	}
-	const valuesOfEach = await query.any.getChildrenOfEach([...attributes.values()], {
-		tagName: 'Val',
+	const valuesByNode = await readTypeAttributeValues(query, {
+		nodes: supervising.map(({ kind, ln }) => ({ record: ln, dataObject: kind.dataObject })),
+		attribute: SUPERVISION_REFERENCE_ATTRIBUTE,
 	})
-	return valuesOfEach.flat().flatMap(function toldWhenNaming(value): ExtractWarning[] {
+	const values = new Map<string, Core.AnyTrackedRecord>()
+	for (const ofNode of valuesByNode.values())
+		for (const value of ofNode) values.set(value.id, value)
+	return [...values.values()].flatMap(function toldWhenNaming(value): ExtractWarning[] {
 		const reference = value.value.trim()
 		return reference === ''
 			? []

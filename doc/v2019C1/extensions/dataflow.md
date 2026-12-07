@@ -260,6 +260,9 @@ transaction:
   instance number of the clients after it); the last clients go.
 - **The supervision.** Once the subscriber's `ExtRef`s no longer name a GOOSE or sampled value control block, the
   `setSrcRef` value naming it in the subscriber's LGOS / LSVS is cleared (its `Val` removed); the logical node stays.
+  The `paramRev` of the name plate of that logical node and of the `LN0` of its logical device is raised by 10000 for
+  the value cleared (a parameter changed in the file), once per call (`paramRevs` in the result); the commit-time
+  bookkeeping below clears values without raising it.
   The same bookkeeping runs at commit for inputs ended or control blocks deleted by any transaction, not only for
   `unsubscribe`. Bookkeeping already staged by the verb or the delete cascade is not written twice.
   Its own `subscriptionBookkeeping` commit step runs after binding normalization and before UUID-reference validation,
@@ -359,7 +362,27 @@ also clears the data an `ExtRef` names.
   `ConnectedAP` of its own access point: it falls to `mustDecide` too, the safe side.
 - **Already bound.** An `ExtRef` already naming the control block is left as it is (the result is empty); one naming
   another control block is refused: unsubscribe it first.
-- **Not done here.** The supervision (`setSrcRef` of the subscriber's LGOS / LSVS) is not assigned.
+- **The supervision.** On a GOOSE or sampled value control block the subscriber IED does not supervise yet (no LGOS /
+  LSVS of that IED holds a `setSrcRef` value naming it, in any form a reference takes), the `setSrcRef` of its one free
+  LGOS (GOOSE) or LSVS (sampled values) is assigned: the `Val` of the `GoCBRef` / `SvCBRef` data attribute, the empty
+  `Val` it holds or a new one, takes the reference to the control block of the **publisher**, `<ldName>/LLN0.<name>`
+  when the publisher's logical device has an `ldName`, else `<publisher IED name><inst>/LLN0.<name>` (the subscriber's
+  own names play no part). A logical node is free when it holds a `GoCBRef` / `SvCBRef` with a `setSrcRef` that holds no
+  value (absent or empty) and the system tool may write it: its `valKind` (the `DAI`'s, else the `DA` of its type, else
+  `Set`) is `Set`, or its `valImport` is true. A logical node that lacks the data object, or its `setSrcRef`, is free too when its type holds it and the
+  type's `setSrcRef` may be written (the same rule on the type's `valKind` and `valImport`): the write creates the data
+  object and the `setSrcRef` instance. A type without it makes the logical node not free. Only the
+  subscriber IED's logical nodes count, never the publisher's. A supervision of the control block by the subscriber
+  already, in any of its logical nodes, writes nothing, whatever others are free; a report control block has none.
+  Not assigned, nothing written, and listed in `supervisions.leftToImplement` as `{ subscriber, controlBlock,
+  category: 'LGOS' | 'LSVS', why, candidates }` for `implement` to settle: `none-free` (no free logical node),
+  `several-free` (the choice is not made here, `candidates` are the free logical nodes) or `not-settable` (the only free
+  ones are read-only, `candidates` are those). Writing the value changes a parameter (`setSrcRef` is a setting), so the
+  `paramRev` of the name plate of the logical node and of the `LN0` of its logical device is raised by 10000, as for
+  any change made in a configuration file, once per call and only where the logical node states a whole-number revision: its instance's `paramRev` value, else
+  the value its type gives, in which case the instance takes the `NamPlt` data object, the `paramRev` data attribute and
+  the raised value it lacks (`supervisions.paramRevs` lists them). An `ExtRef` already bound to the control block gets no supervision afterwards.
+  The subscriber IED is never `fix` here: it is refused, as the rest of the verb.
 
 A refusal is `DATAFLOW_SUBSCRIBE_REFUSED` with `meta: { reason, extRef }`, nothing written:
 
@@ -376,32 +399,34 @@ A refusal is `DATAFLOW_SUBSCRIBE_REFUSED` with `meta: { reason, extRef }`, nothi
 | `rpt-enabled-full`        | the report control block has no free client instance                                                   |
 | `publisher-owner-fix`     | a client would be added to a report control block of a fix IED the project itself exported (its owner) |
 
-| Field           | Content                                                                                  |
-| --------------- | ---------------------------------------------------------------------------------------- |
-| `bound`         | the `ExtRef`s now naming the control block                                               |
-| `registrations` | each `IEDName` / `ClientLN` `created`, or `IEDName` `widened` to its IED                 |
-| `mustDecide`    | `{ what: 'ap-ref', subscriber, candidates }` when the access point is left to the caller |
+| Field           | Content                                                                                                                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bound`         | the `ExtRef`s now naming the control block                                                                                                                                                      |
+| `registrations` | each `IEDName` / `ClientLN` `created`, or `IEDName` `widened` to its IED                                                                                                                        |
+| `mustDecide`    | `{ what: 'ap-ref', subscriber, candidates }` when the access point is left to the caller                                                                                                        |
+| `supervisions`  | `{ assigned, leftToImplement, paramRevs }`: the `setSrcRef` data attributes assigned, those left to `implement` and why, the `paramRev` values raised (`{ val, from, to }`); empty for a report |
 
 ## Exported types
 
 Exported from `@dialecte/scl/v2019C1`; the runtime extension object is not.
 
-| Type                                                                  | Content                                                                            |
-| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `Dataflow`, `SpecifiedDataflow`, `ImplementationOnlyDataflow`         | the record                                                                         |
-| `ExtRefState`, `ExtCtrlState`                                         | the `binding` values, and the `state` of an `ExtRef` / `ExtCtrl` in `info.of`      |
-| `Registration`                                                        | `{ element: Ref<'IEDName' \| 'ClientLN'>; names: 'ap' \| 'ld' \| 'ln' }`           |
-| `DanglingLink`                                                        | `{ element, attribute, value }`                                                    |
-| `IedDataflows`                                                        | `{ published, subscribed }`                                                        |
-| `ControlBlockSubscribers`                                             | `{ registrations, elements, dataflows }`                                           |
-| `Supervision`, `SupervisionRequest`                                   | `{ ln, doi, dai, val }`, and a request of `supervisionsOf`                         |
-| `LinkParams`, `UnlinkParams`                                          | the parameters of `link` and `unlink`                                              |
-| `LinkedElement`, `LinkTargetMismatchMeta`                             | an element as an error names it, and the `meta` of `DATAFLOW_LINK_TARGET_MISMATCH` |
-| `CompanionsOfParams`                                                  | the parameters of `companionsOf`                                                   |
-| `UnsubscribeParams`, `UnsubscribeResult`                              | the parameters and result of `unsubscribe`                                         |
-| `RegistrationOperation`, `KeptRegistration`, `KeptRegistrationReason` | a registration removed or cleared, and one kept with why                           |
-| `KeptCleanup`, `KeptCleanupReason`                                    | publisher data kept by cleanup, with why                                           |
-| `UnsubscribeRefusalMeta`                                              | the `meta` of `DATAFLOW_UNSUBSCRIBE_REFUSED`                                       |
-| `SubscribeParams`, `SubscribeResult`                                  | the parameters and result of `subscribe`                                           |
-| `SubscribeRegistration`, `SubscribeMustDecide`                        | a registration written, and an access point left to decide                         |
-| `SubscribeRefusalMeta`, `SubscribeRefusalReason`                      | the `meta` of `DATAFLOW_SUBSCRIBE_REFUSED`, and its reasons                        |
+| Type                                                                                             | Content                                                                            |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `Dataflow`, `SpecifiedDataflow`, `ImplementationOnlyDataflow`                                    | the record                                                                         |
+| `ExtRefState`, `ExtCtrlState`                                                                    | the `binding` values, and the `state` of an `ExtRef` / `ExtCtrl` in `info.of`      |
+| `Registration`                                                                                   | `{ element: Ref<'IEDName' \| 'ClientLN'>; names: 'ap' \| 'ld' \| 'ln' }`           |
+| `DanglingLink`                                                                                   | `{ element, attribute, value }`                                                    |
+| `IedDataflows`                                                                                   | `{ published, subscribed }`                                                        |
+| `ControlBlockSubscribers`                                                                        | `{ registrations, elements, dataflows }`                                           |
+| `Supervision`, `SupervisionRequest`                                                              | `{ ln, doi, dai, val }`, and a request of `supervisionsOf`                         |
+| `SubscribeSupervisions`, `SubscribeSupervisionLeft`, `SubscribeSupervisionWhy`, `ParamRevChange` | what `subscribe` assigned or left to `implement`, and a `paramRev` raised          |
+| `LinkParams`, `UnlinkParams`                                                                     | the parameters of `link` and `unlink`                                              |
+| `LinkedElement`, `LinkTargetMismatchMeta`                                                        | an element as an error names it, and the `meta` of `DATAFLOW_LINK_TARGET_MISMATCH` |
+| `CompanionsOfParams`                                                                             | the parameters of `companionsOf`                                                   |
+| `UnsubscribeParams`, `UnsubscribeResult`                                                         | the parameters and result of `unsubscribe`                                         |
+| `RegistrationOperation`, `KeptRegistration`, `KeptRegistrationReason`                            | a registration removed or cleared, and one kept with why                           |
+| `KeptCleanup`, `KeptCleanupReason`                                                               | publisher data kept by cleanup, with why                                           |
+| `UnsubscribeRefusalMeta`                                                                         | the `meta` of `DATAFLOW_UNSUBSCRIBE_REFUSED`                                       |
+| `SubscribeParams`, `SubscribeResult`                                                             | the parameters and result of `subscribe`                                           |
+| `SubscribeRegistration`, `SubscribeMustDecide`                                                   | a registration written, and an access point left to decide                         |
+| `SubscribeRefusalMeta`, `SubscribeRefusalReason`                                                 | the `meta` of `DATAFLOW_SUBSCRIBE_REFUSED`, and its reasons                        |
