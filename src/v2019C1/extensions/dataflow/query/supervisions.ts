@@ -7,6 +7,8 @@ import {
 	UUID_REFERENCE_PREFIX,
 } from '../constants/supervision.constants'
 
+import { invariant } from '@dialecte/core/utils'
+
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type { Supervision } from '../dataflow.types'
@@ -135,13 +137,21 @@ function findSupervision(params: {
 /**
  * The reference a subscribe writes to a `setSrcRef` for a control block: `<ldName>/LLN0.<name>` when its logical device
  * has an `ldName`, else `<IED name><inst>/LLN0.<name>`; the control block's own, whatever the subscriber.
- * `undefined` when the control block lacks a name or a place.
  */
-export function writtenReferenceOf(params: { controlBlock: ControlBlockNode }): string | undefined {
-	const { controlBlock } = params
-	return referenceFormsOf({ controlBlock, subscriber: controlBlock.ied }).find(
-		(form) => !form.startsWith(UUID_REFERENCE_PREFIX),
-	)
+export function writtenReferenceOf(params: { controlBlock: ControlBlockNode }): string {
+	const { record, ancestry } = params.controlBlock
+	const name = attributeOf({ record, name: 'name' })
+	const ied = ancestry.find((ancestor) => ancestor.tagName === 'IED')
+	const ldevice = ancestry.findLast((ancestor) => ancestor.tagName === 'LDevice')
+	invariant(name && ied && ldevice, {
+		key: 'ASSERTION_FAILED',
+		detail: 'a control block is named and held by a logical device of an IED',
+	})
+	const ldName = attributeOf({ record: ldevice, name: 'ldName' })
+	const place =
+		ldName ??
+		`${attributeOf({ record: ied, name: 'name' }) ?? ''}${attributeOf({ record: ldevice, name: 'inst' }) ?? ''}`
+	return `${place}/LLN0.${name}`
 }
 
 /**

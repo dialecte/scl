@@ -18,7 +18,6 @@ import taken from './fixtures/subscribe/subscribe-supervision-taken.xml?raw'
 import twoFree from './fixtures/subscribe/subscribe-supervision-two-free.xml?raw'
 import typeParamRevNoAttribute from './fixtures/subscribe/subscribe-supervision-type-param-rev-no-attribute.xml?raw'
 import typeParamRev from './fixtures/subscribe/subscribe-supervision-type-param-rev.xml?raw'
-import unnamed from './fixtures/subscribe/subscribe-supervision-unnamed.xml?raw'
 import supervision from './fixtures/subscribe/subscribe-supervision.xml?raw'
 
 import { describe } from 'vitest'
@@ -248,20 +247,6 @@ describe('subscribe - the supervision of the subscriber', () => {
 				expectedQueries: [LN0_REVISION('10005')],
 				unexpectedQueries: [`${SUBSCRIBER}//default:LN0/default:DOI[@name="NamPlt"][2]`],
 			},
-		// the control block of P has an empty name (S is registered on it already): nothing to refer to it by
-		'the control block has no name to refer to → listed as having no reference, nothing written': {
-			sourceXml: unnamed,
-			extRef: 'ext-general',
-			controlBlock: GCB,
-			withCompanions: false,
-			result: {
-				bound: ['ext-general'],
-				supervisions: {
-					leftToImplement: [{ category: 'LGOS', why: 'no-reference', candidates: [] }],
-				},
-			},
-			unexpectedQueries: [ANY_REFERENCE_VALUE],
-		},
 		'gcb is supervised by an LGOS of S already, another LGOS is free → nothing written, nothing listed':
 			{
 				sourceXml: supervised,

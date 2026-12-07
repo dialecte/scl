@@ -376,8 +376,8 @@ also clears the data an `ExtRef` names.
   already, in any of its logical nodes, writes nothing, whatever others are free; a report control block has none.
   Not assigned, nothing written, and listed in `supervisions.leftToImplement` as `{ subscriber, controlBlock,
   category: 'LGOS' | 'LSVS', why, candidates }` for `implement` to settle: `none-free` (no free logical node),
-  `several-free` (the choice is not made here, `candidates` are the free logical nodes), `not-settable` (the only free
-  ones are read-only, `candidates` are those) or `no-reference` (the control block has no name or place to refer to it by). Writing the value changes a parameter (`setSrcRef` is a setting), so the
+  `several-free` (the choice is not made here, `candidates` are the free logical nodes) or `not-settable` (the only free
+  ones are read-only, `candidates` are those). Writing the value changes a parameter (`setSrcRef` is a setting), so the
   `paramRev` of the name plate of the logical node and of the `LN0` of its logical device is raised by 10000, as for
   any change made in a configuration file, once per call and only where the logical node states a whole-number revision: its instance's `paramRev` value, else
   the value its type gives, in which case the instance takes the `NamPlt` data object, the `paramRev` data attribute and

@@ -30,11 +30,8 @@ export type SubscribeMustDecide = {
 	candidates: string[]
 }
 
-/**
- * Why a supervising logical node of the subscriber is not assigned: none to assign, several to choose from, none the
- * system tool may write, or the control block has no name or place to be referred to.
- */
-export type SubscribeSupervisionWhy = 'none-free' | 'several-free' | 'not-settable' | 'no-reference'
+/** Why a supervising logical node of the subscriber is not assigned: none to assign, several to choose from, or none the system tool may write. */
+export type SubscribeSupervisionWhy = 'none-free' | 'several-free' | 'not-settable'
 
 /** A supervision a subscribe leaves to `implement`: nothing was written. */
 export type SubscribeSupervisionLeft = {

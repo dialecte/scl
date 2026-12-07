@@ -24,8 +24,7 @@ import type { ValueTypes } from '@/v2019C1/extensions/data-model/query/read-valu
  * block or one the subscriber supervises already; else the reference to the publisher's control block goes into the
  * `setSrcRef` of the one supervising logical node (LGOS for GOOSE, LSVS for sampled values) of the subscriber IED whose
  * `setSrcRef` holds no value and which the system tool may write. Not assigned, and left to `implement`: with none
- * (`none-free`), with several (`several-free`), when the only ones free are read-only (`not-settable`), or when the
- * control block has no name or place to refer to (`no-reference`). A free logical node may lack the data object or its
+ * (`none-free`), with several (`several-free`), or when the only ones free are read-only (`not-settable`). A free logical node may lack the data object or its
  * `setSrcRef`: the type must hold it, and the write creates it. Reads the
  * data types only when a free logical node exists.
  *
@@ -39,14 +38,13 @@ export async function planSubscriberSupervision(
 		SUPERVISION_BY_CONTROL_BLOCK[
 			controlBlock.record.tagName as keyof typeof SUPERVISION_BY_CONTROL_BLOCK
 		]
-	const reference = writtenReferenceOf({ controlBlock })
 	if (!kind) return { kind: 'none' }
+	const reference = writtenReferenceOf({ controlBlock })
 	const left = {
 		subscriber,
 		controlBlock: controlBlock.ref as Scl.Ref<'GSEControl' | 'SampledValueControl'>,
 		category: kind.lnClass as 'LGOS' | 'LSVS',
 	}
-	if (!reference) return leftWith({ ...left, why: 'no-reference', candidates: [] })
 	const index = await context.supervisionIndex()
 	if (index.supervisionOf({ controlBlock, subscriber })) return { kind: 'none' }
 
