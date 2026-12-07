@@ -1,5 +1,6 @@
 import { refuseWith } from './commit-refusal'
 import { isFreeInstanceRegistration, readOwnFixIeds } from './fixed-ieds-registrations'
+import { isDeletedBelowAnchor, readIedsStampedByDeletesBelow } from './stamps-of-deletes-below'
 
 import {
 	MIN_REQUESTED_SCD_CONNECTED_AP_TRIGGER_TAGS,
@@ -117,7 +118,9 @@ export async function fixedIeds({ plan }: CommitStepParams): Promise<CommitStepR
 		if (!collect) return refuseWith({ refusal })
 		refusals.push(refusal)
 	}
-	return { operations: [], state: { fixedKept: [...fixedKept.values()] }, refusals, withdrawn }
+	// the writes an earlier step took back stay listed first
+	const listed = [...(plan.state.fixedKept ?? []), ...fixedKept.values()]
+	return { operations: [], state: { fixedKept: listed }, refusals, withdrawn }
 }
 
 /**
@@ -190,7 +193,7 @@ async function readKeptStepWrites(params: {
  * while it keeps the dataflow right. An IED the transaction creates, deletes, takes out of the right or puts in
  * it is not guarded: the right transfer and a whole IED's removal are no write the rule blocks.
  */
-async function readGuardedIeds(params: {
+export async function readGuardedIeds(params: {
 	guard: GuardReads
 	operations: ReadonlyArray<Scl.Operation>
 }): Promise<GuardedIedRights> {
@@ -316,7 +319,9 @@ export async function readRenameNotFollowed(
  * engineering right or received with the `dataflow` right (its owner is not told this project needs a newer file): the
  * IEDs each edit stamps, as its hook reads them, planned again on the staged state; one entry per guarded IED,
  * `step: 'minRequestedScdFiles'`. Only the edits of the communication section are replayed (an edit inside an IED
- * stamps that IED alone), and nothing when no IED is guarded; a deleted record's IEDs are read from the record itself. Read by the commit's preview only.
+ * stamps that IED alone), and nothing when no IED is guarded; a record deleted below a SubNetwork or ConnectedAP that
+ * stays stamps the IEDs read through its old parent chain ({@link readIedsStampedByDeletesBelow}). Read by the commit's
+ * preview only.
  */
 export async function readStampKept(
 	query: Core.Query<Config>,
@@ -334,9 +339,16 @@ export async function readStampKept(
 	})
 	const iedRefs = new Map<string, Scl.Ref<'IED'>>()
 	for (const operation of communicationEdits) {
+		// a record deleted below a subnetwork or an access point is gone: read on that element, below
+		if (isDeletedBelowAnchor({ operation })) continue
 		const stamped = await iedsStampedBy(query, { operation })
 		for (const ref of stamped) iedRefs.set(ref.id, ref)
 	}
+	const stampedBelow = await readIedsStampedByDeletesBelow({
+		guard: params.guard,
+		operations: params.operations,
+	})
+	for (const ref of stampedBelow) iedRefs.set(ref.id, ref)
 	if (iedRefs.size === 0) return []
 	const planned = await planMinRequestedScdFiles(query, {
 		iedRefs: [...iedRefs.values()].filter(

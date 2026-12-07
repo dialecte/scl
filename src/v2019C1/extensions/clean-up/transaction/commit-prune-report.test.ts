@@ -165,7 +165,7 @@ describe('the commit-prune report of a prepare - the preview of commitPrune, fro
 				},
 			},
 		// Protection and Control share the station bus; Control has the fix right
-		'the station bus type and its Control connection edited → the report is the preview (a stamp kept off a fix IED)':
+		'the station bus type and bit rate edited → the report is the preview (a stamp kept off a fix IED)':
 			{
 				sourceXml: fullAndFixIedsOnASubNetwork,
 				parts: ['fixedKept:minRequestedScdFiles'],
@@ -175,8 +175,8 @@ describe('the commit-prune report of a prepare - the preview of commitPrune, fro
 						{ attributes: { type: 'IP' } },
 					)
 					await tx.addChild(
-						{ tagName: 'ConnectedAP', id: 'control-connected-ap' },
-						{ tagName: 'Address' },
+						{ tagName: 'SubNetwork', id: 'station-bus' },
+						{ tagName: 'BitRate', attributes: { unit: 'b/s', multiplier: 'M' }, value: '100' },
 					)
 				},
 			},

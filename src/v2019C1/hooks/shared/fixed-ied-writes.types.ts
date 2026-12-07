@@ -31,3 +31,9 @@ export type SplitFixedIedWrites = {
 
 /** The IEDs a commit guards: those with the `fix` right, and those received from another project with `dataflow`. */
 export type GuardedIedRights = { fix: FixedIeds; dataflow: FixedIeds }
+
+/**
+ * The IEDs holding the `fix` or `dataflow` right as one lookup reads them: those a commit guards, and among them those
+ * received from another project (`owner` naming another project's Header id), whatever their right.
+ */
+export type IedRightsRead = GuardedIedRights & { received: FixedIeds }

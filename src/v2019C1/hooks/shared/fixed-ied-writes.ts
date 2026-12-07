@@ -2,6 +2,7 @@ import { DATAFLOW_IED_REASON, FIXED_IED_REASON } from './fixed-ied-writes.consta
 import { createGuardReads } from './guard-reads'
 import { readKeptDataflowWrites } from './kept-dataflow-writes'
 import { recordOfOperation } from './operation-record'
+import { iedsDeletedBy, readReceivedSections } from './received-ied-sections'
 
 import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 
@@ -54,9 +55,11 @@ export async function fixedIedOf(
 /**
  * The operations of an engine cascade split: those whose record sits in a fix IED, or in an IED received with the
  * `dataflow` right where they are none of the importing project's dataflow actions ({@link readKeptDataflowWrites}:
- * a children list follows its children), are left out and listed (`kept`), the others kept in order; `causes`, the
- * writes the cascade follows, are judged with them and never split. Reads as the guard's (`guard`, shared by the
- * cascades of one reader; one lookup of the IEDs) and {@link fixedIedOf}.
+ * a children list follows its children), or in an LN link or the addresses of an IED received from another project
+ * ({@link readReceivedSections}; not for an IED `causes` delete whole), are left out and listed (`kept`), the others
+ * kept in order; `causes`, the writes the cascade follows, are judged with them and never split. Reads as the guard's
+ * (`guard`, shared by the cascades of one reader; one lookup of the IEDs), {@link fixedIedOf} and
+ * {@link readReceivedSections}.
  */
 export async function splitFixedIedWrites(
 	query: Core.Query<Config>,
@@ -74,6 +77,15 @@ export async function splitFixedIedWrites(
 	const records = operations.map((operation) => recordOfOperation({ operation }))
 	const held = new Map(records.map((record) => [record.id, record] as const))
 	const iedOf = await fixedIedOf(query, { records, fixedIeds: guarded, held })
+	// an IED deleted whole takes its LN links and addresses with it
+	const gone = iedsDeletedBy({ causes })
+	const receivedNow = await guard.received()
+	const received: FixedIeds = new Map([...receivedNow].filter(([id]) => !gone.has(id)))
+	const sections = await readReceivedSections(query, {
+		records,
+		operations: [...causes, ...operations],
+		received,
+	})
 	// the writes the cascade follows are judged with it: a reference following its IED's rename still names the project
 	const allowed =
 		dataflowIeds.size > 0
@@ -88,8 +100,9 @@ export async function splitFixedIedWrites(
 	const split: SplitFixedIedWrites = { operations: [], kept: [] }
 	for (const operation of operations) {
 		const record = recordOfOperation({ operation })
-		const ied = iedOf.get(record.id)
-		if (!ied || allowed.has(operation)) {
+		const inside = iedOf.get(record.id)
+		const ied = inside ?? sections.get(record.id)?.ied
+		if (!ied || (inside && allowed.has(operation))) {
 			split.operations.push(operation)
 			continue
 		}

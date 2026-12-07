@@ -13,9 +13,10 @@ export type RefusedTestCase = WriteTestCase & {
 	record: { tagName: string; id?: string }
 }
 
-/** What a refused commit says: its key, the reason in its meta and the record it names. */
+/** What a refused commit says: its key, and the reason, the IED's name and the record in its meta. */
 export type CommitRefusalSeen = {
 	key: string | undefined
 	reason: unknown
+	ied: string | undefined
 	record: { tagName?: string; id?: string } | undefined
 }

@@ -35,7 +35,8 @@ const fullAndFixIedsOnSubNetworks = /* xml */ `
 `
 
 // The stamp of the current SCD a communication edit brings is left out of a fix IED (its owner is not told this project
-// needs a newer file): the preview lists it, one entry per fix IED.
+// needs a newer file): the preview lists it, one entry per fix IED. The edits are the subnetwork's own: Control's
+// ConnectedAP is the other project's addresses, which this project does not write.
 describe('tx.cleanUp.commitPrune - the SCD stamps left out of a fix IED are listed, one per IED', () => {
 	type TestCase = SclTest.BaseXmlTestCase & {
 		write: (tx: Scl.Transaction) => Promise<void>
@@ -43,7 +44,7 @@ describe('tx.cleanUp.commitPrune - the SCD stamps left out of a fix IED are list
 	}
 
 	const testCases: SclTest.TestCases<TestCase> = {
-		'the station bus type and its control connection edited → Control listed once, Relay not': {
+		'the station bus type and bit rate edited → Control listed once, Relay not': {
 			sourceXml: fullAndFixIedsOnSubNetworks,
 			write: async (tx) => {
 				await tx.update(
@@ -51,8 +52,8 @@ describe('tx.cleanUp.commitPrune - the SCD stamps left out of a fix IED are list
 					{ attributes: { type: 'IP' } },
 				)
 				await tx.addChild(
-					{ tagName: 'ConnectedAP', id: 'control-connected-ap' },
-					{ tagName: 'Address' },
+					{ tagName: 'SubNetwork', id: 'station-bus' },
+					{ tagName: 'BitRate', attributes: { unit: 'b/s', multiplier: 'M' }, value: '100' },
 				)
 			},
 			kept: ['minRequestedScdFiles IED control in IED Control updated'],

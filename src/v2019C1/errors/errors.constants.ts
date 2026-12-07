@@ -404,4 +404,34 @@ export const SCL_ERRORS = defineErrors({
 		message:
 			'The transaction writes inside an IED received with the dataflow engineering right what is no dataflow action of this project',
 	},
+	/**
+	 * A transaction writes an LN link of an IED received from another project with the `fix` or `dataflow` engineering
+	 * right (its `owner` names another project's Header id): an LNode bound to it, by its `iedName` or by its `lnUuid`
+	 * naming one of its logical nodes, created, deleted, changed (anything under it included), rebound away from it, or
+	 * bound to it. The links between a received IED's logical nodes and the substation are fixed for the importing
+	 * project; it binds LNodes to its own IEDs only. Deleting the IED whole, or taking it out of the right, is not
+	 * refused; the engine's own cascades leave such an LNode as it is and list it. `meta: { ied: { tagName, id, name },
+	 * record: { tagName, id }, status }` — the first write in log order (an LNode created or deleted with what it holds
+	 * is named once, by the LNode); the commit throws it, `tx.cleanUp.commitPrune({ collect: true })` lists every one.
+	 */
+	LNODE_BINDING_FIXED: {
+		code: 'SCL4007',
+		message: 'The transaction writes an LN link of an IED received from another project',
+	},
+	/**
+	 * A transaction writes the addresses of an IED received from another project with the `fix` or `dataflow`
+	 * engineering right: a ConnectedAP naming it, by its `iedName` or by its `apUuid` naming one of its access points,
+	 * created, deleted or changed, or anything under it. The one address the importing project adds there is the GSE or
+	 * SMV of a control block of a received `dataflow` IED that has none yet (no GSE or SMV of the same `ldInst` and
+	 * `cbName` under any of the IED's ConnectedAPs), under the ConnectedAP of the access point serving that control
+	 * block's logical device, created with what it holds. Deleting the IED whole, or taking it out of the right, is not
+	 * refused; the engine's own cascades leave its addresses as they are and list them. `meta: { ied: { tagName, id,
+	 * name }, record: { tagName, id }, status }` — the first write in log order (an element created or deleted with what
+	 * it holds is named once, by that element); the commit throws it, `tx.cleanUp.commitPrune({ collect: true })` lists
+	 * every one.
+	 */
+	RECEIVED_IED_ADDRESS_WRITTEN: {
+		code: 'SCL4008',
+		message: 'The transaction writes the addresses of an IED received from another project',
+	},
 })

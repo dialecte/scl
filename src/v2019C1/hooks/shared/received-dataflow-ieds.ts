@@ -9,7 +9,7 @@ import {
 import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
-import type { FixedIed, GuardedIedRights } from './fixed-ied-writes.types'
+import type { FixedIed, IedRightsRead } from './fixed-ied-writes.types'
 import type { GuardReads } from './guard-reads.types'
 import type { AnyRawRecord } from '@dialecte/core'
 
@@ -28,10 +28,11 @@ export function isReceivedDataflowIed(params: {
 
 /**
  * The IEDs a commit guards, as the reader stands, from one lookup of the IEDs holding either right: those with the `fix`
- * engineering right, and those received from another project with `dataflow` ({@link isReceivedDataflowIed}). The
- * Header is read only when one IED has the `dataflow` right; the reads given answer it once ({@link GuardReads}).
+ * engineering right, and those received from another project with `dataflow` ({@link isReceivedDataflowIed}); and
+ * among both, those received from another project (`received`: their `owner` names another project). The Header is
+ * read only when one of them names an owner; the reads given answer it once ({@link GuardReads}).
  */
-export async function readGuardedIedRights(reads: GuardReads): Promise<GuardedIedRights> {
+export async function readGuardedIedRights(reads: GuardReads): Promise<IedRightsRead> {
 	const ieds = await reads.query.findByAttributes({
 		tagName: IED_TAG,
 		attributes: {
@@ -40,7 +41,10 @@ export async function readGuardedIedRights(reads: GuardReads): Promise<GuardedIe
 	})
 	const fix = ieds.filter((ied) => rightOf({ ied }) === FIXED_ENGINEERING_RIGHT)
 	const withDataflow = ieds.filter((ied) => rightOf({ ied }) === DATAFLOW_ENGINEERING_RIGHT)
-	const projectId = withDataflow.length > 0 ? await reads.projectId() : undefined
+	const projectId = ieds.some((ied) => !isOwnProjectIed({ ied, projectId: undefined }))
+		? await reads.projectId()
+		: undefined
+	const received = ieds.filter((ied) => !isOwnProjectIed({ ied, projectId }))
 	return {
 		fix: new Map(fix.map((ied) => guardedEntry({ ied }))),
 		dataflow: new Map(
@@ -48,6 +52,7 @@ export async function readGuardedIedRights(reads: GuardReads): Promise<GuardedIe
 				.filter((ied) => isReceivedDataflowIed({ ied, projectId }))
 				.map((ied) => guardedEntry({ ied })),
 		),
+		received: new Map(received.map((ied) => guardedEntry({ ied }))),
 	}
 }
 
