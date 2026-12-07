@@ -1,5 +1,6 @@
 import type { OwnershipPolicy } from './change-ownership.types'
 import type { DecisionRequiredReason, KeptTextChange, TextChange } from './diff.types'
+import type { SupervisionAdmission } from './supervision-admission.types'
 import type { ValueDefinition } from '@/v2019C1/extensions/data-model/query/read-value-types.types'
 
 /** A value of the template the project may set: the values its enumeration allows, when it has one. */
@@ -39,6 +40,8 @@ export type ValueOwnership = {
 	 * it name them (`Services/ConfLdName`) and the instance's names are the project's (`namesFollow: 'project'`).
 	 */
 	projectNamesLogicalDevices: boolean
+	/** The project's own supervision logical nodes the device's `SupSubscription` refuses or keeps: see `readSupervisionAdmission`. */
+	supervision: SupervisionAdmission
 }
 
 /** A matched element's text compared, as the report lists it and the apply writes it. */

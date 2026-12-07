@@ -707,6 +707,25 @@ the newer file dropped (`target-only` with `reason: 'supervision'`, its group su
 value of a supervision logical node the file holds stays the project's (`keptTextChange` with reason `supervision`; only the `setSrcRef` of the `GoCBRef` or `SvCBRef` data object counts as a subscription reference, and a kept `setSrcRef` beside a written setting raises `paramRev` like any kept setting; taken
 over with `resolution.takeOver`). Given a version the option is ignored: the three-way comparison decides.
 
+#### Supervision logical nodes the device lets the system tool hold
+
+The newer file's `SupSubscription` (at the access point, else the IED) gives each category of supervision logical nodes
+a maximum: `maxGo` for `LGOS`, `maxSv` for `LSVS` (IEC 61850-6, `SupSubscription`). Absent or 0, only the file's own
+logical nodes exist: an `LGOS` or `LSVS` the project made (no lineage) is `removed` with `reason: 'supervision-not-admitted'`.
+Above 0, the project's own logical node of that category is kept only when it is admitted: its logical device is still in
+the file, and a logical node of its class in that device references the same type as it does (the same content, read as
+the update reads a type change: a type an import renamed is still the same type, another type under the same id is not). A number the file's logical node holds is no refusal:
+the own one is renumbered as ever. The admitted ones are counted in document order after the file's, and one that would
+pass the maximum is `removed` with `reason: 'supervision-over-max'`. Both removals are forced (`forced: true`): written whatever the
+decisions, an explicit `skip` refused with `DECISION_FORCED`. The file's own logical nodes are always written, even
+above the maximum; the report then warns `supervision-over-max` (`instance`, `lnClass`, `maximum`, `written`), once per
+category. When the maximum is above 0 and the file drops the last logical node of the category, with no admitted own one,
+the project's first dropped one that carries a lineage stays (`target-only`, `reason: 'supervision'`) and the report warns
+`supervision-last-removed` (`instance`, `lnClass`, `logicalNode`). The findings are listed on the IED's node
+(`DiffNode.supervisionFindings`). A file with no capabilities (a fork) and a tree that is no IED are not gated. Given
+the version the IED was placed from, the three-way comparison decides what the file dropped; the admission and the
+maximum read what is written.
+
 #### References to data an IED update deletes
 
 A newer template may delete data the project still refers to: a logical node, a logical device or a control block it

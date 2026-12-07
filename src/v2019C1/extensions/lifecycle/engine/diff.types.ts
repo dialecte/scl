@@ -8,6 +8,7 @@ import type { ReferenceOutsideScope } from './contribution-scope.types'
 import type { DecisionPolicy } from './decision-policy.types'
 import type { KeyPairings } from './pair-by-key.types'
 import type { RemovalBase } from './removal-base.types'
+import type { SupervisionFinding } from './supervision-admission.types'
 import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-key-taken.types'
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { IedOwnershipTaken } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership.types'
@@ -223,9 +224,18 @@ export type DiffNode = {
 	 * (a `target-only` entry, the device lets the system tool modify the data set: kept unless its removal is accepted),
 	 * `data-set-fixed` (a `removed` entry, the device fixes the data set: the newer version's entries are the data set),
 	 * `data-set-over-max` (a `removed` entry: keeping the project's entries would pass `maxAttributes`), `supervision` (a
-	 * `target-only` LGOS or LSVS the file dropped, kept given `Resolution.supervision: 'keep-project'`).
+	 * `target-only` LGOS or LSVS the file dropped, kept given `Resolution.supervision: 'keep-project'`, or the last one
+	 * of a category whose `SupSubscription` maximum is above 0), `supervision-not-admitted` and `supervision-over-max` (a
+	 * `removed` LGOS or LSVS the project made, that the device's `SupSubscription` does not admit, or that would pass its
+	 * maximum: removed whatever the decisions, see `DecisionGroup.forced`).
 	 */
 	reason?: ElementReason
+	/**
+	 * Present on the IED an update changes when the device's `SupSubscription` has something to tell of a category of
+	 * supervision logical nodes (`LGOS`, `LSVS`): the written ones pass the maximum, or the file drops the last one and one
+	 * is kept. Listed in `DiffReport.warnings`.
+	 */
+	supervisionFindings?: SupervisionFinding[]
 	/**
 	 * Present on a matched data set whose entries the update changes (one added, removed or put in another order): the
 	 * configuration revision each control block naming it takes, one above its own (the project's own blocks included) —
@@ -241,12 +251,14 @@ export type DiffNode = {
 	ownership?: ChangeOwnership
 }
 
-/** Why a data set entry, or a supervision logical node, the newer version drops is kept or removed: see `DiffNode.reason`. */
+/** Why a data set entry, or a supervision logical node, the newer version drops or the device's limits refuse is kept or removed: see `DiffNode.reason`. */
 export type ElementReason =
 	| 'data-set-modifiable'
 	| 'data-set-fixed'
 	| 'data-set-over-max'
 	| 'supervision'
+	| 'supervision-not-admitted'
+	| 'supervision-over-max'
 
 /** The order the template gives the entries of a data set: see `DiffNode.orderChange`. */
 export type OrderChange = { tagName: 'FCDA' }
@@ -623,6 +635,29 @@ export type ReportWarning =
 			reference: AnyRefOrRecord
 			/** The template's element it paired with. */
 			source?: AnyRefOrRecord
+	  }
+	| {
+			/**
+			 * The supervision logical nodes (`LGOS` or `LSVS`) the update writes pass the maximum the device's
+			 * `SupSubscription` gives their category (`maxGo`, `maxSv`): the project's own ones past it are removed, the
+			 * file's own ones are written all the same. Told once per category.
+			 */
+			code: 'supervision-over-max'
+			instance: AnyRefOrRecord
+			lnClass: 'LGOS' | 'LSVS'
+			maximum: number
+			/** How many the update writes. */
+			written: number
+	  }
+	| {
+			/**
+			 * The file drops the last supervision logical node of a category whose `SupSubscription` maximum is above 0, which
+			 * must keep one in its data model: the project's `logicalNode` stays.
+			 */
+			code: 'supervision-last-removed'
+			instance: AnyRefOrRecord
+			lnClass: 'LGOS' | 'LSVS'
+			logicalNode: AnyRefOrRecord
 	  }
 	| {
 			/**

@@ -3,7 +3,9 @@ import { NO_CAPABILITIES } from './change-ownership.constants'
 import { readLostDataInstances } from './lost-data-instances'
 import { isLowerRevision } from './project-owned-attributes'
 import { readRevisionRaises } from './revision-raises'
+import { readSupervisionAdmission } from './supervision-admission'
 import { textChangeOf } from './text-change'
+import { sameTypeAcross } from './type-change'
 import { ENUMERATED_BASIC_TYPE, SETTABLE_VALUE_KIND } from './value-ownership.constants'
 
 import { throwDialecteError } from '@dialecte/core'
@@ -15,6 +17,7 @@ import { VALUE_TAGS } from '@/v2019C1/extensions/data-model/query/read-value-typ
 import { readAttribute, readValueImport } from '@/v2019C1/helpers'
 
 import type { DiffNode, ReportInstance } from './diff.types'
+import type { TypeComparison } from './type-change.types'
 import type {
 	HeldDefinition,
 	HeldValue,
@@ -54,6 +57,9 @@ export async function readValueOwnership(
 		matches: ReadonlyMap<string, string>
 		/** Whether the project's supervision stays its own (see `keepsSupervision`). */
 		keepsSupervision?: boolean
+		/** The project's query and the types read on each side: the type a supervision logical node references. */
+		targetQuery: Core.Query<Config>
+		typeComparison: TypeComparison
 	},
 ): Promise<ValueOwnership> {
 	const { sourceTree, instanceTree, matchKey } = params
@@ -67,6 +73,22 @@ export async function readValueOwnership(
 		keepsSupervision: keepsValues && params.keepsSupervision === true,
 	})
 	const projectNamesLogicalDevices = keepsValues && capabilities.namesLogicalDevices
+	const supervision = await readSupervisionAdmission({
+		sourceTree,
+		instanceTree,
+		matches: params.matches,
+		matchKey,
+		capabilities,
+		reads: keepsValues,
+		sameType: ({ sourceId, instanceId }) =>
+			sameTypeAcross(query, {
+				targetQuery: params.targetQuery,
+				tagName: 'LNodeType',
+				sourceId,
+				instanceId,
+				comparison: params.typeComparison,
+			}),
+	})
 	if (!holdsValue(sourceTree) && !holdsDataInstance(instanceTree)) {
 		return {
 			settableValues: new Map(),
@@ -75,6 +97,7 @@ export async function readValueOwnership(
 			lostData: new Set(),
 			takeOver,
 			projectNamesLogicalDevices,
+			supervision,
 		}
 	}
 	const types = await readValueTypes(query)
@@ -102,6 +125,7 @@ export async function readValueOwnership(
 		}),
 		lostData: readLostDataInstances({ sourceTree, instanceTree, matchKey, types }),
 		takeOver,
+		supervision,
 	}
 }
 

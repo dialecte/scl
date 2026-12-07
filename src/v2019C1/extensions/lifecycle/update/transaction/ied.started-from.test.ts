@@ -1,3 +1,4 @@
+import icdVersion2Allowing3 from './fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc-allowing-3-lgos.xml?raw'
 import icdVersion2 from './fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc.xml?raw'
 import projectWest from './fixtures/project-west-with-p1-placed-as-bay1-p1-and-bay2-p1-an-s-ied-and-a-copy.xml?raw'
 
@@ -157,7 +158,7 @@ describe('tx.lifecycle.apply - an element the project made, beside one a new ver
 		'BAY1_P1 holding its own LGOS2, version 2 gaining LGOS2, each group at its suggested action → the project s LGOS renumbered LGOS3, version 2 s LGOS2 added under its own name':
 			{
 				// version 2 gains LGOS2; BAY1_P1's LGOS2 (b1000000-...-000a) carries no templateUuid
-				sourceXml: icdVersion2,
+				sourceXml: icdVersion2Allowing3,
 				targetXml: projectWest,
 				expectedQueries: [
 					'//default:IED[@name="BAY1_P1"]//default:LDevice[@inst="LD0"]/default:LN[@lnClass="LGOS"][@inst="3"][@uuid="b1000000-0000-4000-8000-00000000000a"][not(@templateUuid)]',

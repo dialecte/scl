@@ -289,6 +289,8 @@ export async function reconcile(
 			supervision: params.supervision,
 			removalBase: params.removalBase,
 		}),
+		targetQuery: tx,
+		typeComparison: typeFollowing.comparison,
 	})
 	// a fork: the references the newer revision re-targets onto an element the document now holds
 	// a fork of the file itself: the re-target scope the update holds, read once at its entry, as the report read it
@@ -788,6 +790,10 @@ async function reconcileChildren(
 		if (matchedInstanceIds.has(instanceChild.id)) continue
 		// a boundary tag is owned by another pass - never delete it here
 		if (omit?.includes(instanceChild.tagName)) continue
+		// the device's supervision limits: the logical node the project made that they do not admit goes whatever the
+		// decisions, the last one of a category they keep stays
+		const refusedSupervision = params.valueOwnership.supervision.refused.has(instanceChild.id)
+		if (params.valueOwnership.supervision.keptLast.has(instanceChild.id)) continue
 		const lineage = await tx.any.getAttribute(instanceChild, { name: matchKey })
 		if (lineage) continue
 		if (
@@ -798,6 +804,8 @@ async function reconcileChildren(
 			// a shared element's other links are not this template's to drop: explicit accept only
 			if (keepLeftoverRefs && !accepted) continue
 			if (accepted && !accepted.instanceIds.has(instanceChild.id)) continue
+		} else if (refusedSupervision) {
+			// removed whatever the decisions: the device states which supervision logical nodes the system tool may hold
 		} else if (entryOfDataSet({ child: instanceChild, dataSet: sourceNode }) && entryRule) {
 			// the newer version's entries are the data set the device fixes, or the most it may hold (`maxAttributes`): an
 			// entry the project kept goes whatever the decisions, the device states that structure

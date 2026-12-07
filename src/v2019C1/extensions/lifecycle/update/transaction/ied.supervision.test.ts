@@ -35,33 +35,36 @@ async function actSupervision(
 // node the newer file drops; following the file (the default) removes it. Given the version, the choice is ignored.
 describe('tx.lifecycle.apply - the supervision of an IED the update finds dropped by the newer file', () => {
 	const testCases: SclTest.TestCases<SupervisionCase> = {
-		// version 2 holds no LGOS1: BAY1_P1's LGOS1 carries the template lineage, its LGOS2 is the project's
-		'LGOS1 dropped, no base, the supervision following the file → LGOS1 removed, the project s LGOS2 listed its own':
+		// version 2 holds no LGOS1 and no SupSubscription: BAY1_P1's LGOS1 carries the template lineage, its LGOS2 is the
+		// project's, which the device does not admit
+		'LGOS1 dropped, no base, the supervision following the file → LGOS1 removed, the project s LGOS2 removed, not admitted':
 			{
 				sourceXml: icdLgos1Dropped,
 				targetXml: projectWestXcbr1Ptrc1,
-				expectedSupervision: ['removed -', 'target-only -'],
-				unexpectedQueries: [LGOS1_PROJECT],
-				expectedQueries: [LGOS2_PROJECT],
+				expectedSupervision: ['removed -', 'removed supervision-not-admitted'],
+				unexpectedQueries: [LGOS1_PROJECT, LGOS2_PROJECT],
 			},
 		// the same version 2: LGOS1 dropped
-		'the same, the project s supervision kept → LGOS1 and LGOS2 both listed the project s, kept': {
-			sourceXml: icdLgos1Dropped,
-			targetXml: projectWestXcbr1Ptrc1,
-			supervision: 'keep-project',
-			expectedSupervision: ['target-only supervision', 'target-only supervision'],
-			expectedQueries: [LGOS1_PROJECT, LGOS2_PROJECT],
-		},
+		// the project's LGOS2 is not the template's: kept supervision is the dropped LGOS1 only
+		'the same, the project s supervision kept → LGOS1 kept listed the project s, LGOS2 removed, not admitted':
+			{
+				sourceXml: icdLgos1Dropped,
+				targetXml: projectWestXcbr1Ptrc1,
+				supervision: 'keep-project',
+				expectedSupervision: ['removed supervision-not-admitted', 'target-only supervision'],
+				expectedQueries: [LGOS1_PROJECT],
+				unexpectedQueries: [LGOS2_PROJECT],
+			},
 		// base: version 1, which held LGOS1
-		'the same given the version the IED was placed from → the choice ignored, LGOS1 removed': {
-			sourceXml: icdLgos1Dropped,
-			targetXml: projectWestXcbr1Ptrc1,
-			baseXml: baseXcbr1Ptrc1,
-			supervision: 'keep-project',
-			expectedSupervision: ['removed -', 'target-only -'],
-			unexpectedQueries: [LGOS1_PROJECT],
-			expectedQueries: [LGOS2_PROJECT],
-		},
+		'the same given the version the IED was placed from → the choice ignored, LGOS1 removed, the project s LGOS2 removed, not admitted':
+			{
+				sourceXml: icdLgos1Dropped,
+				targetXml: projectWestXcbr1Ptrc1,
+				baseXml: baseXcbr1Ptrc1,
+				supervision: 'keep-project',
+				expectedSupervision: ['removed -', 'removed supervision-not-admitted'],
+				unexpectedQueries: [LGOS1_PROJECT, LGOS2_PROJECT],
+			},
 		// version 2 sets LGOS1's setSrcRef to gcb2 (the project's names gcb1), changes XCBR1's param (SP) and raises the
 		// paramRev of LD0 to 10001: the setSrcRef kept beside a written setting makes a new parameter set, 10001 + 10000
 		'LGOS1 holding another setSrcRef than the file, the supervision kept → the project s setSrcRef kept, listed supervision, paramRev raised above the file s':
@@ -69,7 +72,7 @@ describe('tx.lifecycle.apply - the supervision of an IED the update finds droppe
 				sourceXml: icdSetSrcRefGcb2,
 				targetXml: projectSetSrcRefGcb1,
 				supervision: 'keep-project',
-				expectedSupervision: ['Val supervision', 'target-only supervision'],
+				expectedSupervision: ['Val supervision', 'removed supervision-not-admitted'],
 				expectedQueries: [SET_SRC_REF_GCB1, LN0_PARAM_REV_20001],
 				unexpectedQueries: [SET_SRC_REF_GCB2, LN0_PARAM_REV_10001],
 			},
@@ -79,7 +82,7 @@ describe('tx.lifecycle.apply - the supervision of an IED the update finds droppe
 				sourceXml: icdSetSrcRefGcb2,
 				targetXml: projectSetSrcRefGcb2,
 				supervision: 'keep-project',
-				expectedSupervision: ['target-only supervision'],
+				expectedSupervision: ['removed supervision-not-admitted'],
 				expectedQueries: [SET_SRC_REF_GCB2, LN0_PARAM_REV_10001],
 				unexpectedQueries: [LN0_PARAM_REV_20001],
 			},
@@ -93,7 +96,7 @@ describe('tx.lifecycle.apply - the supervision of an IED the update finds droppe
 				expectedSupervision: [
 					'Val parameters-unchanged',
 					'Val supervision',
-					'target-only supervision',
+					'removed supervision-not-admitted',
 				],
 				expectedQueries: [SET_SRC_REF_GCB1, LN0_PARAM_REV_1],
 				unexpectedQueries: [LN0_PARAM_REV_10001, LN0_PARAM_REV_20001],
