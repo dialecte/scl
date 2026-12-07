@@ -10,6 +10,7 @@ import { splitFixedIedWrites } from '@/v2019C1/hooks/shared/fixed-ied-writes'
 import type { ScdFileReference } from './min-requested-scd-file.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { SplitFixedIedWrites } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -23,7 +24,11 @@ import type * as Core from '@dialecte/core'
  */
 export async function syncMinRequestedScdFiles(
 	query: Core.Query<Config>,
-	params: { iedRefs: Scl.Ref<'IED'>[] },
+	params: {
+		iedRefs: Scl.Ref<'IED'>[]
+		/** The guard's reads of the hook run calling it (absent: one set for this call). */
+		guard?: GuardReads
+	},
 ): Promise<Scl.Operation[]> {
 	const { operations } = await planMinRequestedScdFiles(query, params)
 	return operations
@@ -35,9 +40,13 @@ export async function syncMinRequestedScdFiles(
  */
 export async function planMinRequestedScdFiles(
 	query: Core.Query<Config>,
-	params: { iedRefs: Scl.Ref<'IED'>[] },
+	params: {
+		iedRefs: Scl.Ref<'IED'>[]
+		/** The guard's reads of the hook run or commit calling it (absent: one set for this call). */
+		guard?: GuardReads
+	},
 ): Promise<SplitFixedIedWrites> {
-	const { iedRefs } = params
+	const { iedRefs, guard } = params
 	if (iedRefs.length === 0) return { operations: [], kept: [] }
 
 	const scdFile = await readCurrentScdFile(query)
@@ -52,7 +61,7 @@ export async function planMinRequestedScdFiles(
 		const iedOperations = await syncIed(query, { iedRef, scdFile })
 		operations.push(...iedOperations)
 	}
-	return await splitFixedIedWrites(query, { operations })
+	return await splitFixedIedWrites(query, { operations, guard })
 }
 
 async function readCurrentScdFile(query: Core.Query<Config>): Promise<ScdFileReference | null> {

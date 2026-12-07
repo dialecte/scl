@@ -134,7 +134,7 @@ function findSupervision(params: {
  * (`#UID<uuid>/LLN0.<name>`), the LN0's (`#UID<uuid>.<name>`) or the control block's own
  * (`#UID<uuid>`).
  */
-function referenceFormsOf(params: {
+export function referenceFormsOf(params: {
 	controlBlock: ControlBlockNode
 	subscriber: Scl.Ref<'IED'>
 }): string[] {

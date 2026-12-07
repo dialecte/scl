@@ -89,6 +89,7 @@ import type { TemplateBlocks } from '@/v2019C1/extensions/lifecycle/layers/ied/b
 import type { NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRefOrRecord, AnyTreeRecord } from '@dialecte/core'
 
@@ -136,6 +137,8 @@ export async function diff(params: {
 	matchKey?: MatchKey
 	/** The reads the diffs of one update share (several instances of one report): see `DiffReads`. */
 	reads?: DiffReads
+	/** The guard's reads of the lifecycle call (absent: one set for this diff). */
+	guard?: GuardReads
 	/**
 	 * The instance root is an element of the PROJECT that the source root is mapped onto (a shared
 	 * element such as an `AllocationRole`), not an instance of it: its own attributes belong to the
@@ -342,6 +345,7 @@ export async function diff(params: {
 		removalBase,
 		typeComparison,
 		reads: params.reads,
+		guard: params.guard,
 	})
 	const grouped = groupDeletedDataReferrers({ root, scopePrefix: instanceTree.id, referrers })
 	// a move into an added parent waits for it, a removal of what a moved element sits in waits for the move

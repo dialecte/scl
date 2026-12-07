@@ -42,9 +42,23 @@ export async function readIedSectionSnapshots(params: {
 	operations: ReadonlyArray<Scl.Operation>
 }): Promise<{ before: IedSection; after: IedSection }> {
 	const { query, operations } = params
-	const current = await collectWithAncestry(query, {
-		select: IED_SECTION_SELECT,
-	})
+	const current = await readIedSectionRecords(query)
+	return iedSectionSnapshotsOf({ current, operations })
+}
+
+/** The IED section's records as the reader stands, with their ancestry: the one read every view is built from. */
+export async function readIedSectionRecords(
+	query: Core.Query<Config>,
+): Promise<CollectedWithAncestry> {
+	return await collectWithAncestry(query, { select: IED_SECTION_SELECT })
+}
+
+/** Before and after views of staged operations over the IED section's records read once: no read. */
+export function iedSectionSnapshotsOf(params: {
+	current: CollectedWithAncestry
+	operations: ReadonlyArray<Scl.Operation>
+}): { before: IedSection; after: IedSection } {
+	const { current, operations } = params
 	const created = new Set(
 		operations.flatMap((operation) =>
 			operation.status === 'created' ? [operation.newRecord.id] : [],

@@ -14,6 +14,7 @@ import {
 } from '@/v2019C1/hooks/shared'
 
 import type { Scl, Config } from '@/v2019C1/config'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -30,10 +31,13 @@ export async function syncMinRequestedScdFileOnUpdate<GenericElement extends Scl
 	params: {
 		oldRecord: Scl.RawRecord<GenericElement>
 		newRecord: Scl.RawRecord<GenericElement>
+		/** The guard's reads of the hook run (absent: one set for this call). */
+		guard?: GuardReads
 	},
 ): Promise<Scl.Operation[]> {
-	const iedRefs = await iedsStampedOnUpdate(query, params)
-	return syncMinRequestedScdFiles(query, { iedRefs })
+	const { oldRecord, newRecord, guard } = params
+	const iedRefs = await iedsStampedOnUpdate(query, { oldRecord, newRecord })
+	return syncMinRequestedScdFiles(query, { iedRefs, guard })
 }
 
 /**

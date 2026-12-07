@@ -4,6 +4,7 @@ import type {
 	DiffReport,
 	OtherIedImpact,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord } from '@dialecte/core'
 import type { AnyTreeRecord } from '@dialecte/core'
@@ -55,4 +56,6 @@ export type OwningIed = { name: string; fixed: boolean }
 export type ListOtherIedImpactsParams = {
 	report: DiffReport
 	verb: 'fsd' | 'asd' | 'ssd' | 'ied'
+	/** The guard's reads of the report (absent: one set for this listing). */
+	guard?: GuardReads
 }

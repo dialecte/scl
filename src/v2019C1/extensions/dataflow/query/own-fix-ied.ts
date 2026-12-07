@@ -1,7 +1,7 @@
 import { isFixed } from './plan-subscription-bookkeeping'
 
-import { OWNER_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import { readAttribute } from '@/v2019C1/helpers'
+import { isOwnProjectIed } from '@/v2019C1/hooks/shared/own-project'
 
 import type { Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
@@ -27,6 +27,5 @@ export function isOwnFixIed(params: {
 	const { ancestry, projectId } = params
 	if (!isFixed({ ancestry })) return false
 	const ied = ancestry.find((record) => record.tagName === 'IED')
-	const owner = ied && readAttribute({ record: ied, name: OWNER_ATTRIBUTE, defaults: 'none' })
-	return !owner || owner === projectId
+	return ied === undefined || isOwnProjectIed({ ied, projectId })
 }

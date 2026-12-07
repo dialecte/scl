@@ -1,8 +1,14 @@
-import type { FIXED_IED_REASON } from './fixed-ied-writes.constants'
+import type { DATAFLOW_IED_REASON, FIXED_IED_REASON } from './fixed-ied-writes.constants'
 import type { Scl } from '@/v2019C1/config'
 
 /** Why the engine leaves a record as it is: it sits in an IED with the `fix` engineering right. */
 export type FixedIedReason = typeof FIXED_IED_REASON
+
+/**
+ * Why the engine leaves a record as it is: it sits in an IED with the `fix` engineering right, or in one received
+ * with the `dataflow` right where its write is none of the importing project's dataflow actions.
+ */
+export type GuardedIedReason = FixedIedReason | typeof DATAFLOW_IED_REASON
 
 /** An IED with the `fix` engineering right: never written. */
 export type FixedIed = { tagName: 'IED'; id: string; name: string | undefined }
@@ -22,3 +28,6 @@ export type SplitFixedIedWrites = {
 	operations: Scl.Operation[]
 	kept: FixedIedWrite[]
 }
+
+/** The IEDs a commit guards: those with the `fix` right, and those received from another project with `dataflow`. */
+export type GuardedIedRights = { fix: FixedIeds; dataflow: FixedIeds }

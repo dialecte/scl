@@ -327,7 +327,7 @@ function describeRefusal(params: {
 		const { moved, parent } = refusal.meta
 		return `${refusal.key} ${refusal.code} ${moved.tagName} ${moved.id} under ${parent.tagName} ${parent.id}`
 	}
-	if (refusal.key === 'IED_FIXED_WRITTEN') {
+	if (refusal.key === 'IED_FIXED_WRITTEN' || refusal.key === 'IED_DATAFLOW_WRITTEN') {
 		const { ied, record, status } = refusal.meta
 		return `${refusal.key} ${refusal.code} ${record.tagName} ${record.id} ${status} in IED ${ied.id}`
 	}

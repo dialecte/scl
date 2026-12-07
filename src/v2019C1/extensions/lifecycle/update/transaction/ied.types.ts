@@ -20,6 +20,7 @@ import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { MatchKey, ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
 import type { AnyTrackedRecord } from '@dialecte/core'
 
@@ -88,6 +89,8 @@ export type ConnectAccessPointsParams = ReconcileIedParams & {
 export type ReconcileIedTreeParams = ReconcileIedParams & {
 	removalBase: RemovalBase
 	groups: DecisionGroup[]
+	/** The guard's reads of the IED's update, shared with the subscriptions it loses. */
+	guard: GuardReads
 }
 
 /** An IED update that wrote something of the file: the IED, and what the update added. */

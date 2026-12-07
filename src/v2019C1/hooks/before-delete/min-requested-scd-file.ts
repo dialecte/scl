@@ -8,6 +8,7 @@ import {
 } from '@/v2019C1/hooks/shared'
 
 import type { Scl, Config } from '@/v2019C1/config'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -24,10 +25,14 @@ import type * as Core from '@dialecte/core'
  */
 export async function syncMinRequestedScdFileOnDelete<GenericElement extends Scl.ElementsOf>(
 	query: Core.Query<Config>,
-	params: { record: Scl.RawRecord<GenericElement> },
+	params: {
+		record: Scl.RawRecord<GenericElement>
+		/** The guard's reads of the hook run (absent: one set for this call). */
+		guard?: GuardReads
+	},
 ): Promise<Scl.Operation[]> {
 	const iedRefs = await iedsStampedOnDelete(query, { record: widen(params.record) })
-	return syncMinRequestedScdFiles(query, { iedRefs })
+	return syncMinRequestedScdFiles(query, { iedRefs, guard: params.guard })
 }
 
 /**

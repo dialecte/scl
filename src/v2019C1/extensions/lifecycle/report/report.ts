@@ -29,6 +29,7 @@ import {
 	assertRevisionBaseFits,
 	scenarioPolicy,
 } from '@/v2019C1/extensions/lifecycle/scenario-policy'
+import { createGuardReads } from '@/v2019C1/hooks/shared/guard-reads'
 
 import type { Config, Scl } from '@/v2019C1/config'
 import type { LifecycleReportParams } from '@/v2019C1/extensions/lifecycle/contract.types'
@@ -42,6 +43,7 @@ import type {
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type { ReportPass } from '@/v2019C1/extensions/lifecycle/mapping'
+import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -104,7 +106,10 @@ export async function report(
 				: 'other-document'
 			: undefined
 	const diffPolicy = readDiffPolicy({ resolution: target.resolution, copySource })
+	// one set of the guard's reads for the whole report: the IED's diff and the other IEDs' impacts share it
+	const guard = createGuardReads(query)
 	const report = await reportVerb(query, {
+		guard,
 		target,
 		pass,
 		removalBase,
@@ -188,7 +193,11 @@ export async function report(
 
 	// what a removal makes the delete hooks do outside it, read before anything is decided
 	await listRemovalSideEffects(query, { groups: allGroups(report) })
-	const otherIedImpacts = await listOtherIedImpacts(query, { report, verb: target.verb })
+	const otherIedImpacts = await listOtherIedImpacts(query, {
+		report,
+		verb: target.verb,
+		guard,
+	})
 	if (otherIedImpacts.length > 0) {
 		report.otherIedImpacts = otherIedImpacts
 		report.needsDecisions = true
@@ -231,6 +240,7 @@ async function reportVerb(
 		placeholderLineages: PlaceholderLineages
 		diffPolicy: DiffPolicy
 		reportTarget: ReportTarget
+		guard: GuardReads
 	},
 ): Promise<DiffReport> {
 	const { target } = params
@@ -283,6 +293,7 @@ async function reportVerb(
 				fileType: params.reportTarget.fileType,
 				targetInstance: target.targetInstance,
 				collisions: target.collisions,
+				guard: params.guard,
 			})
 	}
 }
