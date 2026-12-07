@@ -71,16 +71,29 @@ async function readNamePlates(params: {
 					{ tagName: 'Val' },
 				)
 			: []
+	const firstDataObject = firstIndexByParent({ entries: dataObjects })
+	const firstAttribute = firstIndexByParent({ entries: attributes })
 	return targets.map((node, index) => {
-		const doiIndex = dataObjects.findIndex((entry) => entry.parent === index)
-		const daiIndex = attributes.findIndex((entry) => entry.parent === doiIndex)
+		const doiIndex = firstDataObject.get(index)
+		const daiIndex = doiIndex === undefined ? undefined : firstAttribute.get(doiIndex)
 		return {
 			node,
-			doi: dataObjects[doiIndex]?.child,
-			dai: attributes[daiIndex]?.child,
-			val: valuesOfEach[daiIndex]?.[0],
+			doi: doiIndex === undefined ? undefined : dataObjects[doiIndex].child,
+			dai: daiIndex === undefined ? undefined : attributes[daiIndex].child,
+			val: daiIndex === undefined ? undefined : valuesOfEach[daiIndex]?.[0],
 		}
 	})
+}
+
+/** The index of the first entry of each parent, one pass whatever the number of parents. */
+function firstIndexByParent(params: {
+	entries: readonly { parent: number }[]
+}): Map<number, number> {
+	const first = new Map<number, number>()
+	params.entries.forEach(({ parent }, index) => {
+		if (!first.has(parent)) first.set(parent, index)
+	})
+	return first
 }
 
 /** The revision the type of each logical node gives (by the logical node's id), for those the instance states none. */

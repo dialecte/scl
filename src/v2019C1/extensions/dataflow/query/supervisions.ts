@@ -268,6 +268,7 @@ async function readSupervisingReferences(params: {
 /**
  * The supervising logical nodes whose `setSrcRef` holds no value, in document order: one without the data object, one
  * with it but without `setSrcRef`, and each `setSrcRef` holding no `Val` or only empty ones.
+ * The data objects and references are grouped by their parent once.
  */
 function freeSupervisionsOf(params: {
 	supervising: readonly { node: IedNode<'LN' | 'LN0'>; kind: SupervisionKind }[]
@@ -276,17 +277,17 @@ function freeSupervisionsOf(params: {
 	valuesOfEach: readonly (readonly Core.AnyTrackedRecord[])[]
 }): { key: string; free: FreeSupervision }[] {
 	const { supervising, dataObjects, references, valuesOfEach } = params
+	const dataObjectsOf = groupByParent({ entries: dataObjects })
+	const referencesOf = groupByParent({ entries: references })
 	return supervising.flatMap(({ node, kind }, index) => {
 		const key = freeKey({ iedId: node.ied.id, lnClass: kind.lnClass })
-		const own = dataObjects.filter((dataObject) => dataObject.parent === index)
+		const own = dataObjectsOf.get(index) ?? []
 		if (own.length === 0) return [{ key, free: { node } }]
-		return own.flatMap((dataObject) => {
+		return own.flatMap(({ entry: dataObject, index: dataObjectIndex }) => {
 			const doi = { tagName: 'DOI' as const, id: dataObject.child.id }
-			const held = references.flatMap((reference, referenceIndex) =>
-				dataObjects[reference.parent] === dataObject ? [{ reference, referenceIndex }] : [],
-			)
+			const held = referencesOf.get(dataObjectIndex) ?? []
 			if (held.length === 0) return [{ key, free: { node, doi } }]
-			return held.flatMap(({ reference, referenceIndex }) => {
+			return held.flatMap(({ entry: reference, index: referenceIndex }) => {
 				const values = valuesOfEach[referenceIndex] ?? []
 				if (values.some((value) => value.value?.trim())) return []
 				const emptyVal = values[0] && { tagName: 'Val' as const, id: values[0].id }
@@ -296,6 +297,19 @@ function freeSupervisionsOf(params: {
 			})
 		})
 	})
+}
+
+/** The entries of each parent, in order, each with its own index: one pass whatever the number of parents. */
+function groupByParent<Entry extends { parent: number }>(params: {
+	entries: readonly Entry[]
+}): ReadonlyMap<number, { entry: Entry; index: number }[]> {
+	const grouped = new Map<number, { entry: Entry; index: number }[]>()
+	params.entries.forEach((entry, index) => {
+		const group = grouped.get(entry.parent) ?? []
+		group.push({ entry, index })
+		grouped.set(entry.parent, group)
+	})
+	return grouped
 }
 
 /** The key of the free supervisions of an IED and a class. */

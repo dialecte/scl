@@ -3,6 +3,7 @@ import {
 	SUPERVISION_BY_CONTROL_BLOCK,
 	SUPERVISION_REFERENCE_ATTRIBUTE,
 } from '../constants/supervision.constants'
+import { readTypeAttributeValues } from './read-type-attribute-values'
 import { attributeOf, writtenReferenceOf } from './supervisions'
 import { typeMemberOf } from './type-member-of'
 
@@ -48,7 +49,8 @@ export async function planSubscriberSupervision(
 	const index = await context.supervisionIndex()
 	if (index.supervisionOf({ controlBlock, subscriber })) return { kind: 'none' }
 
-	const free = index.freeOf({ subscriber, lnClass: kind.lnClass })
+	const unassigned = index.freeOf({ subscriber, lnClass: kind.lnClass })
+	const free = await withoutTypeValue({ context, kind, candidates: unassigned })
 	const types = free.length > 0 ? await readValueTypes(context.query) : undefined
 	const states = free.map((candidate) => ({
 		candidate,
@@ -67,6 +69,26 @@ export async function planSubscriberSupervision(
 	return readOnly.length > 0
 		? leftWith({ ...left, why: 'not-settable', candidates: readOnly })
 		: leftWith({ ...left, why: 'none-free', candidates: [] })
+}
+
+/**
+ * The free logical nodes whose type gives the `setSrcRef` no value: a type giving it one gives it to every logical node
+ * of the type, so those are not free. The types are read only when a logical node is free.
+ */
+async function withoutTypeValue(params: {
+	context: PlanSubscriberSupervisionParams['context']
+	kind: SupervisionKind
+	candidates: readonly FreeSupervision[]
+}): Promise<readonly FreeSupervision[]> {
+	const { context, kind, candidates } = params
+	if (candidates.length === 0) return candidates
+	const valuesByNode = await readTypeAttributeValues(context.query, {
+		nodes: candidates.map(({ node }) => ({ record: node.record, dataObject: kind.dataObject })),
+		attribute: SUPERVISION_REFERENCE_ATTRIBUTE,
+	})
+	return candidates.filter(
+		({ node }) => !valuesByNode.get(node.record.id)?.some((value) => value.value?.trim()),
+	)
 }
 
 function leftWith(

@@ -18,6 +18,7 @@ import taken from './fixtures/subscribe/subscribe-supervision-taken.xml?raw'
 import twoFree from './fixtures/subscribe/subscribe-supervision-two-free.xml?raw'
 import typeParamRevNoAttribute from './fixtures/subscribe/subscribe-supervision-type-param-rev-no-attribute.xml?raw'
 import typeParamRev from './fixtures/subscribe/subscribe-supervision-type-param-rev.xml?raw'
+import typeReference from './fixtures/subscribe/subscribe-supervision-type-reference.xml?raw'
 import supervision from './fixtures/subscribe/subscribe-supervision.xml?raw'
 
 import { describe } from 'vitest'
@@ -169,6 +170,24 @@ describe('subscribe - the supervision of the subscriber', () => {
 				...UNCHANGED_REVISIONS,
 			],
 		},
+		// the type gives the setSrcRef a value: every logical node of the type holds it, none is free
+		'the type of the only LGOS gives its setSrcRef a value → not free, nothing written, nothing created':
+			{
+				sourceXml: typeReference,
+				extRef: 'ext-general',
+				controlBlock: GCB,
+				withCompanions: false,
+				result: {
+					bound: ['ext-general'],
+					registrations: [...REGISTERED],
+					supervisions: {
+						leftToImplement: [{ category: 'LGOS', why: 'none-free', candidates: [] }],
+					},
+				},
+				unexpectedQueries: [
+					`${SUBSCRIBER}//default:LN[@lnClass="LGOS"][default:DOI[@name="GoCBRef"]]`,
+				],
+			},
 		'S holds no LGOS → none free, listed': {
 			sourceXml: none,
 			extRef: 'ext-general',
