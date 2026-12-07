@@ -61,6 +61,14 @@ export const SCL_DIALECTE_CONFIG = {
 	rootElementName: ROOT_ELEMENT,
 	singletonElements: SINGLETON_ELEMENTS,
 	transparentElements: ['Private'] as const,
+	// the eIEC61850-6-100 elements sit under their definition parents, or in an SCL Private of their type, nowhere else
+	wildcardHolders: [
+		{
+			tagName: 'Private',
+			namespace: SCL_NAMESPACES.v2019C1,
+			when: { attribute: 'type', value: SCL_NAMESPACES.v2019C1.prefix },
+		},
+	],
 	elements: ELEMENT_NAMES,
 	namespaces: SCL_NAMESPACES,
 	attributes: ATTRIBUTES,
