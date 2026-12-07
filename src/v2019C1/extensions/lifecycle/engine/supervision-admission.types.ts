@@ -4,17 +4,19 @@ import type { AnyRefOrRecord } from '@dialecte/core'
 /** Why the project's own supervision logical node is not written: see `DiffNode.reason`. */
 export type SupervisionRefusal = (typeof SUPERVISION_LIMIT_REASONS)[number]
 
-/** What the device's `SupSubscription` tells of one category of supervision logical nodes of an IED. */
+/** The classes of supervision logical node the device's `SupSubscription` limits. */
+export type SupervisionClass = 'LGOS' | 'LSVS'
+
+/**
+ * What the device's `SupSubscription` tells of one category of supervision logical nodes of an IED: `over-max`, the
+ * ones written pass the maximum; `last-removed`, the file drops the last one and one is kept (`logicalNode`).
+ */
 export type SupervisionFinding = {
-	/** `over-max`: the logical nodes written pass the maximum. `last-removed`: the file drops the last one, one is kept. */
-	kind: 'over-max' | 'last-removed'
-	lnClass: 'LGOS' | 'LSVS'
+	lnClass: SupervisionClass
 	maximum: number
-	/** How many the file brings, the project's own admitted ones included. */
+	/** How many the update writes of the category. */
 	written: number
-	/** The logical node kept, for `last-removed`. */
-	logicalNode?: AnyRefOrRecord
-}
+} & ({ kind: 'over-max' } | { kind: 'last-removed'; logicalNode: AnyRefOrRecord })
 
 /** The project's own supervision logical nodes an update refuses or keeps, read once for the IED. */
 export type SupervisionAdmission = {

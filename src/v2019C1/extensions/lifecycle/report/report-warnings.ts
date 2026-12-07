@@ -95,7 +95,7 @@ function supervisionWarnings(instance: ReportInstance): ReportWarning[] {
 					code: 'supervision-last-removed',
 					instance: ied,
 					lnClass: finding.lnClass,
-					logicalNode: finding.logicalNode as NonNullable<typeof finding.logicalNode>,
+					logicalNode: finding.logicalNode,
 				}
 	})
 }

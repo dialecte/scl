@@ -1,4 +1,4 @@
-<!-- Version 2 of the ICD of device P1, carrying the uuids of version 1: data set DS1 holds the XCBR1 Pos stVal and XCBR1 Pos q entries (the PTRC1 Beh entry of version 1 is replaced), gcb1 at confRev 20001; GSESettings datSet Conf. -->
+<!-- Version 2 of the ICD of device P1, carrying the uuids of version 1: data set DS1 holds the XCBR1 Pos stVal and XCBR1 Pos q entries (the PTRC1 Beh entry of version 1 is replaced), gcb1 at confRev 20001; GSESettings datSet Fix. Its IED declares SupSubscription maxGo="2", room for the project's own LGOS2. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="B" release="4">
 	<Header id="P1_ICD" version="1" revision="A"/>
 	<Communication>
@@ -11,7 +11,7 @@
 		</SubNetwork>
 	</Communication>
 	<IED name="TEMPLATE" manufacturer="ACME" type="P1" configVersion="1" uuid="a2000000-0000-4000-8000-000000000001">
-		<Services><GSESettings cbName="Fix" datSet="Conf" appID="Fix"/></Services>
+		<Services><GSESettings cbName="Fix" datSet="Fix" appID="Fix"/><SupSubscription maxGo="2"/></Services>
 		<AccessPoint name="AP1" uuid="a1000000-0000-4000-8000-000000000002">
 			<Server>
 				<Authentication/>

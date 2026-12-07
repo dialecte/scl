@@ -14,3 +14,8 @@ export const OWN_LSVS = `${LD0}/default:LN[@lnClass="LSVS"][@uuid="b1000000-0000
 export const LGOS_COUNT_2 = `${LD0}[count(default:LN[@lnClass="LGOS"])=2]`
 
 export const LGOS_COUNT_3 = `${LD0}[count(default:LN[@lnClass="LGOS"])=3]`
+
+export const LGOS_COUNT_TWO_IN_IED =
+	'//default:IED[@name="BAY1_P1"][count(.//default:LN[@lnClass="LGOS"])=2]'
+
+export const LGOS3_FILE = `${LD0}/default:LN[@lnClass="LGOS"][@inst="3"]`

@@ -8,7 +8,7 @@ import type { ReferenceOutsideScope } from './contribution-scope.types'
 import type { DecisionPolicy } from './decision-policy.types'
 import type { KeyPairings } from './pair-by-key.types'
 import type { RemovalBase } from './removal-base.types'
-import type { SupervisionFinding } from './supervision-admission.types'
+import type { SupervisionFinding, SupervisionRefusal } from './supervision-admission.types'
 import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-key-taken.types'
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { IedOwnershipTaken } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership.types'
@@ -257,8 +257,7 @@ export type ElementReason =
 	| 'data-set-fixed'
 	| 'data-set-over-max'
 	| 'supervision'
-	| 'supervision-not-admitted'
-	| 'supervision-over-max'
+	| SupervisionRefusal
 
 /** The order the template gives the entries of a data set: see `DiffNode.orderChange`. */
 export type OrderChange = { tagName: 'FCDA' }

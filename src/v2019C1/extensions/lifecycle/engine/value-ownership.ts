@@ -80,6 +80,7 @@ export async function readValueOwnership(
 		matchKey,
 		capabilities,
 		reads: keepsValues,
+		keepsSupervision: policy.keepsSupervision,
 		sameType: ({ sourceId, instanceId }) =>
 			sameTypeAcross(query, {
 				targetQuery: params.targetQuery,

@@ -709,22 +709,26 @@ over with `resolution.takeOver`). Given a version the option is ignored: the thr
 
 #### Supervision logical nodes the device lets the system tool hold
 
-The newer file's `SupSubscription` (at the access point, else the IED) gives each category of supervision logical nodes
-a maximum: `maxGo` for `LGOS`, `maxSv` for `LSVS` (IEC 61850-6, `SupSubscription`). Absent or 0, only the file's own
-logical nodes exist: an `LGOS` or `LSVS` the project made (no lineage) is `removed` with `reason: 'supervision-not-admitted'`.
-Above 0, the project's own logical node of that category is kept only when it is admitted: its logical device is still in
-the file, and a logical node of its class in that device references the same type as it does (the same content, read as
-the update reads a type change: a type an import renamed is still the same type, another type under the same id is not). A number the file's logical node holds is no refusal:
-the own one is renumbered as ever. The admitted ones are counted in document order after the file's, and one that would
-pass the maximum is `removed` with `reason: 'supervision-over-max'`. Both removals are forced (`forced: true`): written whatever the
-decisions, an explicit `skip` refused with `DECISION_FORCED`. The file's own logical nodes are always written, even
-above the maximum; the report then warns `supervision-over-max` (`instance`, `lnClass`, `maximum`, `written`), once per
-category. When the maximum is above 0 and the file drops the last logical node of the category, with no admitted own one,
-the project's first dropped one that carries a lineage stays (`target-only`, `reason: 'supervision'`) and the report warns
-`supervision-last-removed` (`instance`, `lnClass`, `logicalNode`). The findings are listed on the IED's node
-(`DiffNode.supervisionFindings`). A file with no capabilities (a fork) and a tree that is no IED are not gated. Given
-the version the IED was placed from, the three-way comparison decides what the file dropped; the admission and the
-maximum read what is written.
+The newer file's `SupSubscription` gives each category of supervision logical nodes a maximum for the whole IED: `maxGo`
+for `LGOS`, `maxSv` for `LSVS`. It is read from the `Services` of the file's IED; when the IED declares none, from the
+`Services` of the file's access points, the lowest maximum when several declare one (an access point is looked up by its
+name in the file). Absent or 0, only the file's own logical nodes exist: an `LGOS` or `LSVS` the project made (no
+lineage) is `removed` with `reason: 'supervision-not-admitted'`. Above 0 the written ones of a category are counted over
+the IED, in this order: the file's, those the project keeps that the file dropped (`Resolution.supervision:
+'keep-project'`, or the last one when the file drops them all), then the project's own in document order. A kept one
+past the maximum is `removed` with `reason: 'supervision-over-max'`, as is an own one the maximum leaves no room for. An
+own one is kept only when it is admitted: its logical device is still in the file, and a logical node of its class
+that stays in that device (the file's, or one the project keeps) references the same type (the same content, read as
+the update reads a type change: a type an import renamed is still the same type, another type under the same id is
+not). A number the file's logical node holds is no refusal: the own one is renumbered as ever. Both removals are forced
+(`forced: true`): written whatever the decisions, an explicit `skip` refused with `DECISION_FORCED`. The file's own
+logical nodes are always written, even above the maximum; the report then warns `supervision-over-max` (`instance`,
+`lnClass`, `maximum`, `written`), once per category of the IED. When the maximum is above 0 and the file drops the last
+logical node of the category without the consumer keeping the project's, the project's first dropped one that carries a
+lineage stays (`target-only`, `reason: 'supervision'`) and the report warns `supervision-last-removed` (`instance`,
+`lnClass`, `logicalNode`). The findings are listed on the IED's node (`DiffNode.supervisionFindings`). A file with no
+capabilities (a fork) and a tree that is no IED are not gated. Given the version the IED was placed from, the three-way
+comparison decides what the file dropped; the admission and the maximum read what is written.
 
 #### References to data an IED update deletes
 

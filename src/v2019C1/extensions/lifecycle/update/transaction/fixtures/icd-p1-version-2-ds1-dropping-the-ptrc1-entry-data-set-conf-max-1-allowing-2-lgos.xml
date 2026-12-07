@@ -1,4 +1,4 @@
-<!-- Version 2 of the ICD of device P1, no uuid anywhere and no Services: every default holds, a GOOSE control block names DS1 so its datSet is Fix; DS1 holds only the XCBR1 Pos entry. -->
+<!-- Version 2 of the ICD of device P1, no uuid anywhere: data set DS1 holds only the XCBR1 Pos entry; GSESettings datSet Conf, ConfDataSet maxAttributes 1: a data set may hold one entry. Its IED declares SupSubscription maxGo="2", room for the project's own LGOS2. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="B" release="4">
 	<Header id="P1_ICD" version="1" revision="A"/>
 	<Communication>
@@ -11,6 +11,7 @@
 		</SubNetwork>
 	</Communication>
 	<IED name="TEMPLATE" manufacturer="ACME" type="P1" configVersion="1">
+		<Services><ConfDataSet maxAttributes="1" modify="true"/><GSESettings cbName="Fix" datSet="Conf" appID="Fix"/><SupSubscription maxGo="2"/></Services>
 		<AccessPoint name="AP1">
 			<Server>
 				<Authentication/>
