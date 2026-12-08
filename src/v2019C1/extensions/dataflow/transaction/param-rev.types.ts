@@ -1,6 +1,7 @@
 import type { DataflowContext } from '../query/dataflow-context.types'
 import type { IedNode } from '../query/ied-section.types'
 import type { Config, Scl } from '@/v2019C1/config'
+import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
 import type * as Core from '@dialecte/core'
 
 /** A parameter revision (`paramRev` of a name plate) raised for a parameter value written or cleared in a configuration file. */
@@ -18,7 +19,7 @@ export type ParamRevNotRaised = {
 	logicalNode: Scl.Ref<'LN' | 'LN0'>
 	val?: Scl.Ref<'Val'>
 	value: string
-	refusal: 'invalid' | 'overflow'
+	refusal: RevisionRefusal
 }
 
 /** What `raiseParamRevs` did: the revisions raised, and those it could not. */

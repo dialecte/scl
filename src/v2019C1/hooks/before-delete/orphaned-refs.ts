@@ -432,7 +432,7 @@ function mergeUpdates(params: {
 
 /**
  * One update per control block whose data set changes: one sending a data set that stays and loses entries (`FCDA`)
- * gets its configuration revision one up ({@link confRevChangesOf}; one it cannot raise is left, as the removal side effects list); one sending a data set that goes (its last entry
+ * gets its configuration revision raised by 10000 ({@link confRevChangesOf}; one that 10000 would take past its limit, or that is no valid value, is left, as the removal side effects list); one sending a data set that goes (its last entry
  * gone, or deleted itself) loses its `datSet` too ({@link dataSetRemovalsOf}). The data sets, their logical nodes and
  * those nodes' control blocks are read a level at a time, only when an entry or a data set goes.
  */

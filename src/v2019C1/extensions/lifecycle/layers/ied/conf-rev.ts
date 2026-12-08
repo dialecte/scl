@@ -1,10 +1,15 @@
-import { CONF_REV_TYPE } from './conf-rev.constants'
+import { CONF_REV_REQUIRED, CONF_REV_TYPE } from './conf-rev.constants'
 
 import { validateValue } from '@dialecte/core/utils'
 
 import { readAttribute } from '@/v2019C1/helpers'
 
-import type { NextConfRev, RaiseRevisionParams } from './conf-rev.types'
+import type {
+	ConfRevRaise,
+	NextConfRev,
+	RaiseRevisionParams,
+	StatedConfRev,
+} from './conf-rev.types'
 import type { AnyRawRecord } from '@dialecte/core'
 
 /**
@@ -22,13 +27,37 @@ export function raiseRevision(params: RaiseRevisionParams): NextConfRev {
 	return validateValue({ value: next, type }) ? { refusal: 'overflow' } : { next }
 }
 
-/** A control block's next configuration revision, `step` above `value`: see `raiseRevision`, over `xs:unsignedInt`. */
-export function nextConfRev(params: { value: string | undefined; step: number }): NextConfRev {
-	return raiseRevision({ ...params, type: CONF_REV_TYPE })
+/**
+ * What a control block states as its `confRev`, the definition applied: `required` is whether the definition makes the
+ * attribute required (a report control), else optional (a GOOSE or sampled value control). One stating none has nothing
+ * to raise where it is optional (`absent`) and is refused (`invalid`) where it is required. Pure.
+ */
+export function statedConfRevOf(params: {
+	value: string | undefined
+	required: boolean
+}): StatedConfRev {
+	const { value, required } = params
+	if (value !== undefined) return { value }
+	return required ? { refusal: 'invalid' } : { absent: true }
 }
 
-/** The `confRev` a control block states, none when it states none (it is optional on a GOOSE or sampled value control). */
-export function statedConfRev(block: AnyRawRecord): string | undefined {
-	return readAttribute({ record: block, name: 'confRev', defaults: 'none', fullObject: true })
-		?.value
+/** The `confRev` a control block states, the definition of its tag applied (see `statedConfRevOf`). */
+export function statedConfRev(block: AnyRawRecord): StatedConfRev {
+	const value = readAttribute({
+		record: block,
+		name: 'confRev',
+		defaults: 'none',
+		fullObject: true,
+	})?.value
+	return statedConfRevOf({ value, required: CONF_REV_REQUIRED.get(block.tagName) === true })
+}
+
+/**
+ * A control block's next configuration revision, `step` above what it states: see `raiseRevision`, over
+ * `xs:unsignedInt`; `absent` when it states none that the definition allows.
+ */
+export function nextConfRev(params: { stated: StatedConfRev; step: number }): ConfRevRaise {
+	const { stated, step } = params
+	if ('value' in stated) return raiseRevision({ value: stated.value, step, type: CONF_REV_TYPE })
+	return stated
 }

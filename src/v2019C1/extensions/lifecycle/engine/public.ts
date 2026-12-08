@@ -14,6 +14,8 @@ export type {
 	KeptAttributeReason,
 	OutsideReference,
 	RemovalSideEffect,
+	RevisionNotRaised,
+	ConfRevNotRaised,
 	TextChange,
 	OrderChange,
 	ConfRevBump,

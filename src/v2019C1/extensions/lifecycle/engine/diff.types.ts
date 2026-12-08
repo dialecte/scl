@@ -11,6 +11,7 @@ import type { RemovalBase } from './removal-base.types'
 import type { SupervisionFinding, SupervisionRefusal } from './supervision-admission.types'
 import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-key-taken.types'
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
+import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
 import type { IedOwnershipTaken } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership.types'
 import type { PlacementCutWarning } from '@/v2019C1/extensions/lifecycle/layers/ied/placement-references.types'
 import type {
@@ -281,14 +282,14 @@ export type ConfRevBump = {
 export type ConfRevNotRaised = {
 	controlBlock: AnyRefOrRecord
 	value: string
-	refusal: 'invalid' | 'overflow'
+	refusal: RevisionRefusal
 }
 
 /** A name plate revision (`paramRev`, `valRev`) a change of parameters cannot raise: no `INT32`, or one the step takes past it. */
 export type RevisionNotRaised = {
 	revision: string
 	value: string
-	refusal: 'invalid' | 'overflow'
+	refusal: RevisionRefusal
 }
 
 /** An element's text, as the instance holds it (`before`) and as the template gives it (`after`). */
@@ -691,7 +692,7 @@ export type ReportWarning =
 			/** The project's control block. */
 			reference: AnyRefOrRecord
 			value: string
-			refusal: 'invalid' | 'overflow'
+			refusal: RevisionRefusal
 	  }
 	| {
 			/**
@@ -702,8 +703,9 @@ export type ReportWarning =
 			/** The `Val` of the project's name plate revision. */
 			reference: AnyRefOrRecord
 			attribute: string
+			/** The value the raise starts from: the greater of the project's and the file's. */
 			value: string
-			refusal: 'invalid' | 'overflow'
+			refusal: RevisionRefusal
 	  }
 	| {
 			/**

@@ -2,6 +2,7 @@ import type { KeptCleanup } from '../transaction/unsubscribe.types'
 import type { DataflowContext } from './dataflow-context.types'
 import type { ControlBlockNode, IedNode } from './ied-section.types'
 import type { SubscriptionBookkeeping } from './plan-subscription-bookkeeping.types'
+import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
 
 export type PlanUnusedDataCleanupParams = {
 	context: DataflowContext
@@ -19,7 +20,7 @@ export type ConfRevChange = {
 export type ConfRevNotRaised = {
 	controlBlock: ControlBlockNode
 	value: string
-	refusal: 'invalid' | 'overflow'
+	refusal: RevisionRefusal
 }
 
 export type UnusedDataCleanupPlan = {

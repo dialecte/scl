@@ -1,5 +1,5 @@
-import { nextConfRev } from './conf-rev'
-import { CONF_REV_STEP } from './conf-rev.constants'
+import { nextConfRev, statedConfRevOf } from './conf-rev'
+import { CONF_REV_REQUIRED, CONF_REV_STEP } from './conf-rev.constants'
 
 import type { ExtractionConfRev } from './conf-rev.types'
 import type { Scl } from '@/v2019C1/config'
@@ -13,10 +13,13 @@ export function extractionConfRev(params: {
 	source: Scl.Ref<'ReportControl' | 'GSEControl' | 'SampledValueControl'>
 	value: string | undefined
 }): ExtractionConfRev {
-	const { value } = params
-	// `confRev` is optional on a GOOSE or sampled value control: one stating none has nothing to raise
-	if (value === undefined) return { absent: true }
-	const next = nextConfRev({ value, step: CONF_REV_STEP })
+	const { value, source } = params
+	const stated = statedConfRevOf({
+		value,
+		required: CONF_REV_REQUIRED.get(source.tagName) === true,
+	})
+	const next = nextConfRev({ stated, step: CONF_REV_STEP })
+	if ('absent' in next) return next
 	if ('next' in next) return { confRev: next.next }
-	return { notRaised: { value, refusal: next.refusal } }
+	return { notRaised: { value: value ?? '', refusal: next.refusal } }
 }

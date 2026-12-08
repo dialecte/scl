@@ -5,6 +5,8 @@
 - A removal's side effects (`DecisionGroup.sideEffects`, the delete preview) list a control block whose `confRev` the delete cascade cannot raise as `conf-rev-not-raised` (`RemovalSideEffect.effect`), beside its `cleared`. The commit leaves the counter as it is.
 - The update report warns `conf-rev-not-raised` for a control block whose `confRev` the apply leaves unraised when it removes an entry of deleted data (the entry's node carries `confRevNotRaised`). Both previews read the decision their writer uses.
 - `extract.ied` warns `conf-rev-not-raised` (`reference`, `value`, `refusal`) for an affected control whose `confRev` it cannot raise.
+- `RevisionNotRaised` and `ConfRevNotRaised`, the types of `DiffNode.revisionNotRaised` and `DiffNode.confRevNotRaised`, are exported.
+- A report control stating no `confRev`, which its definition requires, is refused (`invalid`) and not raised, as a stated invalid value is; a GOOSE or sampled value control stating none has nothing to raise.
 
 ### Changed
 

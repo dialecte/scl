@@ -1,4 +1,5 @@
 import type { Scl } from '@/v2019C1/config'
+import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
 
 export type SupervisionDependencyPlan = {
 	fcdas: Scl.Ref<'FCDA'>[]
@@ -8,7 +9,7 @@ export type SupervisionDependencyPlan = {
 		source: Scl.Ref<'ReportControl' | 'GSEControl' | 'SampledValueControl' | 'LogControl'>
 		attributes: { datSet?: undefined; confRev?: string; logEna?: 'false' }
 		/** Present when the control's `confRev` cannot be raised: left as it is in the copy, the result warns. */
-		notRaised?: { value: string; refusal: 'invalid' | 'overflow' }
+		notRaised?: { value: string; refusal: RevisionRefusal }
 	}[]
 }
 

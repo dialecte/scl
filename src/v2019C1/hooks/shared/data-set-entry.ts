@@ -24,11 +24,16 @@ export function confRevChangesOf(params: {
 	for (const block of blocks) {
 		if (!CONF_REV_CONTROL_TAGS.has(block.tagName)) continue
 		if (readAttribute({ record: block, name: 'datSet', defaults: 'none' }) !== dataSetName) continue
-		const value = statedConfRev(block)
-		if (value === undefined) continue
-		const next = nextConfRev({ value, step: CONF_REV_STEP })
+		const stated = statedConfRev(block)
+		const next = nextConfRev({ stated, step: CONF_REV_STEP })
+		if ('absent' in next) continue
 		if ('next' in next) changes.raises.push({ block, confRev: next.next })
-		else changes.refusals.push({ block, value, refusal: next.refusal })
+		else
+			changes.refusals.push({
+				block,
+				value: 'value' in stated ? stated.value : '',
+				refusal: next.refusal,
+			})
 	}
 	return changes
 }

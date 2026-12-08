@@ -17,6 +17,7 @@ import type {
 	RevisionDecisions,
 } from './revision-raises.types'
 import type { RevisionDecision } from './value-ownership.types'
+import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
 import type { AnyTreeRecord } from '@dialecte/core'
 
 /**
@@ -78,7 +79,7 @@ export function readRevisionRaises(params: ReadRevisionRaisesParams): RevisionDe
 export function raisePairedRevision(params: {
 	file: string
 	project: string
-}): { next: string } | { refusal: 'invalid' | 'overflow'; value: string } {
+}): { next: string } | { refusal: RevisionRefusal; value: string } {
 	const written = [params.file.trim(), params.project.trim()]
 	const unreadable = written.find(
 		(value) => 'refusal' in raiseRevision({ value, step: 0, type: REVISION_VALUE_TYPE }),

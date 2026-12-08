@@ -253,7 +253,10 @@ function referencesNotPlacedOf(report: DiffReport): ReportWarning[] {
 	return [...referencesNotPlaced.values()]
 }
 
-/** The name plate revision this node's `Val` is that the update does not raise, as a warning. */
+/**
+ * The name plate revision this node's `Val` is that the update does not raise, as a warning: `reference` the project's
+ * `Val`, `value` the one the raise starts from (the greater of the project's and the file's).
+ */
 function revisionWarnings(
 	node: DiffNode,
 ): Extract<ReportWarning, { code: 'revision-not-raised' }>[] {

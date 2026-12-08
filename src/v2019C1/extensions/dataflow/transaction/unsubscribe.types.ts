@@ -6,6 +6,7 @@ import type {
 import type { ParamRevChange, ParamRevNotRaised } from './param-rev.types'
 import type { Scl } from '@/v2019C1/config'
 import type { ConfRevControlTag } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.types'
+import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
 
 export type KeptCleanupReason = (typeof KEPT_CLEANUP_REASONS)[number]
 
@@ -53,7 +54,7 @@ export type UnsubscribeResult = {
 	confRevsNotRaised: {
 		controlBlock: Scl.Ref<ConfRevControlTag>
 		value: string
-		refusal: 'invalid' | 'overflow'
+		refusal: RevisionRefusal
 	}[]
 }
 
