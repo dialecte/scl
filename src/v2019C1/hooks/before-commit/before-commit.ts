@@ -40,6 +40,7 @@ export async function beforeCommit(params: {
 	return planned.staged
 }
 
+// dialecte-allow shared-export-changed: its plan gains `paramRevsNotRaised`, filled by the supervision bookkeeping step; its callers (the commit hook, commit-prune, the move report) ignore the new field
 /**
  * The commit's steps ({@link COMMIT_STEPS}) run in order over the transaction's operations, each given what every step
  * before it wrote when it reads them, and adding to the state what a later step reads: what they stage, in order, and
@@ -89,6 +90,7 @@ export async function planCommit(params: {
 		refusals,
 		carried: state.movePlaces?.movedBy.size ?? 0,
 		fixedKept: [...(state.fixedKept ?? [])],
+		paramRevsNotRaised: [...(state.paramRevsNotRaised ?? [])],
 		guard,
 	}
 }

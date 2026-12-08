@@ -1,4 +1,5 @@
 import { buildCascadeOperations } from '../before-delete'
+import { paramRevOperations } from './param-rev-operations'
 import { SUBSCRIPTION_BOOKKEEPING_PERF_SPAN } from './subscription-bookkeeping.constants'
 
 import { toTrackedRecord, widen } from '@dialecte/core/helpers'
@@ -11,6 +12,7 @@ import { createDataflowContext } from '@/v2019C1/extensions/dataflow/query/dataf
 import { readIedSectionSnapshots } from '@/v2019C1/extensions/dataflow/query/ied-section'
 import { planSubscriptionBookkeeping } from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping'
 import { resolveControlBlockInSection } from '@/v2019C1/extensions/dataflow/query/resolve-control-block'
+import { planParamRevs } from '@/v2019C1/extensions/dataflow/transaction/plan-param-revs'
 import { readAttribute } from '@/v2019C1/helpers'
 import { hasAttributeChange, withAttributeValues, updatedOperation } from '@/v2019C1/hooks/shared'
 import { CONTROL_BLOCK_ATTRIBUTES_BY_TAG } from '@/v2019C1/hooks/shared/input-source.constants'
@@ -18,12 +20,17 @@ import { CONTROL_BLOCK_ATTRIBUTES_BY_TAG } from '@/v2019C1/hooks/shared/input-so
 import type { DeleteCascade } from '../before-delete'
 import type { CommitStepParams, CommitStepResult } from './commit-plan.types'
 import type { Scl } from '@/v2019C1/config'
+import type { DataflowContext } from '@/v2019C1/extensions/dataflow/query/dataflow-context.types'
 import type {
 	ControlBlockNode,
 	IedNode,
 	IedSection,
 } from '@/v2019C1/extensions/dataflow/query/ied-section.types'
-import type { RegistrationOperation } from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping.types'
+import type {
+	RegistrationOperation,
+	SupervisionOperation,
+} from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping.types'
+import type { ParamRevNotRaised } from '@/v2019C1/extensions/dataflow/transaction/param-rev.types'
 
 /** Stages the subscription bookkeeping for ExtRefs and publisher control blocks the transaction ended. */
 export async function subscriptionBookkeeping({
@@ -61,8 +68,9 @@ async function bookkeepSubscriptions({
 		occupied,
 		section,
 	})
+	const clearing = bookkeeping.supervisions.filter(({ val }) => !occupied.has(val.id))
 	const values = await supervisionValues({
-		ids: bookkeeping.supervisions.map(({ val }) => val.id).filter((id) => !occupied.has(id)),
+		ids: clearing.map(({ val }) => val.id),
 		query: plan.query,
 	})
 	const deleted = [
@@ -85,7 +93,50 @@ async function bookkeepSubscriptions({
 					deletedRoots: [],
 					pending: writes.pending,
 				})
-	return { operations: [...deletions, ...registrations.cleared] }
+	const revisions = await raisedRevisions({ context: before, clearing, operations, occupied })
+	return {
+		operations: [...deletions, ...registrations.cleared, ...revisions.operations],
+		...(revisions.notRaised.length > 0
+			? { state: { paramRevsNotRaised: revisions.notRaised } }
+			: {}),
+	}
+}
+
+// dialecte-allow duplicate-read: that one reads an IED against its replacement in an update; this plans the commit's own cleared supervisions
+/**
+ * The parameter revisions of the supervising logical nodes whose value the step clears and of their LN0, raised by what
+ * `planParamRevs` decides (as `unsubscribe` raises them), as operations; what the transaction or an earlier step wrote
+ * is left to it. The revisions not raised come back listed. It is the commit's own read (one plan for every supervision
+ * cleared) and does not use the update engine's, which reads an IED against its replacement.
+ */
+async function raisedRevisions(params: {
+	context: DataflowContext
+	clearing: readonly SupervisionOperation[]
+	operations: ReadonlyArray<Scl.Operation>
+	occupied: ReadonlySet<string>
+}): Promise<{ operations: Scl.Operation[]; notRaised: ParamRevNotRaised[] }> {
+	const { context, clearing, operations, occupied } = params
+	if (clearing.length === 0) return { operations: [], notRaised: [] }
+	const { logicalNodes } = await context.iedSection()
+	const cleared = new Set(clearing.map(({ ln }) => ln.id))
+	// its own pending: what the transaction and the earlier steps created (a name plate data object, say) must be seen by the plan
+	const pending = new Map(
+		operations.flatMap((operation) =>
+			operation.status === 'deleted'
+				? []
+				: [[operation.newRecord.id, operation.newRecord] as const],
+		),
+	)
+	const { raises, notRaised } = await planParamRevs({
+		context,
+		logicalNodes: logicalNodes.filter((node) => cleared.has(node.record.id)),
+		skip: occupied,
+		deleted: operations.flatMap((operation) =>
+			operation.status === 'deleted' ? [operation.oldRecord] : [],
+		),
+		pending,
+	})
+	return { operations: paramRevOperations({ raises, pending }), notRaised }
 }
 
 function canEndSubscription(params: { operations: ReadonlyArray<Scl.Operation> }): boolean {

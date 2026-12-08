@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- P publishes gcb to S. S holds one input on gcb and its LGOS1 naming gcb; the LGOS1 has its NamPlt data object (doi-lgos1-s) without the paramRev attribute, the LLN0 has no name plate; the type gives paramRev 5. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<IED name="P" dev:db-id="ied-p"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"><DataSet name="DS1"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST"/></DataSet><GSEControl name="gcb" appID="gcb" confRev="1" datSet="DS1" dev:db-id="gcb"><IEDName apRef="AP1" dev:db-id="reg-gcb">S</IEDName></GSEControl></LN0><LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/></LDevice></Server></AccessPoint></IED><IED name="S" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-s"></LN0><LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T"><Inputs><ExtRef iedName="P" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcb" intAddr="in1" dev:db-id="ext-1"/></Inputs></LN><LN lnClass="LGOS" inst="1" prefix="" lnType="LGOS_T" dev:db-id="lgos1"><DOI name="NamPlt" dev:db-id="doi-lgos1-s"/><DOI name="GoCBRef"><DAI name="setSrcRef"><Val dev:db-id="val-lgos1-ref">PLD0/LLN0.gcb</Val></DAI></DOI></LN></LDevice></Server></AccessPoint></IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/><DO name="NamPlt" type="LPL_T"/></LNodeType>
+		<LNodeType id="PTOC_T" lnClass="PTOC"><DO name="Op" type="ACT_T"/></LNodeType>
+		<LNodeType id="GGIO_T" lnClass="GGIO"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="LGOS_T" lnClass="LGOS"><DO name="NamPlt" type="LPL_T"/><DO name="GoCBRef" type="ORG_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="ACT_T" cdc="ACT"><DA name="general" fc="ST" bType="BOOLEAN"/></DOType>
+		<DOType id="LPL_T" cdc="LPL"><DA name="paramRev" fc="ST" bType="INT32"><Val>5</Val></DA></DOType>
+		<DOType id="ORG_T" cdc="ORG"><DA name="setSrcRef" fc="SP" bType="ObjRef"/></DOType>
+	</DataTypeTemplates>
+</SCL>

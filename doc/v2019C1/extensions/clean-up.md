@@ -93,7 +93,7 @@ else await prepared.commit() // commits exactly what the preview describes
 `tx.cleanUp.commitPrune()` gives the same value inside the transaction, for a preview read before the last write, or
 with `{ collect: true }` (below), which the report never does: a transaction the commit refuses fails the prepare.
 
-`tx.cleanUp.commitPrune(options?: { collect?: boolean })` returns `{ stagedCount, containers, types, moves, released, refusals, normalised, fixedKept, notFollowed }`:
+`tx.cleanUp.commitPrune(options?: { collect?: boolean })` returns `{ stagedCount, containers, types, moves, released, refusals, normalised, fixedKept, notFollowed, paramRevsNotRaised }`:
 
 - `containers`: each container the commit removes, in document order:
   - `element`, `identity` (`name`, `uuid`, `type` where its tag has them), `parent` (with its `name`);
@@ -126,6 +126,10 @@ with `{ collect: true }` (below), which the report never does: a transaction the
   with `reason` `ied-name-shared` (two IEDs hold the name of the IED) or `access-point-name-shared` (another access
   point of the IED holds the old or the new name); empty when every such reference follows. Absent in a report read
   before this field existed.
+- `paramRevsNotRaised`: each `paramRev` of a supervising logical node or `LN0` that the commit's supervision bookkeeping
+  could not raise, `{ logicalNode, val?, value, refusal }` with `refusal` `invalid` (no `INT32`) or `overflow` (10000
+  past `2147483647`); left as it is. Present only when there is one, in this preview (`commitPrune()` and the report of a
+  prepared transaction); a plain commit drops it.
 - `types`: each data type the commit removes as unused, with the records it holds. A `DataTypeTemplates` they leave
   empty is listed under `containers`, holding none of them.
 - `moves`: each element the commit's moves remove, with its `identity`, the `effect` (`deleted`, or `cleared` of the

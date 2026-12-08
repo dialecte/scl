@@ -4,6 +4,7 @@ import type { MoveRemoval } from './moves.types'
 import type { PrunedEffect, PruneReason } from './prune-emptied-containers.types'
 import type { ReleasedLNodeBinding } from './release-deleted-logical-nodes.types'
 import type { Scl } from '@/v2019C1/config'
+import type { ParamRevNotRaised } from '@/v2019C1/extensions/dataflow/transaction/param-rev.types'
 import type { NotFollowedReference } from '@/v2019C1/hooks/shared/access-point-name-rename.types'
 import type { NamedIdentity } from '@/v2019C1/hooks/shared/element-identity.types'
 import type { NormalisedReferenceGroups } from '@/v2019C1/hooks/shared/stray-lnode-uuid.types'
@@ -72,4 +73,9 @@ export type CommitPrune = {
 	 * old or the new name; empty when the commit follows them all.
 	 */
 	notFollowed?: NotFollowedReference[]
+	/**
+	 * Each parameter revision the commit's subscription bookkeeping did not raise when it cleared a supervision (the
+	 * revision is no `INT32`, or 10000 takes it past it): left as it is, with its value and why; absent when it raised them all.
+	 */
+	paramRevsNotRaised?: ParamRevNotRaised[]
 }

@@ -7,6 +7,7 @@ import type { ReleasedLNodeBinding } from './release-deleted-logical-nodes.types
 import type { UuidReferenceRefusalReason } from './uuid-references.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { SCL_ERRORS } from '@/v2019C1/errors'
+import type { ParamRevNotRaised } from '@/v2019C1/extensions/dataflow/transaction/param-rev.types'
 import type { DataflowWriteReason } from '@/v2019C1/hooks/shared/dataflow-writes.types'
 import type { FixedIed } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
@@ -54,6 +55,8 @@ export type CommitState = {
 	 * (the last step), or in the LN links and addresses of a received IED (the step before it).
 	 */
 	fixedKept?: readonly FixedKeptWrite[]
+	/** The parameter revisions the bookkeeping did not raise (no `INT32`, or past it), listed by the commit. */
+	paramRevsNotRaised?: readonly ParamRevNotRaised[]
 }
 
 /** What the commit's steps read as they run, in order: a step may add to `state` what a later step reads. */
@@ -120,6 +123,8 @@ export type PlannedCommit = {
 	carried: number
 	/** The writes of the commit's steps inside an IED with the `fix` engineering right, left out, in run order. */
 	fixedKept: FixedKeptWrite[]
+	/** The parameter revisions the bookkeeping did not raise, with why: listed, never thrown. */
+	paramRevsNotRaised: ParamRevNotRaised[]
 	/** The guard's reads the plan made, for the preview to read again without a second set. */
 	guard: GuardReads
 }
