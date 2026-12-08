@@ -7,13 +7,14 @@ import { dataCleanupCapability } from './data-cleanup-capability'
 import { resolveControlBlock } from './resolve-control-block'
 
 import { readAttribute, readAttributes } from '@/v2019C1/helpers'
-import { confRevRaisesOf } from '@/v2019C1/hooks/shared/data-set-entry'
+import { confRevChangesOf } from '@/v2019C1/hooks/shared/data-set-entry'
 
 import type { KeptCleanup } from '../transaction/unsubscribe.types'
 import type { ControlBlockNode, IedNode, IedSection } from './ied-section.types'
 import type { SubscriptionBookkeeping } from './plan-subscription-bookkeeping.types'
 import type {
 	ConfRevChange,
+	ConfRevNotRaised,
 	PlanUnusedDataCleanupParams,
 	UnusedDataCleanupPlan,
 } from './plan-unused-data-cleanup.types'
@@ -21,7 +22,14 @@ import type { UnusedDataSection } from './unused-data-section.types'
 
 /** The plan of a call that removes no publisher data. */
 export function emptyUnusedDataCleanupPlan(): UnusedDataCleanupPlan {
-	return { fcdas: [], dataSets: [], controlBlocks: [], confRevs: [], kept: [] }
+	return {
+		fcdas: [],
+		dataSets: [],
+		controlBlocks: [],
+		confRevs: [],
+		confRevsNotRaised: [],
+		kept: [],
+	}
 }
 
 /** Plans publisher data cleanup after the given subscriptions end. Reads only the cached dataflow context. */
@@ -69,7 +77,7 @@ export async function planUnusedDataCleanup(
 		deletedRegistrations,
 		removedDataSetIds: new Set(sets.dataSets.map((dataSet) => dataSet.record.id)),
 	})
-	const confRevs = planConfRevs({
+	const { changes: confRevs, notRaised: confRevsNotRaised } = planConfRevs({
 		sectionControlBlocks: [...section.controlBlocks.values()],
 		dataSets,
 		removedDataSets: new Set(sets.dataSets.map((dataSet) => dataSet.record.id)),
@@ -83,6 +91,7 @@ export async function planUnusedDataCleanup(
 		...sets,
 		...blocks,
 		confRevs,
+		confRevsNotRaised,
 		kept: [...entries.kept, ...sets.kept, ...blocks.kept],
 	}
 }
@@ -257,10 +266,11 @@ function planConfRevs(params: {
 	removedDataSets: ReadonlySet<string>
 	removedFcdas: ReadonlySet<string>
 	deletedControlBlocks: ReadonlySet<string>
-}): ConfRevChange[] {
+}): { changes: ConfRevChange[]; notRaised: ConfRevNotRaised[] } {
 	const { sectionControlBlocks, dataSets, removedDataSets, removedFcdas, deletedControlBlocks } =
 		params
 	const changes = new Map<string, ConfRevChange>()
+	const notRaised = new Map<string, ConfRevNotRaised>()
 	for (const dataSet of dataSets) {
 		const structureChanged =
 			removedDataSets.has(dataSet.record.id) ||
@@ -269,7 +279,7 @@ function planConfRevs(params: {
 		const blocks = sectionControlBlocks.filter((controlBlock) =>
 			dataSetNamed({ controlBlock, dataSet }),
 		)
-		const raises = confRevRaisesOf({
+		const { raises, refusals } = confRevChangesOf({
 			dataSetName: readAttribute({
 				record: dataSet.record,
 				name: 'name',
@@ -277,6 +287,15 @@ function planConfRevs(params: {
 			}),
 			blocks: blocks.map((controlBlock) => controlBlock.record),
 		})
+		for (const refusal of refusals) {
+			const controlBlock = blocks.find((block) => block.record.id === refusal.block.id)
+			if (!controlBlock || deletedControlBlocks.has(controlBlock.record.id)) continue
+			notRaised.set(controlBlock.record.id, {
+				controlBlock,
+				value: refusal.value,
+				refusal: refusal.refusal,
+			})
+		}
 		for (const raise of raises) {
 			const controlBlock = blocks.find((block) => block.record.id === raise.block.id)
 			if (!controlBlock || deletedControlBlocks.has(controlBlock.record.id)) continue
@@ -292,7 +311,7 @@ function planConfRevs(params: {
 			})
 		}
 	}
-	return [...changes.values()]
+	return { changes: [...changes.values()], notRaised: [...notRaised.values()] }
 }
 
 /** Whether the control block sends the data set: it names it, and both sit in the same logical node (names are unique only there). */

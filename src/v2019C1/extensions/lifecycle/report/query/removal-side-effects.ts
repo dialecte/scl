@@ -179,10 +179,14 @@ async function readDataSetSenders(
 		dataSetRemovalsOf({
 			dataSetName: readAttribute({ record: dataSet, name: 'name', defaults: 'none' }),
 			blocks: blocks.filter((block) => block.parent?.id === dataSet.parent?.id),
-		}).map(({ block }) => ({
-			element: { tagName: block.tagName, id: block.id },
-			effect: 'cleared' as const,
-		})),
+		}).flatMap(({ block, refused }): RemovalSideEffect[] => {
+			const element = { tagName: block.tagName, id: block.id }
+			// a counter the commit leaves as it is: told beside the block's `datSet` it clears
+			return [
+				{ element, effect: 'cleared' },
+				...(refused ? [{ element, effect: 'conf-rev-not-raised' as const }] : []),
+			]
+		}),
 	)
 }
 

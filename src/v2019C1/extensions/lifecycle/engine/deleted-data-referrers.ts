@@ -9,7 +9,7 @@ import { readValueTypes } from '@/v2019C1/extensions/data-model/query/read-value
 import { FUNCTIONAL_CONSTRAINT_ATTRIBUTE } from '@/v2019C1/extensions/data-model/query/read-value-types.constants'
 import { CONF_REV_CONTROL_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.constants'
 import { readAttribute } from '@/v2019C1/helpers'
-import { confRevRaisesOf } from '@/v2019C1/hooks/shared/data-set-entry'
+import { confRevChangesOf } from '@/v2019C1/hooks/shared/data-set-entry'
 import { cascadeWriteOf, readGuardedIedReasons } from '@/v2019C1/hooks/shared/fixed-ied-writes'
 import { inputSourceEffect } from '@/v2019C1/hooks/shared/input-source'
 
@@ -19,7 +19,7 @@ import type {
 	DeletedTargets,
 	DocumentReader,
 } from './deleted-data-referrers.types'
-import type { ConfRevBump, DiffReads } from './diff.types'
+import type { ConfRevBump, ConfRevNotRaised, DiffReads } from './diff.types'
 import type { RemovalBase } from './removal-base.types'
 import type { TypeComparison } from './type-change.types'
 import type { Config, Scl } from '@/v2019C1/config'
@@ -58,6 +58,8 @@ export async function findDeletedDataReferrers(
 		reads?: DiffReads
 		/** The guard's reads of the lifecycle call (absent: one set for this read). */
 		guard?: GuardReads
+		/** The report asks for the counters the removal of an entry cannot raise (`confRevNotRaised`); the apply does not. */
+		listsUnraised?: boolean
 	},
 ): Promise<DeletedDataReferrer[]> {
 	const targets = await readDeletedTargets(query, params)
@@ -93,9 +95,39 @@ export async function findDeletedDataReferrers(
 		),
 		guard: params.guard,
 	})
-	return named.map((item) => {
+	const items = named.map((item) => {
 		const kept = reasons.get(item.referrer.id)
 		return kept ? { ...item, kept } : item
+	})
+	return params.listsUnraised ? withUnraisedConfRevs(query, { items }) : items
+}
+
+/** An entry that is written: not `kept`. */
+function isWrittenEntry({ referrer, kept }: DeletedDataReferrer): boolean {
+	return !kept && referrer.tagName === DATA_REFERRER_TAGS.entry
+}
+
+/**
+ * Each entry written (not `kept`) tells the counters it cannot raise, read for all of them at once with the decision
+ * the apply writes ({@link readEntryConfRevs}), so the report warns of exactly what the apply leaves. A data set several
+ * entries leave is told once, on the first of them.
+ */
+async function withUnraisedConfRevs(
+	query: DocumentReader,
+	params: { items: readonly DeletedDataReferrer[] },
+): Promise<DeletedDataReferrer[]> {
+	const { items } = params
+	const { notRaisedByDataSet } = await readEntryConfRevs(query, {
+		entries: items.filter(isWrittenEntry).map(({ referrer }) => referrer),
+	})
+	const told = new Set<string>()
+	return items.map((item) => {
+		const dataSetId = item.referrer.parent?.id
+		if (!dataSetId || !isWrittenEntry(item) || told.has(dataSetId)) return item
+		const confRevNotRaised = notRaisedByDataSet.get(dataSetId)
+		if (!confRevNotRaised?.length) return item
+		told.add(dataSetId)
+		return { ...item, confRevNotRaised }
 	})
 }
 
@@ -330,7 +362,7 @@ export async function writeDeletedDataReferrers(
 	const written = referrers.filter(
 		({ referrer, kept }) => !kept && (!accepted || accepted.instanceIds.has(referrer.id)),
 	)
-	const confRevBumps = await readEntryRaises(tx, {
+	const { bumps: confRevBumps } = await readEntryConfRevs(tx, {
 		entries: written.flatMap(({ referrer }) =>
 			referrer.tagName === DATA_REFERRER_TAGS.entry ? [referrer] : [],
 		),
@@ -351,31 +383,50 @@ export async function writeDeletedDataReferrers(
 	return { cleared, confRevBumps }
 }
 
+/** The raises and the unraised counters of {@link readEntryConfRevs}. */
+type ConfRevBumps = {
+	bumps: ConfRevBump[]
+	notRaised: ConfRevNotRaised[]
+	/** The counters not raised, by the id of the data set whose entries are left. */
+	notRaisedByDataSet: ReadonlyMap<string, ConfRevNotRaised[]>
+}
+
 /**
- * One raise of each control block of a data set's logical node sending a data set the entries leave
- * ({@link confRevRaisesOf}), the data sets, their logical nodes and those nodes' control blocks read a level at a time.
+ * What the entries an update removes do to the control blocks sending their data sets ({@link confRevChangesOf}): one
+ * raise of each, and the counters it leaves as they are (`notRaised`). The one decision the apply writes and the report
+ * lists, the data sets, their logical nodes and those nodes' control blocks read a level at a time.
  */
-async function readEntryRaises(
-	tx: Core.Transaction<Config>,
+async function readEntryConfRevs(
+	reader: DocumentReader,
 	params: { entries: readonly AnyRawRecord[] },
-): Promise<ConfRevBump[]> {
-	const dataSets = await readRecords(tx, { refs: params.entries.flatMap(parentRef) })
-	const nodes = await readRecords(tx, { refs: dataSets.flatMap(parentRef) })
-	const blocks = await readRecords(tx, {
+): Promise<ConfRevBumps> {
+	const dataSets = await readRecords(reader, { refs: params.entries.flatMap(parentRef) })
+	const nodes = await readRecords(reader, { refs: dataSets.flatMap(parentRef) })
+	const blocks = await readRecords(reader, {
 		refs: nodes.flatMap((node) =>
 			node.children.filter((child) => CONF_REV_CONTROL_TAGS.has(child.tagName)),
 		),
 	})
-	return dataSets.flatMap((dataSet) =>
-		confRevRaisesOf({
+	const changes = dataSets.map((dataSet) =>
+		confRevChangesOf({
 			dataSetName: readAttribute({ record: dataSet, name: 'name', defaults: 'none' }),
 			blocks: blocks.filter((block) => block.parent?.id === dataSet.parent?.id),
-		}).map(({ block, confRev }) => ({
-			controlBlock: toRef(block),
-			before: readAttribute({ record: block, name: 'confRev', defaults: 'none' }),
-			after: confRev,
-		})),
+		}),
 	)
+	const unraised = changes.map(({ refusals }) =>
+		refusals.map(({ block, value, refusal }) => ({ controlBlock: toRef(block), value, refusal })),
+	)
+	return {
+		bumps: changes.flatMap(({ raises }) =>
+			raises.map(({ block, confRev }) => ({
+				controlBlock: toRef(block),
+				before: readAttribute({ record: block, name: 'confRev', defaults: 'none' }),
+				after: confRev,
+			})),
+		),
+		notRaised: unraised.flat(),
+		notRaisedByDataSet: new Map(dataSets.map((dataSet, index) => [dataSet.id, unraised[index]])),
+	}
 }
 
 /** The parent of a record, as a ref; none for the root. */
@@ -385,11 +436,11 @@ function parentRef(record: AnyRawRecord): AnyRef[] {
 
 /** The records of some refs, each once, in one read. */
 async function readRecords(
-	tx: Core.Transaction<Config>,
+	reader: DocumentReader,
 	params: { refs: readonly AnyRef[] },
 ): Promise<AnyRawRecord[]> {
 	const unique = [...new Map(params.refs.map((ref) => [ref.id, ref])).values()]
 	if (unique.length === 0) return []
-	const found = await tx.any.getRecords(unique)
+	const found = await reader.any.getRecords(unique)
 	return found.flatMap((record) => (record ? [toRawRecord(record) as AnyRawRecord] : []))
 }

@@ -13,8 +13,12 @@ Access via `doc.query.dataflow`. Every method reads the process section (functio
 ### `ofSourceRef` / `ofControlRef`
 
 ```ts
-const dataflow = await doc.query.dataflow.ofSourceRef({ ref: { tagName: 'SourceRef', id } })
-const output = await doc.query.dataflow.ofControlRef({ ref: { tagName: 'ControlRef', id } })
+const dataflow = await doc.query.dataflow.ofSourceRef({
+	ref: { tagName: 'SourceRef', id },
+})
+const output = await doc.query.dataflow.ofControlRef({
+	ref: { tagName: 'ControlRef', id },
+})
 // SpecifiedDataflow
 ```
 
@@ -32,7 +36,9 @@ Every dataflow of the document, templates included: one `specified` entry per si
 ### `ofIed`
 
 ```ts
-const { published, subscribed } = await doc.query.dataflow.ofIed({ ref: { tagName: 'IED', id } })
+const { published, subscribed } = await doc.query.dataflow.ofIed({
+	ref: { tagName: 'IED', id },
+})
 // { published: Dataflow[]; subscribed: Dataflow[] }
 ```
 
@@ -41,7 +47,9 @@ What an IED subscribes to and publishes, see [The two sides](#the-two-sides). A 
 ### `crossing`
 
 ```ts
-const crossing = await doc.query.dataflow.crossing({ ieds: [bay1Ied, bay2Ied] })
+const crossing = await doc.query.dataflow.crossing({
+	ieds: [bay1Ied, bay2Ied],
+})
 // Dataflow[]
 ```
 
@@ -85,7 +93,10 @@ logical node. An `ExtRef` that is not an input of an IED is refused with `ELEMEN
 ```ts
 const supervisions = await doc.query.dataflow.supervisionsOf({
 	requests: [
-		{ controlBlock: { tagName: 'GSEControl', id }, subscriber: { tagName: 'IED', id: iedId } },
+		{
+			controlBlock: { tagName: 'GSEControl', id },
+			subscriber: { tagName: 'IED', id: iedId },
+		},
 	],
 })
 // (Supervision | undefined)[], one per request, in order
@@ -261,7 +272,7 @@ transaction:
 - **The supervision.** Once the subscriber's `ExtRef`s no longer name a GOOSE or sampled value control block, the
   `setSrcRef` value naming it in the subscriber's LGOS / LSVS is cleared (its `Val` removed); the logical node stays.
   The `paramRev` of the name plate of that logical node and of the `LN0` of its logical device is raised by 10000 for
-  the value cleared (a parameter changed in the file), once per call (`paramRevs` in the result); the commit-time
+  the value cleared (a parameter changed in the file), once per call (`paramRevs` in the result; one whose revision is no `INT32`, or that 10000 takes past `2147483647`, is not raised, left as it is and listed in `paramRevsNotRaised` with `logicalNode`, `val` when stated, `value` and `refusal: 'invalid' | 'overflow'`); the commit-time
   bookkeeping below clears values without raising it.
   The same bookkeeping runs at commit for inputs ended or control blocks deleted by any transaction, not only for
   `unsubscribe`. Bookkeeping already staged by the verb or the delete cascade is not written twice.
@@ -292,18 +303,20 @@ transaction:
 - **Configuration revision.** Every surviving report, GOOSE or sampled-value control block whose data-set structure or
   reference changes rises once by 10,000. Invalid counters and counters that would overflow stay unchanged.
 
-| Field           | Content                                                                                         |
-| --------------- | ----------------------------------------------------------------------------------------------- |
-| `unbound`       | the `ExtRef`s kept, their binding cleared                                                       |
-| `removed`       | the `ExtRef`s removed (no internal address)                                                     |
-| `unlinked`      | the `SourceRef`s no longer linked                                                               |
-| `registrations` | each `IEDName` / `ClientLN` removed (`deleted`) or cleared to its IED (`cleared`, `attributes`) |
-| `supervisions`  | the `setSrcRef` `DAI`s whose value was cleared                                                  |
-| `kept`          | kept registrations, supervision values and publisher data, with their reason                    |
-| `fcdas`         | the data-set entries removed by `unused-data` cleanup                                           |
-| `dataSets`      | the empty data sets removed by `unused-data` cleanup                                            |
-| `controlBlocks` | the unused control blocks removed by `unused-data` cleanup                                      |
-| `confRevs`      | each changed control block's revision, as `{ controlBlock, from, to }`                          |
+| Field                | Content                                                                                                                                                                  |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `unbound`            | the `ExtRef`s kept, their binding cleared                                                                                                                                |
+| `removed`            | the `ExtRef`s removed (no internal address)                                                                                                                              |
+| `unlinked`           | the `SourceRef`s no longer linked                                                                                                                                        |
+| `registrations`      | each `IEDName` / `ClientLN` removed (`deleted`) or cleared to its IED (`cleared`, `attributes`)                                                                          |
+| `supervisions`       | the `setSrcRef` `DAI`s whose value was cleared                                                                                                                           |
+| `kept`               | kept registrations, supervision values and publisher data, with their reason                                                                                             |
+| `fcdas`              | the data-set entries removed by `unused-data` cleanup                                                                                                                    |
+| `dataSets`           | the empty data sets removed by `unused-data` cleanup                                                                                                                     |
+| `controlBlocks`      | the unused control blocks removed by `unused-data` cleanup                                                                                                               |
+| `confRevs`           | each changed control block's revision, as `{ controlBlock, from, to }`                                                                                                   |
+| `confRevsNotRaised`  | each control block whose revision the cleanup could not raise (no unsigned 32-bit number, or 10000 past its limit), as `{ controlBlock, value, refusal }`: left as it is |
+| `paramRevsNotRaised` | each parameter revision it could not raise (no `INT32`, or 10000 past `2147483647`), as `{ logicalNode, val?, value, refusal }`: left as it is                           |
 
 A reference that is not an input of an IED is refused with `ELEMENT_NOT_FOUND`.
 
@@ -399,12 +412,12 @@ A refusal is `DATAFLOW_SUBSCRIBE_REFUSED` with `meta: { reason, extRef }`, nothi
 | `rpt-enabled-full`        | the report control block has no free client instance                                                   |
 | `publisher-owner-fix`     | a client would be added to a report control block of a fix IED the project itself exported (its owner) |
 
-| Field           | Content                                                                                                                                                                                         |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bound`         | the `ExtRef`s now naming the control block                                                                                                                                                      |
-| `registrations` | each `IEDName` / `ClientLN` `created`, or `IEDName` `widened` to its IED                                                                                                                        |
-| `mustDecide`    | `{ what: 'ap-ref', subscriber, candidates }` when the access point is left to the caller                                                                                                        |
-| `supervisions`  | `{ assigned, leftToImplement, paramRevs }`: the `setSrcRef` data attributes assigned, those left to `implement` and why, the `paramRev` values raised (`{ val, from, to }`); empty for a report |
+| Field           | Content                                                                                                                                                                                                                                                                                      |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bound`         | the `ExtRef`s now naming the control block                                                                                                                                                                                                                                                   |
+| `registrations` | each `IEDName` / `ClientLN` `created`, or `IEDName` `widened` to its IED                                                                                                                                                                                                                     |
+| `mustDecide`    | `{ what: 'ap-ref', subscriber, candidates }` when the access point is left to the caller                                                                                                                                                                                                     |
+| `supervisions`  | `{ assigned, leftToImplement, paramRevs, paramRevsNotRaised }`: the `setSrcRef` data attributes assigned, those left to `implement` and why, the `paramRev` values raised (`{ val, from, to }`), plus `paramRevsNotRaised`, those it could not raise (see `unsubscribe`); empty for a report |
 
 ## Exported types
 

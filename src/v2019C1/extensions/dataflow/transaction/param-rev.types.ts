@@ -10,6 +10,20 @@ export type ParamRevChange = {
 	to: string
 }
 
+/**
+ * A parameter revision a verb does not raise: the value written is `INT32`-free (`invalid`), or 10000 above it passes
+ * `INT32` (`overflow`). The `Val` it sits in when the logical node states it; the logical node always.
+ */
+export type ParamRevNotRaised = {
+	logicalNode: Scl.Ref<'LN' | 'LN0'>
+	val?: Scl.Ref<'Val'>
+	value: string
+	refusal: 'invalid' | 'overflow'
+}
+
+/** What `raiseParamRevs` did: the revisions raised, and those it could not. */
+export type RaisedParamRevs = { raised: ParamRevChange[]; notRaised: ParamRevNotRaised[] }
+
 export type RaiseParamRevsParams = {
 	tx: Core.Transaction<Config>
 	context: DataflowContext

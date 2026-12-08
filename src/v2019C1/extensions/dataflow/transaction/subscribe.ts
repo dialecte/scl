@@ -85,5 +85,5 @@ export function emptySubscribeResult(): SubscribeResult {
 }
 
 function emptySupervisions(): SubscribeSupervisions {
-	return { assigned: [], leftToImplement: [], paramRevs: [] }
+	return { assigned: [], leftToImplement: [], paramRevs: [], paramRevsNotRaised: [] }
 }

@@ -246,6 +246,8 @@ export type DiffNode = {
 	confRevBumps?: ConfRevBump[]
 	/** Present when a control block naming the data set cannot be raised (see `ConfRevNotRaised`): the report warns. */
 	confRevNotRaised?: ConfRevNotRaised[]
+	/** Present on the `Val` of a name plate revision the update does not raise (see `RevisionNotRaised`): the report warns. */
+	revisionNotRaised?: RevisionNotRaised
 	children: DiffNode[]
 	/** Present on a changed node of an IED update report: who owns the change, see `ChangeOwnership`. */
 	ownership?: ChangeOwnership
@@ -277,6 +279,13 @@ export type ConfRevBump = {
 /** A control block whose `confRev` a data set change cannot raise: no unsigned 32-bit number, or at its limit. */
 export type ConfRevNotRaised = {
 	controlBlock: AnyRefOrRecord
+	value: string
+	refusal: 'invalid' | 'overflow'
+}
+
+/** A name plate revision (`paramRev`, `valRev`) a change of parameters cannot raise: no `INT32`, or one the step takes past it. */
+export type RevisionNotRaised = {
+	revision: string
 	value: string
 	refusal: 'invalid' | 'overflow'
 }
@@ -418,7 +427,11 @@ export type OtherIedImpact = {
  */
 export type RemovalSideEffect = {
 	element: { tagName: string; id: string }
-	effect: 'deleted' | 'cleared'
+	/**
+	 * `conf-rev-not-raised`: a control block that sends a data set the removal deletes keeps a `confRev` that cannot be
+	 * raised (no unsigned 32-bit number, or 10000 past its limit): the commit leaves it as it is. Listed beside its `cleared`.
+	 */
+	effect: 'deleted' | 'cleared' | 'conf-rev-not-raised'
 	kept?: GuardedIedReason
 }
 
@@ -676,6 +689,18 @@ export type ReportWarning =
 			code: 'conf-rev-not-raised'
 			/** The project's control block. */
 			reference: AnyRefOrRecord
+			value: string
+			refusal: 'invalid' | 'overflow'
+	  }
+	| {
+			/**
+			 * A name plate revision (`paramRev` or `valRev`) of a logical node the update does not raise because the result
+			 * would pass `INT32` (`overflow`) or the value is no `INT32` (`invalid`): the project's value stays. Set it by hand.
+			 */
+			code: 'revision-not-raised'
+			/** The `Val` of the project's name plate revision. */
+			reference: AnyRefOrRecord
+			attribute: string
 			value: string
 			refusal: 'invalid' | 'overflow'
 	  }

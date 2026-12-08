@@ -7,6 +7,8 @@ export type SupervisionDependencyPlan = {
 	consumers: {
 		source: Scl.Ref<'ReportControl' | 'GSEControl' | 'SampledValueControl' | 'LogControl'>
 		attributes: { datSet?: undefined; confRev?: string; logEna?: 'false' }
+		/** Present when the control's `confRev` cannot be raised: left as it is in the copy, the result warns. */
+		notRaised?: { value: string; refusal: 'invalid' | 'overflow' }
 	}[]
 }
 

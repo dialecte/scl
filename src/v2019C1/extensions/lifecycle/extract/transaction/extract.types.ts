@@ -29,6 +29,17 @@ export type ExtractOptions = {
  */
 export type ExtractWarning =
 	| {
+			/**
+			 * An affected control whose `confRev` the extraction does not raise: it is no unsigned 32-bit number (`invalid`,
+			 * `value` empty when it states none) or 10000 above it passes the limit (`overflow`). The copy keeps it as the
+			 * source holds it.
+			 */
+			code: 'conf-rev-not-raised'
+			reference: Scl.Ref<'ReportControl' | 'GSEControl' | 'SampledValueControl'>
+			value: string
+			refusal: 'invalid' | 'overflow'
+	  }
+	| {
 			/** An LNode of the IED implemented by a logical node the IED export leaves out (a supervision one): not written. */
 			code: 'process-lnode-left-out'
 			source: Scl.Ref<'LNode'>

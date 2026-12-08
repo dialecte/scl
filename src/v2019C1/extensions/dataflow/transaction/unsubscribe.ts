@@ -19,7 +19,7 @@ import type { DataflowContext } from '../query/dataflow-context.types'
 import type { IedNode } from '../query/ied-section.types'
 import type { SubscriptionBookkeeping } from '../query/plan-subscription-bookkeeping.types'
 import type { UnusedDataCleanupPlan } from '../query/plan-unused-data-cleanup.types'
-import type { ParamRevChange } from './param-rev.types'
+import type { RaisedParamRevs } from './param-rev.types'
 import type {
 	UnsubscribeParams,
 	UnsubscribeRefusalMeta,
@@ -70,6 +70,11 @@ export async function unsubscribe(
 			from: change.from,
 			to: change.to,
 		})),
+		confRevsNotRaised: cleanup.confRevsNotRaised.map((entry) => ({
+			controlBlock: entry.controlBlock.ref,
+			value: entry.value,
+			refusal: entry.refusal,
+		})),
 	}
 	for (const extRef of ending) {
 		const effect = inputSourceEffect({ record: extRef.record, scope: 'data' })
@@ -95,7 +100,8 @@ export async function unsubscribe(
 	}
 	for (const { val } of bookkeeping.supervisions) await tx.delete(val)
 	const paramRevs = await clearedParamRevs({ tx, context, bookkeeping })
-	result.paramRevs.push(...paramRevs)
+	result.paramRevs.push(...paramRevs.raised)
+	result.paramRevsNotRaised.push(...paramRevs.notRaised)
 	await applyUnusedDataCleanup(tx, cleanup)
 	return result
 }
@@ -113,7 +119,9 @@ export function emptyUnsubscribeResult(): UnsubscribeResult {
 		dataSets: [],
 		controlBlocks: [],
 		paramRevs: [],
+		paramRevsNotRaised: [],
 		confRevs: [],
+		confRevsNotRaised: [],
 	}
 }
 
@@ -144,9 +152,9 @@ async function clearedParamRevs(params: {
 	tx: Core.Transaction<Config>
 	context: DataflowContext
 	bookkeeping: SubscriptionBookkeeping
-}): Promise<ParamRevChange[]> {
+}): Promise<RaisedParamRevs> {
 	const { tx, context, bookkeeping } = params
-	if (bookkeeping.supervisions.length === 0) return []
+	if (bookkeeping.supervisions.length === 0) return { raised: [], notRaised: [] }
 	const { logicalNodes } = await context.iedSection()
 	const cleared = new Set(bookkeeping.supervisions.map(({ ln }) => ln.id))
 	return raiseParamRevs({

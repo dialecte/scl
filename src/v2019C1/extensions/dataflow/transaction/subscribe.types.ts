@@ -1,5 +1,5 @@
 import type { SUBSCRIBE_REFUSAL_REASONS } from '../constants/subscribe.constants'
-import type { ParamRevChange } from './param-rev.types'
+import type { ParamRevChange, ParamRevNotRaised } from './param-rev.types'
 import type { Scl } from '@/v2019C1/config'
 import type { ConfRevControlTag } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.types'
 
@@ -51,6 +51,8 @@ export type SubscribeSupervisions = {
 	leftToImplement: SubscribeSupervisionLeft[]
 	/** The parameter revisions raised for the value written. */
 	paramRevs: ParamRevChange[]
+	/** The parameter revisions it could not raise (past `INT32`, or no `INT32`): left as they are. */
+	paramRevsNotRaised: ParamRevNotRaised[]
 }
 
 export type SubscribeResult = {

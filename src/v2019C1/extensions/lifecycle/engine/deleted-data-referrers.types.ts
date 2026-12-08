@@ -1,3 +1,4 @@
+import type { ConfRevNotRaised } from './diff.types'
 import type { Config } from '@/v2019C1/config'
 import type { GuardedIedReason } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type { InputSourceEffect, InputSourceScope } from '@/v2019C1/hooks/shared/input-source.types'
@@ -21,6 +22,8 @@ export type DeletedDataReferrer = {
 	 * where its write is none of the project's dataflow actions: never written, no decision of its own.
 	 */
 	kept?: GuardedIedReason
+	/** An entry: the control blocks sending its data set whose `confRev` the removal cannot raise; the report warns. */
+	confRevNotRaised?: ConfRevNotRaised[]
 }
 
 /** The project elements an update deletes data of, by the uuid a reference names them by: the element's own id. */

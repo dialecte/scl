@@ -5,7 +5,7 @@ import { nextConfRev } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev'
 import { CONF_REV_STEP } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
-import type { ConfRevRaise, DataSetRemoval } from './data-set-entry.types'
+import type { ConfRevChanges, ConfRevRaise, DataSetRemoval } from './data-set-entry.types'
 import type { AnyRawRecord } from '@dialecte/core'
 
 /**
@@ -17,17 +17,25 @@ export function confRevRaisesOf(params: {
 	dataSetName: string
 	blocks: readonly AnyRawRecord[]
 }): ConfRevRaise[] {
+	return confRevChangesOf(params).raises
+}
+
+/** The raises {@link confRevRaisesOf} lists, and the counters it leaves as they are with the value they hold and why. */
+export function confRevChangesOf(params: {
+	dataSetName: string
+	blocks: readonly AnyRawRecord[]
+}): ConfRevChanges {
 	const { dataSetName, blocks } = params
-	return blocks.flatMap((block): ConfRevRaise[] => {
-		if (!CONF_REV_CONTROL_TAGS.has(block.tagName)) return []
-		if (readAttribute({ record: block, name: 'datSet', defaults: 'none' }) !== dataSetName)
-			return []
-		const next = nextConfRev({
-			value: readAttribute({ record: block, name: 'confRev', defaults: 'none' }),
-			step: CONF_REV_STEP,
-		})
-		return 'next' in next ? [{ block, confRev: next.next }] : []
-	})
+	const changes: ConfRevChanges = { raises: [], refusals: [] }
+	for (const block of blocks) {
+		if (!CONF_REV_CONTROL_TAGS.has(block.tagName)) continue
+		if (readAttribute({ record: block, name: 'datSet', defaults: 'none' }) !== dataSetName) continue
+		const value = readAttribute({ record: block, name: 'confRev', defaults: 'none' })
+		const next = nextConfRev({ value, step: CONF_REV_STEP })
+		if ('next' in next) changes.raises.push({ block, confRev: next.next })
+		else changes.refusals.push({ block, value: value ?? '', refusal: next.refusal })
+	}
+	return changes
 }
 
 /**
@@ -42,13 +50,20 @@ export function dataSetRemovalsOf(params: {
 	blocks: readonly AnyRawRecord[]
 }): DataSetRemoval[] {
 	const { dataSetName, blocks } = params
-	const raised = new Map(
-		confRevRaisesOf({ dataSetName, blocks }).map((raise) => [raise.block.id, raise.confRev]),
-	)
-	return blocks.flatMap((block): DataSetRemoval[] =>
-		DATA_SET_SENDER_TAGS.has(block.tagName) &&
-		readAttribute({ record: block, name: 'datSet', defaults: 'none' }) === dataSetName
-			? [{ block, confRev: raised.get(block.id) }]
-			: [],
-	)
+	const { raises, refusals } = confRevChangesOf({ dataSetName, blocks })
+	const raised = new Map(raises.map((raise) => [raise.block.id, raise.confRev]))
+	const refused = new Map(refusals.map((entry) => [entry.block.id, entry]))
+	return blocks.flatMap((block): DataSetRemoval[] => {
+		if (!DATA_SET_SENDER_TAGS.has(block.tagName)) return []
+		if (readAttribute({ record: block, name: 'datSet', defaults: 'none' }) !== dataSetName)
+			return []
+		const entry = refused.get(block.id)
+		return [
+			{
+				block,
+				confRev: raised.get(block.id),
+				...(entry ? { refused: { value: entry.value, refusal: entry.refusal } } : {}),
+			},
+		]
+	})
 }

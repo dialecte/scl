@@ -1,8 +1,13 @@
 import { REVISION_OF_CONSTRAINT } from './change-ownership.constants'
-import { CONFIGURATION_FILE_REVISION_STEP, REVISION_TAGS } from './revision-raises.constants'
+import {
+	CONFIGURATION_FILE_REVISION_STEP,
+	REVISION_TAGS,
+	REVISION_VALUE_TYPE,
+} from './revision-raises.constants'
 import { textChangeOf } from './text-change'
 
 import { VALUE_TAGS } from '@/v2019C1/extensions/data-model/query/read-value-types.constants'
+import { raiseRevision } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type {
@@ -58,20 +63,41 @@ export function readRevisionRaises(params: ReadRevisionRaisesParams): RevisionDe
 			const project = revisionValue({ node: node.instance, revision })
 			if (!file || !project) return []
 			if (decision === 'keep') return [[file.id, { kind: 'keep' as const }]]
-			const raised = raisedRevision({ file: file.value, project: project.value })
-			return raised ? [[file.id, { kind: 'raise' as const, to: raised }]] : []
+			const raised = raisePairedRevision({ file: file.value, project: project.value })
+			if ('next' in raised) return [[file.id, { kind: 'raise' as const, to: raised.next }]]
+			return [[file.id, { kind: 'refused' as const, revision, ...raised }]]
 		}),
 	)
 }
 
+/**
+ * The greater of the project's and the file's revision, plus 10000, as `paramRev` and `valRev` (`INT32`) hold it. Refused
+ * (`invalid`, the value that is none) when either is no integer INT32 holds, or (`overflow`, the greater) when the sum
+ * passes INT32: nothing is raised then, the caller says so.
+ */
+export function raisePairedRevision(params: {
+	file: string
+	project: string
+}): { next: string } | { refusal: 'invalid' | 'overflow'; value: string } {
+	const written = [params.file.trim(), params.project.trim()]
+	const unreadable = written.find(
+		(value) => 'refusal' in raiseRevision({ value, step: 0, type: REVISION_VALUE_TYPE }),
+	)
+	if (unreadable !== undefined) return { refusal: 'invalid', value: unreadable }
+	const greater = written.reduce((kept, other) => (BigInt(kept) >= BigInt(other) ? kept : other))
+	const raised = raiseRevision({
+		value: greater,
+		step: CONFIGURATION_FILE_REVISION_STEP,
+		type: REVISION_VALUE_TYPE,
+	})
+	return 'next' in raised ? raised : { refusal: raised.refusal, value: greater }
+}
+
 // dialecte-allow shared-export-changed: exported unchanged so the dataflow verbs raise a paramRev as the update does
-/** The greater of the project's and the file's revision, plus 10000; none when either is not a whole number. */
+/** The greater of the project's and the file's revision, plus 10000; none when it is refused (`raisePairedRevision`). */
 export function raisedRevision(params: { file: string; project: string }): string | undefined {
-	const file = Number(params.file.trim())
-	const project = Number(params.project.trim())
-	if (!Number.isInteger(file) || !Number.isInteger(project) || params.file.trim() === '')
-		return undefined
-	return String(Math.max(file, project) + CONFIGURATION_FILE_REVISION_STEP)
+	const raised = raisePairedRevision(params)
+	return 'next' in raised ? raised.next : undefined
 }
 
 /** A node and every node below it. */

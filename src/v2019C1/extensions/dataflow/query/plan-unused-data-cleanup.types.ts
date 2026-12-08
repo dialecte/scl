@@ -15,10 +15,19 @@ export type ConfRevChange = {
 	to: string
 }
 
+/** A control block whose `confRev` the cleanup cannot raise: no unsigned 32-bit number, or 10000 past its limit. */
+export type ConfRevNotRaised = {
+	controlBlock: ControlBlockNode
+	value: string
+	refusal: 'invalid' | 'overflow'
+}
+
 export type UnusedDataCleanupPlan = {
 	fcdas: IedNode<'FCDA'>[]
 	dataSets: IedNode<'DataSet'>[]
 	controlBlocks: ControlBlockNode[]
 	confRevs: ConfRevChange[]
+	/** The control blocks whose counter the cleanup leaves as it is. */
+	confRevsNotRaised: ConfRevNotRaised[]
 	kept: KeptCleanup[]
 }

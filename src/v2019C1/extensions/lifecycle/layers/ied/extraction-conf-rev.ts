@@ -1,30 +1,20 @@
 import { nextConfRev } from './conf-rev'
 import { CONF_REV_STEP } from './conf-rev.constants'
 
-import { throwDialecteError } from '@dialecte/core'
-
-import { SCL_ERRORS } from '@/v2019C1/errors'
-
+import type { ExtractionConfRev } from './conf-rev.types'
 import type { Scl } from '@/v2019C1/config'
 
-/** Validate an affected source control's counter before any output writes, then compute its one increment. */
+/**
+ * An affected source control's counter, read before any output writes, and its one increment: the raised value, or the
+ * refusal (`invalid`: no unsigned 32-bit number, `overflow`: the step passes its limit) with the value read, left as it
+ * is in the copy and told in the result.
+ */
 export function extractionConfRev(params: {
 	source: Scl.Ref<'ReportControl' | 'GSEControl' | 'SampledValueControl'>
 	value: string | undefined
-}): string {
-	const { source, value } = params
+}): ExtractionConfRev {
+	const { value } = params
 	const next = nextConfRev({ value, step: CONF_REV_STEP })
-	if ('next' in next) return next.next
-	if (next.refusal === 'invalid') {
-		throwDialecteError(SCL_ERRORS.EXTRACTION_CONF_REV_INVALID, {
-			ref: source,
-			meta: { source, value },
-			detail: 'extract.ied: an affected control requires an unsigned 32-bit confRev',
-		})
-	}
-	return throwDialecteError(SCL_ERRORS.EXTRACTION_CONF_REV_OVERFLOW, {
-		ref: source,
-		meta: { source, value },
-		detail: 'extract.ied: incrementing the affected control confRev would overflow',
-	})
+	if ('next' in next) return { confRev: next.next }
+	return { notRaised: { value: value ?? '', refusal: next.refusal } }
 }

@@ -526,7 +526,11 @@ verbs run it.
 | `TARGET_INSTANCE_REQUIRED` | `no-instance`, `no-lineage`, `not-an-instance`, `several-instances`                                                                               |
 
 ```ts
-const answer = await project.query.lifecycle.scenarioOf.ied({ sourceQuery, ref, targetInstance })
+const answer = await project.query.lifecycle.scenarioOf.ied({
+	sourceQuery,
+	ref,
+	targetInstance,
+})
 if ('refused' in answer) return explain(answer.refused) // code, reason, meta
 const report = await project.query.lifecycle.report({
 	verb: 'ied',
@@ -615,13 +619,16 @@ type DecisionRequiredReason =
 	| 'deleted-but-changed'
 	| 'no-default'
 
-type RemovalSideEffect = { element: { tagName: string; id: string }; effect: 'deleted' | 'cleared' }
+type RemovalSideEffect = {
+	element: { tagName: string; id: string }
+	effect: 'deleted' | 'cleared'
+}
 
 // derived from the schema, so the report is self-describing and the UI never re-derives them
 type EditableAttribute = { attr: string; mode: 'rename' | 'free' }
 ```
 
-A group that removes elements (a `removed` change, or a `target-only` one whose removal is accepted) lists in `sideEffects` what that removal does outside them, as the delete hooks and the commit then do it: each data type the removal leaves unused (the removed elements were the last to name it) is `deleted`, with the types only it names, first; each reference elsewhere in the project naming a removed element — an application's `FunctionRef` to a removed function, a `FunctionCatRef`, an input fed by a removed logical node — is `deleted`, or `cleared` when it keeps its content (`SourceRef`, `ControlRef`, `DOS` / `SDS` / `DAS`, `InputVar` / `OutputVar`, `ProcessEcho`: its uuid, path and companion attributes go); a container the removal or those deletions leave holding nothing goes too (a category without its last reference, the wrapper it leaves empty), `deleted`, with the references to it in turn. Each `LNode` bound to a removed logical node (by its `lnUuid`, or by its names without one) is `cleared`: the commit releases it to its specification, else to no IED. What the group removes itself is not listed. Nothing there is decided: `apply` writes it with the removal. A group is judged on its own, so the list of a report with several groups is not what `apply` writes for all of them: a type two groups each leave one name of is listed by neither and removed by `apply` when both are accepted, and a type a group would remove while another group adds a logical node that reuses it is listed by the first and kept by `apply`. For a report of a single group, the types it lists are the types `apply` removes.
+A group that removes elements (a `removed` change, or a `target-only` one whose removal is accepted) lists in `sideEffects` what that removal does outside them, as the delete hooks and the commit then do it: each data type the removal leaves unused (the removed elements were the last to name it) is `deleted`, with the types only it names, first; a control block sending a data set the removal deletes, whose `confRev` cannot be raised, is `conf-rev-not-raised` beside its `cleared`; each reference elsewhere in the project naming a removed element — an application's `FunctionRef` to a removed function, a `FunctionCatRef`, an input fed by a removed logical node — is `deleted`, or `cleared` when it keeps its content (`SourceRef`, `ControlRef`, `DOS` / `SDS` / `DAS`, `InputVar` / `OutputVar`, `ProcessEcho`: its uuid, path and companion attributes go); a container the removal or those deletions leave holding nothing goes too (a category without its last reference, the wrapper it leaves empty), `deleted`, with the references to it in turn. Each `LNode` bound to a removed logical node (by its `lnUuid`, or by its names without one) is `cleared`: the commit releases it to its specification, else to no IED. What the group removes itself is not listed. Nothing there is decided: `apply` writes it with the removal. A group is judged on its own, so the list of a report with several groups is not what `apply` writes for all of them: a type two groups each leave one name of is listed by neither and removed by `apply` when both are accepted, and a type a group would remove while another group adds a logical node that reuses it is listed by the first and kept by `apply`. For a report of a single group, the types it lists are the types `apply` removes.
 
 #### Values of an IED the project may set
 
@@ -850,7 +857,11 @@ type ReportMapping = {
 	appliedRef?: AnyRefOrRecord // filled by `apply`: the element it became, or was mapped onto
 }
 
-type MappingCandidate = { ref: Scl.Ref<Scl.ElementsOf>; title: string; path: string }
+type MappingCandidate = {
+	ref: Scl.Ref<Scl.ElementsOf>
+	title: string
+	path: string
+}
 
 type DecisionMapping = { existing: Scl.Ref<Scl.ElementsOf> } | { create: { name?: string } }
 type DecisionMappings = ReadonlyMap<string, DecisionMapping> // keyed by `ReportMapping.id`
@@ -1092,7 +1103,11 @@ async function afterApply(tx: Scl.Transaction, { instances }: { instances: Appli
 }
 
 await doc.prepare((tx) =>
-	tx.lifecycle.apply({ ...target, report, resolution: { decisions, afterApply } }),
+	tx.lifecycle.apply({
+		...target,
+		report,
+		resolution: { decisions, afterApply },
+	}),
 )
 ```
 
@@ -1332,7 +1347,13 @@ The project element is the one carrying the source element's lineage. When the t
 type DiffReport = {
 	instances: ReportInstance[] // one entry per matched instance (both layers for an ASD)
 	needsDecisions: boolean
-	summary: { added: number; removed: number; modified: number; moved: number; kept: number } // moved: elements put under another parent; kept: changes listed, not applied
+	summary: {
+		added: number
+		removed: number
+		modified: number
+		moved: number
+		kept: number
+	} // moved: elements put under another parent; kept: changes listed, not applied
 	mappings: ReportMapping[] // where each shared source element lands — one entry per source element
 	templateInstances: AnyRefOrRecord[] // the instances of the template itself the report covers; none on a first placement
 	offLevel?: { templateLevel: string; startedFrom: string } // set when started above the level the template was made for
@@ -1376,7 +1397,9 @@ Pairing is [the shared matcher](#child-matching-—-one-shared-matcher)'s, so th
 - any other uuid-less element matches the instance sibling of the same key (`keyFieldsOf`: the schema's identity fields — a `DAI`'s `name` and `ix`, a `P`'s `type`, a `Label`'s `id` and `lang` —, else a supplement: a `Val`'s `sGroup`, an `SclFileReference`'s `fileType`, `fileName` and `fileUuid`, a `DOS`'s `name`). No sibling of that key: no match, the template's element is `added` and the instance's is the project's own (`target-only`), never one written over the other. The same key twice is paired in order, marked (`DiffNode.pairedAmongTwins`) and listed in `report.warnings` (code `identical-elements-paired-in-order`). An element with no key of its own (a singleton such as `Server`, `LNodeSpecNaming`) is the one there is, else the next in order;
 - in an IED, an element whose lineage names nothing the template holds — an IED file without uuids imported again, its elements given other uuids by the import — matches, before the walk, the instance element of its key under its paired parent (for a tag without key, only one the schema holds once: an `LN0`) whose lineage names nothing the template holds either; references naming it then pair through it. Never the IED itself, never outside an IED (elsewhere a uuid is the element's identity for its life). Marked on its node (`DiffNode.pairedByKey`, the key) and listed in `report.warnings` (code `element-paired-by-key`); `apply` writes the template element's uuid as its `templateUuid` (a fork keeps its own uuid and lineage). An `ExtRef` has no key of its own: an input offered for later binding (it writes `intAddr`) is paired by `intAddr`, `pServT`, `pLN`, `pDO`, `pDA`, any other by its source (`iedName`, `ldInst`, `prefix`, `lnClass`, `lnInst`, `doName`, `daName`) and its service (`serviceType`, `srcCBName`). Several instance siblings of one key are paired in order, marked (`DiffNode.pairedAmongTwins`) and warned of (`identical-references-paired-in-order`).
 
-A data set's entries are sent in the order it lists them: a matched `DataSet` whose entries the template lists in another order than the update would leave them (the paired entries where the instance holds them, the template's new ones after them; the project's own aside) is `modified` with its `orderChange` (`{ tagName: 'FCDA' }`). `apply`, its group accepted, writes the template's order, each entry of the project's own right after the entry it followed (first when it followed none); the entries take new records, and the copies `reconcile` returns name them. When an entry of the data set is added, removed or put in another order, `apply` raises by one the `confRev` of each report, GOOSE and sampled value control block naming it, listed on the data set's node (`confRevBumps`, before and after), the project's own blocks included, except one the template no longer holds anywhere in the IED (a block it moved to another logical node is still its). A block the template raises above it itself takes the template's value: its raise is listed for when its own change is skipped (`onlyIfBlockSkipped`), written only then. A counter that is no unsigned 32-bit number, or at its limit, is not raised: listed on the data set's node (`confRevNotRaised`) and in `report.warnings` (code `conf-rev-not-raised`, `value`, `refusal: 'invalid' | 'overflow'`). An entry of the project's own the template lacks is kept (`target-only`): when its removal is accepted, `apply` raises the revisions though the report, written before the decision, lists no bump. A control block's `confRev` only rises: a template's lower than the project's is listed as kept (`keptAttributeChanges`, reason `conf-rev-only-rises`), never written.
+The name plate revisions `paramRev` and `valRev` (`INT32`, the `xs:int` bound read from core's value check) are raised by 10000 as before, up to `2147483647` included. A raise that would pass it, or from a revision that is no integer `INT32` holds, is not made: the project's value stays (the newer version's lower revision is not written either) and the node of the `Val` carries `revisionNotRaised` (`revision`, `value`, `refusal: 'invalid' | 'overflow'`), listed once per name plate in `report.warnings` (code `revision-not-raised`, `reference`, `attribute`, `value`, `refusal`). Set it by hand.
+
+A data set's entries are sent in the order it lists them: a matched `DataSet` whose entries the template lists in another order than the update would leave them (the paired entries where the instance holds them, the template's new ones after them; the project's own aside) is `modified` with its `orderChange` (`{ tagName: 'FCDA' }`). `apply`, its group accepted, writes the template's order, each entry of the project's own right after the entry it followed (first when it followed none); the entries take new records, and the copies `reconcile` returns name them. When an entry of the data set is added, removed or put in another order, `apply` raises by one the `confRev` of each report, GOOSE and sampled value control block naming it, listed on the data set's node (`confRevBumps`, before and after), the project's own blocks included, except one the template no longer holds anywhere in the IED (a block it moved to another logical node is still its). A block the template raises above it itself takes the template's value: its raise is listed for when its own change is skipped (`onlyIfBlockSkipped`), written only then. A counter that is no unsigned 32-bit number, or at its limit, is not raised: listed on the data set's node (`confRevNotRaised`) and in `report.warnings` (code `conf-rev-not-raised`, `value`, `refusal: 'invalid' | 'overflow'`). The control blocks a delete cascade (a commit hook) or the update's deleted-data referrers raise leave such a counter as it is too, each told by a preview made with the same decision: a removal's `sideEffects` list the block `conf-rev-not-raised` beside its `cleared` (a data set that goes, or one left without its last entry), and the node of an entry the update's deletion of data removes carries `confRevNotRaised`, so `report.warnings` holds the `conf-rev-not-raised` warning. An entry of the project's own the template lacks is kept (`target-only`): when its removal is accepted, `apply` raises the revisions though the report, written before the decision, lists no bump. A control block's `confRev` only rises: a template's lower than the project's is listed as kept (`keptAttributeChanges`, reason `conf-rev-only-rises`), never written.
 
 Because both sides share this matcher, `apply` can no longer pair a child differently from the `report` that gated it: the apply path carries the same cross-type guard and reference-identity matching as the report.
 
@@ -1416,10 +1439,13 @@ UI never re-authors (and drifts from) the explanation.
 
 ```ts
 type TemplateUuidWarningInfo = {
-	title: string // short name for the violation class
-	description: string // what it is, in plain terms (why lineage can't be trusted)
-	fallback: string // what the engine does about it — a fact about the engine, not an instruction for a user
-}
+  title: string; // short name for the violation class
+  description: string; // what it is, in plain terms (why lineage can't be trusted)
+  fallback: string; // what the engine does about it — a fact about the engine, not an instruction for a user
+};
 
-const TEMPLATE_UUID_WARNING_INFO: Record<TemplateUuidWarningCode, TemplateUuidWarningInfo>
+const TEMPLATE_UUID_WARNING_INFO: Record<
+  TemplateUuidWarningCode,
+  TemplateUuidWarningInfo
+>;
 ```
