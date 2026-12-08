@@ -1,9 +1,3 @@
-### Breaking
-
-- **Breaking:** the errors `EXTRACTION_CONF_REV_INVALID` (`SCL2007`) and `EXTRACTION_CONF_REV_OVERFLOW` (`SCL2008`) are removed: `extract.ied` no longer throws when an affected control's `confRev` cannot be raised, it leaves the counter and warns `conf-rev-not-raised`. A caller catching those codes catches nothing now.
-- **Breaking:** the results of the dataflow verbs gain required fields: `UnsubscribeResult.paramRevsNotRaised` and `UnsubscribeResult.confRevsNotRaised`, and `SubscribeSupervisions.paramRevsNotRaised`. Code that builds or fully spells these types must set them.
-- **Breaking:** unions widen: `RemovalSideEffect.effect` gains `'conf-rev-not-raised'`, `ReportWarning` gains the `revision-not-raised` code, `ExtractWarning` gains `conf-rev-not-raised`, and `KeptAttributeReason` gains `revision-not-raised`. An exhaustive `switch` over any of them stops compiling until it handles the new member.
-
 ### Added
 
 - A name plate revision (`paramRev`, `valRev`, `INT32`) an IED update raises past `2147483647`, or from a value that is no `INT32`, is not raised: the project's value stays and the report lists it once per name plate on the `Val`'s node (`DiffNode.revisionNotRaised`) and in `report.warnings` (code `revision-not-raised`, `reference`, `attribute`, `value`, `refusal: 'invalid' | 'overflow'`). The bound is read from core's value check (`validateValue`), not from a table of ours.
@@ -14,9 +8,11 @@
 
 ### Changed
 
+- **Breaking: the results of the dataflow verbs gain required fields.** `UnsubscribeResult.paramRevsNotRaised` and `UnsubscribeResult.confRevsNotRaised`, and `SubscribeSupervisions.paramRevsNotRaised`. Code that builds or fully spells these types must set them.
+- **Breaking: unions widen.** `RemovalSideEffect.effect` gains `'conf-rev-not-raised'`, `ReportWarning` gains the `revision-not-raised` code, `ExtractWarning` gains `conf-rev-not-raised`, and `KeptAttributeReason` gains `revision-not-raised`. An exhaustive `switch` over any of them stops compiling until it handles the new member.
 - `extract.ied` no longer refuses an affected control whose `confRev` would pass `4294967295` when raised (one stating none has nothing to raise, with no warning): the copy keeps the counter as the source holds it and the result warns (`conf-rev-not-raised`). The extraction goes on.
 - A raise of a name plate revision that would pass `INT32` (`paramRev`, `valRev`), written without a bound before, is no longer written (see Added).
 
 ### Removed
 
-- The errors `EXTRACTION_CONF_REV_INVALID` (`SCL2007`) and `EXTRACTION_CONF_REV_OVERFLOW` (`SCL2008`): `extract.ied` no longer throws them (see Changed).
+- **Breaking: the errors `EXTRACTION_CONF_REV_INVALID` (`SCL2007`) and `EXTRACTION_CONF_REV_OVERFLOW` (`SCL2008`) are removed.** `extract.ied` no longer throws when an affected control's `confRev` cannot be raised: it leaves the counter and warns `conf-rev-not-raised` (see Changed). A caller catching those codes catches nothing now.
