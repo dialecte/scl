@@ -140,6 +140,7 @@ export async function cascadeComposedFunctions(
 		const scoped = await scopeToTargetInstance(tx, {
 			instances: [...reconcilables.values()],
 			targetInstance,
+			includeIds: new Set(standers.keys()),
 		})
 		for (const functionInstance of scoped) {
 			const reconciled = await reconcileWhereItSits(tx, {

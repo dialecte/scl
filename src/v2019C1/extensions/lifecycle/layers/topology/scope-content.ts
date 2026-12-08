@@ -7,11 +7,13 @@ import {
 	collectComposedFunctionUuids,
 	findComposedFunctionRefs,
 	findInstancesByTemplateUuid,
+	scopeToTargetInstance,
 } from '@/v2019C1/extensions/lifecycle/instance'
 
 import type { ScopePrimaries, TopologyReconcilables, UnitPlacement } from './scope-content.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
+import type { TargetInstances } from '@/v2019C1/extensions/lifecycle/instance'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
 import type { AnyTreeRecord } from '@dialecte/core'
@@ -157,11 +159,24 @@ export async function hasScopeInstance(
 		applicationRefs: readonly Scl.Ref<'Application'>[]
 		standaloneFunctions: readonly Scl.Ref<'Function'>[]
 		matchKey: MatchKey
+		/** Scope frame evidence to the selected target and its structural relation. */
+		targetInstance?: TargetInstances
+		/** Scope primary evidence separately; an absent value uses `targetInstance`. */
+		primaryTargets?: readonly Scl.Ref<Scl.ElementsOf>[]
 		/** What the scope leaves out (record ids): no evidence of an instance. */
 		leftOut?: ReadonlySet<string>
 	},
 ): Promise<boolean> {
-	const { sourceQuery, scopeRef, applicationRefs, standaloneFunctions, matchKey, leftOut } = params
+	const {
+		sourceQuery,
+		scopeRef,
+		applicationRefs,
+		standaloneFunctions,
+		matchKey,
+		targetInstance,
+		primaryTargets,
+		leftOut,
+	} = params
 
 	const frameInstances = await findFrameInstances(reader, {
 		sourceQuery,
@@ -169,7 +184,11 @@ export async function hasScopeInstance(
 		matchKey,
 		leftOut,
 	})
-	if (frameInstances.length > 0) return true
+	const scopedFrames = await scopeToTargetInstance(reader, {
+		instances: frameInstances.map((frame) => frame.instance),
+		targetInstance,
+	})
+	if (scopedFrames.length > 0) return true
 
 	for (const primaryRef of [...applicationRefs, ...standaloneFunctions]) {
 		const { uuid } = await sourceQuery.any.getAttributes(primaryRef)
@@ -179,7 +198,11 @@ export async function hasScopeInstance(
 			sourceUuid: uuid,
 			matchKey,
 		})
-		if (instances.length > 0) return true
+		const scoped = await scopeToTargetInstance(reader, {
+			instances,
+			targetInstance: primaryTargets ?? targetInstance,
+		})
+		if (scoped.length > 0) return true
 	}
 	return false
 }

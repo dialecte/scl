@@ -1,4 +1,7 @@
+import { throwDialecteError } from '@dialecte/core'
+
 import { SCL_DIALECTE_CONFIG } from '@/v2019C1/config/dialecte.config'
+import { SCL_ERRORS } from '@/v2019C1/errors'
 import { identityEquals, resolveIdentity } from '@/v2019C1/extensions/identity/query'
 import { readAttribute } from '@/v2019C1/helpers'
 
@@ -6,6 +9,7 @@ import type { InstanceReader, TargetInstances } from './instance.types'
 import type { Scl } from '@/v2019C1/config'
 import type { ElementIdentity } from '@/v2019C1/extensions/identity/query'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
+import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { AnyTrackedRecord, AnyTreeRecord } from '@dialecte/core'
 
 /**
@@ -143,31 +147,44 @@ export async function findByOwnUuid(
 }
 
 /**
- * Narrow a set of matched instances to those SCOPED to the target instances: an instance named, or any instance
- * structurally UNDER one named. When `targetInstance` is undefined, every instance passes (the default — operate on ALL
- * instances of the template, a template-rollout); an empty list lets none pass.
+ * Narrow a set of matched instances to those SCOPED to the target instances: an instance named, structurally under one
+ * named, or structurally containing one named. When `targetInstance` is undefined, every instance passes (the default —
+ * operate on ALL instances of the template, a template-rollout); an empty list lets none pass.
  *
  * This is the multi-instance anchor seam: a consumer names ONE target instance (e.g. a specific
  * pasted Bay), or a caller the instances one operation owns (the functions an IED's specification holds, beside those
  * of another IED placed from the same template on the same bay), and every enumeration point in the update/report verbs
  * filters through here, so the frame, the applications and the composed functions all resolve under the chosen
- * instances and no other. The containment predicate makes it uniform across layers — a Bay `targetInstance` scopes
- * its descendant Applications/Functions; a Function/Application `targetInstance` scopes itself.
+ * instances and no other. The containment predicate makes it uniform across layers — a Bay `targetInstance` scopes its
+ * descendant Applications/Functions; a SubFunction target selects its containing Function; a Function/Application
+ * target scopes itself.
  */
 export async function scopeToTargetInstance<GenericRecord extends { id: string; tagName: string }>(
 	reader: InstanceReader,
 	params: {
 		instances: readonly GenericRecord[]
 		targetInstance: TargetInstances | undefined
+		/** Instances related to the selected target outside structural ancestry, such as an Application's functions. */
+		includeIds?: ReadonlySet<string>
 	},
 ): Promise<GenericRecord[]> {
-	const { instances, targetInstance } = params
+	const { instances, targetInstance, includeIds } = params
 	if (!targetInstance) return [...instances]
-	const targetIds = new Set(toRefList(targetInstance).map((target) => target.id))
+	const targets = toRefList(targetInstance)
+	const targetIds = new Set(targets.map((target) => target.id))
+	const targetAncestorIds = new Set<string>()
+	for (const target of targets) {
+		const ancestors = await reader.findAncestors(target)
+		for (const ancestor of ancestors) targetAncestorIds.add(ancestor.id)
+	}
 
 	const scoped: GenericRecord[] = []
 	for (const instance of instances) {
-		if (targetIds.has(instance.id)) {
+		if (
+			includeIds?.has(instance.id) ||
+			targetIds.has(instance.id) ||
+			targetAncestorIds.has(instance.id)
+		) {
 			scoped.push(instance)
 			continue
 		}
@@ -179,6 +196,20 @@ export async function scopeToTargetInstance<GenericRecord extends { id: string; 
 		if (ancestors.some((ancestor) => targetIds.has(ancestor.id))) scoped.push(instance)
 	}
 	return scoped
+}
+
+/** Refuse a scoped update of existing instances when its selected scope holds no matching instance evidence. */
+export function assertScopedUpdateHasInstance(params: {
+	policy: ScenarioPolicy
+	targetInstance: TargetInstances | undefined
+	evidenceCount: number
+}): void {
+	const { policy, targetInstance, evidenceCount } = params
+	if (targetInstance === undefined || !policy.matchesInstances || evidenceCount > 0) return
+	throwDialecteError(SCL_ERRORS.TARGET_INSTANCE_REQUIRED, {
+		meta: { instances: [], named: targetInstance },
+		detail: 'the selected scope holds no matching instance to update (no-instance)',
+	})
 }
 
 /** The target instances as a list: one ref is a list of one. */

@@ -46,6 +46,14 @@ The parameter types are exported as `LifecycleReportParams` (`LifecycleTarget & 
   - `takeOver`: the values of an IED the project keeps that the consumer takes the template's for: `'all'` (every one the update keeps), or a list of `{ element }` (type `TakeOver`), each the project's `Val` holding one, or an `IED` or an element inside it (every one below it) — type `TakeOvers`, see [values of an IED](#values-of-an-ied-the-project-may-set). `report` lists each as a change, in a group decided as any. Naming an element that keeps no such value, itself or below it, is refused with `TAKE_OVER_NOT_OFFERED`;
   - `afterApply`: the consumer's own step, run once after the apply — see [below](#the-consumer-s-step-after-the-apply-—-resolution-afterapply).
 
+**Scoped template updates.** For FSD, ASD and SSD, `targetInstance` scopes both `report` and direct `update` to the
+instance the consumer started from. A structural target includes matching instances below it; a descendant target
+selects its containing template instance, so a selected `SubFunction` selects its `Function`. A selected
+`Application` also includes the composed Functions it stands on, but not another Application's siblings. When a
+template-matching update has no matching instance or scope evidence inside that selection, it is refused with
+`TARGET_INSTANCE_REQUIRED` (`reason: 'no-instance'`) instead of performing a first placement. `scenario:
+'instantiate'` and a child explicitly placed fresh by a larger template update keep their first-placement behavior.
+
 **A report is applied to the target it was made for.** `report` writes what it was made for on `report.target`
 (`ReportTarget`: the record ids of the project and the template documents, `verb`, `ref`, `anchor` as `{ tagName,
 id }`, `scenario` — `'template'` when none was asked for —, `targetInstance` when one was, and for an IED `fileType`,

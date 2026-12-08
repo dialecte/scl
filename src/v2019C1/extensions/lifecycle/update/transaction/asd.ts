@@ -32,6 +32,8 @@ import {
 } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references'
 import {
+	assertScopedUpdateHasInstance,
+	collectApplicationIdsInFunctionScope,
 	collectForeignScopes,
 	findByOwnUuid,
 	findComposedFunctionRefs,
@@ -127,7 +129,15 @@ export async function asd(
 	const matched = policy.matchesInstances
 		? await findInstancesByTemplateUuid(tx, { tagName: 'Application', sourceUuid, matchKey })
 		: []
-	const instances = await scopeToTargetInstance(tx, { instances: matched, targetInstance })
+	const includeIds = await collectApplicationIdsInFunctionScope(tx, {
+		applications: matched as Scl.Ref<'Application'>[],
+		targetInstance,
+	})
+	const instances = await scopeToTargetInstance(tx, {
+		instances: matched,
+		targetInstance,
+		includeIds,
+	})
 
 	// placed keeping the file's uuids: an application of the project already carrying its uuid is its instance,
 	// wherever it sits — reconciled as the update of that instance, even outside `targetInstance`: a uuid names one
@@ -135,9 +145,19 @@ export async function asd(
 	if (instances.length === 0 && policy.placementIdentity === 'keep') {
 		const owned = await findByOwnUuid(tx, { tagNames: ['Application'], uuid: sourceUuid })
 		if (owned.length > 0) {
-			return asd(tx, { ...params, placesFresh: false, targetInstance: undefined, removalBase })
+			return asd(tx, {
+				...params,
+				placesFresh: false,
+				targetInstance: undefined,
+				removalBase,
+			})
 		}
 	}
+	assertScopedUpdateHasInstance({
+		policy,
+		targetInstance,
+		evidenceCount: instances.length,
+	})
 
 	if (instances.length === 0) {
 		// a first placement writes what the consumer did not leave out — decided by the groups of

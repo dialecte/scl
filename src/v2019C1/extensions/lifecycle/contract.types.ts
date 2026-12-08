@@ -90,7 +90,7 @@ export type LifecycleVerbTarget =
 			/** Target parent the copy lands under: the tag it becomes is the one the definition admits there. */
 			anchor: Scl.Ref<Scl.ElementsOf>
 			scenario: 'copy'
-			/** Multi-instance anchor: scope to ONE target instance (or its subtree). Absent = all. */
+			/** Scope to one target instance, its structural descendants, or its containing template instance. Absent = all. */
 			targetInstance?: Scl.Ref<Scl.ElementsOf>
 	  }
 	| {
@@ -102,7 +102,10 @@ export type LifecycleVerbTarget =
 			anchor: Scl.Ref<Scl.ElementsOf>
 			/** Operation to perform. Defaults to `template`. */
 			scenario?: LifecycleScenario
-			/** Multi-instance anchor: scope to ONE target instance (or its subtree). Absent = all. */
+			/**
+			 * Scope to one target instance, its structural descendants, or its containing template instance. A template
+			 * update with no matching instance in that scope is refused. Absent = all instances.
+			 */
 			targetInstance?: Scl.Ref<Scl.ElementsOf>
 	  }
 	| {
@@ -114,7 +117,10 @@ export type LifecycleVerbTarget =
 			anchor: Scl.Ref<Scl.ElementsOf>
 			/** Operation to perform. Defaults to `template`. */
 			scenario?: LifecycleScenario
-			/** Multi-instance anchor: scope to ONE target instance (or its subtree). Absent = all. */
+			/**
+			 * Scope to one target instance, its structural descendants, or the composed-function relation of a selected
+			 * Application. A template update with no matching Application in that scope is refused. Absent = all.
+			 */
 			targetInstance?: Scl.Ref<Scl.ElementsOf>
 	  }
 	| {
@@ -131,8 +137,9 @@ export type LifecycleVerbTarget =
 			/** Operation to perform. Defaults to `template`. */
 			scenario?: LifecycleScenario
 			/**
-			 * Multi-instance anchor: scope to ONE target instance (a specific placed Bay) — the frame,
-			 * its Applications and composed Functions all resolve under it. Absent = all instances.
+			 * Scope to one target instance, its structural descendants, or its containing frame. The frame, Applications
+			 * and composed Functions all resolve from that scope; a template update with no matching evidence there is
+			 * refused. Absent = all instances.
 			 */
 			targetInstance?: Scl.Ref<Scl.ElementsOf>
 			/**

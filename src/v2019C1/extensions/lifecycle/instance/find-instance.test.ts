@@ -70,7 +70,9 @@ const twoBaysXml = /* xml */ `
 		<Substation name="S1" uuid="e0000000-0000-4000-8000-000000000001" ${id}="s1">
 			<VoltageLevel name="E1" uuid="e0000000-0000-4000-8000-000000000002" ${id}="e1">
 				<Bay name="Q01" uuid="e0000000-0000-4000-8000-000000000003" ${id}="q01">
-					<Function name="F1" uuid="e0000000-0000-4000-8000-000000000004" ${id}="f1"/>
+					<Function name="F1" uuid="e0000000-0000-4000-8000-000000000004" ${id}="f1">
+						<SubFunction name="SF1" uuid="e0000000-0000-4000-8000-000000000008" ${id}="sf1"/>
+					</Function>
 					<Function name="F2" uuid="e0000000-0000-4000-8000-000000000005" ${id}="f2"/>
 				</Bay>
 				<Bay name="Q02" uuid="e0000000-0000-4000-8000-000000000006" ${id}="q02">
@@ -97,6 +99,12 @@ describe('scopeToTargetInstance - the instances an operation is scoped to', () =
 			targetXml: twoBaysXml,
 			targetInstance: { tagName: 'Function', id: 'f2' },
 			expected: ['f2'],
+		},
+		'a target SubFunction names its containing Function': {
+			sourceXml: twoBaysXml,
+			targetXml: twoBaysXml,
+			targetInstance: { tagName: 'SubFunction', id: 'sf1' },
+			expected: ['f1'],
 		},
 		'a list of a function and a bay → the function and what the bay holds': {
 			sourceXml: twoBaysXml,

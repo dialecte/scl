@@ -17,6 +17,8 @@ import { linkPlacementDependencies } from '@/v2019C1/extensions/lifecycle/engine
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { describeStandingChoice } from '@/v2019C1/extensions/lifecycle/engine/standing'
 import {
+	assertScopedUpdateHasInstance,
+	collectApplicationIdsInFunctionScope,
 	collectForeignScopes,
 	findByOwnUuid,
 	findInstancesByTemplateUuid,
@@ -105,6 +107,8 @@ export async function reportAsd(
 		scenario?: LifecycleScenario
 		/** Placed afresh by a larger operation: a new instance whatever the project holds. */
 		placesFresh?: boolean
+		/** A child report of a larger template operation, where no match can be a first placement or move. */
+		partOfTemplate?: boolean
 		targetInstance?: TargetInstances
 		/** The consumer's choices for the shared elements the application refers to. */
 		decisionMappings?: DecisionMappings
@@ -156,9 +160,14 @@ export async function reportAsd(
 	const matchedApplications = policy.matchesInstances
 		? await findInstancesByTemplateUuid(query, { tagName: 'Application', sourceUuid, matchKey })
 		: []
+	const applicationIncludeIds = await collectApplicationIdsInFunctionScope(query, {
+		applications: matchedApplications as Scl.Ref<'Application'>[],
+		targetInstance,
+	})
 	const applicationInstances = await scopeToTargetInstance(query, {
 		instances: matchedApplications,
 		targetInstance,
+		includeIds: applicationIncludeIds,
 	})
 
 	// placed keeping the file's uuids: an application of the project already carrying its uuid is its instance,
@@ -170,6 +179,11 @@ export async function reportAsd(
 			return reportAsd(query, { ...params, placesFresh: false, targetInstance: undefined })
 		}
 	}
+	assertScopedUpdateHasInstance({
+		policy,
+		targetInstance,
+		evidenceCount: applicationInstances.length,
+	})
 
 	// a first placement: where the application and its functions land is where the consumer
 	// started, or — started above a level one of them was made for — the levels their template says
@@ -760,6 +774,7 @@ async function reportComposedFunctions(
 		const scoped = await scopeToTargetInstance(query, {
 			instances: [...reconciled.values()],
 			targetInstance: params.targetInstance,
+			includeIds: new Set(standers.keys()),
 		})
 		for (const functionInstance of scoped) {
 			const reportInstance = await reportComposedFunction(query, {

@@ -14,6 +14,7 @@ import {
 } from '@/v2019C1/extensions/lifecycle/engine/decide'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
+import { assertScopedUpdateHasInstance } from '@/v2019C1/extensions/lifecycle/instance'
 import { ssd as instantiateSsd } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
 import { DEFAULT_SSD_FILE_TYPE } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/ssd.constants'
 import { inputBindingsOf } from '@/v2019C1/extensions/lifecycle/layers/ied/input-proposals'
@@ -91,16 +92,21 @@ export async function ssd(
 			target: tx,
 			within: scope.root,
 		}))
-	const firstTime =
-		!policy.matchesInstances ||
-		!(await hasScopeInstance(tx, {
-			sourceQuery,
-			scopeRef: root,
-			applicationRefs,
-			standaloneFunctions,
-			matchKey,
-			leftOut: scope.leftOut,
-		}))
+	const hasInstance = await hasScopeInstance(tx, {
+		sourceQuery,
+		scopeRef: root,
+		applicationRefs,
+		standaloneFunctions,
+		matchKey,
+		leftOut: scope.leftOut,
+		targetInstance: params.targetInstance,
+	})
+	assertScopedUpdateHasInstance({
+		policy,
+		targetInstance: params.targetInstance,
+		evidenceCount: hasInstance ? 1 : 0,
+	})
+	const firstTime = !policy.matchesInstances || !hasInstance
 
 	if (firstTime) return placeFirstTime(tx, { ...params, scopeUnit })
 

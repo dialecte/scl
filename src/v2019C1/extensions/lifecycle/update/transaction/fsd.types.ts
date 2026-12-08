@@ -33,7 +33,7 @@ export type UpdateFsdParams = {
 	decisions?: DecisionMap
 	/** Type-dedup name authority, forwarded to `importTypes`. Default `'target'`. */
 	keepNameTypesFrom?: KeepNameTypesFrom
-	/** Multi-instance anchor: scope to ONE target instance (or its subtree). Absent = all. */
+	/** Scope to a target, its structural descendants, or its containing template instance. Absent = all. */
 	targetInstance?: TargetInstances
 	/**
 	 * What the template's elements outside the primary stand for in the project, beyond what the update matches by

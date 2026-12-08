@@ -26,7 +26,9 @@ import { reconcile } from '@/v2019C1/extensions/lifecycle/engine/reconcile'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references'
 import {
+	assertScopedUpdateHasInstance,
 	findByOwnUuid,
+	findInstancesByTemplateUuid,
 	findInstancesUnder,
 	foreignScopeResolver,
 	scopeToTargetInstance,
@@ -107,12 +109,20 @@ export async function fsd(
 		}))
 	// a new instance is placed whatever the project holds: no existing one is matched
 	const matched = policy.matchesInstances
-		? await findInstancesUnder(tx, {
-				targetParent,
-				tagName: placedFunctionTag(targetParent),
-				sourceUuid,
-				matchKey,
-			})
+		? targetInstance === undefined
+			? await findInstancesUnder(tx, {
+					targetParent,
+					tagName: placedFunctionTag(targetParent),
+					sourceUuid,
+					matchKey,
+				})
+			: (
+					await Promise.all(
+						PLACED_FUNCTION_TAGS.map((tagName) =>
+							findInstancesByTemplateUuid(tx, { tagName, sourceUuid, matchKey }),
+						),
+					)
+				).flat()
 		: []
 	const instances = await scopeToTargetInstance(tx, { instances: matched, targetInstance })
 
@@ -122,9 +132,17 @@ export async function fsd(
 	if (instances.length === 0 && policy.placementIdentity === 'keep') {
 		const owned = await findByOwnUuid(tx, { tagNames: PLACED_FUNCTION_TAGS, uuid: sourceUuid })
 		if (owned.length > 0) {
-			return reconcileWhereKept(tx, { params: { ...params, removalBase }, elements: owned })
+			return reconcileWhereKept(tx, {
+				params: { ...params, removalBase },
+				elements: owned,
+			})
 		}
 	}
+	assertScopedUpdateHasInstance({
+		policy,
+		targetInstance,
+		evidenceCount: instances.length,
+	})
 
 	if (instances.length === 0) {
 		// first-time = one added group; gate the whole instantiate on its acceptance — the groups of

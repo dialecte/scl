@@ -9,7 +9,9 @@ import { withReferencesNotPlaced } from '@/v2019C1/extensions/lifecycle/engine/c
 import { assembleReport } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import {
+	assertScopedUpdateHasInstance,
 	findByOwnUuid,
+	findInstancesByTemplateUuid,
 	findInstancesUnder,
 	scopeToTargetInstance,
 } from '@/v2019C1/extensions/lifecycle/instance'
@@ -63,6 +65,8 @@ export async function reportFsd(
 		scenario?: LifecycleScenario
 		/** Placed afresh by a larger operation: a new instance whatever the project holds. */
 		placesFresh?: boolean
+		/** A child report of a larger template operation, where no match can be a first placement or move. */
+		partOfTemplate?: boolean
 		targetInstance?: TargetInstances
 		/** The consumer's choices for the shared elements the function is classified by. */
 		decisionMappings?: DecisionMappings
@@ -99,12 +103,20 @@ export async function reportFsd(
 		(await resolveRemovalBase({ policy, sourceQuery, target: query, within: functionRef }))
 	// a new instance is placed whatever the project holds: no existing one is matched
 	const matched = policy.matchesInstances
-		? await findInstancesUnder(query, {
-				targetParent,
-				tagName: placedFunctionTag(targetParent),
-				sourceUuid,
-				matchKey,
-			})
+		? targetInstance === undefined
+			? await findInstancesUnder(query, {
+					targetParent,
+					tagName: placedFunctionTag(targetParent),
+					sourceUuid,
+					matchKey,
+				})
+			: (
+					await Promise.all(
+						PLACED_FUNCTION_TAGS.map((tagName) =>
+							findInstancesByTemplateUuid(query, { tagName, sourceUuid, matchKey }),
+						),
+					)
+				).flat()
 		: []
 	const instances = await scopeToTargetInstance(query, { instances: matched, targetInstance })
 
@@ -115,6 +127,11 @@ export async function reportFsd(
 		const owned = await findByOwnUuid(query, { tagNames: PLACED_FUNCTION_TAGS, uuid: sourceUuid })
 		if (owned.length > 0) return reportWhereKept(query, { params, elements: owned })
 	}
+	assertScopedUpdateHasInstance({
+		policy,
+		targetInstance,
+		evidenceCount: instances.length,
+	})
 
 	// no instance yet -> first-time = fast track
 	if (instances.length === 0) {

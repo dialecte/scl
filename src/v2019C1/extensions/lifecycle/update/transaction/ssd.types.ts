@@ -39,8 +39,8 @@ export type UpdateSsdParams = {
 	decisions?: DecisionMap
 	keepNameTypesFrom?: KeepNameTypesFrom
 	/**
-	 * Multi-instance anchor: scope to ONE placed Bay (frame + fn/app under it), or to the bays of a list (an empty list
-	 * scoping to none). Absent = all.
+	 * Scope the frame and primaries to a target, its structural descendants, or its containing frame; a list scopes to
+	 * their union and an empty list scopes to none. Absent = all.
 	 */
 	targetInstance?: TargetInstances
 	/** The consumer's choices for the shared elements the applications refer to. */

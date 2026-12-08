@@ -1,5 +1,10 @@
-export { collectComposedFunctionUuids, findComposedFunctionRefs } from './composed-functions'
 export {
+	collectApplicationIdsInFunctionScope,
+	collectComposedFunctionUuids,
+	findComposedFunctionRefs,
+} from './composed-functions'
+export {
+	assertScopedUpdateHasInstance,
 	findByOwnUuid,
 	findInstancesByTemplateUuid,
 	findInstancesUnder,

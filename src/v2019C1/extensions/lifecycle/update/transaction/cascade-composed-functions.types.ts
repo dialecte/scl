@@ -35,6 +35,7 @@ export type CascadeComposedFunctionsParams = {
 	report?: DiffReport
 	decisions?: DecisionMap
 	keepNameTypesFrom?: KeepNameTypesFrom
+	/** The structural scope, unioned with functions stood on by the selected Application instances. */
 	targetInstance?: TargetInstances
 	/**
 	 * What the template's elements outside the primary stand for in the project, beyond what the update matches by

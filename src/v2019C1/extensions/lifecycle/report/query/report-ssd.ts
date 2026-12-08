@@ -17,7 +17,10 @@ import { assembleReport } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { addDroppedGroups, placeFor } from '@/v2019C1/extensions/lifecycle/engine/group'
 import { linkPlacementDependencies } from '@/v2019C1/extensions/lifecycle/engine/link-placement-dependencies'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
-import { collectComposedFunctionUuids } from '@/v2019C1/extensions/lifecycle/instance'
+import {
+	assertScopedUpdateHasInstance,
+	collectComposedFunctionUuids,
+} from '@/v2019C1/extensions/lifecycle/instance'
 import {
 	describeCarriedIedPlacement,
 	linkCarriedIedBindings,
@@ -179,16 +182,22 @@ export async function reportSsd(
 		})
 		assertNoCarriedIeds({ carriedIeds: scopeIeds })
 	}
-	const firstPlacement =
-		!policy.matchesInstances ||
-		!(await hasScopeInstance(query, {
-			sourceQuery,
-			scopeRef: root,
-			applicationRefs: applications,
-			standaloneFunctions,
-			matchKey,
-			leftOut: scope.leftOut,
-		}))
+	const hasInstance = await hasScopeInstance(query, {
+		sourceQuery,
+		scopeRef: root,
+		applicationRefs: applications,
+		standaloneFunctions,
+		matchKey,
+		leftOut: scope.leftOut,
+		targetInstance,
+		primaryTargets: params.primaryTargets,
+	})
+	assertScopedUpdateHasInstance({
+		policy,
+		targetInstance,
+		evidenceCount: hasInstance ? 1 : 0,
+	})
+	const firstPlacement = !policy.matchesInstances || !hasInstance
 	// where each level of the template lands, on a first placement
 	const placementLevels = firstPlacement
 		? await resolvePlacementMappings(query, {
@@ -279,7 +288,7 @@ export async function reportSsd(
 	// the held primaries the revision puts on another level of their instance of the unit
 	const primaryMoves: PrimaryMove[] = []
 	for (const applicationRef of applications) {
-		const { places, moves } = await findPrimaryPlaces(query, {
+		const { places, moves, gained } = await findPrimaryPlaces(query, {
 			sourceQuery,
 			primaryRef: applicationRef,
 			anchor: landing,
@@ -298,7 +307,8 @@ export async function reportSsd(
 				applicationRef,
 				// placed for an instance of the unit: a new one, whatever another instance holds
 				scenario,
-				placesFresh: placedFor !== undefined,
+				placesFresh: gained,
+				partOfTemplate: true,
 				targetInstance: params.primaryTargets ?? targetInstance,
 				decisionMappings,
 				anchor: parent ?? placedFor ?? landing,
@@ -313,7 +323,7 @@ export async function reportSsd(
 		}
 	}
 	for (const functionRef of standaloneFunctions) {
-		const { places, moves } = await findPrimaryPlaces(query, {
+		const { places, moves, gained } = await findPrimaryPlaces(query, {
 			sourceQuery,
 			primaryRef: functionRef,
 			anchor: landing,
@@ -332,7 +342,8 @@ export async function reportSsd(
 				functionRef,
 				targetParent: parent ?? placedFor ?? landing,
 				scenario,
-				placesFresh: placedFor !== undefined,
+				placesFresh: gained,
+				partOfTemplate: true,
 				targetInstance: params.primaryTargets ?? targetInstance,
 				decisionMappings,
 				removalBase,
@@ -540,17 +551,22 @@ async function foldFrameSatellites(
 async function findPrimaryPlaces(
 	query: Core.Query<Config>,
 	params: ResolvePrimaryParentsParams,
-): Promise<{ places: PrimaryPlace[]; moves: PrimaryMove[] }> {
+): Promise<{ places: PrimaryPlace[]; moves: PrimaryMove[]; gained: boolean }> {
 	const once = [{ parent: params.anchor }]
 	// one instance named for what is gained: placed there or nowhere, never where the consumer started from
-	if (params.instanceLevelsList.length === 0 && !params.gainedIn) return { places: once, moves: [] }
+	if (
+		params.instanceLevelsList.length === 0 &&
+		!params.gainedIn &&
+		params.primaryTargets === undefined
+	)
+		return { places: once, moves: [], gained: false }
 
 	const { gained, places, moves } = await resolvePrimaryParents(query, params)
-	if (!gained) return { places: once, moves }
-	if (places.length === 0) return { places: [], moves }
-	if (places.length > 1) return { places, moves }
+	if (!gained) return { places: once, moves, gained }
+	if (places.length === 0) return { places: [], moves, gained }
+	if (places.length > 1) return { places, moves, gained }
 	const [{ parent, placedFor }] = places
-	return { places: [{ parent: parent ?? placedFor ?? params.anchor }], moves }
+	return { places: [{ parent: parent ?? placedFor ?? params.anchor }], moves, gained }
 }
 
 /**
