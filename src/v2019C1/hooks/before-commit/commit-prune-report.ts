@@ -20,6 +20,7 @@ import type { Scl, Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord, ReportToCaller } from '@dialecte/core'
 
+// dialecte-allow shared-export-changed: the report gains the optional `paramRevsNotRaised`, emitted only when non-empty; its caller (commit-prune) returns it unchanged
 /**
  * The commit-prune report of a planned commit, read through `query` before the commit stages what it planned (the
  * containers it prunes are still there): each container in document order with its identity, parent, owner, reason,
@@ -48,6 +49,9 @@ export async function describeCommitPrune(params: {
 		normalised: planned.normalised,
 		fixedKept: [...planned.fixedKept, ...renameKept, ...stampKept],
 		notFollowed,
+		...(planned.paramRevsNotRaised.length > 0
+			? { paramRevsNotRaised: planned.paramRevsNotRaised }
+			: {}),
 	}
 }
 

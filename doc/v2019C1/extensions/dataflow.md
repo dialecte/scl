@@ -323,6 +323,15 @@ A reference that is not an input of an IED is refused with `ELEMENT_NOT_FOUND`.
 A `ClientLN` kept for its position is not removed by a later unsubscribe that leaves it last. Only the first
 supervision (in document order) naming the control block in the subscriber is cleared.
 
+**The parameter revision at commit.** The `subscriptionBookkeeping` commit step, when it clears a supervision value
+(inputs ended or a control block deleted by any transaction, outside `unsubscribe`), raises the `paramRev` of the name
+plate of that logical node and of the `LN0` of its logical device by 10000, once per device, by the decision
+`unsubscribe` makes (same `INT32` bound, same revision read from the instance, else the type). A revision whose `Val`
+the transaction or an earlier step wrote, or whose missing parts they created, is left to that write; another write
+to the name plate does not stop the raise. A revision it cannot raise stays as it is and is listed in
+`paramRevsNotRaised` of the commit preview (`tx.cleanUp.commitPrune()`, the report of a prepared transaction); the
+commit never fails for it.
+
 ### `subscribe`
 
 ```ts
