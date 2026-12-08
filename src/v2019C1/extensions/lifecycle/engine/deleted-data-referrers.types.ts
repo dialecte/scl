@@ -1,4 +1,4 @@
-import type { ConfRevNotRaised } from './diff.types'
+import type { ConfRevBump, ConfRevNotRaised } from './diff.types'
 import type { Config } from '@/v2019C1/config'
 import type { GuardedIedReason } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type { InputSourceEffect, InputSourceScope } from '@/v2019C1/hooks/shared/input-source.types'
@@ -38,3 +38,10 @@ export type DeletedTargets = {
 
 /** A reader of the project: the report's query, or the apply's transaction. */
 export type DocumentReader = Core.Query<Config> | Core.Transaction<Config>
+
+/** What the removal of entries does to the control blocks sending their data sets: see `readEntryConfRevs`. */
+export type EntryConfRevs = {
+	bumps: ConfRevBump[]
+	/** The counters not raised, by the id of the data set whose entries are left. */
+	notRaisedByDataSet: ReadonlyMap<string, ConfRevNotRaised[]>
+}

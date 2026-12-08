@@ -1,4 +1,5 @@
 import isdTemplateRevised from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-revised.xml?raw'
+import projectTripReportAtBoundWithSecondEntry from './fixtures/project-north-with-bcu1-trip-report-at-the-bound-and-a-second-entry.xml?raw'
 import projectTripReportAtBound from './fixtures/project-north-with-bcu1-trip-report-at-the-bound.xml?raw'
 
 import { describe, expect } from 'vitest'
@@ -24,6 +25,13 @@ describe('report: what the removal of a data set does to a control block at the 
 				targetXml: projectTripReportAtBound,
 				expectedEffects: ['cleared', 'conf-rev-not-raised'],
 			},
+		// Trips keeps its entry naming CSWI1: the data set stays, TripReport is not cleared, its confRev would be raised
+		'the update dropping the entry of PTRC, Trips keeps another, TripReport at 4294967295 → TripReport listed conf-rev-not-raised only':
+			{
+				sourceXml: isdTemplateRevised,
+				targetXml: projectTripReportAtBoundWithSecondEntry,
+				expectedEffects: ['conf-rev-not-raised'],
+			},
 	}
 
 	async function act({ project, target, testCase }: SclTest.ActParams<ReportCase>): Promise<void> {
@@ -47,9 +55,10 @@ describe('report: what the removal of a data set does to a control block at the 
 			tagName: 'ReportControl',
 			attributes: { name: 'TripReport' },
 		})
-		// each group of the update lists its own: told once
+		// the group removing the entry naming PTRC1 lists what its removal does to the control block
 		const effects = report.instances
 			.flatMap((instance) => instance.groups)
+			.filter((group) => group.primary.tagName === 'FCDA')
 			.flatMap((group) => group.sideEffects ?? [])
 			.filter((entry) => entry.element.id === tripReport?.id)
 			.map((entry) => entry.effect)
@@ -96,3 +105,37 @@ async function iedNamed(query: Core.Query<Config>, name: string): Promise<Scl.Re
 	if (!ied) throw new Error(`no IED ${name}`)
 	return { tagName: 'IED', id: ied.id }
 }
+
+// The data set stays and loses one entry: the commit raises TripReport's confRev by one step, which it cannot at the
+// bound: the control block is left as it is, and the commit goes on.
+describe('tx.delete - an entry of a data set that stays, sent by a control block at the bound of its confRev', () => {
+	const testCases: SclTest.TestCases = {
+		'the entry naming PTRC1 deleted, TripReport at 4294967295 → committed, Trips keeps its other entry, the confRev left at the bound':
+			{
+				sourceXml: isdTemplateRevised,
+				targetXml: projectTripReportAtBoundWithSecondEntry,
+				expectedQueries: [
+					'//default:ReportControl[@name="TripReport"][@datSet="Trips"][@confRev="4294967295"]',
+					'//default:DataSet[@name="Trips"]/default:FCDA[@lnClass="CSWI"]',
+				],
+				unexpectedQueries: ['//default:DataSet[@name="Trips"]/default:FCDA[@lnClass="PTRC"]'],
+			},
+	}
+
+	async function act({
+		target,
+	}: SclTest.ActParams<SclTest.BaseXmlTestCase>): Promise<SclTest.ActResult> {
+		if (!target) throw new Error('target required')
+		const [entry] = await target.query.findByAttributes({
+			tagName: 'FCDA',
+			attributes: { lnClass: 'PTRC' },
+		})
+		if (!entry) throw new Error('no entry naming PTRC')
+		await target.transaction(async function deleteEntry(tx) {
+			await tx.delete({ tagName: 'FCDA', id: entry.id })
+		})
+		return { assertOn: 'target' }
+	}
+
+	runSclTestCases.withExport({ testCases, act })
+})

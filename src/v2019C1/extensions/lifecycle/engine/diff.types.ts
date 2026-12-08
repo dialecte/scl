@@ -51,6 +51,7 @@ export type KeptAttributeReason =
 	| 'system-setting'
 	| 'parameters-unchanged'
 	| 'revision-only-rises'
+	| 'revision-not-raised'
 	| 'supervision'
 
 /** A difference the update lists but does not apply: the project keeps `before`, the template says `after`. */

@@ -186,6 +186,7 @@ function planConsumer(params: {
 			fullObject: true,
 		})?.value,
 	})
+	if ('absent' in raised) return { source, attributes: unlinked }
 	// a counter that cannot be raised stays as it is in the copy; the extraction says so
 	if ('notRaised' in raised) return { source, attributes: unlinked, notRaised: raised.notRaised }
 	return { source, attributes: { ...unlinked, confRev: raised.confRev } }

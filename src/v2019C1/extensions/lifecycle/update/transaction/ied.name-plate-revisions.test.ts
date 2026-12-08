@@ -14,7 +14,6 @@ import icdNamePlateXcbrWithoutValRev from './fixtures/icd-p1-version-2-name-plat
 import projectNamePlateAddedValue from './fixtures/project-west-with-bay1-p1-name-plate-added-value.xml?raw'
 import projectNamePlateConfigurationValueDiffers from './fixtures/project-west-with-bay1-p1-name-plate-configuration-value-differs.xml?raw'
 import projectNamePlateDeviceParameterSet from './fixtures/project-west-with-bay1-p1-name-plate-device-parameter-set.xml?raw'
-import projectNamePlateNonIntegerRevision from './fixtures/project-west-with-bay1-p1-name-plate-non-integer-revision.xml?raw'
 import projectNamePlateParametersUnchanged from './fixtures/project-west-with-bay1-p1-name-plate-parameters-unchanged.xml?raw'
 import projectNamePlateProjectRevisionAbove from './fixtures/project-west-with-bay1-p1-name-plate-project-revision-above.xml?raw'
 import projectNamePlateSettingDiffers from './fixtures/project-west-with-bay1-p1-name-plate-setting-differs.xml?raw'
@@ -136,17 +135,6 @@ describe('tx.lifecycle.apply - a name plate revision raised by a value the proje
 				expectedQueries: [
 					'//default:IED[@name="BAY1_P1"]//default:LN0[default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="30000"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
 					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="30000"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
-				],
-			},
-		'paramRev not a whole number, limit kept, ceiling changed → no raise, the version s 3 written':
-			{
-				sourceXml: icdNamePlateSettingDiffers,
-				targetXml: projectNamePlateNonIntegerRevision,
-				expectedKept: ['Val text settable-value'],
-				expectedTextChanges: ['Val 1→2', 'Val 1→3', 'Val 1→3', 'Val abc→3', 'Val abc→3'],
-				expectedQueries: [
-					'//default:IED[@name="BAY1_P1"]//default:LN0[default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="3"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
-					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="3"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
 				],
 			},
 		'XCBR stating no valRev, setting kept, fixed changed → no valRev created on XCBR, LN0 valRev 10003':

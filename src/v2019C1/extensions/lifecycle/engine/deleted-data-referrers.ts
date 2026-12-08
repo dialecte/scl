@@ -18,8 +18,9 @@ import type {
 	DeletedDataReferrer,
 	DeletedTargets,
 	DocumentReader,
+	EntryConfRevs,
 } from './deleted-data-referrers.types'
-import type { ConfRevBump, ConfRevNotRaised, DiffReads } from './diff.types'
+import type { ConfRevBump, DiffReads } from './diff.types'
 import type { RemovalBase } from './removal-base.types'
 import type { TypeComparison } from './type-change.types'
 import type { Config, Scl } from '@/v2019C1/config'
@@ -383,14 +384,6 @@ export async function writeDeletedDataReferrers(
 	return { cleared, confRevBumps }
 }
 
-/** The raises and the unraised counters of {@link readEntryConfRevs}. */
-type ConfRevBumps = {
-	bumps: ConfRevBump[]
-	notRaised: ConfRevNotRaised[]
-	/** The counters not raised, by the id of the data set whose entries are left. */
-	notRaisedByDataSet: ReadonlyMap<string, ConfRevNotRaised[]>
-}
-
 /**
  * What the entries an update removes do to the control blocks sending their data sets ({@link confRevChangesOf}): one
  * raise of each, and the counters it leaves as they are (`notRaised`). The one decision the apply writes and the report
@@ -399,7 +392,7 @@ type ConfRevBumps = {
 async function readEntryConfRevs(
 	reader: DocumentReader,
 	params: { entries: readonly AnyRawRecord[] },
-): Promise<ConfRevBumps> {
+): Promise<EntryConfRevs> {
 	const dataSets = await readRecords(reader, { refs: params.entries.flatMap(parentRef) })
 	const nodes = await readRecords(reader, { refs: dataSets.flatMap(parentRef) })
 	const blocks = await readRecords(reader, {
@@ -424,7 +417,6 @@ async function readEntryConfRevs(
 				after: confRev,
 			})),
 		),
-		notRaised: unraised.flat(),
 		notRaisedByDataSet: new Map(dataSets.map((dataSet, index) => [dataSet.id, unraised[index]])),
 	}
 }

@@ -1,5 +1,5 @@
 import { CONF_REV_CONTROL_TAGS } from './bump-data-set-conf-revs.constants'
-import { nextConfRev } from './conf-rev'
+import { nextConfRev, statedConfRev } from './conf-rev'
 import { CONF_REV_STEP } from './conf-rev.constants'
 
 import { toRef } from '@dialecte/core/helpers'
@@ -65,6 +65,8 @@ export async function readConfRevBumps(
 	const notRaised: ConfRevNotRaised[] = []
 	for (const block of instanceBlocks) {
 		if (readAttribute({ record: block, name: 'datSet', defaults: 'none' }) !== name) continue
+		// a block stating no counter (`confRev` is optional on a GOOSE or sampled value control) has nothing to raise
+		if (statedConfRev(block) === undefined) continue
 		const before = readAttribute({ record: block, name: 'confRev', defaults: 'none' })
 		const lineage = lineageOf({
 			block,

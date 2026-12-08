@@ -7,7 +7,7 @@ import { KEEP_ON_ORPHAN_REFS, REFERENCE_TAGS, UUID_REFERENCE_PAIRS } from '@/v20
 import { readAttribute } from '@/v2019C1/helpers'
 import { isEmptiedContainer } from '@/v2019C1/helpers/pruned-when-empty'
 import { PRUNED_WHEN_EMPTY_TAGS } from '@/v2019C1/helpers/pruned-when-empty.constants'
-import { confRevRaisesOf, dataSetRemovalsOf } from '@/v2019C1/hooks/shared/data-set-entry'
+import { confRevChangesOf, dataSetRemovalsOf } from '@/v2019C1/hooks/shared/data-set-entry'
 import { DATA_SET_SENDER_TAGS } from '@/v2019C1/hooks/shared/data-set-entry.constants'
 import { cascadeWriteOf, splitFixedIedWrites } from '@/v2019C1/hooks/shared/fixed-ied-writes'
 import { createGuardReads } from '@/v2019C1/hooks/shared/guard-reads'
@@ -432,7 +432,7 @@ function mergeUpdates(params: {
 
 /**
  * One update per control block whose data set changes: one sending a data set that stays and loses entries (`FCDA`)
- * gets its configuration revision one up ({@link confRevRaisesOf}); one sending a data set that goes (its last entry
+ * gets its configuration revision one up ({@link confRevChangesOf}; one it cannot raise is left, as the removal side effects list); one sending a data set that goes (its last entry
  * gone, or deleted itself) loses its `datSet` too ({@link dataSetRemovalsOf}). The data sets, their logical nodes and
  * those nodes' control blocks are read a level at a time, only when an entry or a data set goes.
  */
@@ -476,11 +476,11 @@ async function buildConfRevRaises(
 		return blocks.filter((block) => block.parent?.id === dataSet.parent?.id) as AnyRawRecord[]
 	}
 	const raises = dataSets.flatMap((dataSet) =>
-		confRevRaisesOf({
+		confRevChangesOf({
 			dataSetName: readAttribute({ record: dataSet, name: 'name', defaults: 'none' }),
 			blocks: blocksOf(dataSet),
 		})
-			.filter(({ block }) => !raised.has(block.id))
+			.raises.filter(({ block }) => !raised.has(block.id))
 			.map(({ block, confRev }) => controlBlockUpdate({ block, confRev, datSetRemoved: false })),
 	)
 	const removals = removedDataSets.flatMap((dataSet) =>

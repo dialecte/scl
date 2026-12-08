@@ -1,5 +1,6 @@
 import isdTemplateRevised from '../../integration/ied/fixtures/isd-template-of-a-bay-controller-revised.xml?raw'
 import projectTripReportAtBound from '../../report/query/fixtures/project-north-with-bcu1-trip-report-at-the-bound.xml?raw'
+import projectTripGooseWithoutConfRev from './fixtures/project-north-with-bcu1-trip-goose-without-conf-rev.xml?raw'
 import { updateOfBcu1 } from './ied.deleted-data-conf-rev.test-helpers'
 
 import { describe, expect } from 'vitest'
@@ -23,6 +24,18 @@ describe('tx.lifecycle.apply - an S-IED update emptying a data set sent by a con
 					'//default:ReportControl[@name="TripReport"][not(@datSet)][@confRev="4294967295"]',
 				],
 				unexpectedQueries: ['//default:DataSet[@name="Trips"]'],
+			},
+		// `confRev` is optional on a GOOSE control: one stating none has nothing to raise, nothing to warn of
+		'TripGoose without a confRev, Trips losing its entry naming PTRC1 → no warning, the apply raises nothing':
+			{
+				sourceXml: isdTemplateRevised,
+				targetXml: projectTripGooseWithoutConfRev,
+				expectedWarnings: [],
+				expectedQueries: [
+					'//default:GSEControl[@name="TripGoose"][@datSet="Trips"][not(@confRev)]',
+					'//default:DataSet[@name="Trips"]/default:FCDA[@lnClass="CSWI"]',
+				],
+				unexpectedQueries: ['//default:DataSet[@name="Trips"]/default:FCDA[@lnClass="PTRC"]'],
 			},
 	}
 

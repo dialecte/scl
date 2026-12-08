@@ -143,9 +143,13 @@ export function compareText(params: {
 }): TextComparison {
 	const revision = params.ownership.revisionRaises.get(params.sourceNode.id)
 	if (revision?.kind !== 'refused') return comparedText(params)
-	// a revision the update cannot raise is compared as any other text, and the report says it is not raised
+	// a revision the update cannot raise stays the project's, whatever the file says: its text is kept, the report says
+	// it is not raised
+	const textChange = textChangeOf(params)
 	return {
-		...comparedText(params),
+		...(textChange
+			? { keptTextChange: { ...textChange, reason: 'revision-not-raised' as const } }
+			: {}),
 		revisionNotRaised: {
 			revision: revision.revision,
 			refusal: revision.refusal,

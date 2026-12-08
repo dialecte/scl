@@ -1,6 +1,9 @@
 /// <reference types="vite/client" />
 
-import SelectedIedWithValidAffectedCountersXml from './fixtures/selected-ied-with-valid-affected-counters.xml?raw'
+import AffectedGooseAtBoundXml from './fixtures/selected-ied-with-affected-goose-at-the-bound.xml?raw'
+import AffectedReportAt4294957295Xml from './fixtures/selected-ied-with-affected-report-at-4294957295.xml?raw'
+import AffectedReportAt4294957296Xml from './fixtures/selected-ied-with-affected-report-at-4294957296.xml?raw'
+import AffectedSamplesWithoutConfRevXml from './fixtures/selected-ied-with-affected-samples-without-conf-rev.xml?raw'
 import { EMPTY_TARGET } from './ied-supervision-dependencies-test-steps.constants'
 
 import { describe, expect } from 'vitest'
@@ -13,10 +16,8 @@ import type { SclTest } from '@/v2019C1/test'
 type TestCase = SclTest.BaseXmlTestCase & { targetXml: string }
 type AffectedCounter = Scl.Ref<'ReportControl' | 'GSEControl' | 'SampledValueControl'>
 type NamedCounter = { counter: AffectedCounter; name: string }
-type BrokenCounterTestCase = TestCase & {
+type CounterTestCase = TestCase & {
 	counter: NamedCounter
-	/** What the counter holds in the source when extracted; undefined: no `confRev`. */
-	value: string | undefined
 	/** What the extracted copy holds: raised by 10000, or as the source held it. */
 	expectedCopy: string | undefined
 	/** The counters the extraction does not raise, each `<tag> <value> <refusal>`. */
@@ -38,7 +39,7 @@ const affectedSamples: NamedCounter = {
 
 /** The extraction of the IED, its warnings about counters not raised and the counter its copy holds for `named`. */
 async function extractIed(params: {
-	act: SclTest.ActParams<TestCase>
+	act: SclTest.ActParams<CounterTestCase>
 	named: NamedCounter
 }): Promise<{ warnings: string[]; copy: string | undefined }> {
 	const { act, named } = params
@@ -85,85 +86,57 @@ async function extractIed(params: {
 	}
 }
 
-/** One affected counter written (or removed) through the store, then the extraction: it is left as it was and told. */
-async function extractWithCounter(params: {
-	act: SclTest.ActParams<BrokenCounterTestCase>
+/** The extraction of the IED: the counter its copy holds and the counters it does not raise, as the case expects. */
+async function extractAndCompare(params: {
+	act: SclTest.ActParams<CounterTestCase>
 }): Promise<void> {
 	const { act } = params
-	const { counter, value, expectedCopy, expectedWarnings } = act.testCase
-	await act.source.transaction(async function writeCounter(tx) {
-		if (value === undefined)
-			await tx.update(counter.counter, { attributes: { confRev: undefined } })
-		else await tx.any.update(counter.counter, { attributes: { confRev: value } })
-	})
+	const { counter, expectedCopy, expectedWarnings } = act.testCase
 	const { warnings, copy } = await extractIed({ act, named: counter })
 	expect(warnings).toEqual(expectedWarnings)
 	expect(copy).toBe(expectedCopy)
-	// the output gate reads the source after the case: it gets a valid counter back
-	await act.source.transaction(async function restoreCounterBeforeOutputGates(tx) {
-		await tx.update(counter.counter, { attributes: { confRev: '17' } })
-	})
 }
 
-// A counter an extraction cannot raise (no unsigned 32-bit number, or 10000 past its limit) is left as the source holds
-// it in the copy, and the result warns of it: the extraction is not refused. A valid one is raised once by 10000.
+// A counter an extraction cannot raise (10000 past the limit of unsigned 32-bit) is left as the source holds it in the
+// copy, and the result warns of it: the extraction is not refused. A valid one is raised once by 10000, and one the
+// control states none (`confRev` is optional on a GOOSE or sampled value control) has nothing to raise: no warning.
+// A value that is no unsigned int is not read from a document: the pure table of `raiseRevision` holds it.
 describe('extract IED supervision dependencies: counters at the bound of unsigned 32-bit', () => {
-	const fixture = { sourceXml: SelectedIedWithValidAffectedCountersXml, targetXml: EMPTY_TARGET }
-	const testCases: SclTest.TestCases<BrokenCounterTestCase> = {
+	const testCases: SclTest.TestCases<CounterTestCase> = {
 		'affected ReportControl at 4294957295 → raised to 4294967295, the greatest unsigned int, no warning':
 			{
-				...fixture,
+				sourceXml: AffectedReportAt4294957295Xml,
+				targetXml: EMPTY_TARGET,
 				counter: affectedReport,
-				value: '4294957295',
 				expectedCopy: '4294967295',
 				expectedWarnings: [],
 			},
 		'affected ReportControl at 4294957296 → left, warned of as overflow, the extraction goes on': {
-			...fixture,
+			sourceXml: AffectedReportAt4294957296Xml,
+			targetXml: EMPTY_TARGET,
 			counter: affectedReport,
-			value: '4294957296',
 			expectedCopy: '4294957296',
 			expectedWarnings: ['ReportControl 4294957296 overflow'],
 		},
 		'affected GSEControl at 4294967295 → left, warned of as overflow': {
-			...fixture,
+			sourceXml: AffectedGooseAtBoundXml,
+			targetXml: EMPTY_TARGET,
 			counter: affectedGoose,
-			value: '4294967295',
 			expectedCopy: '4294967295',
 			expectedWarnings: ['GSEControl 4294967295 overflow'],
 		},
-		'affected SampledValueControl without confRev → left without one, warned of as invalid': {
-			...fixture,
-			counter: affectedSamples,
-			value: undefined,
-			expectedCopy: undefined,
-			expectedWarnings: ['SampledValueControl  invalid'],
-		},
-		'affected ReportControl with a confRev that is no number → left, warned of as invalid': {
-			...fixture,
-			counter: affectedReport,
-			value: 'not-a-number',
-			expectedCopy: 'not-a-number',
-			expectedWarnings: ['ReportControl not-a-number invalid'],
-		},
-		'affected GSEControl with a negative confRev → left, warned of as invalid': {
-			...fixture,
-			counter: affectedGoose,
-			value: '-1',
-			expectedCopy: '-1',
-			expectedWarnings: ['GSEControl -1 invalid'],
-		},
-		'affected SampledValueControl with a confRev above uint32 → left, warned of as invalid': {
-			...fixture,
-			counter: affectedSamples,
-			value: '4294967296',
-			expectedCopy: '4294967296',
-			expectedWarnings: ['SampledValueControl 4294967296 invalid'],
-		},
+		'affected SampledValueControl without confRev → left without one, nothing to raise, no warning':
+			{
+				sourceXml: AffectedSamplesWithoutConfRevXml,
+				targetXml: EMPTY_TARGET,
+				counter: affectedSamples,
+				expectedCopy: undefined,
+				expectedWarnings: [],
+			},
 	}
 
 	runSclTestCases.withoutExport({
 		testCases,
-		act: (params) => extractWithCounter({ act: params }),
+		act: (params) => extractAndCompare({ act: params }),
 	})
 })

@@ -1,8 +1,8 @@
 import icdConfigurationValueDiffers from './fixtures/icd-p1-version-2-name-plate-configuration-value-differs.xml?raw'
+import icdParamRevAboveProject from './fixtures/icd-p1-version-2-name-plate-param-rev-above-the-project-s.xml?raw'
 import icdSettingDiffers from './fixtures/icd-p1-version-2-name-plate-setting-differs.xml?raw'
 import projectLn0ParamRevOnePast from './fixtures/project-west-with-bay1-p1-name-plate-ln0-param-rev-one-past-the-bound.xml?raw'
 import projectParamRevAtBound from './fixtures/project-west-with-bay1-p1-name-plate-param-rev-at-the-bound.xml?raw'
-import projectParamRevBeyondInt32 from './fixtures/project-west-with-bay1-p1-name-plate-param-rev-beyond-int32.xml?raw'
 import projectParamRevOnePast from './fixtures/project-west-with-bay1-p1-name-plate-param-rev-one-past-the-bound.xml?raw'
 import projectValRevOnePast from './fixtures/project-west-with-bay1-p1-name-plate-val-rev-one-past-the-bound.xml?raw'
 import { updateAndReadRevisions } from './ied.revision-overflow.test-helpers'
@@ -25,9 +25,10 @@ async function actRevisions(
 }
 
 // paramRev and valRev are INT32 (7-3 name plate): a raise by 10000 is written while the result is a value INT32 holds
-// (the greatest, 2147483647, included). Past it, or from a value INT32 does not hold, the revision is not raised: the
-// project's value stays (the newer version's lower revision is not written either) and the report warns, once per
-// name plate, with `overflow` or `invalid`.
+// (the greatest, 2147483647, included). Past it the revision is not raised: the
+// project's value stays (the newer version's revision, lower or higher, is not written either) and the report warns,
+// once per name plate, with `overflow`. A value INT32 does not hold is not read from a document: the pure table of
+// `raiseRevision` holds it.
 describe('tx.lifecycle.apply - a name plate revision at the bound of INT32', () => {
 	const testCases: SclTest.TestCases<RevisionOverflowCase> = {
 		// the project's LLN0 and XCBR state paramRev 2147473647: a raise by 10000 gives the greatest INT32
@@ -54,8 +55,8 @@ describe('tx.lifecycle.apply - a name plate revision at the bound of INT32', () 
 				sourceXml: icdSettingDiffers,
 				targetXml: projectParamRevOnePast,
 				expectedKept: [
-					'Val text revision-only-rises',
-					'Val text revision-only-rises',
+					'Val text revision-not-raised',
+					'Val text revision-not-raised',
 					'Val text settable-value',
 				],
 				expectedTextChanges: ['Val 1→2', 'Val 1→3', 'Val 1→3'],
@@ -74,8 +75,8 @@ describe('tx.lifecycle.apply - a name plate revision at the bound of INT32', () 
 				sourceXml: icdConfigurationValueDiffers,
 				targetXml: projectValRevOnePast,
 				expectedKept: [
-					'Val text revision-only-rises',
-					'Val text revision-only-rises',
+					'Val text revision-not-raised',
+					'Val text revision-not-raised',
 					'Val text settable-value',
 				],
 				expectedTextChanges: ['Val 1→2', 'Val 1→3', 'Val 1→3'],
@@ -93,7 +94,7 @@ describe('tx.lifecycle.apply - a name plate revision at the bound of INT32', () 
 			{
 				sourceXml: icdSettingDiffers,
 				targetXml: projectLn0ParamRevOnePast,
-				expectedKept: ['Val text revision-only-rises', 'Val text settable-value'],
+				expectedKept: ['Val text revision-not-raised', 'Val text settable-value'],
 				expectedTextChanges: ['Val 1→10003', 'Val 1→2', 'Val 1→3', 'Val 1→3'],
 				expectedWarnings: ['revision-not-raised paramRev 2147473648 overflow'],
 				expectedQueries: [
@@ -101,25 +102,27 @@ describe('tx.lifecycle.apply - a name plate revision at the bound of INT32', () 
 					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="10003"]]',
 				],
 			},
-		// the project's LLN0 and XCBR state paramRev 2147483648, a whole number INT32 does not hold
-		'paramRev 2147483648, a whole number INT32 does not hold → not raised (invalid), the project s stays':
+		// the project's LLN0 and XCBR state paramRev 2147473648; the file states 2147480000, above it: the raise from the greater of the two
+		// would pass INT32 (the warning names it), so the project's stays, the file's higher value is not written either
+		'paramRev 2147473648 and the file at 2147480000, limit kept → not raised, the project s stays, the file s is kept out':
 			{
-				sourceXml: icdSettingDiffers,
-				targetXml: projectParamRevBeyondInt32,
+				sourceXml: icdParamRevAboveProject,
+				targetXml: projectParamRevOnePast,
 				expectedKept: [
-					'Val text revision-only-rises',
-					'Val text revision-only-rises',
+					'Val text revision-not-raised',
+					'Val text revision-not-raised',
 					'Val text settable-value',
 				],
 				expectedTextChanges: ['Val 1→2', 'Val 1→3', 'Val 1→3'],
 				expectedWarnings: [
-					'revision-not-raised paramRev 2147483648 invalid',
-					'revision-not-raised paramRev 2147483648 invalid',
+					'revision-not-raised paramRev 2147480000 overflow',
+					'revision-not-raised paramRev 2147480000 overflow',
 				],
 				expectedQueries: [
-					'//default:IED[@name="BAY1_P1"]//default:LN0[default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="2147483648"]]',
-					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="2147483648"]]',
+					'//default:IED[@name="BAY1_P1"]//default:LN0[default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="2147473648"]]',
+					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="2147473648"]]',
 				],
+				unexpectedQueries: ['//default:DAI[@name="paramRev"][default:Val="2147480000"]'],
 			},
 	}
 
