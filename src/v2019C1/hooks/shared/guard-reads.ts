@@ -6,7 +6,7 @@ import { readIedSectionRecords } from '@/v2019C1/extensions/dataflow/query/ied-s
 import { readProjectId } from '@/v2019C1/extensions/dataflow/query/own-fix-ied'
 
 import type { DataflowWriteJudge, IedContents, RawRecord } from './dataflow-writes.types'
-import type { FixedIed } from './fixed-ied-writes.types'
+import type { FixedIed, IedRightsRead } from './fixed-ied-writes.types'
 import type { GuardMemo, GuardReads } from './guard-reads.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
@@ -36,10 +36,10 @@ export function createGuardReads(
 			reading.projectId ??= readProjectId(query)
 			return reading.projectId
 		},
-		rights: function readRights() {
-			const reading = currentMemo()
-			reading.rights ??= readGuardedIedRights(reads)
-			return reading.rights
+		rights: readRights,
+		received: async function readReceived() {
+			const { received } = await readRights()
+			return received
 		},
 		ieds: function readIeds() {
 			const reading = currentMemo()
@@ -65,6 +65,13 @@ export function createGuardReads(
 		},
 	}
 	return reads
+
+	// the guarded and the received IEDs, one read for both
+	function readRights(): Promise<IedRightsRead> {
+		const reading = currentMemo()
+		reading.rights ??= readGuardedIedRights(reads)
+		return reading.rights
+	}
 
 	// the reads of the reader as it stands: the transaction's log grown since, they start again
 	function currentMemo(): GuardMemo {

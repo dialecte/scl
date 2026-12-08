@@ -15,6 +15,7 @@ import {
 	uuidReferences,
 } from './commit-steps'
 import { fixedIeds } from './fixed-ieds'
+import { receivedIedSections } from './received-ied-sections'
 import { subscriptionBookkeeping } from './subscription-bookkeeping'
 
 import type { CommitStep } from './commit-plan.types'
@@ -24,8 +25,9 @@ import type { CommitStep } from './commit-plan.types'
  * moved roots read the transaction's operations only (first: a refused move stops the commit before anything is read
  * for the others). The containers emptied are pruned before the types, so the type prune judges the names over what
  * every cascade of the commit left; the containers that prune empties in turn (a `DataTypeTemplates` holding only the
- * types it removes) go in a second pass after it. Last, an IED with the `fix` engineering right is guarded: a write of
- * the transaction inside one refuses the commit, one of a step is taken back.
+ * types it removes) go in a second pass after it. Then the LN links and addresses of an IED received from another project
+ * are guarded, and last an IED with the `fix` engineering right (or received with `dataflow`): a write of the
+ * transaction there refuses the commit, one of a step is taken back.
  */
 export const COMMIT_STEPS: readonly CommitStep[] = [
 	{ name: 'movedRoots', readsEarlier: false, run: movedRoots },
@@ -45,6 +47,8 @@ export const COMMIT_STEPS: readonly CommitStep[] = [
 	{ name: 'unusedTypes', readsEarlier: true, run: unusedTypes },
 	{ name: 'emptiedTypeContainers', readsEarlier: true, run: emptiedTypeContainers },
 	{ name: 'noChildLeftBehind', readsEarlier: true, run: noChildLeftBehind },
+	// the LN links and addresses of a received IED: refused, or taken back from the steps above
+	{ name: 'receivedIedSections', readsEarlier: true, run: receivedIedSections },
 	// last: it reads every write of the commit, and takes back what the steps above would write inside a fix IED
 	{ name: 'fixedIeds', readsEarlier: true, run: fixedIeds },
 ]

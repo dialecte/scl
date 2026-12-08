@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- This project is "OWN". F (engRight fix) and X (engRight dataflow) belong to the project "OTHER": received. S is this
+     project's IED, O an IED of this project holding the fix right (checked out: not received).
+     Bay B1 holds:
+     - lnode-f: bound to F's XCBR1 by name and uuid, with a Text, and an input whose source is lnode-s2;
+     - lnode-x-uuid: iedName "None" in the file, bound to X's XCBR1 by its lnUuid (the import names it X);
+     - lnode-s and lnode-s2: bound to S's XCBR1 and PTRC1;
+     - lnode-none: bound to nothing (S's CSWI2 is bound by no LNode);
+     - lnode-o: bound to O's XCBR1.
+     SubNetwork W1 holds the ConnectedAPs of F (AP1, with an IP address), X (AP1, with an IP address and the GSE of
+     gcb-x; AP2, empty, its access point known by the uuid x-ap2-uuid) and S (AP1). X's LD0, served by AP1, sends gcb-x (addressed) and gcb-x2 (no GSE yet). -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="OWN" dev:db-id="header"/>
+	<Substation name="SUB" dev:db-id="substation">
+		<VoltageLevel name="V1" dev:db-id="v1">
+			<Bay name="B1" dev:db-id="b1">
+				<LNode iedName="F" ldInst="LD0" prefix="" lnClass="XCBR" lnInst="1" lnUuid="f-xcbr1-uuid" uuid="lnode-f-uuid" dev:db-id="lnode-f"><Text dev:db-id="lnode-f-text">breaker of F</Text><eIEC61850-6-100:LNodeInputs dev:db-id="lnode-f-inputs"><eIEC61850-6-100:SourceRef input="Trip" sourceLNodeUuid="lnode-s2-uuid" sourceDoName="Tr" dev:db-id="sr-f"/></eIEC61850-6-100:LNodeInputs></LNode>
+				<LNode iedName="None" ldInst="" prefix="" lnClass="XCBR" lnInst="" lnUuid="x-xcbr1-uuid" dev:db-id="lnode-x-uuid"/>
+				<LNode iedName="S" ldInst="LD0" prefix="" lnClass="XCBR" lnInst="1" lnUuid="s-xcbr1-uuid" dev:db-id="lnode-s"/>
+				<LNode iedName="S" ldInst="LD0" prefix="" lnClass="PTRC" lnInst="1" lnUuid="s-ptrc1-uuid" uuid="lnode-s2-uuid" dev:db-id="lnode-s2"/>
+				<LNode iedName="None" ldInst="" prefix="" lnClass="PTRC" lnInst="" dev:db-id="lnode-none"/>
+				<LNode iedName="O" ldInst="LD0" prefix="" lnClass="XCBR" lnInst="1" lnUuid="o-xcbr1-uuid" dev:db-id="lnode-o"/>
+			</Bay>
+		</VoltageLevel>
+	</Substation>
+	<Communication dev:db-id="communication">
+		<SubNetwork name="W1" type="8-MMS" dev:db-id="w1">
+			<ConnectedAP iedName="F" apName="AP1" dev:db-id="cap-f">
+				<Address dev:db-id="address-f"><P type="IP" dev:db-id="p-f-ip">10.0.0.1</P></Address>
+			</ConnectedAP>
+			<ConnectedAP iedName="X" apName="AP1" dev:db-id="cap-x">
+				<Address dev:db-id="address-x"><P type="IP" dev:db-id="p-x-ip">10.0.0.2</P></Address>
+				<GSE ldInst="LD0" cbName="gcb-x" dev:db-id="gse-x">
+					<Address dev:db-id="gse-x-address"><P type="MAC-Address" dev:db-id="p-gse-x-mac">01-0C-CD-01-00-01</P><P type="APPID" dev:db-id="p-gse-x-appid">0001</P></Address>
+				</GSE>
+			</ConnectedAP>
+			<ConnectedAP iedName="X" apName="AP2" dev:db-id="cap-x-ap2"/>
+			<ConnectedAP iedName="S" apName="AP1" dev:db-id="cap-s"/>
+		</SubNetwork>
+	</Communication>
+	<IED name="F" engRight="fix" owner="OTHER" dev:db-id="ied-f">
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/><LN lnClass="XCBR" inst="1" prefix="" lnType="XCBR_T" uuid="f-xcbr1-uuid" dev:db-id="f-xcbr1"/></LDevice></Server></AccessPoint>
+	</IED>
+	<IED name="X" engRight="dataflow" owner="OTHER" dev:db-id="ied-x">
+		<Services>
+			<ConfDataSet max="4" maxAttributes="4"/>
+			<GOOSE max="4"/>
+			<SMVsc max="2"/>
+		</Services>
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD0" dev:db-id="ld-x">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-x">
+						<DataSet name="DS1" dev:db-id="ds-x"><FCDA ldInst="LD0" prefix="" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST"/></DataSet>
+						<GSEControl name="gcb-x" appID="gcb-x" confRev="1" datSet="DS1" dev:db-id="gcb-x"/>
+						<GSEControl name="gcb-x2" appID="gcb-x2" confRev="1" datSet="DS1" dev:db-id="gcb-x2"/>
+					</LN0>
+					<LN lnClass="XCBR" inst="1" prefix="" lnType="XCBR_T" uuid="x-xcbr1-uuid" dev:db-id="x-xcbr1"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<AccessPoint name="AP2" uuid="x-ap2-uuid" dev:db-id="ap2-x"/>
+	</IED>
+	<IED name="S" dev:db-id="ied-s">
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/><LN lnClass="XCBR" inst="1" prefix="" lnType="XCBR_T" uuid="s-xcbr1-uuid" dev:db-id="s-xcbr1"/><LN lnClass="CSWI" inst="1" prefix="" lnType="CSWI_T" uuid="s-cswi1-uuid" dev:db-id="s-cswi1"/><LN lnClass="CSWI" inst="2" prefix="" lnType="CSWI_T" uuid="s-cswi2-uuid" dev:db-id="s-cswi2"/><LN lnClass="PTRC" inst="1" prefix="" lnType="PTRC_T" uuid="s-ptrc1-uuid" dev:db-id="s-ptrc1"/></LDevice></Server></AccessPoint>
+	</IED>
+	<IED name="O" engRight="fix" dev:db-id="ied-o">
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/><LN lnClass="XCBR" inst="1" prefix="" lnType="XCBR_T" uuid="o-xcbr1-uuid" dev:db-id="o-xcbr1"/><LN lnClass="PTRC" inst="1" prefix="" lnType="PTRC_T" uuid="o-ptrc1-uuid" dev:db-id="o-ptrc1"/></LDevice></Server></AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="XCBR_T" lnClass="XCBR"><DO name="Pos" type="DPC_T"/></LNodeType>
+		<LNodeType id="CSWI_T" lnClass="CSWI"><DO name="Pos" type="DPC_T"/></LNodeType>
+		<LNodeType id="PTRC_T" lnClass="PTRC"><DO name="Tr" type="ACT_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="DPC_T" cdc="DPC"><DA name="stVal" fc="ST" bType="Dbpos"/></DOType>
+		<DOType id="ACT_T" cdc="ACT"><DA name="general" fc="ST" bType="BOOLEAN"/></DOType>
+	</DataTypeTemplates>
+</SCL>

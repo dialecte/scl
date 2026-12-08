@@ -30,6 +30,7 @@ export type CommitStepName =
 	| 'unusedTypes'
 	| 'emptiedTypeContainers'
 	| 'noChildLeftBehind'
+	| 'receivedIedSections'
 	| 'fixedIeds'
 
 /** What a step adds to the commit's state for the steps after it. */
@@ -48,7 +49,10 @@ export type CommitState = {
 	released?: readonly ReleasedLNodeBinding[]
 	/** The behaviour variables the commit wrote without the `lnodeUuid` that only repeated the LNode of their input or output. */
 	normalised?: readonly NormalisedReferenceGroups[]
-	/** The writes of the steps inside an IED with the `fix` engineering right, taken back by the last step. */
+	/**
+	 * The writes of the steps taken back: inside an IED with the `fix` engineering right or received with `dataflow`
+	 * (the last step), or in the LN links and addresses of a received IED (the step before it).
+	 */
 	fixedKept?: readonly FixedKeptWrite[]
 }
 
@@ -120,6 +124,13 @@ export type PlannedCommit = {
 	guard: GuardReads
 }
 
+/** What a refusal of a received IED's LN link or address names: the IED, the record written and what was done to it. */
+export type ReceivedSectionRefusalMeta = {
+	ied: FixedIed
+	record: CommitRefusalElement
+	status: Scl.Operation['status']
+}
+
 /** An element a refusal of the commit names: its tag and record id. */
 export type CommitRefusalElement = { tagName: string; id: string }
 
@@ -128,7 +139,8 @@ export type CommitRefusalElement = { tagName: string; id: string }
  * follow (`MOVE_NOT_FOLLOWED`, SCL4003), or a uuid reference the transaction writes that cannot be named coherently
  * (`REFERENCE_INCOHERENT`, SCL4004), or a write inside an IED with the `fix` engineering right (`IED_FIXED_WRITTEN`,
  * SCL4005), or a write inside an IED received with the `dataflow` right that is none of the importing project's
- * dataflow actions (`IED_DATAFLOW_WRITTEN`, SCL4006). Only these are collected; every other refusal of the commit still
+ * dataflow actions (`IED_DATAFLOW_WRITTEN`, SCL4006), or a write of an LN link or of the addresses of an IED received from
+ * another project (`LNODE_BINDING_FIXED`, SCL4007; `RECEIVED_IED_ADDRESS_WRITTEN`, SCL4008). Only these are collected; every other refusal of the commit still
  * throws.
  */
 export type CommitRefusal =
@@ -157,6 +169,18 @@ export type CommitRefusal =
 				status: Scl.Operation['status']
 				reason: DataflowWriteReason
 			}
+			detail: string
+	  }
+	| {
+			key: 'LNODE_BINDING_FIXED'
+			code: (typeof SCL_ERRORS)['LNODE_BINDING_FIXED']['code']
+			meta: ReceivedSectionRefusalMeta
+			detail: string
+	  }
+	| {
+			key: 'RECEIVED_IED_ADDRESS_WRITTEN'
+			code: (typeof SCL_ERRORS)['RECEIVED_IED_ADDRESS_WRITTEN']['code']
+			meta: ReceivedSectionRefusalMeta
 			detail: string
 	  }
 	| {

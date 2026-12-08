@@ -7,6 +7,7 @@ import { readAttribute } from '@/v2019C1/helpers'
 
 import type { Scl, Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
+import type { AnyRawRecord } from '@dialecte/core'
 
 /**
  * The IEDs whose configuration changes when `record` is created, updated or deleted.
@@ -75,8 +76,8 @@ export async function resolveIedByName(
 }
 
 /**
- * The IEDs the `ConnectedAP`s of a subnetwork belong to, once each (see {@link resolveConnectedApOwner}): the access
- * points and the IEDs of the document read once for the whole subnetwork.
+ * The IEDs the `ConnectedAP`s of a subnetwork belong to, once each ({@link iedsOfConnectedAps}): the access points and
+ * the IEDs of the document read once for the whole subnetwork.
  */
 async function resolveSubNetworkIeds(
 	query: Core.Query<Config>,
@@ -90,34 +91,38 @@ async function resolveSubNetworkIeds(
 	)
 	if (connectedAps.length === 0) return []
 	const accessPoints = await query.getRecordsByTagName('AccessPoint')
+	const ieds = await query.getRecordsByTagName('IED')
+	return iedsOfConnectedAps({ connectedAps, accessPoints, ieds })
+}
+
+/**
+ * The IEDs `ConnectedAP`s belong to, once each, from the records given (see {@link resolveConnectedApOwner}): the IED
+ * holding the access point a `ConnectedAP`'s `apUuid` names, else the IED its `iedName` names (a name two IEDs hold
+ * names neither). Reads nothing.
+ */
+// dialecte-allow duplicate-read: the batch form over records already read; the resolvers above read per ConnectedAP
+export function iedsOfConnectedAps(params: {
+	connectedAps: readonly AnyRawRecord[]
+	accessPoints: readonly AnyRawRecord[]
+	ieds: readonly AnyRawRecord[]
+}): Scl.Ref<'IED'>[] {
+	const { connectedAps, accessPoints, ieds } = params
 	const iedIdByAccessPointUuid = new Map<string, string>()
 	for (const accessPoint of accessPoints) {
-		const uuid = readAttribute({
-			record: accessPoint,
-			name: 'uuid',
-			defaults: 'none',
-			fullObject: true,
-		})?.value
+		const uuid = readAttribute({ record: accessPoint, name: 'uuid', defaults: 'none' })
 		if (uuid && accessPoint.parent?.tagName === 'IED')
 			iedIdByAccessPointUuid.set(uuid, accessPoint.parent.id)
 	}
-	const ieds = await query.getRecordsByTagName('IED')
 	// a name two IEDs hold names neither
 	const iedIdByName = new Map<string, string | undefined>()
 	for (const ied of ieds) {
-		const name = readAttribute({ record: ied, name: 'name' })
+		const name = readAttribute({ record: ied, name: 'name', defaults: 'none' })
 		if (name) iedIdByName.set(name, iedIdByName.has(name) ? undefined : ied.id)
 	}
-
 	const iedIds = new Set<string>()
 	for (const connectedAp of connectedAps) {
-		const apUuid = readAttribute({
-			record: connectedAp,
-			name: 'apUuid',
-			defaults: 'none',
-			fullObject: true,
-		})?.value
-		const iedName = readAttribute({ record: connectedAp, name: 'iedName' })
+		const apUuid = readAttribute({ record: connectedAp, name: 'apUuid', defaults: 'none' })
+		const iedName = readAttribute({ record: connectedAp, name: 'iedName', defaults: 'none' })
 		const iedId = apUuid ? iedIdByAccessPointUuid.get(apUuid) : iedIdByName.get(iedName)
 		if (iedId) iedIds.add(iedId)
 	}

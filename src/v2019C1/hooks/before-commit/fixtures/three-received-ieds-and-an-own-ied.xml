@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- This project is "OWN". A and B (engRight fix) and C (engRight dataflow) belong to the project "OTHER": received. S is this project's IED, its XCBR1 known by the uuid s-xcbr1-uuid. Bay B1 holds no LNode yet. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5">
+	<Header id="OWN" version="1" revision="A" dev:db-id="header"/>
+	<Substation name="SUB" dev:db-id="substation">
+		<VoltageLevel name="V1" dev:db-id="v1">
+			<Bay name="B1" dev:db-id="b1"/>
+		</VoltageLevel>
+	</Substation>
+	<IED name="A" engRight="fix" owner="OTHER" dev:db-id="ied-a">
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/><LN lnClass="XCBR" inst="1" prefix="" lnType="XCBR_T" uuid="a-xcbr1-uuid"/></LDevice></Server></AccessPoint>
+	</IED>
+	<IED name="B" engRight="fix" owner="OTHER" dev:db-id="ied-b">
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/><LN lnClass="XCBR" inst="1" prefix="" lnType="XCBR_T" uuid="b-xcbr1-uuid"/></LDevice></Server></AccessPoint>
+	</IED>
+	<IED name="C" engRight="dataflow" owner="OTHER" dev:db-id="ied-c">
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/><LN lnClass="XCBR" inst="1" prefix="" lnType="XCBR_T" uuid="c-xcbr1-uuid"/></LDevice></Server></AccessPoint>
+	</IED>
+	<IED name="S" dev:db-id="ied-s">
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/><LN lnClass="XCBR" inst="1" prefix="" lnType="XCBR_T" uuid="s-xcbr1-uuid" dev:db-id="s-xcbr1"/></LDevice></Server></AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="XCBR_T" lnClass="XCBR"><DO name="Pos" type="DPC_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="DPC_T" cdc="DPC"><DA name="stVal" fc="ST" bType="Dbpos"/></DOType>
+	</DataTypeTemplates>
+</SCL>
