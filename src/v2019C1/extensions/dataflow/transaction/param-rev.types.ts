@@ -31,8 +31,11 @@ export type PlanParamRevsParams = {
 	logicalNodes: readonly IedNode<'LN' | 'LN0'>[]
 	/** Ids of records written already: a name plate holding one is left to that write. */
 	skip?: ReadonlySet<string>
-	/** The ids of the records the transaction or an earlier step deleted: a revision losing a part to it is not raised. */
-	deleted?: ReadonlySet<string>
+	/**
+	 * The records the transaction or an earlier step deleted, as they were. The plan reads the document after them, where a
+	 * deleted part is absent: a revision whose part is among them is left deleted, not created again.
+	 */
+	deleted?: readonly PendingRecord[]
 	/** The records written already, by id (a record staged by the transaction or an earlier step). */
 	pending?: ReadonlyMap<string, PendingRecord>
 }

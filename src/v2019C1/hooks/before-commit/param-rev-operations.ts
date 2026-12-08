@@ -109,7 +109,7 @@ function holderOf(params: { plate: ParamRevPlan['plate'] }): Raw {
 	return toRaw(part ?? plate.node.record)
 }
 
-/** The name plate parts are read as untyped tracked records (a tag known only by name): the one place they take their tag's type. */
+/** The name plate parts come from shared reads over `IedNode.record`, which is untyped (`AnyRawRecord`): a read typed by tag is not available here, so the record takes its tag's type once, here. */
 function toRaw(record: Core.AnyTrackedRecord | Core.AnyRawRecord): Raw {
 	return toRawRecord(record) as unknown as Raw
 }

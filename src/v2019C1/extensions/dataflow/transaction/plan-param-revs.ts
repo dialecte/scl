@@ -26,7 +26,7 @@ import type * as Core from '@dialecte/core'
  * is the one the logical node states: its instance's value, else the value its type gives (then the instance takes the
  * data object, data attribute and value it lacks). A logical node that states none is left as it is; one whose revision
  * is no `INT32`, or that 10000 takes past it, is not raised and listed (`notRaised`). A revision whose `Val` `skip` names, or
- * whose missing parts `pending` shows created, is left to what wrote it, and one that has a part in `deleted` is not raised. One read per level whatever the number of logical nodes, and
+ * whose missing parts `pending` shows created, is left to what wrote it, and one that lost a part to a record in `deleted` is not raised. One read per level whatever the number of logical nodes, and
  * one of the types and their values only when an instance states none. Reads, writes nothing.
  *
  * @internal
@@ -36,7 +36,7 @@ export async function planParamRevs(params: PlanParamRevsParams): Promise<Planne
 		context,
 		logicalNodes,
 		skip = new Set(),
-		deleted = new Set(),
+		deleted = [],
 		pending = new Map<string, PendingRecord>(),
 	} = params
 	const { query } = context
@@ -48,9 +48,9 @@ export async function planParamRevs(params: PlanParamRevsParams): Promise<Planne
 			raised.has(node.record.id) ||
 			(node.record.tagName === 'LN0' && node.ldevice && devices.has(node.ldevice.id)),
 	)
-	const createdUnder = indexByParent({ pending })
+	const createdUnder = indexByParent({ records: [...pending.values(), ...deleted] })
 	const plates = (await readNamePlates({ query, targets })).filter(
-		(plate) => !isWritten({ plate, skip, deleted, createdUnder }),
+		(plate) => !isWritten({ plate, skip, createdUnder }),
 	)
 	const typeValues = await readTypeValues({ query, plates: plates.filter(({ val }) => !val) })
 	const raises: ParamRevPlan[] = []
@@ -74,20 +74,17 @@ export async function planParamRevs(params: PlanParamRevsParams): Promise<Planne
 }
 
 /**
- * Whether the revision is left to what the transaction did to it: its `Val` written, a part of it deleted, or, where
- * the instance lacks a part, that part created (the data object under the node, the data attribute under the data
- * object, the `Val` under the data attribute). Another write to the name plate, or to what holds it, leaves it to be
+ * Whether the revision is left to what the transaction did to it: its `Val` written, or, where the document lacks a
+ * part, that part created or deleted by it (the data object under the node, the data attribute under the data object,
+ * the `Val` under the data attribute; found by parent and name, since the document is read after the transaction). Another write to the name plate, or to what holds it, leaves it to be
  * raised.
  */
 function isWritten(params: {
 	plate: NamePlate
 	skip: ReadonlySet<string>
-	deleted: ReadonlySet<string>
 	createdUnder: ReadonlyMap<string, readonly PendingRecord[]>
 }): boolean {
-	const { plate, skip, deleted, createdUnder } = params
-	if ([plate.doi, plate.dai, plate.val].some((part) => part !== undefined && deleted.has(part.id)))
-		return true
+	const { plate, skip, createdUnder } = params
 	if (plate.val) return skip.has(plate.val.id)
 	return (
 		(!plate.doi &&
@@ -122,12 +119,12 @@ function isCreatedUnder(params: {
 	)
 }
 
-/** The records of `pending` by the id of their parent, indexed once for every name plate. */
+/** The records the transaction wrote or deleted by the id of their parent, indexed once for every name plate. */
 function indexByParent(params: {
-	pending: ReadonlyMap<string, PendingRecord>
+	records: readonly PendingRecord[]
 }): ReadonlyMap<string, readonly PendingRecord[]> {
 	const index = new Map<string, PendingRecord[]>()
-	for (const record of params.pending.values()) {
+	for (const record of params.records) {
 		if (!record.parent) continue
 		index.set(record.parent.id, [...(index.get(record.parent.id) ?? []), record])
 	}

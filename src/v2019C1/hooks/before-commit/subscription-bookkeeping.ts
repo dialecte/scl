@@ -131,10 +131,8 @@ async function raisedRevisions(params: {
 		context,
 		logicalNodes: logicalNodes.filter((node) => cleared.has(node.record.id)),
 		skip: occupied,
-		deleted: new Set(
-			operations.flatMap((operation) =>
-				operation.status === 'deleted' ? [operation.oldRecord.id] : [],
-			),
+		deleted: operations.flatMap((operation) =>
+			operation.status === 'deleted' ? [operation.oldRecord] : [],
 		),
 		pending,
 	})
