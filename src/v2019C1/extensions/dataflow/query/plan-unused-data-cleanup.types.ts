@@ -32,3 +32,9 @@ export type UnusedDataCleanupPlan = {
 	confRevsNotRaised: CleanupConfRevNotRaised[]
 	kept: KeptCleanup[]
 }
+
+/** The entries the cleanup removes and keeps once no data set of a received dataflow IED is emptied, and those data sets. */
+export type WholeDataSetsPlan = Pick<UnusedDataCleanupPlan, 'fcdas' | 'kept'> & {
+	/** The data sets of received dataflow IEDs every entry of which would have gone: kept whole. */
+	neverEmptied: ReadonlySet<string>
+}

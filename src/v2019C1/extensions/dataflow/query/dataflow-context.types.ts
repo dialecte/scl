@@ -23,6 +23,8 @@ export type DataflowContext = InfoContext & {
 	iedSection: () => Promise<IedSection>
 	/** Publisher data and capability records, read only by unused-data cleanup. */
 	unusedDataSection: () => Promise<UnusedDataSection>
+	/** The Header id of the document: the project holding it (none when the Header names none). */
+	projectId: () => Promise<string | undefined>
 	/** The ExtRefs naming each control block, by control block id, in document order. */
 	extRefsByControlBlock: () => Promise<ReadonlyMap<string, readonly IedNode<'ExtRef'>[]>>
 	/** The logical node types, data object types and data attribute types of the document. */

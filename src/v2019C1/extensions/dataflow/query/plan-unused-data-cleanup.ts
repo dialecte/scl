@@ -6,10 +6,23 @@ import { EXT_REF_LOGICAL_NODE_PAIR } from '../constants/ext-ref-state.constants'
 import { dataCleanupCapability } from './data-cleanup-capability'
 import { resolveControlBlock } from './resolve-control-block'
 
+import {
+	DATAFLOW_ENGINEERING_RIGHT,
+	ENGINEERING_RIGHT_ATTRIBUTE,
+	NAME_ATTRIBUTE,
+	OWNER_ATTRIBUTE,
+} from '@/v2019C1/constants/attribute-names.constants'
+import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { readAttribute, readAttributes } from '@/v2019C1/helpers'
+import { allClientsOwn, clientsOfDataSet } from '@/v2019C1/hooks/shared/data-set-clients'
 import { confRevChangesOf } from '@/v2019C1/hooks/shared/data-set-entry'
+import { DATAFLOW_IED_REASON } from '@/v2019C1/hooks/shared/fixed-ied-writes.constants'
+import { isOwnProjectIed } from '@/v2019C1/hooks/shared/own-project'
+import { isReceivedDataflowIed } from '@/v2019C1/hooks/shared/received-dataflow-ieds'
 
 import type { KeptCleanup } from '../transaction/unsubscribe.types'
+import type { ReceivedDataflowRights } from './data-cleanup-capability.types'
+import type { DataflowContext } from './dataflow-context.types'
 import type { ControlBlockNode, IedNode, IedSection } from './ied-section.types'
 import type { SubscriptionBookkeeping } from './plan-subscription-bookkeeping.types'
 import type {
@@ -17,8 +30,10 @@ import type {
 	CleanupConfRevNotRaised,
 	PlanUnusedDataCleanupParams,
 	UnusedDataCleanupPlan,
+	WholeDataSetsPlan,
 } from './plan-unused-data-cleanup.types'
 import type { UnusedDataSection } from './unused-data-section.types'
+import type { RawRecord as DataflowRecord } from '@/v2019C1/hooks/shared/dataflow-writes.types'
 
 /** The plan of a call that removes no publisher data. */
 export function emptyUnusedDataCleanupPlan(): UnusedDataCleanupPlan {
@@ -62,14 +77,34 @@ export async function planUnusedDataCleanup(
 		readersByDataSet.set(dataSet.record.id, readers)
 	}
 
-	const entries = planFcdas({ section, unusedData, readersByDataSet, retainedRegistrations })
+	const receivedDataflow = await readReceivedDataflowRights({
+		context,
+		section,
+		unusedData,
+		byControlBlock,
+		dataSets,
+	})
+	const entries = keepWholeDataSets({
+		unusedData,
+		receivedDataflow,
+		planned: planFcdas({
+			section,
+			unusedData,
+			readersByDataSet,
+			retainedRegistrations,
+			receivedDataflow,
+		}),
+	})
 	const sets = planDataSets({
 		section,
 		unusedData,
 		dataSets,
 		removedFcdas: new Set(entries.fcdas.map((fcda) => fcda.record.id)),
+		neverEmptied: entries.neverEmptied,
+		receivedDataflow,
 	})
 	const blocks = planControlBlocks({
+		receivedDataflow,
 		unusedData,
 		affected,
 		byControlBlock,
@@ -87,13 +122,100 @@ export async function planUnusedDataCleanup(
 		),
 	})
 	return {
-		...entries,
+		fcdas: entries.fcdas,
 		...sets,
 		...blocks,
 		confRevs,
 		confRevsNotRaised,
 		kept: [...entries.kept, ...sets.kept, ...blocks.kept],
 	}
+}
+
+/**
+ * The data set rule of the IEDs received from another project with the `dataflow` right, for the data sets in reach:
+ * whether every client of each is this project's ({@link clientsOfDataSet}, as the commit judges it: the registrations,
+ * the inputs and the log control blocks of the section read once). The Header is read only when a data set in reach
+ * sits in a `dataflow` IED naming an owner; nothing else is read.
+ */
+async function readReceivedDataflowRights(params: {
+	context: DataflowContext
+	section: IedSection
+	unusedData: UnusedDataSection
+	byControlBlock: ReadonlyMap<string, readonly IedNode<'ExtRef'>[]>
+	dataSets: readonly IedNode<'DataSet'>[]
+}): Promise<ReceivedDataflowRights | undefined> {
+	const { context, section, unusedData, byControlBlock, dataSets } = params
+	const iedOf = new Map(
+		dataSets.flatMap((dataSet) => {
+			const ied = dataSet.ancestry.find((record) => record.tagName === IED_TAG)
+			return ied ? [[dataSet.record.id, ied] as const] : []
+		}),
+	)
+	const namesOwner = [...iedOf.values()].some(
+		(ied) =>
+			readAttribute({ record: ied, name: ENGINEERING_RIGHT_ATTRIBUTE }) ===
+				DATAFLOW_ENGINEERING_RIGHT &&
+			readAttribute({ record: ied, name: OWNER_ATTRIBUTE, defaults: 'none' }) !== undefined,
+	)
+	if (!namesOwner) return undefined
+	const projectId = await context.projectId()
+	const ownNames = new Set(
+		unusedData.ieds.flatMap((ied) => {
+			const name = readAttribute({ record: ied, name: NAME_ATTRIBUTE, defaults: 'none' })
+			return name !== undefined && isOwnProjectIed({ ied, projectId }) ? [name] : []
+		}),
+	)
+	const views = [{ iedSection: section, extRefsByControlBlock: byControlBlock }]
+	// the section holds the document's records: named with the record type the commit guard judges
+	const logControls = unusedData.logControls.map(
+		(logControl) => logControl.record as DataflowRecord,
+	)
+	const allClientsOwnByDataSet = new Map<string, boolean>()
+	for (const dataSet of dataSets) {
+		const ied = iedOf.get(dataSet.record.id)
+		if (!ied || !isReceivedDataflowIed({ ied, projectId })) continue
+		const clients = clientsOfDataSet({
+			dataSet: dataSet.record as DataflowRecord,
+			views,
+			logControls,
+		})
+		allClientsOwnByDataSet.set(dataSet.record.id, allClientsOwn({ clients, ownNames }))
+	}
+	return { projectId, allClientsOwnByDataSet }
+}
+
+/**
+ * The entries planned, but a data set of a received dataflow IED is never emptied: its control block stays (the
+ * `dataflow` right keeps it) and a data set holds one entry at least, so when every entry of it would go, none goes,
+ * each kept with the right; the data set is then kept too (`neverEmptied`).
+ */
+function keepWholeDataSets(params: {
+	planned: Pick<UnusedDataCleanupPlan, 'fcdas' | 'kept'>
+	unusedData: UnusedDataSection
+	receivedDataflow: ReceivedDataflowRights | undefined
+}): WholeDataSetsPlan {
+	const { planned, unusedData, receivedDataflow } = params
+	const removed = new Set(planned.fcdas.map((fcda) => fcda.record.id))
+	const neverEmptied = new Set(
+		[...(receivedDataflow?.allClientsOwnByDataSet.keys() ?? [])].filter((dataSetId) =>
+			unusedData.fcdas
+				.filter((fcda) => fcda.record.parent?.id === dataSetId)
+				.every((fcda) => removed.has(fcda.record.id)),
+		),
+	)
+	function whole(fcda: IedNode<'FCDA'>): boolean {
+		return neverEmptied.has(fcda.record.parent?.id ?? '')
+	}
+	const position = new Map(unusedData.fcdas.map((fcda, index) => [fcda.record.id, index]))
+	const kept = [
+		...planned.kept,
+		...planned.fcdas
+			.filter(whole)
+			.map((fcda): KeptCleanup => ({ element: fcda.ref, why: DATAFLOW_IED_REASON })),
+	].sort(function inDocumentOrder(first, second) {
+		return (position.get(first.element.id) ?? 0) - (position.get(second.element.id) ?? 0)
+	})
+	return { fcdas: planned.fcdas.filter((fcda) => !whole(fcda)), kept, neverEmptied }
 }
 
 function deletedRegistrationIds(params: {
@@ -138,8 +260,9 @@ function planFcdas(params: {
 	unusedData: UnusedDataSection
 	readersByDataSet: ReadonlyMap<string, IedNode<'ExtRef'>[]>
 	retainedRegistrations: ReadonlySet<string>
+	receivedDataflow: ReceivedDataflowRights | undefined
 }): Pick<UnusedDataCleanupPlan, 'fcdas' | 'kept'> {
-	const { section, unusedData, readersByDataSet, retainedRegistrations } = params
+	const { section, unusedData, readersByDataSet, retainedRegistrations, receivedDataflow } = params
 	const fcdas: IedNode<'FCDA'>[] = []
 	const kept: KeptCleanup[] = []
 	const retainedDataSets = new Set(
@@ -165,11 +288,11 @@ function planFcdas(params: {
 						dataSetNamed({ controlBlock, dataSet }),
 					)
 		const dataSetCapability = dataSet
-			? dataCleanupCapability({ node: dataSet, unusedData, senders })
+			? dataCleanupCapability({ node: dataSet, unusedData, senders, receivedDataflow })
 			: 'not-modifiable'
 		const capability =
 			dataSetCapability === 'modifiable' || readers.some((reader) => readsFcda({ reader, fcda }))
-				? dataCleanupCapability({ node: fcda, unusedData })
+				? dataCleanupCapability({ node: fcda, unusedData, receivedDataflow })
 				: dataSetCapability
 		if (capability !== 'modifiable') {
 			kept.push({ element: fcda.ref, why: capability })
@@ -189,17 +312,28 @@ function planDataSets(params: {
 	unusedData: UnusedDataSection
 	dataSets: IedNode<'DataSet'>[]
 	removedFcdas: ReadonlySet<string>
+	neverEmptied: ReadonlySet<string>
+	receivedDataflow: ReceivedDataflowRights | undefined
 }): Pick<UnusedDataCleanupPlan, 'dataSets' | 'kept'> {
-	const { section, unusedData, dataSets, removedFcdas } = params
+	const { section, unusedData, dataSets, removedFcdas, neverEmptied, receivedDataflow } = params
 	const kept: KeptCleanup[] = []
 	const dataSetsRemoved: IedNode<'DataSet'>[] = []
 	for (const dataSet of dataSets) {
 		const senders = [...section.controlBlocks.values()].filter((controlBlock) =>
 			dataSetNamed({ controlBlock, dataSet }),
 		)
-		const capability = dataCleanupCapability({ node: dataSet, unusedData, senders })
+		const capability = dataCleanupCapability({
+			node: dataSet,
+			unusedData,
+			senders,
+			receivedDataflow,
+		})
 		if (capability !== 'modifiable') {
 			kept.push({ element: dataSet.ref, why: capability })
+			continue
+		}
+		if (neverEmptied.has(dataSet.record.id)) {
+			kept.push({ element: dataSet.ref, why: DATAFLOW_IED_REASON })
 			continue
 		}
 		const entries = unusedData.fcdas.filter((fcda) => fcda.record.parent?.id === dataSet.record.id)
@@ -213,6 +347,7 @@ function planDataSets(params: {
 }
 
 function planControlBlocks(params: {
+	receivedDataflow: ReceivedDataflowRights | undefined
 	unusedData: UnusedDataSection
 	affected: ReadonlyMap<string, ControlBlockNode>
 	byControlBlock: ReadonlyMap<string, readonly IedNode<'ExtRef'>[]>
@@ -221,6 +356,7 @@ function planControlBlocks(params: {
 	removedDataSetIds: ReadonlySet<string>
 }): Pick<UnusedDataCleanupPlan, 'controlBlocks' | 'kept'> {
 	const {
+		receivedDataflow,
 		unusedData,
 		affected,
 		byControlBlock,
@@ -231,7 +367,7 @@ function planControlBlocks(params: {
 	const kept: KeptCleanup[] = []
 	const controlBlocks: ControlBlockNode[] = []
 	for (const controlBlock of affected.values()) {
-		const capability = dataCleanupCapability({ node: controlBlock, unusedData })
+		const capability = dataCleanupCapability({ node: controlBlock, unusedData, receivedDataflow })
 		if (capability !== 'modifiable') {
 			kept.push({ element: controlBlock.ref, why: capability })
 			continue
