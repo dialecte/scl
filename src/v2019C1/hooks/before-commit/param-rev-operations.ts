@@ -7,6 +7,7 @@ import { SCL_DIALECTE_CONFIG } from '@/v2019C1/config'
 import type { ParamRevOperationsParams, RevisionLevel, Raw } from './param-rev-operations.types'
 import type { Scl } from '@/v2019C1/config'
 import type { ParamRevPlan } from '@/v2019C1/extensions/dataflow/transaction/param-rev.types'
+import type * as Core from '@dialecte/core'
 
 // dialecte-allow duplicate-read: that one writes through the transaction of a verb; this stages operations in the commit, which has none
 /**
@@ -45,8 +46,8 @@ function operationsOf(params: {
 			oldRecord: holder,
 			newRecord: {
 				...holder,
-				children: [...holder.children, { id: created[0].id, tagName: created[0].tagName }],
-			} as Raw,
+				children: [...holder.children, { id: created[0].id, tagName: levels[0].tagName }],
+			},
 		},
 	]
 }
@@ -56,17 +57,44 @@ function newRecords(params: { levels: readonly RevisionLevel[]; holder: Raw; to:
 	const { levels, holder, to } = params
 	const ids = levels.map(() => crypto.randomUUID())
 	return levels.map((level, index) => {
-		const parent = index === 0 ? holder : { id: ids[index - 1], tagName: levels[index - 1].tagName }
-		const below = levels[index + 1]
-		return {
-			id: ids[index],
-			tagName: level.tagName,
-			namespace: SCL_DIALECTE_CONFIG.namespaces.default,
-			attributes: level.name === undefined ? [] : [{ name: 'name', value: level.name }],
-			value: level.tagName === 'Val' ? to : '',
-			parent: { id: parent.id, tagName: parent.tagName },
-			children: below ? [{ id: ids[index + 1], tagName: below.tagName }] : [],
-		} as unknown as Raw
+		const parentId = index === 0 ? holder.id : ids[index - 1]
+		const id = ids[index]
+		const name = [{ name: 'name' as const, value: level.name ?? '' }]
+		const namespace = SCL_DIALECTE_CONFIG.namespaces.default
+		if (level.tagName === 'DOI') {
+			const record: Scl.RawRecord<'DOI'> = {
+				id,
+				tagName: 'DOI',
+				namespace,
+				attributes: name,
+				value: '',
+				parent: { id: parentId, tagName: holder.tagName === 'LN0' ? 'LN0' : 'LN' },
+				children: [{ id: ids[index + 1], tagName: 'DAI' }],
+			}
+			return widen(record)
+		}
+		if (level.tagName === 'DAI') {
+			const record: Scl.RawRecord<'DAI'> = {
+				id,
+				tagName: 'DAI',
+				namespace,
+				attributes: name,
+				value: '',
+				parent: { id: parentId, tagName: 'DOI' },
+				children: [{ id: ids[index + 1], tagName: 'Val' }],
+			}
+			return widen(record)
+		}
+		const record: Scl.RawRecord<'Val'> = {
+			id,
+			tagName: 'Val',
+			namespace,
+			attributes: [],
+			value: to,
+			parent: { id: parentId, tagName: 'DAI' },
+			children: [],
+		}
+		return widen(record)
 	})
 }
 
@@ -78,9 +106,10 @@ function currentOf(params: { record: Raw; pending: ParamRevOperationsParams['pen
 function holderOf(params: { plate: ParamRevPlan['plate'] }): Raw {
 	const { plate } = params
 	const part = plate.dai ?? plate.doi
-	return part ? toRaw(part) : (widen(plate.node.record) as unknown as Raw)
+	return toRaw(part ?? plate.node.record)
 }
 
-function toRaw(record: Parameters<typeof toRawRecord>[0]): Raw {
-	return widen(toRawRecord(record)) as unknown as Raw
+/** The name plate parts are read as untyped tracked records (a tag known only by name): the one place they take their tag's type. */
+function toRaw(record: Core.AnyTrackedRecord | Core.AnyRawRecord): Raw {
+	return toRawRecord(record) as unknown as Raw
 }

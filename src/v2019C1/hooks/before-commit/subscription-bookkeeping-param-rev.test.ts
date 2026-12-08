@@ -24,6 +24,7 @@ function LGOS_REVISION(inst: string, value: string): string {
 function LN0_REVISION(value: string): string {
 	return `//default:IED[@name="S"]//default:LN0/default:DOI[@name="NamPlt"]//default:Val[.="${value}"]`
 }
+async function NO_SETUP(): Promise<void> {}
 const ANY_SUPERVISION_VALUE = '//default:IED//default:DAI[@name="setSrcRef"]/default:Val'
 
 // The commit that clears a supervision outside `unsubscribe` raises the paramRev of its logical node and of the LN0 of
@@ -134,6 +135,20 @@ describe('commit - a supervision cleared by the commit raises the paramRev of it
 				expectedQueries: [LGOS_REVISION('1', '10001'), LN0_REVISION('10001')],
 				unexpectedQueries: [ANY_SUPERVISION_VALUE],
 			},
+		// the data object of the name plate of the LLN0 of S has the id doi-ln0-s.
+		'the transaction deletes the name plate data object of LLN0 and ends the last input on gcb → LGOS1 raised to 10001, the LLN0 name plate stays deleted':
+			{
+				sourceXml: plateDoiEdited,
+				write: async (tx) => {
+					await tx.delete({ tagName: 'DOI', id: 'doi-ln0-s' })
+					await tx.delete({ tagName: 'ExtRef', id: 'ext-1' })
+				},
+				expectedQueries: [LGOS_REVISION('1', '10001')],
+				unexpectedQueries: [
+					ANY_SUPERVISION_VALUE,
+					'//default:IED[@name="S"]//default:LN0/default:DOI[@name="NamPlt"]',
+				],
+			},
 		// X is received for dataflow: its LLN0 has no name plate (type revision 5), its LGOS1 has the data object only.
 		'a received dataflow IED X whose name plates are created (LLN0 from the type, LGOS1 without the attribute) → both raised to 10005, committed':
 			{
@@ -197,6 +212,8 @@ describe('commit - a supervision cleared by the commit raises the paramRev of it
 // What the commit cannot raise is listed in its report, never thrown.
 describe('commit - a paramRev the commit cannot raise is listed in the commit report', () => {
 	type ListedCase = SclTest.BaseXmlTestCase & {
+		/** A transaction committed first, to leave the project the case starts from. */
+		setup: WriteTestCase['write']
 		write: WriteTestCase['write']
 		listed: CommitPrune['paramRevsNotRaised']
 	}
@@ -205,6 +222,7 @@ describe('commit - a paramRev the commit cannot raise is listed in the commit re
 		'the paramRev of LGOS1 at the INT32 maximum, its supervision cleared → listed as overflow with the Val and the value':
 			{
 				sourceXml: atTheBound,
+				setup: NO_SETUP,
 				write: async (tx) => {
 					await tx.delete({ tagName: 'ExtRef', id: 'ext-1' })
 				},
@@ -218,8 +236,28 @@ describe('commit - a paramRev the commit cannot raise is listed in the commit re
 				],
 			},
 		// S supervises gcb of P with LGOS1 and LLN0 holding paramRev 1 in the instances.
+		'the paramRev of LGOS1 no INT32 (1.5), its supervision cleared → listed as invalid with the Val and the value':
+			{
+				sourceXml: one,
+				setup: async (tx) => {
+					await tx.update({ tagName: 'Val', id: 'val-lgos1-rev' }, { value: '1.5' })
+				},
+				write: async (tx) => {
+					await tx.delete({ tagName: 'ExtRef', id: 'ext-1' })
+				},
+				listed: [
+					{
+						logicalNode: { tagName: 'LN', id: 'lgos1' },
+						val: { tagName: 'Val', id: 'val-lgos1-rev' },
+						value: '1.5',
+						refusal: 'invalid',
+					},
+				],
+			},
+		// S supervises gcb of P with LGOS1 and LLN0 holding paramRev 1 in the instances.
 		'every paramRev raised → the report lists none': {
 			sourceXml: one,
+			setup: NO_SETUP,
 			write: async (tx) => {
 				await tx.delete({ tagName: 'ExtRef', id: 'ext-1' })
 			},
@@ -230,6 +268,7 @@ describe('commit - a paramRev the commit cannot raise is listed in the commit re
 	runSclTestCases.withoutExport<ListedCase>({
 		testCases,
 		act: async ({ source, testCase }) => {
+			await source.transaction(testCase.setup)
 			let preview: CommitPrune | undefined
 			const prepared = await source.prepare(async function writeThenPreview(tx) {
 				await testCase.write(tx)

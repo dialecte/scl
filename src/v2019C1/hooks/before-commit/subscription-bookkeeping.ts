@@ -119,6 +119,7 @@ async function raisedRevisions(params: {
 	if (clearing.length === 0) return { operations: [], notRaised: [] }
 	const { logicalNodes } = await context.iedSection()
 	const cleared = new Set(clearing.map(({ ln }) => ln.id))
+	// its own pending: what the transaction and the earlier steps created (a name plate data object, say) must be seen by the plan
 	const pending = new Map(
 		operations.flatMap((operation) =>
 			operation.status === 'deleted'
@@ -130,6 +131,11 @@ async function raisedRevisions(params: {
 		context,
 		logicalNodes: logicalNodes.filter((node) => cleared.has(node.record.id)),
 		skip: occupied,
+		deleted: new Set(
+			operations.flatMap((operation) =>
+				operation.status === 'deleted' ? [operation.oldRecord.id] : [],
+			),
+		),
 		pending,
 	})
 	return { operations: paramRevOperations({ raises, pending }), notRaised }
