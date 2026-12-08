@@ -273,7 +273,7 @@ transaction:
   `setSrcRef` value naming it in the subscriber's LGOS / LSVS is cleared (its `Val` removed); the logical node stays.
   The `paramRev` of the name plate of that logical node and of the `LN0` of its logical device is raised by 10000 for
   the value cleared (a parameter changed in the file), once per call (`paramRevs` in the result; one whose revision is no `INT32`, or that 10000 takes past `2147483647`, is not raised, left as it is and listed in `paramRevsNotRaised` with `logicalNode`, `val` when stated, `value` and `refusal: 'invalid' | 'overflow'`); the commit-time
-  bookkeeping below clears values without raising it.
+  bookkeeping below clears them too.
   The same bookkeeping runs at commit for inputs ended or control blocks deleted by any transaction, not only for
   `unsubscribe`. Bookkeeping already staged by the verb or the delete cascade is not written twice.
   Its own `subscriptionBookkeeping` commit step runs after binding normalization and before UUID-reference validation,
@@ -294,8 +294,17 @@ transaction:
     the block and its data set stay (`not-modifiable`).
   - **Report and sampled-value modes** (`ConfReportControl`, `SMVsc`): when a single buffer or delivery mode is
     specified and cannot be configured, a block of the other type stays (`not-modifiable`).
-  - **Engineering right**: a publisher with `engRight="fix"` or `engRight="dataflow"` keeps its entries, data sets and
-    control blocks, regardless of owner. Their reasons are `eng-right-fix` and `eng-right-dataflow`, respectively.
+  - **Engineering right**: a publisher with `engRight="fix"` keeps its entries, data sets and control blocks, regardless
+    of owner (`eng-right-fix`). A publisher with `engRight="dataflow"` always keeps its control blocks
+    (`eng-right-dataflow`). Its data sets and their entries stay too (`eng-right-dataflow`) when it belongs to this
+    project: its `owner` is absent or names the `Header` `id`. One received from another project (its `owner` names
+    another project) may lose entries, after the `Services` checks above, only when every client of the data set is an
+    IED of this project: an IED registered in a control block sending it, an IED whose input names such a block, and the
+    IED itself when one of its `LogControl`s logs the data set; an IED the document does not hold is another project's.
+    Otherwise its entries and the data set stay (`data-set-client-of-other-project`). Such a data set is never emptied:
+    its control block stays and a data set holds one entry at least, so when every entry would go, none goes, and the
+    entries and the data set stay (`eng-right-dataflow`). Each block sending a data set that lost an entry gets its
+    `confRev` raised, or listed in `confRevsNotRaised`, as for any publisher. The commit accepts these removals.
 
   A still-used element stays as `used`. Every kept element is listed in `kept`. Deleting a GOOSE or sampled-value block
   also removes its communication entry through the normal delete cascade.

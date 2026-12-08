@@ -1,5 +1,5 @@
-import type { RawRecord } from './dataflow-writes.types'
 import type { IedNode, IedSection } from '@/v2019C1/extensions/dataflow/query/ied-section.types'
+import type { AnyRawRecord } from '@dialecte/core'
 
 /** One view of the IED section with the ExtRefs naming each of its control blocks, by control block id. */
 export type DataSetClientsView = {
@@ -9,7 +9,7 @@ export type DataSetClientsView = {
 
 /** What `clientsOfDataSet` reads: the data set, the views of the document, the log control blocks of its node. */
 export type ClientsOfDataSetParams = {
-	dataSet: RawRecord
+	dataSet: AnyRawRecord
 	views: readonly DataSetClientsView[]
-	logControls: readonly RawRecord[]
+	logControls: readonly AnyRawRecord[]
 }

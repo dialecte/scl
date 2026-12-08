@@ -1,5 +1,6 @@
 import { DATA_SET_SERVICE_TAG } from '@/v2019C1/extensions/dataflow/constants/data-cleanup.constants'
 import { EXT_REF_LATER_BINDING } from '@/v2019C1/extensions/dataflow/constants/ext-ref-state.constants'
+import { DATA_SET_CLIENT_OF_OTHER_PROJECT_REASON } from '@/v2019C1/hooks/shared/fixed-ied-writes.constants'
 
 import type { Scl } from '@/v2019C1/config'
 
@@ -10,7 +11,7 @@ export const DATAFLOW_WRITE_REASONS = [
 	// past what the IED's Services allow
 	'over-capability',
 	// a data set changed while one of its clients belongs to another project
-	'data-set-client-of-other-project',
+	DATA_SET_CLIENT_OF_OTHER_PROJECT_REASON,
 	// an input whose source is not an IED of the project
 	'source-of-other-project',
 	// the owner of a received IED set or removed: ownership moves only by import

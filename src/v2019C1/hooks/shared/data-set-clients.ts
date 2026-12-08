@@ -4,8 +4,8 @@ import { storedAttribute } from './stored-attribute'
 import { NAME_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 
 import type { ClientsOfDataSetParams, DataSetClientsView } from './data-set-clients.types'
-import type { RawRecord } from './dataflow-writes.types'
 import type { ReadAttributeParams } from '@/v2019C1/helpers'
+import type { AnyRawRecord } from '@dialecte/core'
 
 /**
  * The names of the IEDs receiving a data set, in any of the views given (before and after a transaction, say): the
@@ -34,9 +34,9 @@ export function allClientsOwn(params: {
 
 function clientsInView(params: {
 	view: DataSetClientsView
-	dataSet: RawRecord
+	dataSet: AnyRawRecord
 	name: string | undefined
-	logControls: readonly RawRecord[]
+	logControls: readonly AnyRawRecord[]
 }): string[] {
 	const { view, dataSet, name, logControls } = params
 	const { iedSection, extRefsByControlBlock } = view
