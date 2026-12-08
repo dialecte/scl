@@ -1,3 +1,5 @@
+import { CONF_REV_CONTROL_TAG_NAMES } from './bump-data-set-conf-revs.constants'
+
 import { SCL_DIALECTE_CONFIG } from '@/v2019C1/config'
 
 /** The common step for control configuration revision changes. */
@@ -8,7 +10,7 @@ export const CONF_REV_STEP = 10_000
  * required on a report control, optional on a GOOSE and a sampled value control.
  */
 export const CONF_REV_REQUIRED: ReadonlyMap<string, boolean> = new Map(
-	(['ReportControl', 'GSEControl', 'SampledValueControl'] as const).map((tagName) => {
+	CONF_REV_CONTROL_TAG_NAMES.map((tagName) => {
 		const details: object = SCL_DIALECTE_CONFIG.definition[tagName].attributes.details.confRev
 		return [tagName, 'required' in details && details.required === true]
 	}),

@@ -32,8 +32,9 @@ export type ExtractWarning =
 	| {
 			/**
 			 * An affected control whose `confRev` the extraction does not raise: a stated value that is no unsigned 32-bit number
-			 * (`invalid`) or that 10000 would take past the limit (`overflow`). One stating no `confRev` has nothing to raise
-			 * and gets no warning. The copy keeps it as the source holds it.
+			 * (`invalid`) or that 10000 would take past the limit (`overflow`). A GOOSE or sampled value control stating no
+			 * `confRev` (optional there) has nothing to raise and gets no warning; a report control stating none (required
+			 * there) is `invalid`, `value` empty. The copy keeps it as the source holds it.
 			 */
 			code: 'conf-rev-not-raised'
 			reference: Scl.Ref<'ReportControl' | 'GSEControl' | 'SampledValueControl'>
