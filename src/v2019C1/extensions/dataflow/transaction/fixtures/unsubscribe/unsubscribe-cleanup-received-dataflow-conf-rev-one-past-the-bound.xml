@@ -1,0 +1,56 @@
+<!-- The received dataflow cleanup fixture where g-own (gcb-own) holds confRev 4294957296: a raise by 10000 would pass the greatest unsigned int. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="importer" uuid="3f1c2a6e-8b4d-4e2a-9c71-5d0e6f7a8b90"/>
+	<IED name="X" engRight="dataflow" owner="exporter" dev:db-id="ied-x">
+		<Services><ConfDataSet max="7" maxAttributes="3" modify="true"/><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+				<DataSet name="DS_OWN" dev:db-id="ds-own"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-own-a"/><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Str" daName="general" fc="ST" dev:db-id="fcda-own-b"/></DataSet><DataSet name="DS_REG" dev:db-id="ds-reg"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-reg-a"/><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Str" daName="general" fc="ST" dev:db-id="fcda-reg-b"/></DataSet><DataSet name="DS_ALL" dev:db-id="ds-all"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-all-a"/><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Str" daName="general" fc="ST" dev:db-id="fcda-all-b"/></DataSet><DataSet name="DS_MIXED" dev:db-id="ds-mixed"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-mixed-a"/><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Str" daName="general" fc="ST" dev:db-id="fcda-mixed-b"/></DataSet><DataSet name="DS_GHOST" dev:db-id="ds-ghost"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-ghost-a"/><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Str" daName="general" fc="ST" dev:db-id="fcda-ghost-b"/></DataSet><DataSet name="DS_LOG" dev:db-id="ds-log"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-log-a"/><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Str" daName="general" fc="ST" dev:db-id="fcda-log-b"/></DataSet><LogControl name="lcX" datSet="DS_LOG" logName="Log1" dev:db-id="lc-x"/><Log name="Log1"/><GSEControl name="gOwn" appID="own" confRev="4294957296" datSet="DS_OWN" dev:db-id="gcb-own"></GSEControl><GSEControl name="gReg" appID="reg" confRev="1" datSet="DS_REG" dev:db-id="gcb-reg"><IEDName apRef="AP1" dev:db-id="iedname-reg-s">S</IEDName><IEDName apRef="AP1" dev:db-id="iedname-reg-s2">S2</IEDName></GSEControl><GSEControl name="gAll" appID="all" confRev="1" datSet="DS_ALL" dev:db-id="gcb-all"><IEDName apRef="AP1" dev:db-id="iedname-all-s">S</IEDName></GSEControl><GSEControl name="gMixed" appID="mixed" confRev="1" datSet="DS_MIXED" dev:db-id="gcb-mixed"></GSEControl><GSEControl name="gGhost" appID="ghost" confRev="1" datSet="DS_GHOST" dev:db-id="gcb-ghost"><IEDName apRef="AP1" dev:db-id="iedname-ghost-z">Z</IEDName></GSEControl><GSEControl name="gLog" appID="log" confRev="1" datSet="DS_LOG" dev:db-id="gcb-log"></GSEControl>
+			</LN0>
+			<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/>
+		</LDevice></Server></AccessPoint>
+	</IED>
+	<IED name="X2" engRight="dataflow" owner="exporter" dev:db-id="ied-x2">
+		<Services><ConfDataSet max="7" maxAttributes="3" modify="false"/><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+				<DataSet name="DS_X2" dev:db-id="ds-x2"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-x2-a"/><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Str" daName="general" fc="ST" dev:db-id="fcda-x2-b"/></DataSet><GSEControl name="gX2" appID="x2" confRev="1" datSet="DS_X2" dev:db-id="gcb-x2"></GSEControl>
+			</LN0>
+			<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/>
+		</LDevice></Server></AccessPoint>
+	</IED>
+	<IED name="Y" engRight="dataflow" owner="importer" dev:db-id="ied-y">
+		<Services><ConfDataSet max="7" maxAttributes="3" modify="true"/><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
+		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+				<DataSet name="DS_Y" dev:db-id="ds-y"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-y-a"/><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Str" daName="general" fc="ST" dev:db-id="fcda-y-b"/></DataSet><GSEControl name="gY" appID="y" confRev="1" datSet="DS_Y" dev:db-id="gcb-y"></GSEControl>
+			</LN0>
+			<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/>
+		</LDevice></Server></AccessPoint>
+	</IED>
+	<IED name="F" engRight="fix" owner="exporter" dev:db-id="ied-f"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+		<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
+		<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T"><Inputs>
+			<ExtRef intAddr="mixed-b" iedName="X" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Str" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gMixed" dev:db-id="ext-f-mixed-b"/><ExtRef intAddr="x2-b" iedName="X2" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Str" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gX2" dev:db-id="ext-f-x2-b"/>
+		</Inputs></LN>
+	</LDevice></Server></AccessPoint></IED>
+	<IED name="S" owner="importer" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+		<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
+		<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T"><Inputs>
+			<ExtRef intAddr="own-a" iedName="X" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gOwn" dev:db-id="ext-s-own-a"/><ExtRef intAddr="reg-a" iedName="X" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gReg" dev:db-id="ext-s-reg-a"/><ExtRef intAddr="all-a" iedName="X" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gAll" dev:db-id="ext-s-all-a"/><ExtRef intAddr="all-b" iedName="X" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Str" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gAll" dev:db-id="ext-s-all-b"/><ExtRef intAddr="mixed-a" iedName="X" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gMixed" dev:db-id="ext-s-mixed-a"/><ExtRef intAddr="ghost-a" iedName="X" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gGhost" dev:db-id="ext-s-ghost-a"/><ExtRef intAddr="log-a" iedName="X" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gLog" dev:db-id="ext-s-log-a"/><ExtRef intAddr="x2-a" iedName="X2" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gX2" dev:db-id="ext-s-x2-a"/><ExtRef intAddr="y-a" iedName="Y" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gY" dev:db-id="ext-s-y-a"/>
+		</Inputs></LN>
+	</LDevice></Server></AccessPoint></IED>
+	<IED name="S2" dev:db-id="ied-s2"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
+		<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
+		<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T"><Inputs>
+			<ExtRef intAddr="own-b" iedName="X" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Str" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gOwn" dev:db-id="ext-s2-own-b"/><ExtRef intAddr="reg-b" iedName="X" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Str" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gReg" dev:db-id="ext-s2-reg-b"/><ExtRef intAddr="log-b" iedName="X" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Str" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gLog" dev:db-id="ext-s2-log-b"/><ExtRef intAddr="y-b" iedName="Y" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Str" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gY" dev:db-id="ext-s2-y-b"/>
+		</Inputs></LN>
+	</LDevice></Server></AccessPoint></IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="PTOC_T" lnClass="PTOC"><DO name="Op" type="ACT_T"/><DO name="Str" type="ACT_T"/></LNodeType>
+		<LNodeType id="GGIO_T" lnClass="GGIO"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="ACT_T" cdc="ACT"><DA name="general" fc="ST" bType="BOOLEAN"/></DOType>
+	</DataTypeTemplates>
+</SCL>

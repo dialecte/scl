@@ -1,5 +1,6 @@
 import { readExtRefsByControlBlock } from './ext-refs-by-control-block'
 import { readIedSection } from './ied-section'
+import { readProjectId } from './own-fix-ied'
 import { readProcessSection } from './process-section'
 import { readDataTypes } from './read-data-types'
 import { readUnusedDataSection } from './read-unused-data-section'
@@ -39,6 +40,7 @@ export function createDataflowContext(
 	let logicalNodeIndex: Promise<LogicalNodeIndex> | undefined
 	let supervisionIndex: Promise<SupervisionIndex> | undefined
 	let unusedDataSection: Promise<UnusedDataSection> | undefined
+	let projectId: Promise<string | undefined> | undefined
 
 	const context: DataflowContext = {
 		...createInfoContext(query),
@@ -54,6 +56,10 @@ export function createDataflowContext(
 		unusedDataSection() {
 			unusedDataSection ??= readUnusedDataSection(query)
 			return unusedDataSection
+		},
+		projectId() {
+			projectId ??= readProjectId(query)
+			return projectId
 		},
 		extRefsByControlBlock() {
 			extRefsByControlBlock ??= readExtRefsByControlBlock({ context })

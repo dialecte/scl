@@ -1,6 +1,7 @@
 import atTheBound from './fixtures/subscribe/subscribe-supervision-param-rev-at-the-bound.xml?raw'
 import onePast from './fixtures/subscribe/subscribe-supervision-param-rev-one-past-the-bound.xml?raw'
 import receivedOnePast from './fixtures/subscribe/subscribe-supervision-received-dataflow-ied-param-rev-one-past-the-bound.xml?raw'
+import receivedCleanupOnePast from './fixtures/unsubscribe/unsubscribe-cleanup-received-dataflow-conf-rev-one-past-the-bound.xml?raw'
 import cleanupAtBound from './fixtures/unsubscribe/unsubscribe-cleanup-rights-conf-rev-at-the-bound.xml?raw'
 import cleanupOnePast from './fixtures/unsubscribe/unsubscribe-cleanup-rights-conf-rev-one-past-the-bound.xml?raw'
 import unsubscribeOnePast from './fixtures/unsubscribe/unsubscribe-supervision-param-rev-one-past-the-bound.xml?raw'
@@ -184,6 +185,20 @@ describe('dataflow verbs - the confRev a cleanup raises at the bound of unsigned
 			expectedConfRevsNotRaised: ['cb-fixed 4294957296 overflow'],
 			expectedQueries: ['//default:GSEControl[@name="g-fixed"][@confRev="4294957296"]'],
 		},
+		// X, received with the dataflow right, sends DS_OWN read only by this project's S and S2; gOwn states confRev
+		// 4294957296: S's entry goes, and the commit accepts it with the counter left as it is
+		"unsubscribe with cleanup, a received dataflow IED's gOwn at 4294957296 → the entry goes, the counter left, listed as overflow":
+			{
+				sourceXml: receivedCleanupOnePast,
+				extRef: 'ext-s-own-a',
+				expectedRaised: [],
+				expectedNotRaised: [],
+				expectedConfRevsNotRaised: ['gcb-own 4294957296 overflow'],
+				expectedQueries: [
+					'//default:GSEControl[@name="gOwn"][@confRev="4294957296"]',
+					'//default:DataSet[@name="DS_OWN"][count(default:FCDA)=1]/default:FCDA[@doName="Str"]',
+				],
+			},
 	}
 
 	runSclTestCases.withExport({ testCases, act: actCleanup })

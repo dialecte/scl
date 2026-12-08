@@ -1,6 +1,7 @@
 import { TUPLE_REFERENCE_PAIRS } from '@/v2019C1/constants/reference-pairs'
 import { TUPLE_ROLES } from '@/v2019C1/extensions/reference/query/ied-tuple/ied-tuple.constants'
 import {
+	DATA_SET_CLIENT_OF_OTHER_PROJECT_REASON,
 	DATAFLOW_IED_REASON,
 	FIXED_IED_REASON,
 } from '@/v2019C1/hooks/shared/fixed-ied-writes.constants'
@@ -39,6 +40,7 @@ export const KEPT_CLEANUP_REASONS = [
 	'not-modifiable',
 	FIXED_IED_REASON,
 	DATAFLOW_IED_REASON,
+	DATA_SET_CLIENT_OF_OTHER_PROJECT_REASON,
 	'used',
 ] as const
 

@@ -13,26 +13,55 @@ import {
 import { CONF_REV_CONTROL_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.constants'
 import { readAttribute, readAttributes } from '@/v2019C1/helpers'
 import {
+	DATA_SET_CLIENT_OF_OTHER_PROJECT_REASON,
 	DATAFLOW_IED_REASON,
 	FIXED_IED_REASON,
 } from '@/v2019C1/hooks/shared/fixed-ied-writes.constants'
+import { isReceivedDataflowIed } from '@/v2019C1/hooks/shared/received-dataflow-ieds'
 
 import type {
 	CleanupCapabilities,
 	DataCleanupCapability,
 	DataCleanupCapabilityParams,
+	DataflowRightOfNode,
+	ReceivedDataflowRights,
 	ServiceEntry,
 	ServiceHolder,
 } from './data-cleanup-capability.types'
 import type { ControlBlockNode, IedNode } from './ied-section.types'
 import type { AnyRawRecord } from '@dialecte/core'
 
-/** Whether an IED's capabilities and engineering right allow cleanup of a data set entry, data set or control block. */
+/**
+ * Whether an IED's capabilities and engineering right allow cleanup of a data set entry, data set or control block. An
+ * IED with the `fix` right keeps everything; one with the `dataflow` right keeps its control blocks, and its data sets
+ * too unless it was received from another project and `receivedDataflow` is given: then a data set and its entries may
+ * change, past the checks of its Services, only when every client of the data set is this project's.
+ */
 export function dataCleanupCapability(params: DataCleanupCapabilityParams): DataCleanupCapability {
-	const { node, unusedData } = params
+	const { node, unusedData, receivedDataflow } = params
 	if (isFixed({ ancestry: node.ancestry })) return FIXED_IED_REASON
-	if (isReceivedForDataflow({ ancestry: node.ancestry })) return DATAFLOW_IED_REASON
-	if (isControlBlockNode(node)) return controlBlockCapability({ node, unusedData })
+	const received = dataflowRightOf({ ancestry: node.ancestry, receivedDataflow })
+	if (received === 'kept') return DATAFLOW_IED_REASON
+	if (isControlBlockNode(node)) {
+		return received === 'received'
+			? DATAFLOW_IED_REASON
+			: controlBlockCapability({ node, unusedData })
+	}
+	const capability = dataSetChangeCapability({ node, unusedData, senders: params.senders })
+	if (capability !== 'modifiable' || received === 'none' || !receivedDataflow) return capability
+	const dataSet = node.ref.tagName === 'DataSet' ? node.record : node.ancestry.at(-1)
+	return receivedDataflow.allClientsOwnByDataSet.get(dataSet?.id ?? '') === true
+		? 'modifiable'
+		: DATA_SET_CLIENT_OF_OTHER_PROJECT_REASON
+}
+
+/** A data set's or entry's capability under its Services and, for a data set, the settings of its senders. */
+function dataSetChangeCapability(params: {
+	node: IedNode<'FCDA'> | IedNode<'DataSet'>
+	unusedData: CleanupCapabilities
+	senders: readonly ControlBlockNode[] | undefined
+}): DataCleanupCapability {
+	const { node, unusedData } = params
 	const capability = dataSetCapability({ node, unusedData })
 	if (capability !== 'modifiable' || node.ref.tagName === 'FCDA') return capability
 	for (const sender of params.senders ?? []) {
@@ -46,13 +75,25 @@ function isControlBlockNode(node: DataCleanupCapabilityParams['node']): node is 
 	return CONF_REV_CONTROL_TAGS.has(node.ref.tagName)
 }
 
-/** Whether the IED has the dataflow right: its publisher data is kept. */
-function isReceivedForDataflow(params: { ancestry: readonly AnyRawRecord[] }): boolean {
-	const ied = params.ancestry.find((record) => record.tagName === 'IED')
-	return (
-		ied !== undefined &&
-		readAttribute({ record: ied, name: ENGINEERING_RIGHT_ATTRIBUTE }) === DATAFLOW_ENGINEERING_RIGHT
+/**
+ * The `dataflow` right of the IED holding a node: `none` without it; `received` when another project's IED it is and the
+ * rule of its data sets is known (`receivedDataflow`); `kept` otherwise (this project's own, or no rule given): its
+ * publisher data stays.
+ */
+function dataflowRightOf(params: {
+	ancestry: readonly AnyRawRecord[]
+	receivedDataflow: ReceivedDataflowRights | undefined
+}): DataflowRightOfNode {
+	const { ancestry, receivedDataflow } = params
+	const ied = ancestry.find((record) => record.tagName === 'IED')
+	if (
+		ied === undefined ||
+		readAttribute({ record: ied, name: ENGINEERING_RIGHT_ATTRIBUTE }) !== DATAFLOW_ENGINEERING_RIGHT
 	)
+		return 'none'
+	return receivedDataflow && isReceivedDataflowIed({ ied, projectId: receivedDataflow.projectId })
+		? 'received'
+		: 'kept'
 }
 
 /**

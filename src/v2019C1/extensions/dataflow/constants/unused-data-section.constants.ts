@@ -13,7 +13,12 @@ export const UNUSED_DATA_SECTION_SELECT = {
 		Services: SERVICES_SELECT,
 		AccessPoint: {
 			Services: SERVICES_SELECT,
-			Server: { LDevice: { LN0: { DataSet: { FCDA: true } }, LN: { DataSet: { FCDA: true } } } },
+			Server: {
+				LDevice: {
+					LN0: { DataSet: { FCDA: true }, LogControl: true },
+					LN: { DataSet: { FCDA: true }, LogControl: true },
+				},
+			},
 		},
 	},
 } satisfies TreeSelect<Config, 'SCL'>
