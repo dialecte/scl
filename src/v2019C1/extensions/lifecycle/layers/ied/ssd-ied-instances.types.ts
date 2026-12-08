@@ -38,7 +38,7 @@ export type IedChangesNotApplied = {
 	instance: AnyRefOrRecord
 	/** The real IEDs of the project implementing what the template ties to the IED (a replaced S-IED's). */
 	implementedBy: AnyRefOrRecord[]
-	/** What the update would have changed in it: each changed node of its diff, the template's when added. */
+	/** What the template would have changed in it: each change of its diff, the template's element when added, never an element the project added (one the engine cannot trace to the template is the project's). */
 	changes: ReportedElement[]
 }
 

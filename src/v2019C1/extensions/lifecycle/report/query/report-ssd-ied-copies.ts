@@ -109,9 +109,13 @@ function changesNotApplied(params: ChangesNotAppliedParams): ReportWarning {
 	}
 }
 
-/** What an instance changes: the primary of each group, the template's element when it adds it, the project's otherwise. */
+/**
+ * What the template changes in a copy: the primary of each group, the template's element when it adds it, the
+ * project's otherwise. An element the project added (`target-only`) is its own, never a change of the template.
+ */
 function changesOf(reportInstance: ReportInstance): ReportedElement[] {
-	return reportInstance.groups.flatMap(function changeOf(group): ReportedElement[] {
+	return reportInstance.groups.flatMap(function templateChangeOf(group): ReportedElement[] {
+		if (group.change === 'target-only') return []
 		const { primary } = group
 		const ref = primary.change === 'added' ? primary.sourceRef : primary.instanceRef
 		return ref ? [{ tagName: primary.tagName, id: ref.id }] : []
