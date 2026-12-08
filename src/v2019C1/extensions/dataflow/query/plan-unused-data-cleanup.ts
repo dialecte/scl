@@ -14,7 +14,7 @@ import type { ControlBlockNode, IedNode, IedSection } from './ied-section.types'
 import type { SubscriptionBookkeeping } from './plan-subscription-bookkeeping.types'
 import type {
 	ConfRevChange,
-	ConfRevNotRaised,
+	CleanupConfRevNotRaised,
 	PlanUnusedDataCleanupParams,
 	UnusedDataCleanupPlan,
 } from './plan-unused-data-cleanup.types'
@@ -266,11 +266,11 @@ function planConfRevs(params: {
 	removedDataSets: ReadonlySet<string>
 	removedFcdas: ReadonlySet<string>
 	deletedControlBlocks: ReadonlySet<string>
-}): { changes: ConfRevChange[]; notRaised: ConfRevNotRaised[] } {
+}): { changes: ConfRevChange[]; notRaised: CleanupConfRevNotRaised[] } {
 	const { sectionControlBlocks, dataSets, removedDataSets, removedFcdas, deletedControlBlocks } =
 		params
 	const changes = new Map<string, ConfRevChange>()
-	const notRaised = new Map<string, ConfRevNotRaised>()
+	const notRaised = new Map<string, CleanupConfRevNotRaised>()
 	for (const dataSet of dataSets) {
 		const structureChanged =
 			removedDataSets.has(dataSet.record.id) ||

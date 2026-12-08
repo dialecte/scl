@@ -17,7 +17,7 @@ export type ConfRevChange = {
 }
 
 /** A control block whose `confRev` the cleanup cannot raise: no unsigned 32-bit number, or 10000 past its limit. */
-export type ConfRevNotRaised = {
+export type CleanupConfRevNotRaised = {
 	controlBlock: ControlBlockNode
 	value: string
 	refusal: RevisionRefusal
@@ -29,6 +29,6 @@ export type UnusedDataCleanupPlan = {
 	controlBlocks: ControlBlockNode[]
 	confRevs: ConfRevChange[]
 	/** The control blocks whose counter the cleanup leaves as it is. */
-	confRevsNotRaised: ConfRevNotRaised[]
+	confRevsNotRaised: CleanupConfRevNotRaised[]
 	kept: KeptCleanup[]
 }
