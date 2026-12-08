@@ -16,14 +16,28 @@ export async function writeSupervision(
 	params: WriteSupervisionParams,
 ): Promise<SubscribeSupervisions> {
 	const { tx, context, plan } = params
-	if (plan.kind === 'none') return { assigned: [], leftToImplement: [], paramRevs: [] }
-	if (plan.kind === 'left') return { assigned: [], leftToImplement: [plan.left], paramRevs: [] }
+	if (plan.kind === 'none') {
+		return { assigned: [], leftToImplement: [], paramRevs: [], paramRevsNotRaised: [] }
+	}
+	if (plan.kind === 'left') {
+		return {
+			assigned: [],
+			leftToImplement: [plan.left],
+			paramRevs: [],
+			paramRevsNotRaised: [],
+		}
+	}
 	const { free, reference } = plan
 	const dai = await referenceHolder({ tx, plan })
 	if (free.emptyVal) await tx.any.update(free.emptyVal, { value: reference })
 	else await tx.any.addChild(dai, { tagName: 'Val', attributes: {}, value: reference })
-	const paramRevs = await raiseParamRevs({ tx, context, logicalNodes: [free.node] })
-	return { assigned: [dai], leftToImplement: [], paramRevs }
+	const { raised, notRaised } = await raiseParamRevs({ tx, context, logicalNodes: [free.node] })
+	return {
+		assigned: [dai],
+		leftToImplement: [],
+		paramRevs: raised,
+		paramRevsNotRaised: notRaised,
+	}
 }
 
 /** The `setSrcRef` data attribute instance of the free node, created with its data object when the node lacks them. */

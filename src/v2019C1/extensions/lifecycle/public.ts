@@ -17,6 +17,8 @@ export type {
 	KeptAttributeReason,
 	OutsideReference,
 	RemovalSideEffect,
+	RevisionNotRaised,
+	ConfRevNotRaised,
 	TextChange,
 	ReportedElement,
 	ReportTarget,

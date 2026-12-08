@@ -348,6 +348,7 @@ export async function diff(params: {
 		typeComparison,
 		reads: params.reads,
 		guard: params.guard,
+		listsUnraised: true,
 	})
 	const grouped = groupDeletedDataReferrers({ root, scopePrefix: instanceTree.id, referrers })
 	// a move into an added parent waits for it, a removal of what a moved element sits in waits for the move

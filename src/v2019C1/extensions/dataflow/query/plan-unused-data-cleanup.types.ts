@@ -2,6 +2,7 @@ import type { KeptCleanup } from '../transaction/unsubscribe.types'
 import type { DataflowContext } from './dataflow-context.types'
 import type { ControlBlockNode, IedNode } from './ied-section.types'
 import type { SubscriptionBookkeeping } from './plan-subscription-bookkeeping.types'
+import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
 
 export type PlanUnusedDataCleanupParams = {
 	context: DataflowContext
@@ -15,10 +16,19 @@ export type ConfRevChange = {
 	to: string
 }
 
+/** A control block whose `confRev` the cleanup cannot raise: no unsigned 32-bit number, or 10000 past its limit. */
+export type CleanupConfRevNotRaised = {
+	controlBlock: ControlBlockNode
+	value: string
+	refusal: RevisionRefusal
+}
+
 export type UnusedDataCleanupPlan = {
 	fcdas: IedNode<'FCDA'>[]
 	dataSets: IedNode<'DataSet'>[]
 	controlBlocks: ControlBlockNode[]
 	confRevs: ConfRevChange[]
+	/** The control blocks whose counter the cleanup leaves as it is. */
+	confRevsNotRaised: CleanupConfRevNotRaised[]
 	kept: KeptCleanup[]
 }

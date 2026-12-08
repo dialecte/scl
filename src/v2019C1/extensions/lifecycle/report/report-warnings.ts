@@ -43,6 +43,11 @@ export function collectReportWarnings(report: DiffReport): ReportWarning[] {
 				notRaisedWarnings(node).map((warning) => [warning.reference.id ?? '', warning] as const),
 			),
 		),
+		...firstOfEach(
+			visits.flatMap(({ node }) =>
+				revisionWarnings(node).map((warning) => [warning.reference.id ?? '', warning] as const),
+			),
+		),
 		...firstOfEach(visits.flatMap(({ node }) => dataSetWarnings(node))),
 		...notPlaced,
 		...referencesNotPlacedOf(report),
@@ -246,6 +251,27 @@ function referencesNotPlacedOf(report: DiffReport): ReportWarning[] {
 		}
 	}
 	return [...referencesNotPlaced.values()]
+}
+
+/**
+ * The name plate revision this node's `Val` is that the update does not raise, as a warning: `reference` the project's
+ * `Val`, `value` the one the raise starts from (the greater of the project's and the file's).
+ */
+function revisionWarnings(
+	node: DiffNode,
+): Extract<ReportWarning, { code: 'revision-not-raised' }>[] {
+	const { revisionNotRaised, sourceRef, instanceRef } = node
+	const reference = instanceRef ?? sourceRef
+	if (!revisionNotRaised || !reference) return []
+	return [
+		{
+			code: 'revision-not-raised',
+			reference,
+			attribute: revisionNotRaised.revision,
+			value: revisionNotRaised.value,
+			refusal: revisionNotRaised.refusal,
+		},
+	]
 }
 
 /** The control blocks a data set change on this node cannot raise, as warnings. */

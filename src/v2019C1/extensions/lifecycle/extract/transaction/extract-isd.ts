@@ -27,6 +27,7 @@ import { readLinkedSections } from '@/v2019C1/extensions/lifecycle/linked-sectio
 import { deep } from '@/v2019C1/extensions/lifecycle/transplant/transaction/deep'
 import { writeProvenance } from '@/v2019C1/extensions/reference/transaction/write-provenance'
 
+import type { ExtractWarning } from './extract.types'
 import type { IedExport, IedExtractResult, IsdExtractParams } from './ied.types'
 import type { TemplateIdentityParams } from './template-identity.types'
 import type { Config, Scl } from '@/v2019C1/config'
@@ -34,6 +35,7 @@ import type {
 	EnterPhase,
 	IedExtractProgressPhaseKey,
 } from '@/v2019C1/extensions/lifecycle/cross-cutting/progress-phases.types'
+import type { SupervisionDependencyPlan } from '@/v2019C1/extensions/lifecycle/layers/ied/supervision-dependencies.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -104,7 +106,11 @@ async function extractIsdInPhases(
 	enter('write')
 	await writeIedExport(tx, { params, iedName, read })
 	return {
-		warnings: [...read.selection.warnings, ...read.process.warnings],
+		warnings: [
+			...read.selection.warnings,
+			...read.process.warnings,
+			...confRevNotRaisedWarnings(read.supervisionDependencies),
+		],
 		fileName: `${isdFileName({ kind: params.kind, iedName })}${ISD_FILE_EXTENSION}`,
 		senders: [],
 	}
@@ -278,7 +284,13 @@ async function finishIedExport(
 		})
 	}
 	await applySupervisionDependencies(tx, {
-		plan: supervisionDependencies,
+		// a control whose counter stays and whose data set stays has nothing to write
+		plan: {
+			...supervisionDependencies,
+			consumers: supervisionDependencies.consumers.filter(
+				({ attributes }) => Object.keys(attributes).length > 0,
+			),
+		},
 		cloneMappings: [...params.cloneMappings],
 	})
 	if (labels === false) await removeLabels(tx)
@@ -294,4 +306,12 @@ async function finishIedExport(
 /** The file name of an ISD: `ISD_` and the IED's name, or the template's IED name for a template. */
 function isdFileName(params: { kind: IsdExtractParams['kind']; iedName: string }): string {
 	return `ISD_${params.kind === 'template' ? TEMPLATE_ISD_IED_NAME : params.iedName}`
+}
+
+/** The affected controls whose counter the extraction leaves as it is, as warnings. */
+function confRevNotRaisedWarnings(plan: SupervisionDependencyPlan): ExtractWarning[] {
+	return plan.consumers.flatMap(function warnOf({ source, notRaised }): ExtractWarning[] {
+		if (!notRaised || source.tagName === 'LogControl') return []
+		return [{ code: 'conf-rev-not-raised', reference: source, ...notRaised }]
+	})
 }

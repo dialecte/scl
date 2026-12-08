@@ -16,8 +16,11 @@ import {
 	collectEmptiedAbove,
 	readSubtreeRecords,
 } from '@/v2019C1/hooks/before-delete'
-import { DATA_SET_TAG } from '@/v2019C1/hooks/before-delete/orphaned-refs.constants'
-import { dataSetRemovalsOf } from '@/v2019C1/hooks/shared/data-set-entry'
+import {
+	DATA_SET_ENTRY_TAG,
+	DATA_SET_TAG,
+} from '@/v2019C1/hooks/before-delete/orphaned-refs.constants'
+import { confRevChangesOf, dataSetRemovalsOf } from '@/v2019C1/hooks/shared/data-set-entry'
 import { DATA_SET_SENDER_TAGS } from '@/v2019C1/hooks/shared/data-set-entry.constants'
 import { FIXED_IED_REASON } from '@/v2019C1/hooks/shared/fixed-ied-writes.constants'
 
@@ -139,6 +142,9 @@ async function readSideEffects(
 		dataSets: [...subtree, ...emptied, ...cascade.deleted].filter(
 			(record) => record.tagName === DATA_SET_TAG,
 		),
+		entries: [...subtree, ...cascade.deleted].filter(
+			(record) => record.tagName === DATA_SET_ENTRY_TAG,
+		),
 		gone: new Set([
 			...gone,
 			...emptied.map((record) => record.id),
@@ -149,19 +155,40 @@ async function readSideEffects(
 }
 
 /**
- * The control blocks sending a data set the removal deletes (removed, or left without an entry), outside what goes:
- * each loses its `datSet` at the commit, as `dataSetRemovalsOf` says, `cleared`. The logical nodes holding the data sets
- * and their control blocks read a level at a time.
+ * The control blocks sending a data set the removal changes, outside what goes. One sending a data set it deletes
+ * (removed, or left without an entry) loses its `datSet` at the commit, as `dataSetRemovalsOf` says: `cleared`. One
+ * sending a data set that stays and loses entries takes the common revision step at the commit
+ * (`confRevChangesOf`). Each of these whose `confRev` cannot be raised is also listed `conf-rev-not-raised`: the commit
+ * leaves it. The logical nodes holding the data sets and their control blocks read a level at a time.
  */
 async function readDataSetSenders(
 	query: Core.Query<Config>,
-	params: { dataSets: readonly Scl.RawRecord<Scl.ElementsOf>[]; gone: ReadonlySet<string> },
+	params: {
+		dataSets: readonly Scl.RawRecord<Scl.ElementsOf>[]
+		entries: readonly Scl.RawRecord<Scl.ElementsOf>[]
+		gone: ReadonlySet<string>
+	},
 ): Promise<RemovalSideEffect[]> {
-	const { dataSets, gone } = params
-	if (dataSets.length === 0) return []
+	const { dataSets, entries, gone } = params
+	const removedIds = new Set(dataSets.map((dataSet) => dataSet.id))
+	// a data set that stays and loses entries: the parents of the entries that go
+	const stayingRefs = [
+		...new Map(
+			entries.flatMap((entry) =>
+				entry.parent && !gone.has(entry.parent.id) && !removedIds.has(entry.parent.id)
+					? [[entry.parent.id, entry.parent]]
+					: [],
+			),
+		).values(),
+	] as Scl.Ref<Scl.ElementsOf>[]
+	const staying = (await query.getRecords(stayingRefs)).flatMap((record) =>
+		record ? [toRawRecord(record) as Scl.RawRecord<Scl.ElementsOf>] : [],
+	)
+	const changed = [...dataSets, ...staying]
+	if (changed.length === 0) return []
 	const holderRefs = [
 		...new Map(
-			dataSets.flatMap((dataSet) =>
+			changed.flatMap((dataSet) =>
 				dataSet.parent && !gone.has(dataSet.parent.id) ? [[dataSet.parent.id, dataSet.parent]] : [],
 			),
 		).values(),
@@ -175,15 +202,32 @@ async function readDataSetSenders(
 	const blocks = (await query.getRecords(blockRefs)).flatMap((record) =>
 		record ? [toRawRecord(record) as AnyRawRecord] : [],
 	)
-	return dataSets.flatMap((dataSet) =>
-		dataSetRemovalsOf({
-			dataSetName: readAttribute({ record: dataSet, name: 'name', defaults: 'none' }),
-			blocks: blocks.filter((block) => block.parent?.id === dataSet.parent?.id),
-		}).map(({ block }) => ({
-			element: { tagName: block.tagName, id: block.id },
-			effect: 'cleared' as const,
-		})),
+	function blocksOf(dataSet: Scl.RawRecord<Scl.ElementsOf>): AnyRawRecord[] {
+		return blocks.filter((block) => block.parent?.id === dataSet.parent?.id)
+	}
+	function nameOf(dataSet: Scl.RawRecord<Scl.ElementsOf>): string {
+		return readAttribute({ record: dataSet, name: 'name', defaults: 'none' })
+	}
+	const removals = dataSets.flatMap((dataSet) =>
+		dataSetRemovalsOf({ dataSetName: nameOf(dataSet), blocks: blocksOf(dataSet) }).flatMap(
+			({ block, refused }): RemovalSideEffect[] => {
+				const element = { tagName: block.tagName, id: block.id }
+				return [
+					{ element, effect: 'cleared' },
+					...(refused ? [{ element, effect: 'conf-rev-not-raised' as const }] : []),
+				]
+			},
+		),
 	)
+	const unraised = staying.flatMap((dataSet) =>
+		confRevChangesOf({ dataSetName: nameOf(dataSet), blocks: blocksOf(dataSet) }).refusals.map(
+			({ block }): RemovalSideEffect => ({
+				element: { tagName: block.tagName, id: block.id },
+				effect: 'conf-rev-not-raised',
+			}),
+		),
+	)
+	return [...removals, ...unraised]
 }
 
 /**

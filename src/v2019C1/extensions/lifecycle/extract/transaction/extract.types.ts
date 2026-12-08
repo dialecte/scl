@@ -2,6 +2,7 @@ import type { Scl } from '@/v2019C1/config'
 import type { FileStart } from '@/v2019C1/extensions/history/transaction/start-file.types'
 import type { BoundIedAssignment } from '@/v2019C1/extensions/lifecycle/ied/bound-ieds.types'
 import type { IedKind } from '@/v2019C1/extensions/lifecycle/ied/classify-ieds.types'
+import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
 import type { TargetStructure } from '@/v2019C1/extensions/lifecycle/transplant/transaction/structure.types'
 
 /** Whether the element extracted stays an instance of the template it was made from. */
@@ -28,6 +29,18 @@ export type ExtractOptions = {
  * not carried, a reference to an IED not carried, a satellite moved, renamed, or not placed.
  */
 export type ExtractWarning =
+	| {
+			/**
+			 * An affected control whose `confRev` the extraction does not raise: a stated value that is no unsigned 32-bit number
+			 * (`invalid`) or that 10000 would take past the limit (`overflow`). A GOOSE or sampled value control stating no
+			 * `confRev` (optional there) has nothing to raise and gets no warning; a report control stating none (required
+			 * there) is `invalid`, `value` empty. The copy keeps it as the source holds it.
+			 */
+			code: 'conf-rev-not-raised'
+			reference: Scl.Ref<'ReportControl' | 'GSEControl' | 'SampledValueControl'>
+			value: string
+			refusal: RevisionRefusal
+	  }
 	| {
 			/** An LNode of the IED implemented by a logical node the IED export leaves out (a supervision one): not written. */
 			code: 'process-lnode-left-out'

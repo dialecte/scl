@@ -1,5 +1,5 @@
 import { CONF_REV_CONTROL_TAGS } from './bump-data-set-conf-revs.constants'
-import { nextConfRev } from './conf-rev'
+import { nextConfRev, statedConfRev } from './conf-rev'
 import { CONF_REV_STEP } from './conf-rev.constants'
 
 import { toRef } from '@dialecte/core/helpers'
@@ -65,6 +65,9 @@ export async function readConfRevBumps(
 	const notRaised: ConfRevNotRaised[] = []
 	for (const block of instanceBlocks) {
 		if (readAttribute({ record: block, name: 'datSet', defaults: 'none' }) !== name) continue
+		// a block stating no counter where the definition makes `confRev` optional has nothing to raise
+		const stated = statedConfRev(block)
+		if ('absent' in stated) continue
 		const before = readAttribute({ record: block, name: 'confRev', defaults: 'none' })
 		const lineage = lineageOf({
 			block,
@@ -91,7 +94,11 @@ export async function readConfRevBumps(
 			isAbove({ revision: template.confRev, than: before })
 				? template.confRev
 				: before
-		const next = nextConfRev({ value: base, step: CONF_REV_STEP })
+		const next = nextConfRev({
+			stated: 'value' in stated ? { value: base } : stated,
+			step: CONF_REV_STEP,
+		})
+		if ('absent' in next) continue
 		if (!('next' in next)) {
 			notRaised.push({ controlBlock: toRef(block), value: before, refusal: next.refusal })
 			continue

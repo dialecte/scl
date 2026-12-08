@@ -88,7 +88,12 @@ function withRequiredDecisions(params: {
 			: undefined
 	if (!item) return { ...node, children }
 	if (item.effect.effect === 'cleared') return { ...itemNode(item), children }
-	return { ...node, children, requiresDecision: 'names-deleted-data' }
+	return {
+		...node,
+		children,
+		requiresDecision: 'names-deleted-data',
+		...(item.confRevNotRaised ? { confRevNotRaised: item.confRevNotRaised } : {}),
+	}
 }
 
 /** The project elements of the nodes marked as waiting for their deleted data. */
@@ -109,7 +114,8 @@ function itemNode(item: DeletedDataReferrer): DiffNode {
 		requiresDecision: 'names-deleted-data' as const,
 		children: [],
 	}
-	if (effect.effect === 'deleted') return { ...base, change: 'removed' }
+	const confRevNotRaised = item.confRevNotRaised ? { confRevNotRaised: item.confRevNotRaised } : {}
+	if (effect.effect === 'deleted') return { ...base, ...confRevNotRaised, change: 'removed' }
 	const attributeChanges = effect.attributes.flatMap((name): AttributeChange[] => {
 		const before = readAttribute({ record: referrer, name, defaults: 'none' })
 		return before ? [{ name, before }] : []

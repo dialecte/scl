@@ -210,6 +210,8 @@ describe('unlockLNode without subscriptions', () => {
 				controlBlocks: [],
 				paramRevs: [],
 				confRevs: [],
+				paramRevsNotRaised: [],
+				confRevsNotRaised: [],
 			})
 			return { assertOn: 'source' }
 		},

@@ -269,11 +269,12 @@ function referenceCandidates(params: {
 		}
 	}
 	const fromSideEffects = groups.flatMap((group) =>
-		(group.sideEffects ?? []).flatMap((sideEffect): Candidate[] =>
-			inside.has(sideEffect.element.id)
-				? []
-				: [{ element: sideEffect.element, effect: sideEffect.effect, groupId: group.id }],
-		),
+		(group.sideEffects ?? []).flatMap((sideEffect): Candidate[] => {
+			const { effect, element } = sideEffect
+			// a counter left as it is is no impact on the other IED: the removal preview tells it
+			if (effect === 'conf-rev-not-raised' || inside.has(element.id)) return []
+			return [{ element, effect, groupId: group.id }]
+		}),
 	)
 	const waiting = groups.flatMap((group): Candidate[] => {
 		const { instanceRef } = group.primary

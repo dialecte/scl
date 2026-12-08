@@ -2,25 +2,31 @@ import { PARAMETER_REVISION } from '../constants/supervision.constants'
 import { readTypeAttributeValues } from '../query/read-type-attribute-values'
 import { namedChildrenOfEach } from '../query/supervisions'
 
-import { raisedRevision } from '@/v2019C1/extensions/lifecycle/engine/revision-raises'
+import { raisePairedRevision } from '@/v2019C1/extensions/lifecycle/engine/revision-raises'
 
 import type { IedNode } from '../query/ied-section.types'
-import type { NamePlate, ParamRevChange, RaiseParamRevsParams } from './param-rev.types'
+import type {
+	NamePlate,
+	ParamRevChange,
+	ParamRevNotRaised,
+	RaiseParamRevsParams,
+	RaisedParamRevs,
+} from './param-rev.types'
 import type { Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 
-// dialecte-allow duplicate-read: those read the `confRev` of control blocks; this reads the `NamPlt` `paramRev` of logical nodes
 /**
  * Raises the parameter revision (`NamPlt` / `paramRev`) of the logical nodes given and of the `LN0` of each one's
  * logical device, once each, for a parameter value written or cleared in the configuration file: the revision the
- * update of an IED raises, by 10000 (`raisedRevision`). The revision is the one the logical node states: its instance's
+ * update of an IED raises, by 10000 (`raisePairedRevision`). The revision is the one the logical node states: its instance's
  * value, else the value its type gives (then the instance takes the data object, data attribute and value it lacks).
- * A logical node that states none, or one that is no whole number, is left as it is. One read per level whatever the
+ * A logical node that states none is left as it is; one whose revision is no `INT32`, or that 10000 takes past it, is
+ * not raised and listed (`notRaised`). One read per level whatever the
  * number of logical nodes, and one of the types and their values only when an instance states none.
  *
  * @internal
  */
-export async function raiseParamRevs(params: RaiseParamRevsParams): Promise<ParamRevChange[]> {
+export async function raiseParamRevs(params: RaiseParamRevsParams): Promise<RaisedParamRevs> {
 	const { tx, context, logicalNodes } = params
 	const { query } = context
 	const devices = new Set(logicalNodes.flatMap((node) => (node.ldevice ? [node.ldevice.id] : [])))
@@ -34,14 +40,24 @@ export async function raiseParamRevs(params: RaiseParamRevsParams): Promise<Para
 	const plates = await readNamePlates({ query, targets })
 	const typeValues = await readTypeValues({ query, plates: plates.filter(({ val }) => !val) })
 	const changes: ParamRevChange[] = []
+	const refused: ParamRevNotRaised[] = []
 	for (const plate of plates) {
 		const from = plate.val?.value ?? typeValues.get(plate.node.record.id)
-		const to = from === undefined ? undefined : raisedRevision({ file: from, project: from })
-		if (from === undefined || to === undefined) continue
-		const val = await writeRevision({ tx, plate, to })
-		changes.push({ val, from, to })
+		if (from === undefined) continue
+		const next = raisePairedRevision({ file: from, project: from })
+		if ('refusal' in next) {
+			refused.push({
+				logicalNode: plate.node.ref,
+				...(plate.val ? { val: { tagName: 'Val' as const, id: plate.val.id } } : {}),
+				value: next.value,
+				refusal: next.refusal,
+			})
+			continue
+		}
+		const val = await writeRevision({ tx, plate, to: next.next })
+		changes.push({ val, from, to: next.next })
 	}
-	return changes
+	return { raised: changes, notRaised: refused }
 }
 
 /** The name plate revision each logical node holds, in the order given: one read per level. */

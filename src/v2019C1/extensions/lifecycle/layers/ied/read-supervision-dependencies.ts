@@ -177,7 +177,7 @@ function planConsumer(params: {
 		return { source: { tagName, id: consumer.id }, attributes: { ...unlinked, logEna: 'false' } }
 	}
 	const source = { tagName, id: consumer.id }
-	const confRev = extractionConfRev({
+	const raised = extractionConfRev({
 		source,
 		value: readAttribute({
 			record: consumer,
@@ -186,5 +186,8 @@ function planConsumer(params: {
 			fullObject: true,
 		})?.value,
 	})
-	return { source, attributes: { ...unlinked, confRev } }
+	if ('absent' in raised) return { source, attributes: unlinked }
+	// a counter that cannot be raised stays as it is in the copy; the extraction says so
+	if ('notRaised' in raised) return { source, attributes: unlinked, notRaised: raised.notRaised }
+	return { source, attributes: { ...unlinked, confRev: raised.confRev } }
 }

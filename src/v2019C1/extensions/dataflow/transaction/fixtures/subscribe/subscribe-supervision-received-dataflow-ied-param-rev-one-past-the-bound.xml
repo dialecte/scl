@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The received dataflow IED fixture with the paramRev of X LLN0 and LGOS1 2147473648: a raise by 10000 passes INT32. -->
+<!-- This project is "importer". X (engRight dataflow) belongs to the project "exporter": received for dataflow
+     engineering. Its LLN0 and its LGOS1 hold a name plate (paramRev 1); LGOS1's setSrcRef holds no value; its input
+     ext-x-new is not bound. S names this project as its owner and publishes gcb-s. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="importer" dev:db-id="header"/>
+	<Communication><SubNetwork name="N" type="8-MMS"><ConnectedAP iedName="S" apName="AP1"><Address><P type="IP">10.0.0.1</P></Address><GSE ldInst="LD0" cbName="gcb-s"/></ConnectedAP><ConnectedAP iedName="X" apName="AP1"><Address><P type="IP">10.0.0.2</P></Address></ConnectedAP></SubNetwork></Communication>
+	<IED name="X" engRight="dataflow" owner="exporter" dev:db-id="ied-x">
+		<Services>
+			<ConfDataSet max="2" maxAttributes="3"/>
+			<GOOSE max="2"/>
+		</Services>
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD0" dev:db-id="ld-x">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-x">
+						<DOI name="NamPlt"><DAI name="paramRev"><Val dev:db-id="val-x-ln0-param-rev">2147473648</Val></DAI></DOI>
+						<Inputs dev:db-id="inputs-x">
+							<ExtRef iedName="S" ldInst="LD0" prefix="" lnClass="LLN0" doName="Beh" daName="stVal" intAddr="in0" dev:db-id="ext-x-new"/>
+						</Inputs>
+					</LN0>
+					<LN lnClass="LGOS" inst="1" prefix="" lnType="LGOS_T" dev:db-id="ln-x-lgos1">
+						<DOI name="NamPlt"><DAI name="paramRev"><Val dev:db-id="val-x-lgos1-param-rev">2147473648</Val></DAI></DOI>
+						<DOI name="GoCBRef"><DAI name="setSrcRef" dev:db-id="dai-x-lgos1"/></DOI>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="S" owner="importer" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"><DataSet name="DS_S"><FCDA ldInst="LD0" prefix="" lnClass="LLN0" doName="Beh" daName="stVal" fc="ST"/></DataSet><GSEControl name="gcb-s" appID="gcb-s" confRev="1" datSet="DS_S" dev:db-id="gcb-s"/></LN0></LDevice></Server></AccessPoint></IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/><DO name="NamPlt" type="LPL_T"/></LNodeType>
+		<LNodeType id="LGOS_T" lnClass="LGOS"><DO name="Beh" type="ENS_T"/><DO name="NamPlt" type="LPL_T"/><DO name="GoCBRef" type="ORG_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/><DA name="q" fc="ST" bType="Quality"/></DOType>
+		<DOType id="LPL_T" cdc="LPL"><DA name="paramRev" fc="ST" bType="INT32"/></DOType>
+		<DOType id="ORG_T" cdc="ORG"><DA name="setSrcRef" fc="SP" bType="ObjRef"/></DOType>
+	</DataTypeTemplates>
+</SCL>

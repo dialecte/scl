@@ -11,6 +11,7 @@ import type { RemovalBase } from './removal-base.types'
 import type { SupervisionFinding, SupervisionRefusal } from './supervision-admission.types'
 import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-key-taken.types'
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
+import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
 import type { IedOwnershipTaken } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership.types'
 import type { PlacementCutWarning } from '@/v2019C1/extensions/lifecycle/layers/ied/placement-references.types'
 import type {
@@ -51,6 +52,7 @@ export type KeptAttributeReason =
 	| 'system-setting'
 	| 'parameters-unchanged'
 	| 'revision-only-rises'
+	| 'revision-not-raised'
 	| 'supervision'
 
 /** A difference the update lists but does not apply: the project keeps `before`, the template says `after`. */
@@ -246,6 +248,8 @@ export type DiffNode = {
 	confRevBumps?: ConfRevBump[]
 	/** Present when a control block naming the data set cannot be raised (see `ConfRevNotRaised`): the report warns. */
 	confRevNotRaised?: ConfRevNotRaised[]
+	/** Present on the `Val` of a name plate revision the update does not raise (see `RevisionNotRaised`): the report warns. */
+	revisionNotRaised?: RevisionNotRaised
 	children: DiffNode[]
 	/** Present on a changed node of an IED update report: who owns the change, see `ChangeOwnership`. */
 	ownership?: ChangeOwnership
@@ -278,7 +282,14 @@ export type ConfRevBump = {
 export type ConfRevNotRaised = {
 	controlBlock: AnyRefOrRecord
 	value: string
-	refusal: 'invalid' | 'overflow'
+	refusal: RevisionRefusal
+}
+
+/** A name plate revision (`paramRev`, `valRev`) a change of parameters cannot raise: no `INT32`, or one the step takes past it. */
+export type RevisionNotRaised = {
+	revision: string
+	value: string
+	refusal: RevisionRefusal
 }
 
 /** An element's text, as the instance holds it (`before`) and as the template gives it (`after`). */
@@ -418,7 +429,11 @@ export type OtherIedImpact = {
  */
 export type RemovalSideEffect = {
 	element: { tagName: string; id: string }
-	effect: 'deleted' | 'cleared'
+	/**
+	 * `conf-rev-not-raised`: a control block that sends a data set the removal deletes keeps a `confRev` that cannot be
+	 * raised (no unsigned 32-bit number, or 10000 past its limit): the commit leaves it as it is. Listed beside its `cleared`.
+	 */
+	effect: 'deleted' | 'cleared' | 'conf-rev-not-raised'
 	kept?: GuardedIedReason
 }
 
@@ -677,7 +692,20 @@ export type ReportWarning =
 			/** The project's control block. */
 			reference: AnyRefOrRecord
 			value: string
-			refusal: 'invalid' | 'overflow'
+			refusal: RevisionRefusal
+	  }
+	| {
+			/**
+			 * A name plate revision (`paramRev` or `valRev`) of a logical node the update does not raise because the result
+			 * would pass `INT32` (`overflow`) or the value is no `INT32` (`invalid`): the project's value stays. Set it by hand.
+			 */
+			code: 'revision-not-raised'
+			/** The `Val` of the project's name plate revision. */
+			reference: AnyRefOrRecord
+			attribute: string
+			/** The value the raise starts from: the greater of the project's and the file's. */
+			value: string
+			refusal: RevisionRefusal
 	  }
 	| {
 			/**

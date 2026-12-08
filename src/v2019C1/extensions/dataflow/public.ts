@@ -42,4 +42,4 @@ export type {
 	SubscribeSupervisions,
 	SubscribeSupervisionWhy,
 } from './transaction/subscribe.types'
-export type { ParamRevChange } from './transaction/param-rev.types'
+export type { ParamRevChange, ParamRevNotRaised } from './transaction/param-rev.types'

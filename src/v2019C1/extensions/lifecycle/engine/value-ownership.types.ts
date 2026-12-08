@@ -2,6 +2,7 @@ import type { OwnershipPolicy } from './change-ownership.types'
 import type { DecisionRequiredReason, KeptTextChange, TextChange } from './diff.types'
 import type { SupervisionAdmission } from './supervision-admission.types'
 import type { ValueDefinition } from '@/v2019C1/extensions/data-model/query/read-value-types.types'
+import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
 
 /** A value of the template the project may set: the values its enumeration allows, when it has one. */
 export type SettableValue = { allowed?: ReadonlySet<string> }
@@ -13,7 +14,13 @@ export type HeldValue = { fc?: string; settable?: SettableValue }
  * What the update does to the name plate revision of a logical node, by the template's `Val` record id: `raise` writes
  * `to` (the project's, raised); `keep` leaves the project's, the parameters it counts being unchanged.
  */
-export type RevisionDecision = { kind: 'raise'; to: string } | { kind: 'keep' }
+export type RevisionDecision =
+	| { kind: 'raise'; to: string }
+	| { kind: 'keep' }
+	| ({ kind: 'refused'; revision: string } & RefusedRevision)
+
+/** Why a revision is not raised: `value` is no integer of its type (`invalid`) or `value` plus the step passes it (`overflow`). */
+export type RefusedRevision = { refusal: RevisionRefusal; value: string }
 
 /** What a value is held to, with the functional constraint of its data attribute. */
 export type HeldDefinition = ValueDefinition & { fc?: string }
@@ -50,6 +57,8 @@ export type TextComparison = {
 	keptTextChange?: KeptTextChange
 	takenOver?: true
 	requiresDecision?: DecisionRequiredReason
+	/** The name plate revision the update does not raise, with why: the report warns. */
+	revisionNotRaised?: { revision: string } & RefusedRevision
 }
 
 /** The values a consumer takes over in one subtree of the project: every one (`all`), or those of the elements `ids`. */

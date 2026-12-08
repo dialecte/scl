@@ -141,6 +141,28 @@ export function compareText(params: {
 	instanceNode: AnyTreeRecord
 	ownership: ValueOwnership
 }): TextComparison {
+	const revision = params.ownership.revisionRaises.get(params.sourceNode.id)
+	if (revision?.kind !== 'refused') return comparedText(params)
+	// a revision the update cannot raise stays the project's, whatever the file says: its text is kept, the report says
+	// it is not raised
+	const textChange = textChangeOf(params)
+	return {
+		...(textChange
+			? { keptTextChange: { ...textChange, reason: 'revision-not-raised' as const } }
+			: {}),
+		revisionNotRaised: {
+			revision: revision.revision,
+			refusal: revision.refusal,
+			value: revision.value,
+		},
+	}
+}
+
+function comparedText(params: {
+	sourceNode: AnyTreeRecord
+	instanceNode: AnyTreeRecord
+	ownership: ValueOwnership
+}): TextComparison {
 	const { sourceNode, instanceNode, ownership } = params
 	const textChange = textChangeOf({ sourceNode, instanceNode })
 	const revision = ownership.revisionRaises.get(sourceNode.id)

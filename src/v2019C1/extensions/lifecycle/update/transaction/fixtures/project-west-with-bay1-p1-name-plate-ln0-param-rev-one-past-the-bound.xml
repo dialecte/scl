@@ -1,4 +1,4 @@
-<!-- Project West: BAY1_P1 as placed from version 1, its LLN0 and XCBR name plates and the values the project set stated as the case names. The project states paramRev abc. -->
+<!-- Project West: BAY1_P1 as placed from version 1, its LLN0 and XCBR name plates and the values the project set stated as the case names. The project keeps limit 5 (SP) against 7, the version changes ceiling; its LLN0 paramRev 2147473648 (a raise takes it past INT32), its XCBR paramRev 1. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
 	<Header id="West" fileType="SCD" uuid="f0000000-0000-4000-8000-000000000101" version="1" revision="A"/>
 	<Communication>
@@ -24,11 +24,11 @@
 						<DataSet name="DS1" templateUuid="a1000000-0000-4000-8000-000000000005" uuid="b1000000-0000-4000-8000-000000000005">
 							<FCDA ldInst="LD0" prefix="Q0" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST" lnUuid="b1000000-0000-4000-8000-000000000007"/>
 						</DataSet>
-						<DOI name="NamPlt"><DAI name="paramRev"><Val>abc</Val></DAI><DAI name="valRev"><Val>1</Val></DAI></DOI>
+						<DOI name="NamPlt"><DAI name="paramRev"><Val>2147473648</Val></DAI><DAI name="valRev"><Val>1</Val></DAI></DOI>
 						<GSEControl name="gcb1" appID="gcb1" confRev="1" datSet="DS1" templateUuid="a1000000-0000-4000-8000-000000000006" uuid="b1000000-0000-4000-8000-000000000006"/>
 					</LN0>
 					<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="P1_XCBR" templateUuid="a1000000-0000-4000-8000-000000000007" uuid="b1000000-0000-4000-8000-000000000007">
-						<DOI name="NamPlt"><DAI name="paramRev"><Val>abc</Val></DAI><DAI name="valRev"><Val>1</Val></DAI></DOI>
+						<DOI name="NamPlt"><DAI name="paramRev"><Val>1</Val></DAI><DAI name="valRev"><Val>1</Val></DAI></DOI>
 						<DOI name="Pos">
 							<DAI name="setting"><Val>1</Val></DAI>
 							<DAI name="limit"><Val>5</Val></DAI>
