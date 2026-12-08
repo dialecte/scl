@@ -26,10 +26,15 @@ import type { AnyRefOrRecord } from '@dialecte/core'
 export async function of<GenericElement extends string = string>(
 	query: Core.Query<Config>,
 	refOrRecord: AnyRefOrRecord & { readonly tagName: GenericElement },
+	options?: InfoOptions,
+): Promise<ElementInfo<GenericElement>>
+export async function of(
+	query: Core.Query<Config>,
+	refOrRecord: AnyRefOrRecord,
 	options: InfoOptions = {},
-): Promise<ElementInfo<GenericElement>> {
+): Promise<ElementInfo> {
 	const record = await query.getRecord(refOrRecord as Scl.Ref<Scl.ElementsOf>)
 	const context = createInfoContext(query)
 	const [info] = await describeRecords({ query, records: [record], options, context })
-	return info as ElementInfo<GenericElement>
+	return info
 }

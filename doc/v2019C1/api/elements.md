@@ -80,7 +80,7 @@ flowchart TD
   classDef srv fill:#5b9bd5,stroke:#3a7cc0,color:#fff,rx:8
   classDef ln fill:#70ad47,stroke:#4e8830,color:#fff,rx:8
   classDef ctrl fill:#ed7d31,stroke:#c65d1a,color:#fff,rx:8
-  classDef data fill:#ffc000,stroke:#d4a000,color:#333,rx:8
+  classDef data fill:#ffc000,stroke:#d4a000,color:#333f,rx:8
   classDef io fill:#7f7f7f,stroke:#5a5a5a,color:#fff,rx:8
 
   IED:::root
@@ -134,7 +134,7 @@ flowchart TD
   classDef root fill:#4a6fa5,stroke:#2d4a7a,color:#fff,rx:8
   classDef net fill:#5b9bd5,stroke:#3a7cc0,color:#fff,rx:8
   classDef proto fill:#70ad47,stroke:#4e8830,color:#fff,rx:8
-  classDef addr fill:#ffc000,stroke:#d4a000,color:#333,rx:8
+  classDef addr fill:#ffc000,stroke:#d4a000,color:#333f,rx:8
 
   Communication:::root
   SubNetwork:::net
@@ -170,7 +170,7 @@ flowchart TD
   classDef root fill:#4a6fa5,stroke:#2d4a7a,color:#fff,rx:8
   classDef type fill:#5b9bd5,stroke:#3a7cc0,color:#fff,rx:8
   classDef member fill:#70ad47,stroke:#4e8830,color:#fff,rx:8
-  classDef leaf fill:#ffc000,stroke:#d4a000,color:#333,rx:8
+  classDef leaf fill:#ffc000,stroke:#d4a000,color:#333f,rx:8
 
   DataTypeTemplates:::root
   LNodeType:::type
