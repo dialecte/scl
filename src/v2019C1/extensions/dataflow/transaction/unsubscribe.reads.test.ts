@@ -1,3 +1,4 @@
+import unsubscribeCleanupOwner from './fixtures/unsubscribe/unsubscribe-cleanup-owner.xml?raw'
 import receivedDataflow from './fixtures/unsubscribe/unsubscribe-cleanup-received-dataflow.xml?raw'
 import unsubscribeReads2 from './fixtures/unsubscribe/unsubscribe-reads-2.xml?raw'
 import unsubscribeReads50 from './fixtures/unsubscribe/unsubscribe-reads-50.xml?raw'
@@ -79,27 +80,45 @@ describe('unsubscribe - a received dataflow cleanup reads the project once', () 
 					extRefs: testCase.extRefs.map((id) => ({ tagName: 'ExtRef' as const, id })),
 					cleanup: 'unused-data',
 				})
-				return counting.calls().filter((call) => call.method.startsWith('get')).length
+				const calls = counting.calls()
+				return {
+					gets: calls.filter((call) => call.method.startsWith('get')).length,
+					headers: calls.filter((call) => call.args[0] === 'Header').length,
+				}
 			})
-			await expect(reads).resolves.toBe(READS_OF_A_RECEIVED_DATAFLOW_CLEANUP)
+			await expect(reads).resolves.toEqual({
+				gets: READS_OF_A_RECEIVED_DATAFLOW_CLEANUP,
+				headers: 1,
+			})
 		},
 	})
 })
 
-// unsubscribe-reads-2.xml: its publishers hold no engineering right. A cleanup there judges no received dataflow IED.
+// A cleanup judges a received dataflow IED only when an IED in reach has the dataflow right and names an owner: else
+// the Header, which tells whose an owner is, is not read.
 describe('unsubscribe - a cleanup with no dataflow owner in reach reads no Header', () => {
-	const testCases: SclTest.TestCases<SclTest.BaseXmlTestCase> = {
-		// the first control block's ExtRef ended, its publisher a full IED
-		'one input on a full IED ended with cleanup → no Header read': { sourceXml: unsubscribeReads2 },
+	type TestCase = SclTest.BaseXmlTestCase & { extRef: string }
+
+	const testCases: SclTest.TestCases<TestCase> = {
+		// unsubscribe-reads-2.xml: the first control block's ExtRef ended, its publisher a full IED
+		'one input on a full IED ended with cleanup → no Header read': {
+			sourceXml: unsubscribeReads2,
+			extRef: 'ext-0-0',
+		},
+		// unsubscribe-cleanup-owner.xml: S's input on P-no-owner, which has the dataflow right and names no owner
+		'one input on a dataflow IED naming no owner ended with cleanup → no Header read': {
+			sourceXml: unsubscribeCleanupOwner,
+			extRef: 'ext-no-owner',
+		},
 	}
 
-	runSclTestCases.withoutExport({
+	runSclTestCases.withoutExport<TestCase>({
 		testCases,
-		act: async ({ source }) => {
+		act: async ({ source, testCase }) => {
 			const headerReads = source.transaction(async function countHeaderReads(tx) {
 				const counting = countDocumentQueryReads(tx)
 				await unsubscribe(counting.query, {
-					extRefs: [{ tagName: 'ExtRef', id: 'ext-0-0' }],
+					extRefs: [{ tagName: 'ExtRef', id: testCase.extRef }],
 					cleanup: 'unused-data',
 				})
 				return counting.calls().filter((call) => call.args[0] === 'Header').length

@@ -273,7 +273,7 @@ transaction:
   `setSrcRef` value naming it in the subscriber's LGOS / LSVS is cleared (its `Val` removed); the logical node stays.
   The `paramRev` of the name plate of that logical node and of the `LN0` of its logical device is raised by 10000 for
   the value cleared (a parameter changed in the file), once per call (`paramRevs` in the result; one whose revision is no `INT32`, or that 10000 takes past `2147483647`, is not raised, left as it is and listed in `paramRevsNotRaised` with `logicalNode`, `val` when stated, `value` and `refusal: 'invalid' | 'overflow'`); the commit-time
-  bookkeeping below clears the supervision values too, as its own paragraph tells.
+  bookkeeping below clears them too.
   The same bookkeeping runs at commit for inputs ended or control blocks deleted by any transaction, not only for
   `unsubscribe`. Bookkeeping already staged by the verb or the delete cascade is not written twice.
   Its own `subscriptionBookkeeping` commit step runs after binding normalization and before UUID-reference validation,
