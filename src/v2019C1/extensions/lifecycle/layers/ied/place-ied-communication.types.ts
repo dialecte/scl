@@ -1,5 +1,6 @@
 import type { IedCommunicationDescription } from './read-ied-communication.types'
 import type { Config, Scl } from '@/v2019C1/config'
+import type { CopySource } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
@@ -20,6 +21,11 @@ export type IedCommunicationParams = {
 	iedName?: string
 	/** The IED's slice of the source Communication, when the caller read it with others'; absent: read here. */
 	description?: IedCommunicationDescription
+	/**
+	 * The IED is copied from this source: its connections are new ones, never the project's of the same access point.
+	 * Absent: the IED is placed from a file.
+	 */
+	copySource?: CopySource
 }
 
 export type ReadCommunicationOfParams = {

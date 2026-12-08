@@ -1,12 +1,21 @@
 import type { Config, Scl } from '@/v2019C1/config'
-import type { Resolution } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { IedCollisions, Resolution } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type * as Core from '@dialecte/core'
+
+/** The copy of an IED: the IED, the project root it lands under, what to do when its name is taken. */
+export type IedCopyCase = {
+	verb: 'ied'
+	ref: Scl.Ref<'IED'>
+	anchor: Scl.Ref<'SCL'>
+	collisions?: IedCollisions
+}
 
 /** A copy inside one document: the verb, the element copied and the parent it is pasted under, by record id. */
 export type CopyCase =
 	| { verb: 'fsd'; ref: Scl.Ref<'Function' | 'SubFunction'>; anchor: Scl.Ref<Scl.ElementsOf> }
 	| { verb: 'asd'; ref: Scl.Ref<'Application'>; anchor: Scl.Ref<Scl.ElementsOf> }
+	| IedCopyCase
 
 export type CopyParams = {
 	/** The document the element is copied in: the source and the target of the copy. */

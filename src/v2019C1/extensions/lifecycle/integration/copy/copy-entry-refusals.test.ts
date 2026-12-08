@@ -58,7 +58,7 @@ const BAY_B2 = ref('Bay', 'b2')
 const NOT_A_COPY = { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'scenario', value: 'copy' } }
 
 // What a copy cannot do yet is refused at its entry, by the report and by the apply alike, before anything is read or
-// written: another verb than fsd and asd, a root other than a Function or an Application, an
+// written: another verb than fsd, asd and ied, a root other than a Function, a SubFunction, an Application or an IED, an
 // application merged onto the functions it composes.
 describe('copy - refused at its entry', () => {
 	const testCases: SclTest.TestCases<RefusedCase> = {
@@ -71,18 +71,6 @@ describe('copy - refused at its entry', () => {
 					sourceQuery: query,
 					ref: ref('Bay', 'b1'),
 					anchor: ref('VoltageLevel', 'vl1'),
-				}),
-			expected: NOT_A_COPY,
-		},
-		// an untyped caller: the type refuses a copy on ied
-		'P1 copied with the ied verb → OPTION_NOT_AVAILABLE': {
-			sourceXml: functionXml,
-			target: ({ query }) =>
-				copyOf({
-					verb: 'ied',
-					sourceQuery: query,
-					ref: ref('IED', 'p1'),
-					anchor: ref('SCL', 'project'),
 				}),
 			expected: NOT_A_COPY,
 		},
@@ -165,6 +153,7 @@ describe('copy - refused at its entry', () => {
 // A SubFunction is the root of a copy only: the entry that writes a template refuses it too, as `report` and `apply` do.
 describe('tx.lifecycle.update.fsd - a SubFunction root outside a copy', () => {
 	const testCases: SclTest.TestCases<SclTest.BaseXmlTestCase> = {
+		// the function document holds the SubFunction SF1 under a Function
 		'SF1 updated as the root of a template → OPTION_NOT_AVAILABLE, a SubFunction is a copy root only':
 			{
 				sourceXml: functionXml,

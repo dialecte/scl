@@ -1,0 +1,38 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1" dev:db-id="project">
+	<Header id="project" fileType="SCD" uuid="a0000000-0000-4000-8000-000000000057" version="1" revision="A"/>
+	<Communication>
+		<SubNetwork name="N1" type="8-MMS" uuid="a0000000-0000-4000-8000-000000000004">
+			<ConnectedAP iedName="P2" apName="AP1" apUuid="a0000000-0000-4000-8000-000000000044"/>
+		</SubNetwork>
+	</Communication>
+	<IED name="P2" uuid="a0000000-0000-4000-8000-000000000043" dev:db-id="p2">
+		<AccessPoint name="AP1" uuid="a0000000-0000-4000-8000-000000000044"><Server><Authentication/>
+			<LDevice inst="LD_1" uuid="a0000000-0000-4000-8000-000000000045">
+				<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="a0000000-0000-4000-8000-000000000046"><DataSet name="DS"><FCDA ldInst="LD_1" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" fc="ST" lnUuid="a0000000-0000-4000-8000-000000000047"/></DataSet><GSEControl name="gcb21" appID="P2LD_1/LLN0.gcb21" confRev="1" datSet="DS" uuid="a0000000-0000-4000-8000-000000000048"></GSEControl></LN0>
+				<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="a0000000-0000-4000-8000-000000000047"></LN>
+			</LDevice>
+			<LDevice inst="1_a" uuid="a0000000-0000-4000-8000-000000000049">
+				<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="a0000000-0000-4000-8000-000000000050"><DataSet name="DS"><FCDA ldInst="1_a" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" fc="ST" lnUuid="a0000000-0000-4000-8000-000000000051"/></DataSet><GSEControl name="gcb22" appID="P21_a/LLN0.gcb22" confRev="1" datSet="DS" uuid="a0000000-0000-4000-8000-000000000052"></GSEControl></LN0>
+				<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="a0000000-0000-4000-8000-000000000051"></LN>
+			</LDevice>
+			<LDevice inst="0LD" uuid="a0000000-0000-4000-8000-000000000053">
+				<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="a0000000-0000-4000-8000-000000000054"><DataSet name="DS"><FCDA ldInst="0LD" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" fc="ST" lnUuid="a0000000-0000-4000-8000-000000000055"/></DataSet><GSEControl name="gcb23" appID="P20LD/LLN0.gcb23" confRev="1" datSet="DS" uuid="a0000000-0000-4000-8000-000000000056"></GSEControl></LN0>
+				<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="a0000000-0000-4000-8000-000000000055"></LN>
+			</LDevice>
+		</Server></AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="GGIO_T" lnClass="GGIO"><DO name="Ind" type="SPS_T"/></LNodeType>
+		<LNodeType id="LGOS_T" lnClass="LGOS"><DO name="GoCBRef" type="ORG_T"/></LNodeType>
+		<LNodeType id="NOTE_T" lnClass="GGIO"><DO name="Desc" type="DPL_T"/></LNodeType>
+		<LNodeType id="REF_T" lnClass="GGIO"><DO name="Ref" type="ORF_T"/></LNodeType>
+		<LNodeType id="FIXREF_T" lnClass="GGIO"><DO name="Ref" type="FIXORF_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="SPS_T" cdc="SPS"><DA name="stVal" fc="ST" bType="BOOLEAN"/></DOType>
+		<DOType id="ORG_T" cdc="ORG"><DA name="setSrcRef" fc="SP" bType="ObjRef" valImport="true"/></DOType>
+		<DOType id="DPL_T" cdc="DPL"><DA name="d" fc="DC" bType="VisString255"/></DOType>
+		<DOType id="FIXORF_T" cdc="ORG"><DA name="ref" fc="SP" bType="ObjRef" valImport="false"/></DOType>
+		<DOType id="ORF_T" cdc="ORG"><DA name="ref" fc="SP" bType="ObjRef" valImport="true"/></DOType>
+	</DataTypeTemplates>
+</SCL>
