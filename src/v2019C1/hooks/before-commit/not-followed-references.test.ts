@@ -15,8 +15,8 @@ type TestCase = SclTest.BaseXmlTestCase & {
 
 // P2 names P1's AP1 by `apRef` in an IEDName naming a device, an IEDName naming the access point by its apUuid, a
 // ClientLN and an Association. An access point renamed while its names cannot tell it from another leaves the references
-// naming it by names alone on the former name, and the commit preview lists them with why. The other IED or access point
-// takes the name and gives it back, so the document ends valid.
+// naming it by names alone on the former name, and the commit preview lists them with why, in the registry order of the
+// referrer tags. The other IED or access point takes the name and gives it back, so the document ends valid.
 describe('tx.cleanUp.commitPrune - the references an access point rename left on its former name are listed', () => {
 	const testCases: SclTest.TestCases<TestCase> = {
 		'AP1 of P1 renamed AP7 while another IED holds the name P1 -> the IEDName, the ClientLN and the Association listed':
@@ -28,9 +28,9 @@ describe('tx.cleanUp.commitPrune - the references an access point rename left on
 					{ tagName: 'IED', id: 'p5', attributes: { name: 'P5' } },
 				],
 				notFollowed: [
-					'p2-names-device ied-name-shared',
-					'p2-client-of-p1 ied-name-shared',
 					'p2-association ied-name-shared',
+					'p2-client-of-p1 ied-name-shared',
+					'p2-names-device ied-name-shared',
 				],
 			},
 		'AP1 of P1 renamed AP7 while AP2 of P1 holds AP7 -> the same references listed for the access point name':
@@ -42,9 +42,9 @@ describe('tx.cleanUp.commitPrune - the references an access point rename left on
 					{ tagName: 'AccessPoint', id: 'p1-ap2', attributes: { name: 'AP2' } },
 				],
 				notFollowed: [
-					'p2-names-device access-point-name-shared',
-					'p2-client-of-p1 access-point-name-shared',
 					'p2-association access-point-name-shared',
+					'p2-client-of-p1 access-point-name-shared',
+					'p2-names-device access-point-name-shared',
 				],
 			},
 		'AP1 of P1 renamed AP7 -> every reference follows, none listed': {

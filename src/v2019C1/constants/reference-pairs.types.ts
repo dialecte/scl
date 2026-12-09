@@ -32,6 +32,11 @@ export type TupleReferencePair<Name extends string = string> = {
 	attribute: { uuid: Name }
 	target: readonly string[]
 	tuple: TupleRoles<Name>
+	/**
+	 * The access point the target is reached through, named beside its address (`apRef` of a `ClientLN`, an `Association`,
+	 * an `ExtCtrl`): no part of the address, so no uuid binds it; a rename of the access point follows it by names alone.
+	 */
+	via?: { accessPoint: Name }
 	onlyWithout?: readonly Name[]
 	/** For a role the referrer leaves out, the attribute naming that part instead. */
 	otherwise?: { [Role in TupleRole]?: Name }

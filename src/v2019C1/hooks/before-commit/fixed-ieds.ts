@@ -18,8 +18,6 @@ import { readAttribute } from '@/v2019C1/helpers'
 import { iedsStampedOnCreate } from '@/v2019C1/hooks/after-created/min-requested-scd-file'
 import { iedsStampedOnUpdate } from '@/v2019C1/hooks/after-updated/min-requested-scd-file'
 import { iedsStampedOnDelete } from '@/v2019C1/hooks/before-delete/min-requested-scd-file'
-import { listAccessPointRenameNotFollowed } from '@/v2019C1/hooks/shared/access-point-name-rename'
-import { listControlBlockAddressRenameNotFollowed } from '@/v2019C1/hooks/shared/control-block-address-rename'
 import { fixedIedOf } from '@/v2019C1/hooks/shared/fixed-ied-writes'
 import { createGuardReads } from '@/v2019C1/hooks/shared/guard-reads'
 import {
@@ -29,6 +27,7 @@ import {
 import { planMinRequestedScdFiles } from '@/v2019C1/hooks/shared/min-requested-scd-file/sync-min-requested-scd-files'
 import { recordOfOperation } from '@/v2019C1/hooks/shared/operation-record'
 import { isReceivedDataflowIed } from '@/v2019C1/hooks/shared/received-dataflow-ieds'
+import { listRenameNotFollowed } from '@/v2019C1/hooks/shared/rename-by-name'
 import { followTupleTargetRename } from '@/v2019C1/hooks/shared/tuple-reference-rename'
 
 import type {
@@ -39,9 +38,9 @@ import type {
 } from './commit-plan.types'
 import type { FixedKeptWrite, WrittenInGuarded } from './fixed-ieds.types'
 import type { Scl, Config } from '@/v2019C1/config'
-import type { NotFollowedReference } from '@/v2019C1/hooks/shared/access-point-name-rename.types'
 import type { FixedIeds, GuardedIedRights } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
+import type { NotFollowedReference } from '@/v2019C1/hooks/shared/rename-by-name.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord } from '@dialecte/core'
 
@@ -267,19 +266,10 @@ export async function readRenameKept(
 	const { guard } = params
 	const guarded = await guard.rights()
 	if (guarded.fix.size === 0 && guarded.dataflow.size === 0) return []
-	const changed = new Map<
-		string,
-		{ oldRecord: Scl.RawRecord<Scl.ElementsOf>; newRecord: Scl.RawRecord<Scl.ElementsOf> }
-	>()
-	for (const operation of params.operations) {
-		if (operation.status !== 'updated') continue
-		const id = operation.newRecord.id
-		const oldRecord = changed.get(id)?.oldRecord ?? operation.oldRecord
-		changed.set(id, { oldRecord, newRecord: operation.newRecord })
-	}
 	const kept = new Map<string, FixedKeptWrite>()
-	for (const pair of changed.values()) {
-		const followed = await followTupleTargetRename(query, { ...pair, guard })
+	for (const pair of renamesOf({ operations: params.operations })) {
+		// replayed: each rename judged as its hook judged it, at the update that renamed it
+		const followed = await followTupleTargetRename(query, { ...pair, guard, replay: true })
 		for (const write of followed.kept) {
 			if (!kept.has(write.record.id)) kept.set(write.record.id, { ...write, step: 'renames' })
 		}
@@ -289,16 +279,36 @@ export async function readRenameKept(
 
 /**
  * The references a rename of the transaction left on its former name because its names could not tell the element from
- * another (the rename hook drops its list): an access point's (`IEDName`, `ClientLN`, `Association`, `ConnectedAP`), a
- * control block's or a logical device's (`GSE`, `SMV`) rename read again on the staged state, each reference once. Read
- * by the commit's preview only. Cost: per renamed record of the transaction, one ancestors read, one search per
- * address tag (or per referrer tag) and a few lookups of the IEDs and elements holding the names; a transaction that
- * renames few records, which is what the preview is for, reads little.
+ * another (the rename hook drops its list): each updated record's rename (an IED's, an access point's, a control
+ * block's, a logical device's) read again on the staged state as its hook judged it (`listRenameNotFollowed`), each
+ * reference once per attribute it was left on (a `ConnectedAP` left on its `iedName` and its `apName` is two). Limit:
+ * only a record's first rename in the transaction is replayed, a later rename of it is not listed. Read by
+ * the commit's preview only. Cost: per renamed record of the transaction, a few lookups of the elements holding the
+ * names and, when a name is shared, one search per referrer tag and the chain they name (an IED or an access point);
+ * for a control block or a logical device, one search per address tag first, then its chain when an address names the
+ * old value; a transaction that renames few records, which is what the preview is for, reads little.
  */
 export async function readRenameNotFollowed(
 	query: Core.Query<Config>,
 	params: { operations: ReadonlyArray<Scl.Operation> },
 ): Promise<NotFollowedReference[]> {
+	// the ambiguity of each rename is judged over the transaction, as the hook judged it
+	const transaction = params.operations
+	const listed = new Map<string, NotFollowedReference>()
+	for (const pair of renamesOf({ operations: transaction })) {
+		const references = await listRenameNotFollowed(query, { ...pair, transaction, replay: true })
+		for (const reference of references) {
+			const key = `${reference.element.id} ${reference.attribute}`
+			if (!listed.has(key)) listed.set(key, reference)
+		}
+	}
+	return [...listed.values()]
+}
+
+/** Each record the operations update, from its state before the first update to its state after the last. */
+function renamesOf(params: {
+	operations: ReadonlyArray<Scl.Operation>
+}): { oldRecord: Scl.RawRecord<Scl.ElementsOf>; newRecord: Scl.RawRecord<Scl.ElementsOf> }[] {
 	const changed = new Map<
 		string,
 		{ oldRecord: Scl.RawRecord<Scl.ElementsOf>; newRecord: Scl.RawRecord<Scl.ElementsOf> }
@@ -309,23 +319,7 @@ export async function readRenameNotFollowed(
 		const oldRecord = changed.get(id)?.oldRecord ?? operation.oldRecord
 		changed.set(id, { oldRecord, newRecord: operation.newRecord })
 	}
-	// the ambiguity of each rename is judged over the transaction, as the hook judged it
-	const transaction = params.operations
-	const listed = new Map<string, NotFollowedReference>()
-	for (const pair of changed.values()) {
-		const references = [
-			...(await listAccessPointRenameNotFollowed(query, { ...pair, transaction, replay: true })),
-			...(await listControlBlockAddressRenameNotFollowed(query, {
-				...pair,
-				transaction,
-				replay: true,
-			})),
-		]
-		for (const reference of references) {
-			if (!listed.has(reference.element.id)) listed.set(reference.element.id, reference)
-		}
-	}
-	return [...listed.values()]
+	return [...changed.values()]
 }
 
 /**

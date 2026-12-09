@@ -122,13 +122,18 @@ with `{ collect: true }` (below), which the report never does: a transaction the
   refused (`IED_FIXED_WRITTEN`, or `IED_DATAFLOW_WRITTEN` with its `reason`), and one in such an LN link or address
   (`LNODE_BINDING_FIXED`, `RECEIVED_IED_ADDRESS_WRITTEN`), listed in `refusals` with `{ collect: true }`.
 - `notFollowed`: each reference naming its target by names alone that the rename left on the former name,
-  `{ element: { tagName, id }, attribute, value, reason }`: an `IEDName`, `ClientLN`, `Association` or `ConnectedAP` naming a
-  renamed access point (`attribute` `apRef`, `apName` for a `ConnectedAP`), a `GSE` or `SMV` naming a renamed control block or
-  logical device (`attribute` `cbName` or `ldInst`). `reason` is `ied-name-shared` (two IEDs hold the name of the IED),
-  `access-point-name-shared` (another access point of the IED holds the old or the new name), `control-block-name-shared`
-  (another control block of the same kind in the logical node holds the old name) or `logical-device-inst-shared`
-  (another logical device of the IED holds the old `inst`); empty when every such reference follows. Absent in a report read
-  before this field existed.
+  `{ element: { tagName, id }, attribute, value, reason }`: a reference naming a renamed IED (`iedName`, an `IEDName`
+  by its text: `attribute` is then `value`, the `sIedName` of an `LNodeSpecNaming` naming a specification IED), access point (`apName` of a `ConnectedAP`, `KDC` or `ServerAt`, `apRef` of an
+  `IEDName`, `ClientLN`, `Association` or `ExtCtrl`), control block or logical device (`cbName` or `ldInst` of a `GSE` or
+  `SMV`). `reason` names the element whose names the rename could not tell apart: another element of the renamed
+  element's scope holds the old value at the rename or held it earlier in the transaction, or holds the new value at the
+  rename. `ied-name-shared` for another IED (also when it holds the name of the IED a reference names beside the renamed
+  element), `access-point-name-shared` for another access point of the IED, `control-block-name-shared` for another control
+  block of the same kind in the logical node, `logical-device-inst-shared` for another logical device of the IED. Listed in
+  the registry order of the referrer tags (`Association`, `ClientLN`, `ConnectedAP`, `ExtCtrl`, `IEDName`, ...; an IED rename's
+  list starts with its `LNodeSpecNaming`), then in
+  document order; an element once per attribute it was left on; empty when every such reference follows. Limits: only a record's first rename in the transaction is replayed (a later rename of the same record is not listed), and a logical device or control block moved to another IED after its rename is judged in its new place. Absent in a
+  report read before this field existed.
 - `paramRevsNotRaised`: each `paramRev` of a supervising logical node or `LN0` that the commit's supervision bookkeeping
   could not raise, `{ logicalNode, val?, value, refusal }` with `refusal` `invalid` (no `INT32`) or `overflow` (10000
   past `2147483647`); left as it is. Present only when there is one, in this preview (`commitPrune()` and the report of a
