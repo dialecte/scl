@@ -43,17 +43,40 @@ export function createdAfterRename(params: {
 	from?: 'first' | 'last'
 }): Set<string> {
 	const { operations, renamedId, from = 'last' } = params
-	function isRename(operation: Scl.Operation): boolean {
+	function isRename(params: { operation: Scl.Operation }): boolean {
+		const { operation } = params
 		return operation.status === 'updated' && operation.newRecord.id === renamedId
 	}
 	const renamedAt =
-		from === 'first' ? operations.findIndex(isRename) : operations.findLastIndex(isRename)
+		from === 'first'
+			? operations.findIndex((operation) => isRename({ operation }))
+			: operations.findLastIndex((operation) => isRename({ operation }))
 	if (renamedAt < 0) return new Set()
 	return new Set(
 		operations.slice(renamedAt + 1).flatMap((operation) => {
 			return operation.status === 'created' ? [operation.newRecord.id] : []
 		}),
 	)
+}
+
+/**
+ * The operations of the transaction before and after its first update of `renamedId`: what the rename's hook saw of the
+ * transaction, and what it did not. Everything is before when the transaction holds no update of the record.
+ */
+export function splitAtRename(params: {
+	operations: readonly Scl.Operation[]
+	renamedId: string
+}): {
+	before: readonly Scl.Operation[]
+	after: readonly Scl.Operation[]
+} {
+	const { operations, renamedId } = params
+	const renamedAt = operations.findIndex(
+		(operation) => operation.status === 'updated' && operation.newRecord.id === renamedId,
+	)
+	return renamedAt < 0
+		? { before: operations, after: [] }
+		: { before: operations.slice(0, renamedAt), after: operations.slice(renamedAt + 1) }
 }
 
 /**
@@ -71,17 +94,16 @@ export function changedAfterRename(params: {
 		(operation) => operation.status === 'updated' && operation.newRecord.id === renamedId,
 	)
 	if (renamedAt < 0) return new Set()
-	function valueOf(record: AnyRawRecord, name: string): string | undefined {
-		return readAttribute({ record, name, defaults: 'none', fullObject: true })?.value
+	function valueOf(params: { record: AnyRawRecord; name: string }): string | undefined {
+		return readAttribute({ ...params, defaults: 'none', fullObject: true })?.value
 	}
 	return new Set(
 		operations.slice(renamedAt + 1).flatMap((operation) => {
 			if (operation.status !== 'updated') return []
-			const { oldRecord, newRecord } = operation as {
-				oldRecord: AnyRawRecord
-				newRecord: AnyRawRecord
-			}
-			return attributes.some((name) => valueOf(oldRecord, name) !== valueOf(newRecord, name))
+			const { oldRecord, newRecord } = operation
+			return attributes.some(
+				(name) => valueOf({ record: oldRecord, name }) !== valueOf({ record: newRecord, name }),
+			)
 				? [newRecord.id]
 				: []
 		}),
@@ -97,9 +119,13 @@ export function valuesHeldInTransaction(params: {
 	attribute: string
 }): Set<string> {
 	const { operations, record, attribute } = params
-	function valueOf(held: AnyRawRecord): string | undefined {
-		return readAttribute({ record: held, name: attribute, defaults: 'none', fullObject: true })
-			?.value
+	function valueOf(params: { held: AnyRawRecord }): string | undefined {
+		return readAttribute({
+			record: params.held,
+			name: attribute,
+			defaults: 'none',
+			fullObject: true,
+		})?.value
 	}
 	const values = new Set<string>()
 	for (const held of [
@@ -110,7 +136,7 @@ export function valuesHeldInTransaction(params: {
 				: [],
 		),
 	]) {
-		const value = valueOf(held)
+		const value = valueOf({ held })
 		if (value !== undefined) values.add(value)
 	}
 	return values

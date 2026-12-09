@@ -1,5 +1,9 @@
 import { ACCESS_POINT_NAME_REFERRER_TAGS, PAIRS_BY_TAG } from './access-point-name-rename.constants'
-import { createdAfterRename, holdersInTransaction } from './name-holders-in-transaction'
+import {
+	createdAfterRename,
+	holdersInTransaction,
+	valuesHeldInTransaction,
+} from './name-holders-in-transaction'
 import { tupleWriteOperation } from './tuple-names-operation'
 
 import { toRawRecord } from '@dialecte/core/helpers'
@@ -14,6 +18,7 @@ import type {
 	AccessPointRename,
 	AccessPointRenameParams,
 	NotFollowedReference,
+	ReferrersOfTag,
 } from './access-point-name-rename.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { TupleReferencePair } from '@/v2019C1/constants'
@@ -87,9 +92,24 @@ async function readRenamedAccessPoint(
 	const iedName = ied && readAttribute({ record: toRawRecord(ied), name: 'name', defaults: 'none' })
 	if (!ied || !iedName) return undefined
 
+	const transaction = params.transaction ?? []
+	// replayed, the access point's names over the whole transaction: one renamed twice held the names between as well
+	const names = params.replay
+		? [
+				...new Set([
+					oldName,
+					newName,
+					...valuesHeldInTransaction({
+						operations: transaction,
+						record: newRecord,
+						attribute: 'name',
+					}),
+				]),
+			]
+		: [oldName, newName]
 	const [iedsNamed, accessPointsNamed] = await Promise.all([
 		query.findByAttributes({ tagName: 'IED', attributes: { name: iedName } }),
-		query.findByAttributes({ tagName: 'AccessPoint', attributes: { name: [oldName, newName] } }),
+		query.findByAttributes({ tagName: 'AccessPoint', attributes: { name: names } }),
 	])
 	const rename = {
 		accessPoint: { tagName: 'AccessPoint' as const, id: newRecord.id },
@@ -98,7 +118,6 @@ async function readRenamedAccessPoint(
 		oldName,
 		newName,
 	}
-	const transaction = params.transaction ?? []
 	const iedsHeld = holdersInTransaction({
 		operations: transaction,
 		tagName: 'IED',
@@ -111,7 +130,7 @@ async function readRenamedAccessPoint(
 		operations: transaction,
 		tagName: 'AccessPoint',
 		attribute: 'name',
-		names: [oldName, newName],
+		names,
 	})
 	const accessPointNameShared = [...accessPointsNamed, ...accessPointsHeld].some(
 		(named) => named.id !== newRecord.id && named.parent?.id === ied.id,
@@ -163,6 +182,7 @@ async function readReferrers(
 	const createdLater = createdAfterRename({
 		operations: transaction,
 		renamedId: rename.accessPoint.id,
+		from: 'first',
 	})
 	const found = await Promise.all(
 		ACCESS_POINT_NAME_REFERRER_TAGS.map(function searchTag(tagName) {
@@ -180,13 +200,6 @@ async function readReferrers(
 		pairs: PAIRS_BY_TAG[tagName],
 		records: found[index].filter((referrer) => !createdLater.has(referrer.id)),
 	}))
-}
-
-/** The referrers of one tag naming the old name, with the tag's registry pairs. */
-type ReferrersOfTag = {
-	tagName: (typeof ACCESS_POINT_NAME_REFERRER_TAGS)[number]
-	pairs: readonly TupleReferencePair[]
-	records: Scl.TrackedRecord<Scl.ElementsOf>[]
 }
 
 /**

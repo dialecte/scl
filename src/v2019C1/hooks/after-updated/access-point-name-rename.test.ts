@@ -51,16 +51,13 @@ describe('an access point renamed carries its name to the apRef of the reference
 					'//default:ClientLN[@iedName="P3"][@apRef="AP1"]',
 				],
 			},
-		// P5 takes the name P1 before AP1 is renamed: the references may name either IED
+		// P5 takes the name P1 before AP1 is renamed, and gives it back: the references may name either IED
 		'AP1 of P1 renamed while another IED holds the name P1 -> no reference follows by name': {
 			sourceXml: accessPointNamedByThreeSubscribers,
-			allowInvalidOutput: {
-				reason: 'two IEDs hold the name P1: the invalid document the rename must not guess in',
-				violations: [{ check: 'uniqueness' }],
-			},
 			renames: [
 				{ tagName: 'IED', id: 'p5', attributes: { name: 'P1' } },
 				{ tagName: 'AccessPoint', id: 'p1-ap1', attributes: { name: 'AP7' } },
+				{ tagName: 'IED', id: 'p5', attributes: { name: 'P5' } },
 			],
 			expectedQueries: [
 				'//default:IEDName[@ldInst="LD0"][.="P1"][@apRef="AP1"]',
@@ -71,14 +68,10 @@ describe('an access point renamed carries its name to the apRef of the reference
 		// AP2 takes the name AP7 and gives it back: while AP1 is renamed AP7, two access points of P1 hold it
 		'AP1 of P1 renamed AP7 while AP2 of P1 holds AP7 -> no reference follows by name': {
 			sourceXml: accessPointNamedByThreeSubscribers,
-			allowInvalidOutput: {
-				reason:
-					'two access points of P1 hold the name AP7: the invalid document the rename must not guess in',
-				violations: [{ check: 'uniqueness' }],
-			},
 			renames: [
 				{ tagName: 'AccessPoint', id: 'p1-ap2', attributes: { name: 'AP7' } },
 				{ tagName: 'AccessPoint', id: 'p1-ap1', attributes: { name: 'AP7' } },
+				{ tagName: 'AccessPoint', id: 'p1-ap2', attributes: { name: 'AP2' } },
 			],
 			expectedQueries: [
 				'//default:IEDName[@ldInst="LD0"][.="P1"][@apRef="AP1"]',

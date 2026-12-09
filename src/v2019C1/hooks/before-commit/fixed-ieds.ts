@@ -291,7 +291,9 @@ export async function readRenameKept(
  * The references a rename of the transaction left on its former name because its names could not tell the element from
  * another (the rename hook drops its list): an access point's (`IEDName`, `ClientLN`, `Association`, `ConnectedAP`), a
  * control block's or a logical device's (`GSE`, `SMV`) rename read again on the staged state, each reference once. Read
- * by the commit's preview only.
+ * by the commit's preview only. Cost: per renamed record of the transaction, one ancestors read, one search per
+ * address tag (or per referrer tag) and a few lookups of the IEDs and elements holding the names; a transaction that
+ * renames few records, which is what the preview is for, reads little.
  */
 export async function readRenameNotFollowed(
 	query: Core.Query<Config>,
@@ -312,7 +314,7 @@ export async function readRenameNotFollowed(
 	const listed = new Map<string, NotFollowedReference>()
 	for (const pair of changed.values()) {
 		const references = [
-			...(await listAccessPointRenameNotFollowed(query, { ...pair, transaction })),
+			...(await listAccessPointRenameNotFollowed(query, { ...pair, transaction, replay: true })),
 			...(await listControlBlockAddressRenameNotFollowed(query, {
 				...pair,
 				transaction,

@@ -3,6 +3,7 @@ import {
 	createdAfterRename,
 	holdersInTransaction,
 	recordsInTransaction,
+	splitAtRename,
 	valuesHeldInTransaction,
 } from './name-holders-in-transaction'
 import { tupleWriteOperation } from './tuple-names-operation'
@@ -121,6 +122,7 @@ async function readControlBlockAddressRename(
 		transaction,
 		ied,
 		controlBlocks,
+		replay: params.replay === true,
 	})
 	return notFollowedReason ? { rename, addresses, notFollowedReason } : { rename, addresses }
 }
@@ -136,6 +138,7 @@ function readWrittenAfterRename(params: {
 	const { rename, transaction } = params
 	const renamedId = rename.renamed.id
 	return new Set([
+		...addressesOfMovedConnectedAps({ rename, transaction }),
 		...createdAfterRename({ operations: transaction, renamedId, from: 'first' }),
 		...changedAfterRename({
 			operations: transaction,
@@ -143,6 +146,38 @@ function readWrittenAfterRename(params: {
 			attributes: rename.addressTargets.map((target) => namingAttributeOf({ target, rename })),
 		}),
 	])
+}
+
+/**
+ * The ids of the addresses under a `ConnectedAP` whose IED the transaction changed after the rename: the hook judged
+ * them under the IED they were under, the rename left none of them for this one.
+ */
+function addressesOfMovedConnectedAps(params: {
+	rename: ControlBlockAddressRename
+	transaction: readonly Scl.Operation[]
+}): Set<string> {
+	const { rename, transaction } = params
+	const { after } = splitAtRename({ operations: transaction, renamedId: rename.renamed.id })
+	const addressTags = new Set<string>(rename.addressTargets.map((target) => target.tagName))
+	const iedNameBefore = new Map<string, string | undefined>()
+	const moved = new Map<string, AnyRawRecord>()
+	for (const operation of after) {
+		if (operation.status !== 'updated' || operation.newRecord.tagName !== 'ConnectedAP') continue
+		const { id } = operation.newRecord
+		if (!iedNameBefore.has(id)) {
+			iedNameBefore.set(id, readName({ record: operation.oldRecord, name: 'iedName' }))
+		}
+		moved.set(id, operation.newRecord)
+	}
+	return new Set(
+		[...moved].flatMap(([id, connectedAp]) =>
+			readName({ record: connectedAp, name: 'iedName' }) === iedNameBefore.get(id)
+				? []
+				: connectedAp.children
+						.filter((child) => addressTags.has(child.tagName))
+						.map((child) => child.id),
+		),
+	)
 }
 
 /** The rename an update is, when it renames a control block or a logical device; else `undefined`. */
@@ -161,14 +196,15 @@ function readRename(
 		kind === 'cb'
 			? (ADDRESS_TAGS_BY_CONTROL_BLOCK.get(newRecord.tagName) ?? [])
 			: [...new Set([...ADDRESS_TAGS_BY_CONTROL_BLOCK.values()].flat())]
-	const addressTargets = addressTags.flatMap(addressTargetOf)
+	const addressTargets = addressTags.flatMap((tagName) => addressTargetOf({ tagName }))
 	return addressTargets.length === 0
 		? undefined
 		: { kind, renamed: newRecord, oldValue, newValue, addressTargets }
 }
 
 /** An address tag with its naming, from the registry; none for a tag that is no address of a control block. */
-function addressTargetOf(tagName: string): AddressTarget[] {
+function addressTargetOf(params: { tagName: string }): AddressTarget[] {
+	const { tagName } = params
 	const naming = ADDRESS_NAMING_BY_TAG.get(tagName)
 	return naming && (tagName === 'GSE' || tagName === 'SMV') ? [{ tagName, naming }] : []
 }
@@ -321,14 +357,26 @@ async function readNotFollowedReason(
 		transaction: readonly Scl.Operation[]
 		ied: AnyRawRecord | undefined
 		controlBlocks: readonly AnyRawRecord[]
+		/** Replayed by the preview: the IED name is judged as the hook judged it, on what the transaction had done by then. */
+		replay: boolean
 	},
 ): Promise<ControlBlockAddressNotFollowedReason | undefined> {
-	const { rename, transaction, ied, controlBlocks } = params
+	const { rename, transaction, ied, controlBlocks, replay } = params
 	const iedName = ied && readName({ record: ied, name: 'name' })
 	if (!ied || !iedName) return undefined
-	const iedsNamed = await query.findByAttributes({ tagName: 'IED', attributes: { name: iedName } })
+	const { before, after } = splitAtRename({ operations: transaction, renamedId: rename.renamed.id })
+	const updatedAfter = new Set(
+		replay
+			? after.flatMap((operation) =>
+					operation.status === 'updated' ? [operation.newRecord.id] : [],
+				)
+			: [],
+	)
+	const iedsNamed = (
+		await query.findByAttributes({ tagName: 'IED', attributes: { name: iedName } })
+	).filter((named) => !updatedAfter.has(named.id))
 	const iedsHeld = holdersInTransaction({
-		operations: transaction,
+		operations: replay ? before : transaction,
 		tagName: 'IED',
 		attribute: 'name',
 		names: [iedName],

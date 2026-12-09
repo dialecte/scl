@@ -53,6 +53,11 @@
 		</AccessPoint>
 	</IED>
 	<DataTypeTemplates>
-		<LNodeType id="LLN0_T" lnClass="LLN0"/>
+		<LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lln0-type">
+			<DO name="Beh" type="ENS_T" dev:db-id="lln0-beh"/>
+		</LNodeType>
+		<DOType id="ENS_T" cdc="ENS" dev:db-id="ens-type">
+			<DA name="stVal" bType="INT32" fc="ST" dev:db-id="ens-stval"/>
+		</DOType>
 	</DataTypeTemplates>
 </SCL>

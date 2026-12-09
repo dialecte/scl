@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- P1 has two access points. P2 lists P1 as a subscriber and a report client and associates with it, each time naming P1's AP1 by apRef: an IEDName naming a logical device, one naming the access point by its apUuid, a ClientLN and an Association. P3 has an AP1 of its own that a ClientLN names. -->
+<!-- P1 has two access points. P5 has an AP1 and a logical device of no use to a test but to a valid file. P2 lists P1 as a subscriber and a report client and associates with it, each time naming P1's AP1 by apRef: an IEDName naming a logical device, one naming the access point by its apUuid, a ClientLN and an Association. P3 has an AP1 of its own that a ClientLN names. -->
     <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" release="5" revision="C" version="2007" dev:db-id="root">
         <Header id="project"/>
         <IED dev:db-id="p1" name="P1">
@@ -47,8 +47,22 @@
                 </Server>
             </AccessPoint>
         </IED>
-        <IED dev:db-id="p5" name="P5"/>
+        <IED dev:db-id="p5" name="P5">
+            <AccessPoint dev:db-id="p5-ap" name="AP1" uuid="p5-ap-uuid">
+                <Server dev:db-id="p5-server">
+                    <Authentication/>
+                    <LDevice dev:db-id="p5-ld" inst="LD0" uuid="p5-ld-uuid">
+                        <LN0 dev:db-id="p5-lln0" lnClass="LLN0" inst="" lnType="LLN0_T" uuid="p5-lln0-uuid"/>
+                    </LDevice>
+                </Server>
+            </AccessPoint>
+        </IED>
         <DataTypeTemplates>
-            <LNodeType id="LLN0_T" lnClass="LLN0"/>
+            <LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lln0-type">
+                <DO name="Beh" type="ENS_T" dev:db-id="lln0-beh"/>
+            </LNodeType>
+            <DOType id="ENS_T" cdc="ENS" dev:db-id="ens-type">
+                <DA name="stVal" bType="INT32" fc="ST" dev:db-id="ens-stval"/>
+            </DOType>
         </DataTypeTemplates>
     </SCL>

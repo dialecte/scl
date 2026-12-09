@@ -1,5 +1,7 @@
+import type { ACCESS_POINT_NAME_REFERRER_TAGS } from './access-point-name-rename.constants'
 import type { ControlBlockAddressNotFollowedReason } from './control-block-address-rename.types'
 import type { Scl } from '@/v2019C1/config'
+import type { TupleReferencePair } from '@/v2019C1/constants'
 
 /** The rename of an access point the references naming it by name follow. */
 export type AccessPointRenameParams = {
@@ -10,6 +12,12 @@ export type AccessPointRenameParams = {
 	 * (`holdersInTransaction`). None for a reader that is no transaction.
 	 */
 	transaction?: readonly Scl.Operation[]
+	/**
+	 * The reader is the commit's preview, which reads the rename again on the staged state after the whole transaction:
+	 * the names the access point held over it still count, and a reference the transaction created after the rename is
+	 * none it left. False for the hook, which runs at the rename.
+	 */
+	replay?: boolean
 }
 
 /** The names a rename of an access point moves: the access point, the IED holding it, its name before and after. */
@@ -34,4 +42,11 @@ export type NotFollowedReference = {
 	attribute: string
 	value: string
 	reason: AccessPointNotFollowedReason | ControlBlockAddressNotFollowedReason
+}
+
+/** The referrers of one tag naming the old name, with the tag's registry pairs. */
+export type ReferrersOfTag = {
+	tagName: (typeof ACCESS_POINT_NAME_REFERRER_TAGS)[number]
+	pairs: readonly TupleReferencePair[]
+	records: Scl.TrackedRecord<Scl.ElementsOf>[]
 }
