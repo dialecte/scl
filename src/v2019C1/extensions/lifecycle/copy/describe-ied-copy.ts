@@ -43,7 +43,6 @@ export async function describeIedCopy(
 		(await readIedNameClaims(query, { sourceQuery, anchor, ieds: [{ iedRef: ref }] }))[0]
 	const planned = await planIedCopy(query, {
 		sourceQuery,
-		copySource,
 		ref,
 		anchor,
 		decisions,

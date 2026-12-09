@@ -1,6 +1,6 @@
 import { assertNoFunctionLeftOut } from './assert-no-function-left-out'
 import {
-	COPY_SOURCE_REFUSED_FILE_TYPES,
+	COPY_SOURCE_ACCEPTED_FILE_TYPES,
 	COPY_TARGET_REFUSED_FILE_TYPES,
 } from './copy-ied.constants'
 import { COPY_ROOT_TAGS_BY_VERB } from './copy.constants'
@@ -41,8 +41,8 @@ import type * as Core from '@dialecte/core'
  * composes (`{ option: 'sharedFunctions', value: 'merge' }`); from another document, an application leaving out a function
  * it composes (`{ option: 'leave-out', value: 'Function', sourceId }`, see `assertNoFunctionLeftOut`); a copied function's role to be created in place of the one
  * it joins (`{ option: 'mappings', value: 'create', sourceId }`); an IED pasted into a device file (ICD, IID or CID: each
- * holds one IED, `{ option: 'target', value: <type> }`) or read from one (ICD, IID, CID or ISD: placed with instantiate or
- * fork, `{ option: 'source', value: <type> }`). An IED copy asked to refuse a taken name, applied, is refused with
+ * holds one IED) or an ISD, `{ option: 'target', value: <type> }`, or read from any document but an SCD or an SSD (placed
+ * with instantiate or fork), `{ option: 'source', value: <type> }`. An IED copy asked to refuse a taken name, applied, is refused with
  * `IED_NAME_TAKEN` before anything is written.
  * A parent the definition does not let the copy sit under is refused with `INVALID_PARENT_CHILD`; a choice for a level
  * row the paste cannot honour as `assertLevelChoicesFit` says. Nothing for another scenario.
@@ -125,8 +125,8 @@ export async function assertCopyFits(params: AssertCopyFitsParams): Promise<void
 }
 
 /**
- * What an IED copy needs of the documents it reads and writes: the target holds no device file (one IED each), the source
- * is no device file or specification file (their IEDs are placed with instantiate or fork), the parent admits an IED. An
+ * What an IED copy needs of the documents it reads and writes: the target is no device file (one IED each) and no ISD, the source
+ * is an SCD or an SSD (the other types' IEDs are placed with instantiate or fork), the parent admits an IED. An
  * applied copy asked to refuse a taken name is refused before the decisions it waits for are read.
  */
 async function assertIedCopyFits(params: {
@@ -141,16 +141,24 @@ async function assertIedCopyFits(params: {
 			code: 'OPTION_NOT_AVAILABLE',
 			reason: 'copy-not-offered',
 			meta: { option: 'target', value: targetType },
-			detail: `${operation}: a ${targetType} holds one IED, a copy is pasted into a project document`,
+			detail:
+				targetType === 'ISD'
+					? `${operation}: a copy is not pasted into an ISD, a project document takes it`
+					: `${operation}: a document of type ${targetType} holds one IED, a copy is pasted into a project document`,
 		})
 	}
 	const sourceType = await readCopyFileType(target.sourceQuery)
-	if (sourceType && COPY_SOURCE_REFUSED_FILE_TYPES.has(sourceType)) {
+	// every extension an import accepts names a type: a document of unknown type cannot reach a copy
+	invariant(sourceType, {
+		key: 'ASSERTION_FAILED',
+		detail: `${operation}: the source document has a file type`,
+	})
+	if (!COPY_SOURCE_ACCEPTED_FILE_TYPES.has(sourceType)) {
 		return throwRefusal({
 			code: 'OPTION_NOT_AVAILABLE',
 			reason: 'copy-not-offered',
 			meta: { option: 'source', value: sourceType },
-			detail: `${operation}: the IED of a ${sourceType} is placed with instantiate or fork, a copy reads a project document`,
+			detail: `${operation}: a copy reads an SCD or an SSD, not a document of type ${sourceType}`,
 		})
 	}
 	assertParentAdmits({ anchor: target.anchor, tagName: 'IED', operation })
