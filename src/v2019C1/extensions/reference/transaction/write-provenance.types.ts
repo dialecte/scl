@@ -40,7 +40,8 @@ export type SclFileReferenceSource = {
 /** What `writeProvenance` did. */
 export type WriteProvenanceResult = {
 	/**
-	 * Whether it changed what is recorded: a reference added, or one brought to another version, or a second reference
+	 * Whether it changed what is recorded: a reference added, or one brought to another version, or (an application) its reference of another file
+	 * replaced by the source's, or a second reference
 	 * to the same file removed. `false` when the element records that file version already, as its only reference to
 	 * that file (or the IED or `Header` lists that file version already).
 	 */

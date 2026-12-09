@@ -15,7 +15,7 @@ import type * as Core from '@dialecte/core'
  * Places an element of another namespace than its parent's (the default namespace excepted) in the parent's
  * transparent wrapper whose `type` is the element's namespace prefix: the one of that type when the parent holds one —
  * never a wrapper of another type —, a new one otherwise. Nothing to do when a wrapper of that type above the parent
- * already wraps the context, or when the parent is a wrapper itself (the element is then moved into it).
+ * already wraps the context, or when the parent is an SCL Private itself (core places it there).
  */
 export async function wrapWithPrivateElementIfNeeded<
 	GenericElement extends Scl.ElementsOf,
@@ -35,9 +35,8 @@ export async function wrapWithPrivateElementIfNeeded<
 		return []
 	}
 
-	if (isOwnTransparentElement({ record: parentRecord })) {
-		return handleParentAsPrivateRecordCase({ parentRecord, childRecord, query })
-	}
+	// core sets the parent before this hook runs: a child created in an SCL Private is already there
+	if (isOwnTransparentElement({ record: parentRecord })) return []
 	// an element of the parent's own namespace sits in it directly
 	if (parentRecord.namespace.uri === childRecord.namespace.uri) return []
 
@@ -97,54 +96,6 @@ async function findPrivateOfType<GenericParentElement extends Scl.ElementsOf>(pa
 }
 
 // ── Sub-case handlers ─────────────────────────────────────────────────────────
-
-export async function handleParentAsPrivateRecordCase<
-	GenericElement extends Scl.ElementsOf,
-	// Bound to ElementsOf (not ParentsOf<GenericElement>): these helpers use records
-	// purely structurally and don't enforce the parent-child relationship. The
-	// ParentsOf<…> indexed-access bound made `query.findAncestors(parentRecord)` below
-	// blow up into a ~143-way union comparison (≈half of scl's whole-program check time).
-	GenericParentElement extends Scl.ElementsOf,
->(params: {
-	parentRecord: Scl.RawRecord<GenericParentElement>
-	childRecord: Scl.RawRecord<GenericElement>
-	query: Core.Query<Config>
-}): Promise<Scl.Operation[]> {
-	const { parentRecord, childRecord, query } = params
-	const privateRecord = parentRecord as unknown as Scl.RawRecord<'Private'>
-
-	if (
-		childRecord.parent?.id === privateRecord.id &&
-		(childRecord.parent?.tagName as string) === 'Private'
-	) {
-		return []
-	}
-
-	const latestPrivateRecord = await getLatestPrivateRecord({ privateId: privateRecord.id, query })
-
-	invariant(latestPrivateRecord, {
-		detail: 'Latest private record not found',
-		key: 'ELEMENT_NOT_FOUND',
-	})
-
-	const { childRecord: updatedChild, privateRecord: updatedPrivate } = addChildToPrivate({
-		privateRecord: latestPrivateRecord,
-		childRecord,
-	})
-
-	return [
-		{
-			status: 'updated',
-			oldRecord: toRawRecord(childRecord),
-			newRecord: toRawRecord(updatedChild),
-		},
-		{
-			status: 'updated',
-			oldRecord: toRawRecord(latestPrivateRecord),
-			newRecord: toRawRecord(updatedPrivate),
-		},
-	]
-}
 
 /** Move a created element into its parent's `Private` of the element's type, which the caller found. */
 export async function handleExistingPrivateRecordCase<

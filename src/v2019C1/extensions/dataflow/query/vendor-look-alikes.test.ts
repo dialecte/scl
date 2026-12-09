@@ -86,11 +86,6 @@ describe('dataflow reads vendor look-alikes as vendor payload', () => {
 
 		'vendor IED after the native one, of the same names → the LNode named into it stays in the native IED':
 			{
-				allowInvalidFixture: {
-					reason:
-						'a vendor IED repeats the name of the native one: the case reads which of the two is taken',
-					violations: [{ check: 'uniqueness', code: 'IEDKey' }],
-				},
 				allowIncoherentReferences: 'the look-alike repeats the names of a native element',
 				sourceXml: /* xml */ `
 					<SCL ${NS} ${ID}="root">

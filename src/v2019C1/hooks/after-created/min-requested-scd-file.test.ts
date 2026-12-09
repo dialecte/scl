@@ -194,36 +194,58 @@ describe('afterCreated — MinRequestedSCDFile', () => {
 			],
 		},
 
-		'second wrapper added under an IED → one wrapper holding every entry': {
-			sourceXml: /* xml */ `
+		'IED holding a data attribute value and a wrapper cloned in → the wrapper the sync staged first absorbs the cloned one, one wrapper holding both entries':
+			{
+				sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="root">
 					<Header ${id}="header" id="Project" uuid="${projectUuid}" version="2" revision="B" />
 					<IED ${id}="protection" name="Protection">
-						<AccessPoint ${id}="protection-access-point" name="AP1" />
-						<MinRequestedSCDFiles ${id}="existing-wrapper">
-							<MinRequestedSCDFile ${id}="other-project-entry" fileType="SCD" fileUuid="${otherProjectUuid}" version="9" revision="Z" />
+						<AccessPoint ${id}="protection-access-point" name="AP1">
+							<Server ${id}="protection-server">
+								<Authentication ${id}="protection-authentication" />
+								<LDevice ${id}="protection-ldevice" inst="LD1">
+									<LN0 ${id}="protection-ln0" lnClass="LLN0" inst="" lnType="LLN0Type">
+										<DOI ${id}="protection-doi" name="Mod">
+											<DAI ${id}="protection-dai" name="stVal">
+												<Val ${id}="protection-val">true</Val>
+											</DAI>
+										</DOI>
+									</LN0>
+								</LDevice>
+							</Server>
+						</AccessPoint>
+						<MinRequestedSCDFiles ${id}="protection-wrapper">
+							<MinRequestedSCDFile ${id}="protection-other-project-entry" fileType="SCD" fileUuid="${otherProjectUuid}" version="9" revision="Z" />
 						</MinRequestedSCDFiles>
 					</IED>
+					<DataTypeTemplates ${id}="templates">
+						<LNodeType ${id}="lln0-type" id="LLN0Type" lnClass="LLN0">
+							<DO ${id}="mod" name="Mod" type="ModType" />
+						</LNodeType>
+						<DOType ${id}="mod-type" id="ModType" cdc="ENC">
+							<DA ${id}="mod-stval" name="stVal" bType="BOOLEAN" fc="ST" />
+						</DOType>
+					</DataTypeTemplates>
 				</SCL>
 			`,
-			act: async (document) => {
-				await document.transaction(async (tx) => {
-					const wrapper = await tx.addChild(
-						{ tagName: 'IED', id: 'protection' },
-						{ tagName: 'MinRequestedSCDFiles' },
-					)
-					await tx.addChild(wrapper, {
-						tagName: 'MinRequestedSCDFile',
-						attributes: { fileType: 'SCD', fileUuid: projectUuid, version: '2', revision: 'B' },
+				act: async (document) => {
+					await document.transaction(async (tx) => {
+						const tree = await tx.getTree({ tagName: 'IED', id: 'protection' })
+						const clone = await tx.deepClone(
+							{ tagName: 'SCL', id: 'root' },
+							tree as Scl.TreeRecord<'IED'>,
+						)
+						await tx.update(clone.record, { attributes: { name: 'ProtectionCopy' } })
 					})
-				})
+				},
+				expectedQueries: [
+					`//default:IED[@name="ProtectionCopy"]/default:MinRequestedSCDFiles/default:MinRequestedSCDFile[@fileUuid="${otherProjectUuid}"][@version="9"]`,
+					`//default:IED[@name="ProtectionCopy"]/default:MinRequestedSCDFiles/default:MinRequestedSCDFile[@fileUuid="${projectUuid}"][@version="2"][@revision="B"]`,
+				],
+				unexpectedQueries: [
+					'//default:IED[@name="ProtectionCopy"]/default:MinRequestedSCDFiles[2]',
+				],
 			},
-			expectedQueries: [
-				`//default:IED/default:MinRequestedSCDFiles/default:MinRequestedSCDFile[@fileUuid="${otherProjectUuid}"]`,
-				`//default:IED/default:MinRequestedSCDFiles/default:MinRequestedSCDFile[@fileUuid="${projectUuid}"]`,
-			],
-			unexpectedQueries: ['//default:IED/default:MinRequestedSCDFiles[2]'],
-		},
 
 		'entry of a listed project added → folded into the listed entry': {
 			sourceXml: /* xml */ `
