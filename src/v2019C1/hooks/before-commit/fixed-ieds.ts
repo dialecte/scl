@@ -313,7 +313,11 @@ export async function readRenameNotFollowed(
 	for (const pair of changed.values()) {
 		const references = [
 			...(await listAccessPointRenameNotFollowed(query, { ...pair, transaction })),
-			...(await listControlBlockAddressRenameNotFollowed(query, { ...pair, transaction })),
+			...(await listControlBlockAddressRenameNotFollowed(query, {
+				...pair,
+				transaction,
+				replay: true,
+			})),
 		]
 		for (const reference of references) {
 			if (!listed.has(reference.element.id)) listed.set(reference.element.id, reference)

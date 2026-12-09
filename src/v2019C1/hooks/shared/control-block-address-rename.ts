@@ -1,7 +1,9 @@
 import {
+	changedAfterRename,
 	createdAfterRename,
 	holdersInTransaction,
 	recordsInTransaction,
+	valuesHeldInTransaction,
 } from './name-holders-in-transaction'
 import { tupleWriteOperation } from './tuple-names-operation'
 
@@ -63,7 +65,7 @@ export async function followControlBlockAddressRenameByName(
  * The addresses a rename of a control block or of a logical device left on the former name because the names could not
  * tell the element from another one (see {@link followControlBlockAddressRenameByName}), each with the reason. Nothing for
  * any other rename. Read from the staged state and the transaction's operations, by the commit's preview only: the
- * ambiguity is judged as the hook judged it, and an address the transaction created after the rename is none it left.
+ * ambiguity is judged as the hook judged it, and an address the transaction wrote after the rename is none it left.
  */
 export async function listControlBlockAddressRenameNotFollowed(
 	query: Core.Query<Config>,
@@ -92,17 +94,26 @@ async function readControlBlockAddressRename(
 	const transaction = params.transaction ?? []
 	const candidates = await readNamesOnlyAddresses(query, {
 		rename,
-		createdLater: createdAfterRename({ operations: transaction, renamedId: rename.renamed.id }),
+		written: params.replay ? readWrittenAfterRename({ rename, transaction }) : new Set(),
 	})
 	if (candidates.length === 0) return undefined
 
 	const { ied, logicalDevice, controlBlocks } = await readHolders(query, { rename })
+	const history = params.replay ? transaction : []
 	const addresses = await readAddressesOfDevice(query, {
 		rename,
 		candidates,
 		iedName: ied && readName({ record: ied, name: 'name' }),
-		logicalDeviceInst: logicalDevice && readName({ record: logicalDevice, name: 'inst' }),
 		controlBlocks,
+		logicalDeviceInsts: logicalDevice
+			? valuesHeldInTransaction({ operations: history, record: logicalDevice, attribute: 'inst' })
+			: new Set(),
+		controlBlockNames: new Map(
+			controlBlocks.map((controlBlock) => [
+				controlBlock.id,
+				valuesHeldInTransaction({ operations: history, record: controlBlock, attribute: 'name' }),
+			]),
+		),
 	})
 	if (addresses.length === 0) return { rename, addresses }
 	const notFollowedReason = await readNotFollowedReason(query, {
@@ -112,6 +123,26 @@ async function readControlBlockAddressRename(
 		controlBlocks,
 	})
 	return notFollowedReason ? { rename, addresses, notFollowedReason } : { rename, addresses }
+}
+
+/**
+ * The ids of the addresses the transaction wrote after the first update of the renamed element: created after the
+ * rename, or changed in the naming attribute by a later rename. The rename left none of them.
+ */
+function readWrittenAfterRename(params: {
+	rename: ControlBlockAddressRename
+	transaction: readonly Scl.Operation[]
+}): Set<string> {
+	const { rename, transaction } = params
+	const renamedId = rename.renamed.id
+	return new Set([
+		...createdAfterRename({ operations: transaction, renamedId, from: 'first' }),
+		...changedAfterRename({
+			operations: transaction,
+			renamedId,
+			attributes: rename.addressTargets.map((target) => namingAttributeOf({ target, rename })),
+		}),
+	])
 }
 
 /** The rename an update is, when it renames a control block or a logical device; else `undefined`. */
@@ -153,13 +184,13 @@ function namingAttributeOf(params: {
 
 /**
  * The addresses holding the old name in the attribute that names the renamed element, with no uuid of their own, and
- * not created by the transaction after the rename.
+ * not written by the transaction after the rename ({@link readWrittenAfterRename}).
  */
 async function readNamesOnlyAddresses(
 	query: Core.Query<Config>,
-	params: { rename: ControlBlockAddressRename; createdLater: ReadonlySet<string> },
+	params: { rename: ControlBlockAddressRename; written: ReadonlySet<string> },
 ): Promise<NamesOnlyAddress[]> {
-	const { rename, createdLater } = params
+	const { rename, written } = params
 	const lookups = await Promise.all(
 		rename.addressTargets.map(function searchTag(target) {
 			// dialecte-allow query-in-loop: one search per address tag, the tags of the registry
@@ -180,9 +211,7 @@ async function readNamesOnlyAddresses(
 				defaults: 'none',
 				fullObject: true,
 			})
-			return hasUuid === undefined && !createdLater.has(record.id)
-				? [{ target, record, attribute }]
-				: []
+			return hasUuid === undefined && !written.has(record.id) ? [{ target, record, attribute }] : []
 		})
 	})
 }
@@ -245,11 +274,15 @@ async function readAddressesOfDevice(
 		rename: ControlBlockAddressRename
 		candidates: readonly NamesOnlyAddress[]
 		iedName: string | undefined
-		logicalDeviceInst: string | undefined
+		/** The `inst` the renamed element's logical device holds, and, replayed, held over the transaction. */
+		logicalDeviceInsts: ReadonlySet<string>
+		/** The names each control block of the LN0 holds (by id), and, replayed, held over the transaction. */
+		controlBlockNames: ReadonlyMap<string, ReadonlySet<string>>
 		controlBlocks: readonly AnyRawRecord[]
 	},
 ): Promise<NamesOnlyAddress[]> {
-	const { rename, candidates, iedName, logicalDeviceInst, controlBlocks } = params
+	const { rename, candidates, iedName, logicalDeviceInsts, controlBlockNames, controlBlocks } =
+		params
 	if (!iedName) return []
 	const parents = await query.getRecords(
 		candidates.flatMap(({ record }) =>
@@ -266,12 +299,13 @@ async function readAddressesOfDevice(
 			return false
 		}
 		if (rename.kind === 'cb')
-			return readName({ record, name: naming.lDevice }) === logicalDeviceInst
+			return logicalDeviceInsts.has(readName({ record, name: naming.lDevice }) ?? '')
 		const cbName = readName({ record, name: naming.controlBlock })
 		return controlBlocks.some(
 			(controlBlock) =>
 				ADDRESS_TAGS_BY_CONTROL_BLOCK.get(controlBlock.tagName)?.includes(target.tagName) &&
-				readName({ record: controlBlock, name: 'name' }) === cbName,
+				cbName !== undefined &&
+				controlBlockNames.get(controlBlock.id)?.has(cbName) === true,
 		)
 	})
 }

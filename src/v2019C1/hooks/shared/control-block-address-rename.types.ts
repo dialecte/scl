@@ -12,6 +12,12 @@ export type ControlBlockAddressRenameParams = {
 	 * (`holdersInTransaction`). None for a reader that is no transaction.
 	 */
 	transaction?: readonly Scl.Operation[]
+	/**
+	 * The reader is the commit's preview, which reads the rename again on the staged state after the whole transaction:
+	 * an address the transaction wrote after the rename is none the rename left, and the names the renamed element and
+	 * its neighbours held when the rename was made still count. False for the hook, which runs at the rename.
+	 */
+	replay?: boolean
 }
 
 /** The tags of the addresses of a control block. */

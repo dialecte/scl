@@ -32,24 +32,88 @@ export function holdersInTransaction(params: {
 }
 
 /**
- * The ids of the records the transaction created after its last update of `renamedId`: they did not exist when that
- * rename was made, so it left none of them (the hook, which runs at the rename, never sees them). Nothing when the
- * transaction does not hold the update.
+ * The ids of the records the transaction created after its update of `renamedId` (its last one, or its first with
+ * `from: 'first'`): they did not exist when that rename was made, so it left none of them. Nothing when the transaction
+ * does not hold the update. A later write to the renamed record (a second rename, a description) moves the last update
+ * forward, not the first.
  */
 export function createdAfterRename(params: {
 	operations: readonly Scl.Operation[]
 	renamedId: string
+	from?: 'first' | 'last'
 }): Set<string> {
-	const { operations, renamedId } = params
-	const renamedAt = operations.findLastIndex(
-		(operation) => operation.status === 'updated' && operation.newRecord.id === renamedId,
-	)
+	const { operations, renamedId, from = 'last' } = params
+	function isRename(operation: Scl.Operation): boolean {
+		return operation.status === 'updated' && operation.newRecord.id === renamedId
+	}
+	const renamedAt =
+		from === 'first' ? operations.findIndex(isRename) : operations.findLastIndex(isRename)
 	if (renamedAt < 0) return new Set()
 	return new Set(
 		operations.slice(renamedAt + 1).flatMap((operation) => {
 			return operation.status === 'created' ? [operation.newRecord.id] : []
 		}),
 	)
+}
+
+/**
+ * The ids of the records the transaction updated after its first update of `renamedId`, one of the `attributes` of
+ * which that update changed: a later rename of the transaction wrote them (an address it followed), they are none the
+ * earlier rename left.
+ */
+export function changedAfterRename(params: {
+	operations: readonly Scl.Operation[]
+	renamedId: string
+	attributes: readonly string[]
+}): Set<string> {
+	const { operations, renamedId, attributes } = params
+	const renamedAt = operations.findIndex(
+		(operation) => operation.status === 'updated' && operation.newRecord.id === renamedId,
+	)
+	if (renamedAt < 0) return new Set()
+	function valueOf(record: AnyRawRecord, name: string): string | undefined {
+		return readAttribute({ record, name, defaults: 'none', fullObject: true })?.value
+	}
+	return new Set(
+		operations.slice(renamedAt + 1).flatMap((operation) => {
+			if (operation.status !== 'updated') return []
+			const { oldRecord, newRecord } = operation as {
+				oldRecord: AnyRawRecord
+				newRecord: AnyRawRecord
+			}
+			return attributes.some((name) => valueOf(oldRecord, name) !== valueOf(newRecord, name))
+				? [newRecord.id]
+				: []
+		}),
+	)
+}
+
+/**
+ * The values `record` held in `attribute` over the transaction: the one it holds now and the ones its updates changed.
+ */
+export function valuesHeldInTransaction(params: {
+	operations: readonly Scl.Operation[]
+	record: AnyRawRecord
+	attribute: string
+}): Set<string> {
+	const { operations, record, attribute } = params
+	function valueOf(held: AnyRawRecord): string | undefined {
+		return readAttribute({ record: held, name: attribute, defaults: 'none', fullObject: true })
+			?.value
+	}
+	const values = new Set<string>()
+	for (const held of [
+		record,
+		...operations.flatMap((operation) =>
+			operation.status === 'updated' && operation.newRecord.id === record.id
+				? [operation.oldRecord as AnyRawRecord, operation.newRecord as AnyRawRecord]
+				: [],
+		),
+	]) {
+		const value = valueOf(held)
+		if (value !== undefined) values.add(value)
+	}
+	return values
 }
 
 /**
