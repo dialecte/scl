@@ -79,10 +79,21 @@ describe('commit - a data set created in an access point with room for it is wri
 		'a data set created in AP2 (max 1, none there; DS_A is in AP1) → committed': {
 			...FIXTURE,
 			write: async (tx) => {
-				await tx.addChild(
+				const dataSet = await tx.addChild(
 					{ tagName: 'LN0', id: 'ln0-ap2' },
 					{ tagName: 'DataSet', attributes: { name: 'DS_D' } },
 				)
+				await tx.addChild(dataSet, {
+					tagName: 'FCDA',
+					attributes: {
+						ldInst: 'LD2',
+						prefix: '',
+						lnClass: 'LLN0',
+						doName: 'Beh',
+						daName: 'stVal',
+						fc: 'ST',
+					},
+				})
 			},
 			expectedQueries: ['//default:AccessPoint[@name="AP2"]//default:DataSet[@name="DS_D"]'],
 		},

@@ -25,7 +25,7 @@ async function writeSupervisionAndNamePlate(
 ): Promise<void> {
 	await tx.addChild(
 		{ tagName: 'DAI', id: 'dai-x-lgos1' },
-		{ tagName: 'Val', attributes: {}, value: 'SLD0/LLN0.gcb-s' },
+		{ tagName: 'Val', attributes: {}, value: 'SLD0/LLN0.gcbS' },
 	)
 	const plate = await tx.addChild(
 		{ tagName: 'LN', id: 'ln-x-lgos1' },
@@ -213,7 +213,7 @@ describe('commit - a write in a received dataflow IED that the standard does not
 				write: async (tx) => {
 					await tx.addChild(
 						{ tagName: 'DAI', id: 'dai-x-lgos1' },
-						{ tagName: 'Val', attributes: {}, value: 'SLD0/LLN0.gcb-s' },
+						{ tagName: 'Val', attributes: {}, value: 'SLD0/LLN0.gcbS' },
 					)
 					const plate = await tx.addChild(
 						{ tagName: 'LN', id: 'ln-x-lgos1' },
@@ -231,7 +231,7 @@ describe('commit - a write in a received dataflow IED that the standard does not
 				write: async (tx) => {
 					await tx.addChild(
 						{ tagName: 'DAI', id: 'dai-x-lgos1' },
-						{ tagName: 'Val', attributes: {}, value: 'SLD0/LLN0.gcb-s' },
+						{ tagName: 'Val', attributes: {}, value: 'SLD0/LLN0.gcbS' },
 					)
 					const plate = await tx.addChild(
 						{ tagName: 'LN', id: 'ln-x-lgos1' },

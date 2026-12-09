@@ -23,10 +23,11 @@ const NEW_LN = {
 // P1 holds, in its inputs, an ExtRef naming the first new logical node (uuid `ln-uuid-1`) by other names; P2 holds the logical device `LD0`.
 const FIRST_NEW_LN_EXT_REF = /* xml */ `
 	<SCL ${ns} ${id}="root">
-		<Header id="project"/>
+		<Header id="project" uuid="1b4e28ba-2fa1-4d3b-a3fc-2c963f66afa6"/>
 		<IED ${id}="p1" name="P1">
 			<AccessPoint ${id}="p1-ap" name="AP1">
 				<Server ${id}="p1-server">
+					<Authentication/>
 					<LDevice ${id}="p1-ld" inst="LD0">
 						<LN0 ${id}="p1-lln0" lnClass="LLN0" inst="" lnType="LLN0_T">
 							<Inputs ${id}="p1-inputs">
@@ -40,10 +41,22 @@ const FIRST_NEW_LN_EXT_REF = /* xml */ `
 		<IED ${id}="p2" name="P2">
 			<AccessPoint ${id}="p2-ap" name="AP1">
 				<Server ${id}="p2-server">
-					<LDevice ${id}="p2-ld" inst="LD0"/>
+					<Authentication/>
+					<LDevice ${id}="p2-ld" inst="LD0"><LN0 ${id}="p2-lln0" lnClass="LLN0" inst="" lnType="LLN0_T"/></LDevice>
 				</Server>
 			</AccessPoint>
 		</IED>
+		<DataTypeTemplates>
+			<LNodeType id="LLN0_T" lnClass="LLN0">
+				<DO name="Beh" type="SPS_T"/>
+			</LNodeType>
+			<LNodeType id="XCBR_T" lnClass="XCBR">
+				<DO name="Beh" type="SPS_T"/>
+			</LNodeType>
+			<DOType id="SPS_T" cdc="SPS">
+				<DA name="stVal" fc="ST" bType="BOOLEAN"/>
+			</DOType>
+		</DataTypeTemplates>
 	</SCL>`
 
 // What the commit reads is bounded by the tags and uuid attributes that name a created target, not by how many were
@@ -129,10 +142,11 @@ describe('the commit reads the references of a created target once', () => {
 // stale names; P1's second IEDName names neither.
 const IED_NAME_OF_TWO_TARGETS = /* xml */ `
 	<SCL ${ns} ${id}="root">
-		<Header id="project"/>
+		<Header id="project" uuid="1b4e28ba-2fa1-4d3b-a3fc-2c963f66afa6"/>
 		<IED ${id}="p1" name="P1">
 			<AccessPoint ${id}="p1-ap" name="AP1">
 				<Server ${id}="p1-server">
+					<Authentication/>
 					<LDevice ${id}="p1-ld" inst="LD0">
 						<LN0 ${id}="p1-lln0" lnClass="LLN0" inst="" lnType="LLN0_T">
 							<GSEControl ${id}="p1-gse" name="CB1" appID="A1">
@@ -146,9 +160,23 @@ const IED_NAME_OF_TWO_TARGETS = /* xml */ `
 		</IED>
 		<IED ${id}="p2" name="P2">
 			<AccessPoint ${id}="p2-ap" name="AP1">
-				<Server ${id}="p2-server"/>
+				<Server ${id}="p2-server">
+					<Authentication/>
+					<LDevice ${id}="p2-ld0" inst="LD0"><LN0 ${id}="p2-lln0" lnClass="LLN0" inst="" lnType="LLN0_T"/></LDevice>
+				</Server>
 			</AccessPoint>
 		</IED>
+		<DataTypeTemplates>
+			<LNodeType id="LLN0_T" lnClass="LLN0">
+				<DO name="Beh" type="SPS_T"/>
+			</LNodeType>
+			<LNodeType id="XCBR_T" lnClass="XCBR">
+				<DO name="Beh" type="SPS_T"/>
+			</LNodeType>
+			<DOType id="SPS_T" cdc="SPS">
+				<DA name="stVal" fc="ST" bType="BOOLEAN"/>
+			</DOType>
+		</DataTypeTemplates>
 	</SCL>`
 
 // A reference naming created targets of two kinds by two uuid attributes is found by both lookups: it is written once,
@@ -199,6 +227,10 @@ describe('the commit looks up a reference naming two created targets by two uuid
 						attributes: { inst: 'LD1', uuid: 'new-ld-uuid' },
 					},
 				)
+				await tx.any.addChild(ld, {
+					tagName: 'LN0',
+					attributes: { lnClass: 'LLN0', inst: '', lnType: 'LLN0_T' },
+				})
 				await tx.any.addChild(ld, { tagName: 'LN', attributes: NEW_LN })
 				const counted = countQueryReads(tx)
 				const operations = await writeTupleNamesAtCommit({

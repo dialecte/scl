@@ -5,7 +5,7 @@
      subscribes to XCBR1's position twice: ext8 with an internal address, ext9 without. Every reference by uuid. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" release="5" revision="C" version="2007" dev:db-id="project">
     <IED name="IED7" uuid="ied-ins" templateUuid="ied-src" dev:db-id="ied-t">
-		<Services><ReportSettings datSet="Conf"/><GSESettings datSet="Conf"/><SMVSettings datSet="Conf"/><LogSettings datSet="Conf"/></Services>
+		<Services><ReportSettings datSet="Conf"/><GSESettings datSet="Conf"/><SMVSettings datSet="Conf"><SmpRate>80</SmpRate></SMVSettings><LogSettings datSet="Conf"/></Services>
         <AccessPoint name="AP1" uuid="ap-ins" templateUuid="ap-src" dev:db-id="ap-t">
             <Server dev:db-id="srv-t">
                 <Authentication dev:db-id="auth-t"/>

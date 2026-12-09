@@ -84,13 +84,13 @@ describe('commit - the dataflow actions of the importing project on a received d
 						{ tagName: 'LN0', id: 'ln0-x' },
 						{
 							tagName: 'GSEControl',
-							attributes: { name: 'gcb-new', appID: 'gcb-new', confRev: '1', datSet: 'DS_NEW' },
+							attributes: { name: 'gcbNew', appID: 'gcbNew', confRev: '1', datSet: 'DS_NEW' },
 						},
 					)
 				},
 				expectedQueries: [
 					'//default:DataSet[@name="DS_NEW"]/default:FCDA[@doName="Beh"]',
-					'//default:GSEControl[@name="gcb-new"][@datSet="DS_NEW"]',
+					'//default:GSEControl[@name="gcbNew"][@datSet="DS_NEW"]',
 				],
 			},
 		'an entry added to DS_MIXED, shared with F of the other project, gcb-mixed confRev raised → committed':

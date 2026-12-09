@@ -70,7 +70,7 @@ describe("commit - a write of a received IED's addresses is refused", () => {
 				'//default:ConnectedAP[@iedName="X"]/default:Address/default:P[.="10.0.0.2"]',
 			],
 		},
-		"X's GSE of gcb-x deleted → refused on the GSE, X": {
+		"X's GSE of gcbX deleted → refused on the GSE, X": {
 			...FIXTURE,
 			write: async (tx) => {
 				await tx.delete({ tagName: 'GSE', id: 'gse-x' })
@@ -78,9 +78,9 @@ describe("commit - a write of a received IED's addresses is refused", () => {
 			key: 'RECEIVED_IED_ADDRESS_WRITTEN',
 			ied: 'X',
 			record: { tagName: 'GSE', id: 'gse-x' },
-			expectedQueries: ['//default:ConnectedAP[@iedName="X"]/default:GSE[@cbName="gcb-x"]'],
+			expectedQueries: ['//default:ConnectedAP[@iedName="X"]/default:GSE[@cbName="gcbX"]'],
 		},
-		"the MAC-Address of X's GSE of gcb-x changed → refused on the P, X": {
+		"the MAC-Address of X's GSE of gcbX changed → refused on the P, X": {
 			...FIXTURE,
 			write: async (tx) => {
 				await tx.update({ tagName: 'P', id: 'p-gse-x-mac' }, { value: '01-0C-CD-01-00-07' })
@@ -88,42 +88,42 @@ describe("commit - a write of a received IED's addresses is refused", () => {
 			key: 'RECEIVED_IED_ADDRESS_WRITTEN',
 			ied: 'X',
 			record: { tagName: 'P', id: 'p-gse-x-mac' },
-			expectedQueries: ['//default:GSE[@cbName="gcb-x"]//default:P[.="01-0C-CD-01-00-01"]'],
+			expectedQueries: ['//default:GSE[@cbName="gcbX"]//default:P[.="01-0C-CD-01-00-01"]'],
 		},
 		"a GSE added under F's ConnectedAP (F holds the fix right) → refused on the GSE, F": {
 			...FIXTURE,
 			write: async (tx) => {
-				await addControlBlockAddress({ tx, connectedAp: 'cap-f', tagName: 'GSE', cbName: 'gcb-f' })
+				await addControlBlockAddress({ tx, connectedAp: 'cap-f', tagName: 'GSE', cbName: 'gcbF' })
 			},
 			key: 'RECEIVED_IED_ADDRESS_WRITTEN',
 			ied: 'F',
 			record: { tagName: 'GSE' },
 			unexpectedQueries: ['//default:ConnectedAP[@iedName="F"]/default:GSE'],
 		},
-		"a GSE for gcb-x2 added under X's AP2, LD0 being served by AP1 → refused on the GSE, X": {
+		"a GSE for gcbX2 added under X's AP2, LD0 being served by AP1 → refused on the GSE, X": {
 			...FIXTURE,
 			write: async (tx) => {
 				await addControlBlockAddress({
 					tx,
 					connectedAp: 'cap-x-ap2',
 					tagName: 'GSE',
-					cbName: 'gcb-x2',
+					cbName: 'gcbX2',
 				})
 			},
 			key: 'RECEIVED_IED_ADDRESS_WRITTEN',
 			ied: 'X',
 			record: { tagName: 'GSE' },
-			unexpectedQueries: ['//default:GSE[@cbName="gcb-x2"]'],
+			unexpectedQueries: ['//default:GSE[@cbName="gcbX2"]'],
 		},
-		"a second GSE for gcb-x added under X's AP1, gcb-x already addressed → refused on the GSE, X": {
+		"a second GSE for gcbX added under X's AP1, gcbX already addressed → refused on the GSE, X": {
 			...FIXTURE,
 			write: async (tx) => {
-				await addControlBlockAddress({ tx, connectedAp: 'cap-x', tagName: 'GSE', cbName: 'gcb-x' })
+				await addControlBlockAddress({ tx, connectedAp: 'cap-x', tagName: 'GSE', cbName: 'gcbX' })
 			},
 			key: 'RECEIVED_IED_ADDRESS_WRITTEN',
 			ied: 'X',
 			record: { tagName: 'GSE' },
-			unexpectedQueries: ['//default:GSE[@cbName="gcb-x"][2]', '//default:P[.="0009"]'],
+			unexpectedQueries: ['//default:GSE[@cbName="gcbX"][2]', '//default:P[.="0009"]'],
 		},
 		"a GSE for a control block X does not have added under X's AP1 → refused on the GSE, X": {
 			...FIXTURE,
@@ -132,18 +132,18 @@ describe("commit - a write of a received IED's addresses is refused", () => {
 					tx,
 					connectedAp: 'cap-x',
 					tagName: 'GSE',
-					cbName: 'gcb-none',
+					cbName: 'gcbNone',
 				})
 			},
 			key: 'RECEIVED_IED_ADDRESS_WRITTEN',
 			ied: 'X',
 			record: { tagName: 'GSE' },
-			unexpectedQueries: ['//default:GSE[@cbName="gcb-none"]'],
+			unexpectedQueries: ['//default:GSE[@cbName="gcbNone"]'],
 		},
-		"an SMV for gcb-x2 (a GOOSE control block) added under X's AP1 → refused on the SMV, X": {
+		"an SMV for gcbX2 (a GOOSE control block) added under X's AP1 → refused on the SMV, X": {
 			...FIXTURE,
 			write: async (tx) => {
-				await addControlBlockAddress({ tx, connectedAp: 'cap-x', tagName: 'SMV', cbName: 'gcb-x2' })
+				await addControlBlockAddress({ tx, connectedAp: 'cap-x', tagName: 'SMV', cbName: 'gcbX2' })
 			},
 			key: 'RECEIVED_IED_ADDRESS_WRITTEN',
 			ied: 'X',
@@ -209,14 +209,14 @@ describe('commit - the addresses this project adds are written', () => {
 					{ tagName: 'LN0', id: 'ln0-x' },
 					{
 						tagName: 'GSEControl',
-						attributes: { name: 'gcb-x3', appID: 'gcb-x3', confRev: '1', datSet: 'DS1' },
+						attributes: { name: 'gcbX3', appID: 'gcbX3', confRev: '1', datSet: 'DS1' },
 					},
 				)
-				await addControlBlockAddress({ tx, connectedAp: 'cap-x', tagName: 'GSE', cbName: 'gcb-x3' })
+				await addControlBlockAddress({ tx, connectedAp: 'cap-x', tagName: 'GSE', cbName: 'gcbX3' })
 			},
 			expectedQueries: [
-				'//default:GSEControl[@name="gcb-x3"]',
-				'//default:ConnectedAP[@iedName="X"][@apName="AP1"]/default:GSE[@cbName="gcb-x3"]/default:Address/default:P[@type="APPID"]',
+				'//default:GSEControl[@name="gcbX3"]',
+				'//default:ConnectedAP[@iedName="X"][@apName="AP1"]/default:GSE[@cbName="gcbX3"]/default:Address/default:P[@type="APPID"]',
 			],
 		},
 		"a sampled value control block created in X and its SMV added under X's AP1 → committed": {
@@ -227,8 +227,8 @@ describe('commit - the addresses this project adds are written', () => {
 					{
 						tagName: 'SampledValueControl',
 						attributes: {
-							name: 'svc-x',
-							smvID: 'svc-x',
+							name: 'svcX',
+							smvID: 'svcX',
 							smpRate: '80',
 							nofASDU: '1',
 							confRev: '1',
@@ -237,20 +237,20 @@ describe('commit - the addresses this project adds are written', () => {
 					},
 				)
 				await tx.addChild(control, { tagName: 'SmvOpts' })
-				await addControlBlockAddress({ tx, connectedAp: 'cap-x', tagName: 'SMV', cbName: 'svc-x' })
+				await addControlBlockAddress({ tx, connectedAp: 'cap-x', tagName: 'SMV', cbName: 'svcX' })
 			},
 			expectedQueries: [
-				'//default:SampledValueControl[@name="svc-x"]',
-				'//default:ConnectedAP[@iedName="X"][@apName="AP1"]/default:SMV[@cbName="svc-x"]',
+				'//default:SampledValueControl[@name="svcX"]',
+				'//default:ConnectedAP[@iedName="X"][@apName="AP1"]/default:SMV[@cbName="svcX"]',
 			],
 		},
-		"a GSE for gcb-x2 (stored with no address) added under X's AP1 → committed": {
+		"a GSE for gcbX2 (stored with no address) added under X's AP1 → committed": {
 			...FIXTURE,
 			write: async (tx) => {
-				await addControlBlockAddress({ tx, connectedAp: 'cap-x', tagName: 'GSE', cbName: 'gcb-x2' })
+				await addControlBlockAddress({ tx, connectedAp: 'cap-x', tagName: 'GSE', cbName: 'gcbX2' })
 			},
 			expectedQueries: [
-				'//default:ConnectedAP[@iedName="X"][@apName="AP1"]/default:GSE[@cbName="gcb-x2"]/default:Address/default:P[.="0009"]',
+				'//default:ConnectedAP[@iedName="X"][@apName="AP1"]/default:GSE[@cbName="gcbX2"]/default:Address/default:P[.="0009"]',
 			],
 		},
 		"S's ConnectedAP given an address, and a new SubNetwork W2 holding S's AP1 → committed": {

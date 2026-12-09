@@ -210,7 +210,7 @@ describe('dataflow verbs - the confRev a cleanup raises at the bound of unsigned
 describe('subscribe - a received dataflow IED whose paramRev is at the bound of INT32', () => {
 	const testCases: SclTest.TestCases<WriteTestCase> = {
 		// X's LLN0 and LGOS1 state paramRev 2147473648: a raise by 10000 would pass INT32
-		"X's paramRev 2147473648 subscribed to S's gcb-s → the supervision value written, no revision written, committed":
+		"X's paramRev 2147473648 subscribed to S's gcbS → the supervision value written, no revision written, committed":
 			{
 				sourceXml: receivedOnePast,
 				write: async (tx) => {
@@ -221,7 +221,7 @@ describe('subscribe - a received dataflow IED whose paramRev is at the bound of 
 					})
 				},
 				expectedQueries: [
-					'//default:LN[@lnClass="LGOS"]//default:DAI[@name="setSrcRef"]/default:Val[.="SLD0/LLN0.gcb-s"]',
+					'//default:LN[@lnClass="LGOS"]//default:DAI[@name="setSrcRef"]/default:Val[.="SLD0/LLN0.gcbS"]',
 					'//default:LN[@lnClass="LGOS"]//default:DAI[@name="paramRev"]/default:Val[.="2147473648"]',
 					'//default:LN0//default:DAI[@name="paramRev"]/default:Val[.="2147473648"]',
 				],

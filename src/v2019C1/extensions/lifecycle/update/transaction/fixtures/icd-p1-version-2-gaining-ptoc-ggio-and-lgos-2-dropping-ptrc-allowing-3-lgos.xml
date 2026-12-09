@@ -14,7 +14,7 @@
 		</SubNetwork>
 	</Communication>
 	<IED name="TEMPLATE" manufacturer="ACME" type="P1" configVersion="2">
-		<Services><ReportSettings datSet="Conf"/><GSESettings datSet="Conf"/><SMVSettings datSet="Conf"/><LogSettings datSet="Conf"/><SupSubscription maxGo="3"/></Services>
+		<Services><ReportSettings datSet="Conf"/><GSESettings datSet="Conf"/><SMVSettings datSet="Conf"><SmpRate>80</SmpRate></SMVSettings><LogSettings datSet="Conf"/><SupSubscription maxGo="3"/></Services>
 		<AccessPoint name="AP1">
 			<Server>
 				<Authentication/>
