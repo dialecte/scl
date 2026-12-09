@@ -83,7 +83,6 @@ export async function readCopyRegistrations(
 	)
 	const fallbackSupervisions = await supervisionsOfUnwrittenBlocks({
 		sourceQuery: params.sourceQuery,
-		copySource: params.copySource,
 		ref: params.ref,
 		blocks: [...byBlock.values()].filter(({ block }) => unwritten.has(block.record.id)),
 	})
@@ -139,17 +138,17 @@ export async function readCopyRegistrations(
 }
 
 /**
- * The values of the copy's supervisions of the blocks that cannot register it (record ids): inside one document the copy
- * holds the supervision the original holds, of the same block. Another document keeps no supervision, so none is read.
+ * The values of the copy's supervisions of the blocks that cannot register it (record ids): the copy holds the supervision
+ * the original holds, of the same block, in one document and from another (a supervision kept because the project holds
+ * its block follows its input, so one whose input falls back to its address is cleared with it).
  */
 async function supervisionsOfUnwrittenBlocks(params: {
 	sourceQuery: Core.Query<Config>
-	copySource: ReadCopyRegistrationsParams['copySource']
 	ref: ReadCopyRegistrationsParams['ref']
 	blocks: readonly { block: ControlBlockNode }[]
 }): Promise<ReadonlySet<string>> {
-	const { sourceQuery, copySource, ref, blocks } = params
-	if (copySource !== 'same-document' || blocks.length === 0) return new Set()
+	const { sourceQuery, ref, blocks } = params
+	if (blocks.length === 0) return new Set()
 	const index = await createDataflowContext(sourceQuery).supervisionIndex()
 	return new Set(
 		blocks.flatMap(({ block }) => {

@@ -37,7 +37,7 @@ describe('planIedCopy - the references of a copy beside the IED', () => {
 				sourceXml: iedsXml,
 				ref: ied('p1'),
 				expectedName: 'P1_1',
-				expected: ['input:present:reduce', 'output:present:reduce', 'supervision:absent:reduce'],
+				expected: ['input:present:reduce', 'output:present:reduce', 'supervision:present:reduce'],
 			},
 		// P1 subscribes to P2 (GOOSE, report and a logical node input) in both directions of the fixture
 		'P1 copied beside itself, inputs and outputs kept → its links with P2 kept': {
@@ -48,7 +48,7 @@ describe('planIedCopy - the references of a copy beside the IED', () => {
 				['outside-references:output', 'accept'],
 			]),
 			expectedName: 'P1_1',
-			expected: ['input:present:keep', 'output:present:keep', 'supervision:absent:keep'],
+			expected: ['input:present:keep', 'output:present:keep', 'supervision:present:keep'],
 		},
 		// P2 lists P1 on its blocks, holds an association with it, subscribes P9 and P8 and supervises its own gcb1
 		'P2 copied beside itself → the subscribers of its blocks left out, its association kept, its inputs dropped':
@@ -75,7 +75,6 @@ describe('planIedCopy - the references of a copy beside the IED', () => {
 	async function act({ testCase, source }: SclTest.ActParams<TestCase>): Promise<void> {
 		const plan = planIedCopy(source.query, {
 			sourceQuery: source.query,
-			copySource: 'same-document',
 			ref: testCase.ref,
 			anchor: SCL_ROOT,
 			decisions: testCase.decisions,
@@ -120,7 +119,6 @@ describe('planIedCopy - the references of a copy into another document', () => {
 		if (!target) throw new Error('target required')
 		const plan = planIedCopy(target.query, {
 			sourceQuery: source.query,
-			copySource: 'other-document',
 			ref: testCase.ref,
 			anchor: { tagName: 'SCL', id: 'target' },
 		}).then(describePlan)

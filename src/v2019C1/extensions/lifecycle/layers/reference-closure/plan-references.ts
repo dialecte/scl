@@ -36,6 +36,7 @@ import type {
 	Landing,
 } from './reference-closure.types'
 import type { Config, Scl } from '@/v2019C1/config'
+import type { ControlBlockNode } from '@/v2019C1/extensions/dataflow/query/ied-section.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -135,7 +136,7 @@ async function planIedReferences(
 				...decideNamedReferences({ records, landing, policy }),
 			]
 		}),
-		...(await decideSupervisions({ sourceQuery, roots, policy })),
+		...(await decideSupervisions({ sourceQuery, roots, policy, landing, iedById })),
 	]
 	return composePlan({ decisions, rootRecords })
 }
@@ -386,8 +387,10 @@ async function decideSupervisions(params: {
 	sourceQuery: Core.Query<Config>
 	roots: readonly ClosureRoot[]
 	policy: ReferencePolicy
+	landing: Landing
+	iedById: ReadonlyMap<string, Scl.RawRecord<'IED'>>
 }): Promise<Decision[]> {
-	const { sourceQuery, roots, policy } = params
+	const { sourceQuery, roots, policy, landing, iedById } = params
 	const rootIds = new Set(
 		roots.flatMap((root) => (root.depth === 'whole' ? [root.ref.id ?? ''] : [])),
 	)
@@ -406,26 +409,40 @@ async function decideSupervisions(params: {
 		)
 	})
 	if (supervising.length === 0) return []
-	const insideValueIds = await insideSupervisionValues({
+	const controlBlocks = [...section.controlBlocks.values()]
+	const insideValueIds = await supervisionValuesOf({
 		context,
 		roots,
-		rootIds,
-		interfaceControlBlocks,
+		controlBlocks: controlBlocks.filter(
+			(controlBlock) =>
+				rootIds.has(controlBlock.ied.id) || interfaceControlBlocks.has(controlBlock.record.id),
+		),
+	})
+	// a reference is present when it names a control block the destination holds outside the closure, as an input is
+	const presentValueIds = await supervisionValuesOf({
+		context,
+		roots,
+		controlBlocks: controlBlocks.filter(
+			(controlBlock) =>
+				!rootIds.has(controlBlock.ied.id) &&
+				isHeldByDestination({ controlBlock, landing, iedById }),
+		),
 	})
 	const references = await readSupervisionReferences({
 		query: sourceQuery,
 		logicalNodes: supervising.map(({ record }) => record),
 	})
 	// the index keeps the first value of each reference: a reference is inside when the index resolves one of its values
-	const insideReferences = new Set(
-		references
-			.filter(({ value }) => insideValueIds.has(value.id))
-			.map(({ value }) => value.value ?? ''),
-	)
+	const insideReferences = referencesNaming({ references, valueIds: insideValueIds })
+	const presentReferences = referencesNaming({ references, valueIds: presentValueIds })
 	return references.flatMap(function decideReference({ ln, value }) {
 		const reference = value.value ?? ''
 		if (reference === '') return []
-		const referenceClass: ReferenceClass = insideReferences.has(reference) ? 'inside' : 'absent'
+		const referenceClass: ReferenceClass = insideReferences.has(reference)
+			? 'inside'
+			: presentReferences.has(reference)
+				? 'present'
+				: 'absent'
 		const action = policy.supervision[referenceClass]
 		invariant(action === 'keep' || action === 'keep-listed' || action === 'reduce', {
 			key: 'ASSERTION_FAILED',
@@ -447,32 +464,58 @@ async function decideSupervisions(params: {
 	})
 }
 
-/** The values supervising a control block of the closure (a whole root's, or one an interface root keeps), by id. */
-async function insideSupervisionValues(params: {
+/**
+ * Whether the destination holds a control block: by its uuid when it carries one (a homonym IED of other uuids does not
+ * hold it), else, a block carrying none, by its IED's name, as the inputs naming it are classed.
+ */
+function isHeldByDestination(params: {
+	controlBlock: ControlBlockNode
+	landing: Landing
+	iedById: ReadonlyMap<string, Scl.RawRecord<'IED'>>
+}): boolean {
+	const { controlBlock, landing, iedById } = params
+	const uuid = readAttribute({ record: controlBlock.record, name: 'uuid', defaults: 'none' })
+	if (uuid) return landing.presentUuids.has(uuid)
+	const iedRecord = iedById.get(controlBlock.ied.id ?? '')
+	const iedName = iedRecord && readAttribute({ record: iedRecord, name: 'name' })
+	return iedName !== undefined && landing.presentIeds.has(iedName)
+}
+
+/**
+ * The values supervising the given control blocks, by id: a whole root's supervision of each, the index answering each pair
+ * once. Which blocks count is the caller's: those of the closure (inside) or of another IED the destination holds (present;
+ * a rule consistent with the standard, not dictated by it, the flow of a supervision of a block the destination lacks being
+ * unclear there).
+ */
+async function supervisionValuesOf(params: {
 	context: ReturnType<typeof createDataflowContext>
 	roots: readonly ClosureRoot[]
-	rootIds: ReadonlySet<string>
-	interfaceControlBlocks: ReadonlySet<string>
+	controlBlocks: readonly ControlBlockNode[]
 }): Promise<ReadonlySet<string>> {
-	const { context, roots, rootIds, interfaceControlBlocks } = params
-	const section = await context.iedSection()
+	const { context, roots, controlBlocks } = params
 	const index = await context.supervisionIndex()
 	return new Set(
-		[...section.controlBlocks.values()]
-			.filter(
-				(controlBlock) =>
-					rootIds.has(controlBlock.ied.id) || interfaceControlBlocks.has(controlBlock.record.id),
-			)
-			.flatMap((controlBlock) =>
-				roots.flatMap((root) => {
-					if (root.depth !== 'whole') return []
-					const supervision = index.supervisionOf({
-						controlBlock,
-						subscriber: root.ref as Scl.Ref<'IED'>,
-					})
-					return supervision ? [supervision.val.id] : []
-				}),
-			),
+		controlBlocks.flatMap((controlBlock) =>
+			roots.flatMap((root) => {
+				if (root.depth !== 'whole') return []
+				const supervision = index.supervisionOf({
+					controlBlock,
+					subscriber: root.ref as Scl.Ref<'IED'>,
+				})
+				return supervision ? [supervision.val.id] : []
+			}),
+		),
+	)
+}
+
+/** The reference texts of the supervision values whose ids are given. */
+function referencesNaming(params: {
+	references: readonly { value: Core.AnyRawRecord }[]
+	valueIds: ReadonlySet<string>
+}): ReadonlySet<string> {
+	const { references, valueIds } = params
+	return new Set(
+		references.filter(({ value }) => valueIds.has(value.id)).map(({ value }) => value.value ?? ''),
 	)
 }
 
