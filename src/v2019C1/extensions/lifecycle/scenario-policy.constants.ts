@@ -29,6 +29,7 @@ export const SCENARIO_POLICIES = {
 		namesFollow: 'project',
 		placement: 'template-levels',
 		composedFunctions: 'missing',
+		scopedMiss: 'place',
 	},
 	template: {
 		matchKey: 'templateUuid',
@@ -42,6 +43,7 @@ export const SCENARIO_POLICIES = {
 		namesFollow: 'project',
 		placement: 'template-levels',
 		composedFunctions: 'missing',
+		scopedMiss: 'refuse',
 	},
 	fork: {
 		matchKey: 'uuid',
@@ -55,6 +57,7 @@ export const SCENARIO_POLICIES = {
 		namesFollow: 'source',
 		placement: 'template-levels',
 		composedFunctions: 'missing',
+		scopedMiss: 'place',
 	},
 	copy: {
 		matchKey: 'uuid',
@@ -68,6 +71,7 @@ export const SCENARIO_POLICIES = {
 		namesFollow: 'project',
 		placement: 'source-levels',
 		composedFunctions: 'all',
+		scopedMiss: 'place',
 	},
 } as const satisfies Record<LifecycleScenario, ScenarioPolicy>
 

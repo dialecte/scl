@@ -26,17 +26,12 @@ import { reconcile } from '@/v2019C1/extensions/lifecycle/engine/reconcile'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references'
 import {
-	findByOwnUuid,
-	findInstancesUnder,
 	foreignScopeResolver,
-	scopeToTargetInstance,
+	resolveFsdInstances,
+	scopeOfInstance,
 } from '@/v2019C1/extensions/lifecycle/instance'
 import { resolveTargetStructure } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
 import { placeFunction as instantiateFsd } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/fsd'
-import {
-	PLACED_FUNCTION_TAGS,
-	placedFunctionTag,
-} from '@/v2019C1/extensions/lifecycle/layers/function'
 import {
 	landGroundedTerminals,
 	placeTemplateLevels,
@@ -48,7 +43,7 @@ import {
 } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 import { writeProvenance } from '@/v2019C1/extensions/reference/transaction'
 
-import type { UpdateFsdParams } from './fsd.types'
+import type { ReconcileFsdParams } from './fsd.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { AppliedFunction } from '@/v2019C1/extensions/lifecycle/apply/apply.types'
 import type {
@@ -77,18 +72,10 @@ import type { AnyTrackedRecord } from '@dialecte/core'
  */
 export async function fsd(
 	tx: Core.Transaction<Config>,
-	params: UpdateFsdParams,
+	params: ReconcileFsdParams,
 ): Promise<AppliedFunction[]> {
-	const {
-		sourceQuery,
-		functionRef,
-		targetParent,
-		scenario,
-		report,
-		decisions,
-		keepNameTypesFrom,
-		targetInstance,
-	} = params
+	const { sourceQuery, functionRef, targetParent, scenario, report, decisions, keepNameTypesFrom } =
+		params
 
 	// a SubFunction is the root of a copy only: the scenarios placing a template refuse it as `report` and `apply` do
 	if (scenario !== 'copy') assertRootOutsideCopy({ verb: 'fsd', ref: functionRef })
@@ -105,26 +92,20 @@ export async function fsd(
 			target: tx,
 			within: functionRef,
 		}))
-	// a new instance is placed whatever the project holds: no existing one is matched
-	const matched = policy.matchesInstances
-		? await findInstancesUnder(tx, {
-				targetParent,
-				tagName: placedFunctionTag(targetParent),
-				sourceUuid,
-				matchKey,
-			})
-		: []
-	const instances = await scopeToTargetInstance(tx, { instances: matched, targetInstance })
-
-	// placed keeping the file's uuids: an element of the project already carrying the function's uuid is its instance,
-	// wherever it sits — reconciled there, even outside `targetInstance`: a uuid names one element of a file, a second
-	// is never placed beside it
-	if (instances.length === 0 && policy.placementIdentity === 'keep') {
-		const owned = await findByOwnUuid(tx, { tagNames: PLACED_FUNCTION_TAGS, uuid: sourceUuid })
-		if (owned.length > 0) {
-			return reconcileWhereKept(tx, { params: { ...params, removalBase }, elements: owned })
-		}
+	// the instances the scope reaches, as the report read them; a miss reads here as a first placement: the entry refused it
+	const found = await resolveFsdInstances(tx, {
+		scope: params.scope ?? { kind: 'whole' },
+		scopeCache: params.scopeCache ?? new Map(),
+		anchor: targetParent,
+		sourceUuid,
+		policy,
+		matchKey,
+	})
+	// an element of the project carrying the function's own uuid is reconciled where it sits, even outside the scope
+	if (found.kind === 'kept') {
+		return reconcileWhereKept(tx, { params: { ...params, removalBase }, elements: found.elements })
 	}
+	const instances = found.kind === 'matched' ? found.instances : []
 
 	if (instances.length === 0) {
 		// first-time = one added group; gate the whole instantiate on its acceptance — the groups of
@@ -299,7 +280,7 @@ export async function fsd(
  */
 async function reconcileWhereKept(
 	tx: Core.Transaction<Config>,
-	context: { params: UpdateFsdParams; elements: readonly AnyTrackedRecord[] },
+	context: { params: ReconcileFsdParams; elements: readonly AnyTrackedRecord[] },
 ): Promise<AppliedFunction[]> {
 	const { params, elements } = context
 	const reconciled: AppliedFunction[] = []
@@ -308,7 +289,7 @@ async function reconcileWhereKept(
 		const where = await fsd(tx, {
 			...params,
 			targetParent: toRef(element.parent) as Scl.Ref<Scl.ElementsOf>,
-			targetInstance: toRef(element) as Scl.Ref<Scl.ElementsOf>,
+			scope: scopeOfInstance({ record: element }),
 			placesFresh: false,
 			resolvePlacement: false,
 		})

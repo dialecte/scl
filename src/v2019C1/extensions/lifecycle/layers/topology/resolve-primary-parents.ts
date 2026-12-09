@@ -1,6 +1,7 @@
 import { throwDialecteError } from '@dialecte/core'
 import { toRef } from '@dialecte/core/helpers'
 
+import { isInScope } from '@/v2019C1/extensions/lifecycle/instance'
 import { isTopologyLevel, readAttribute } from '@/v2019C1/helpers'
 
 import type {
@@ -22,7 +23,7 @@ import type { AnyTrackedRecord } from '@dialecte/core'
  * Where a primary of the scope is updated, and whether the template gained it (no instance of it
  * yet).
  *
- * A primary the project already holds an instance of (among the instances the operation is scoped to, when it is) is
+ * A primary the project already holds an instance of (among the instances in the scope, when there is one) is
  * reconciled where its instances are: under the element the consumer started from. A primary the template GAINED has none: it is placed once
  * per instance of the unit — for that instance (`placedFor`, the level it sits on), on the level the
  * instance holds for the level the primary sits on in the template, in the bay the instance lives
@@ -92,17 +93,22 @@ export async function resolvePrimaryParentsOfEach(
 		['Application', heldApplications],
 		['Function', heldFunctions],
 	])
-	const targetIds =
-		params.primaryTargets && new Set(params.primaryTargets.map((target) => target.id))
-	// lineage only: a primary carries a uuid, a same-name element of no lineage is never its instance
-	const heldOfEach = primaries.map(function heldOf(primary): AnyTrackedRecord[] {
-		if (!primary.uuid) return []
-		return (byTag.get(primary.ref.tagName) ?? []).filter(
-			(record) =>
-				readAttribute({ record, name: matchKey, defaults: 'none' }) === primary.uuid &&
-				(!targetIds || targetIds.has(record.id)),
-		)
-	})
+	const scope = params.scope ?? { kind: 'whole' as const }
+	const scopeCache = params.scopeCache ?? new Map<string, boolean>()
+	// lineage only: a primary carries a uuid, a same-name element of no lineage is never its instance; held only in the scope
+	const heldOfEach: AnyTrackedRecord[][] = []
+	for (const primary of primaries) {
+		const held: AnyTrackedRecord[] = []
+		for (const record of byTag.get(primary.ref.tagName) ?? []) {
+			if (
+				!primary.uuid ||
+				readAttribute({ record, name: matchKey, defaults: 'none' }) !== primary.uuid
+			)
+				continue
+			if (await isInScope(query, { scope, record, cache: scopeCache })) held.push(record)
+		}
+		heldOfEach.push(held)
+	}
 	// the held records as they are: no read to resolve them
 	const everyHeld = withMoves ? heldOfEach.flat() : []
 	const ancestries =
@@ -144,6 +150,8 @@ function composePrimaryParents(input: ComposePrimaryParentsParams): PrimaryParen
 	}
 	// with one instance named, never on the element the consumer started from
 	if (params.gainedIn) return { places, gained: true, moves: [] }
+	// a scope that is not whole places it in the frames in the scope only: with none, nowhere
+	if (params.scope && params.scope.kind !== 'whole') return { places, gained: true, moves: [] }
 	return { places: places.length > 0 ? places : [{ parent: anchor }], gained: true, moves: [] }
 }
 

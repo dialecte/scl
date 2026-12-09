@@ -5,7 +5,10 @@ import { toRef } from '@dialecte/core/helpers'
 import { invariant } from '@dialecte/core/utils'
 
 import { SCL_ERRORS } from '@/v2019C1/errors'
-import { scopeToTargetInstance } from '@/v2019C1/extensions/lifecycle/instance'
+import {
+	findComposedFunctionsInScope,
+	scopeOfInstance,
+} from '@/v2019C1/extensions/lifecycle/instance'
 import {
 	NO_VARIANT_SELECTION,
 	resolveComposedFunctions,
@@ -44,7 +47,8 @@ export async function cascadeComposedFunctions(
 	tx: Core.Transaction<Config>,
 	params: CascadeComposedFunctionsParams,
 ): Promise<ComposedFunctionsCascade> {
-	const { sourceQuery, applicationRef, targetParent, applicationInstances, targetInstance } = params
+	const { sourceQuery, applicationRef, targetParent, applicationInstances } = params
+	const readOnlyInstances = params.readOnlyInstances ?? []
 
 	const cascade: ComposedFunctionsCascade = {
 		functions: [],
@@ -55,7 +59,10 @@ export async function cascadeComposedFunctions(
 	const composedFunctions = await resolveComposedFunctions(tx, {
 		sourceQuery,
 		applicationRef,
-		applicationInstances: applicationInstances.map(({ instance }) => instance),
+		applicationInstances: [
+			...applicationInstances.map(({ instance }) => instance),
+			...readOnlyInstances,
+		],
 		anchor: targetParent,
 		matchKey: scenarioPolicy({ scenario: params.scenario }).matchKey,
 		decisionMappings: params.decisionMappings,
@@ -135,11 +142,27 @@ export async function cascadeComposedFunctions(
 			standOn({ standsOn: cascade.standsOn, instance, functionId: placed.ref.id })
 			redirectFor({ cascade, instance, sourceUuid, target: placed.ref })
 		}
+		// an application outside the scope is read, never written: what it owns and takes is reconciled where it lies in the
+		// scope, by its own selection. Under an application target the others only claim their functions.
+		for (const instance of params.scope?.kind === 'within' ? readOnlyInstances : []) {
+			const standing = standings.get(instance.id)
+			const selection = params.selections?.get(instance.id) ?? NO_VARIANT_SELECTION
+			if (standing?.kind === 'owned')
+				for (const owned of standing.elements) {
+					reconcilables.set(owned.id, owned)
+					standers.set(owned.id, [...(standers.get(owned.id) ?? []), selection])
+				}
+			if (standing?.kind === 'taken') {
+				reconcilables.set(standing.element.id, standing.element)
+				standers.set(standing.element.id, [...(standers.get(standing.element.id) ?? []), selection])
+			}
+		}
 		for (const unowned of unclaimed) reconcilables.set(unowned.id, unowned)
 
-		const scoped = await scopeToTargetInstance(tx, {
-			instances: [...reconcilables.values()],
-			targetInstance,
+		const scoped = await findComposedFunctionsInScope(tx, {
+			scope: params.scope ?? { kind: 'whole' },
+			scopeCache: params.scopeCache ?? new Map(),
+			records: [...reconcilables.values()],
 		})
 		for (const functionInstance of scoped) {
 			const reconciled = await reconcileWhereItSits(tx, {
@@ -168,10 +191,6 @@ async function reconcileWhereItSits(
 ): Promise<AppliedFunction[]> {
 	const { params, functionRef, functionInstance, selection } = context
 
-	const functionInstanceRef = {
-		tagName: 'Function',
-		id: functionInstance.id,
-	} as Scl.Ref<Scl.ElementsOf>
 	const parent = functionInstance.parent
 	if (!parent) return []
 
@@ -187,7 +206,7 @@ async function reconcileWhereItSits(
 		report: params.report,
 		decisions: params.decisions,
 		keepNameTypesFrom: params.keepNameTypesFrom,
-		targetInstance: functionInstanceRef,
+		scope: scopeOfInstance({ record: functionInstance }),
 		redirectMappings: params.redirectMappings,
 		decisionMappings: params.decisionMappings,
 		selection,

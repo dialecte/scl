@@ -1,6 +1,6 @@
 import type { WrittenApplications } from './asd.types'
 import type { UpdateProcessSectionParams } from './process-section.types'
-import type { UpdateSsdParams } from './ssd.types'
+import type { ReconcileSsdParams } from './ssd.types'
 import type { Scl } from '@/v2019C1/config'
 import type { AppliedInstance } from '@/v2019C1/extensions/lifecycle/apply/apply.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
@@ -9,7 +9,7 @@ import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-pol
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 
 /** What `reconcileIedCopies` takes: the update's parameters and what its recipe read once. */
-export type ReconcileIedCopiesParams = UpdateSsdParams & {
+export type ReconcileIedCopiesParams = ReconcileSsdParams & {
 	scope: SsdScope
 	policy: ScenarioPolicy
 	removalBase: RemovalBase

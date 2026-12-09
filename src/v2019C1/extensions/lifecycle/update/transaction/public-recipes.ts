@@ -4,6 +4,7 @@ import { ied as reconcileIedRecipe } from './ied'
 import { ssd as reconcileSsd } from './ssd'
 
 import { releaseWrittenImplementation } from '@/v2019C1/extensions/lifecycle/apply/release-written-implementation'
+import { resolveEntryScope, ssdScopeOf } from '@/v2019C1/extensions/lifecycle/instance'
 
 import type { UpdateAsdParams, WrittenApplications } from './asd.types'
 import type { UpdateFsdParams } from './fsd.types'
@@ -31,7 +32,18 @@ export async function fsd(
 	params: UpdateFsdParams,
 ): Promise<AppliedFunction[]> {
 	const from = tx.getStagedOperations().length
-	const written = await reconcileFsd(tx, params)
+	const { targetInstance, ...reconcile } = params
+	// resolved, and refused, before anything is staged
+	const entry = await resolveEntryScope(tx, {
+		verb: 'fsd',
+		sourceQuery: params.sourceQuery,
+		ref: params.functionRef,
+		anchor: params.targetParent,
+		targetInstance,
+		scenario: params.scenario,
+		operation: 'update.fsd',
+	})
+	const written = await reconcileFsd(tx, { ...reconcile, ...entry })
 	await releaseWrittenImplementation(tx, { from })
 	return written
 }
@@ -47,7 +59,18 @@ export async function asd(
 	params: UpdateAsdParams,
 ): Promise<WrittenApplications> {
 	const from = tx.getStagedOperations().length
-	const written = await reconcileAsd(tx, params)
+	const { targetInstance, ...reconcile } = params
+	// resolved, and refused, before anything is staged
+	const entry = await resolveEntryScope(tx, {
+		verb: 'asd',
+		sourceQuery: params.sourceQuery,
+		ref: params.applicationRef,
+		anchor: params.targetParent,
+		targetInstance,
+		scenario: params.scenario,
+		operation: 'update.asd',
+	})
+	const written = await reconcileAsd(tx, { ...reconcile, ...entry })
 	await releaseWrittenImplementation(tx, { from })
 	return written
 }
@@ -63,7 +86,23 @@ export async function ssd(
 	params: UpdateSsdParams,
 ): Promise<WrittenApplications> {
 	const from = tx.getStagedOperations().length
-	const written = await reconcileSsd(tx, params)
+	const { targetInstance, ...reconcile } = params
+	// resolved, and refused, before anything is staged
+	const entry = await resolveEntryScope(tx, {
+		verb: 'ssd',
+		sourceQuery: params.sourceQuery,
+		ref: params.scopeRef,
+		anchor: params.targetParent,
+		targetInstance,
+		scenario: params.scenario,
+		operation: 'update.ssd',
+	})
+	const written = await reconcileSsd(tx, {
+		...reconcile,
+		templateScope: ssdScopeOf({ scope: entry.scope }),
+		scopeCache: entry.scopeCache,
+		evidence: entry.evidence,
+	})
 	await releaseWrittenImplementation(tx, { from })
 	return written
 }

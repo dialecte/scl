@@ -1,0 +1,31 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1" dev:db-id="project">
+	<Header id="project" uuid="d1000000-0000-4000-8000-000000000051" version="1" revision="A" dev:db-id="project-header"/>
+	<Substation name="S1" dev:db-id="substation">
+		<VoltageLevel name="V1" dev:db-id="voltage-level">
+			<Bay name="B1" uuid="b1000000-0000-4000-8000-000000000051" dev:db-id="bay-a">
+				<Private type="eIEC61850-6-100" dev:db-id="bay-a-private">
+					<eIEC61850-6-100:Application name="Control" desc="before" type="DCS" uuid="a1000000-0000-4000-8000-000000000051" templateUuid="a0000000-0000-4000-8000-000000000001" dev:db-id="application-a">
+						<eIEC61850-6-100:FunctionRole name="ROOT" dev:db-id="application-a-role">
+							<eIEC61850-6-100:FunctionRoleContent dev:db-id="application-a-role-content">
+								<eIEC61850-6-100:FunctionRef function="S1/V1/B1/Prot" functionUuid="f1000000-0000-4000-8000-000000000051" dev:db-id="application-a-prot-ref"/>
+								<eIEC61850-6-100:FunctionRef function="S1/V1/B1/Ctrl" functionUuid="f1000000-0000-4000-8000-000000000052" dev:db-id="application-a-ctrl-ref"/>
+							</eIEC61850-6-100:FunctionRoleContent>
+						</eIEC61850-6-100:FunctionRole>
+					</eIEC61850-6-100:Application>
+					<eIEC61850-6-100:Application name="ControlC" desc="before" type="DCS" uuid="a1000000-0000-4000-8000-000000000052" templateUuid="a0000000-0000-4000-8000-000000000001" dev:db-id="application-c">
+						<eIEC61850-6-100:FunctionRole name="ROOT" dev:db-id="application-c-role">
+							<eIEC61850-6-100:FunctionRoleContent dev:db-id="application-c-role-content">
+								<eIEC61850-6-100:FunctionRef function="S1/V1/B1/ProtC" functionUuid="f1000000-0000-4000-8000-000000000053" dev:db-id="application-c-prot-ref"/>
+								<eIEC61850-6-100:FunctionRef function="S1/V1/B1/CtrlC" functionUuid="f1000000-0000-4000-8000-000000000054" dev:db-id="application-c-ctrl-ref"/>
+							</eIEC61850-6-100:FunctionRoleContent>
+						</eIEC61850-6-100:FunctionRole>
+					</eIEC61850-6-100:Application>
+				</Private>
+				<Function name="Prot" desc="before" uuid="f1000000-0000-4000-8000-000000000051" templateUuid="f0000000-0000-4000-8000-000000000001" dev:db-id="prot-of-application-a"/>
+				<Function name="Ctrl" desc="before" uuid="f1000000-0000-4000-8000-000000000052" templateUuid="f0000000-0000-4000-8000-000000000002" dev:db-id="ctrl-of-application-a"/>
+				<Function name="ProtC" desc="before" uuid="f1000000-0000-4000-8000-000000000053" templateUuid="f0000000-0000-4000-8000-000000000001" dev:db-id="prot-of-application-c"/>
+				<Function name="CtrlC" desc="before" uuid="f1000000-0000-4000-8000-000000000054" templateUuid="f0000000-0000-4000-8000-000000000002" dev:db-id="ctrl-of-application-c"/>
+			</Bay>
+		</VoltageLevel>
+	</Substation>
+</SCL>
