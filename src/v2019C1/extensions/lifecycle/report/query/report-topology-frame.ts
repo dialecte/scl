@@ -10,11 +10,11 @@ import {
 	withReferencesNotPlaced,
 } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope'
 import { diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
-import { scopeToTargetInstance } from '@/v2019C1/extensions/lifecycle/instance'
 import {
 	describeGainedLevels,
 	describeHeldPlacement,
 	findFrameInstances,
+	keepFramesInScope,
 	resolveInstanceLevels,
 	leaveOutOfFrame,
 	pinLeftOut,
@@ -29,7 +29,7 @@ import type { ReportInstance } from '@/v2019C1/extensions/lifecycle/engine/diff.
 import type { PinnedMatches } from '@/v2019C1/extensions/lifecycle/engine/match-child.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
-import type { TargetInstances } from '@/v2019C1/extensions/lifecycle/instance'
+import type { ScopeCache, TemplateScope } from '@/v2019C1/extensions/lifecycle/instance'
 import type { InstanceLevels } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
@@ -62,7 +62,10 @@ export async function reportTopologyFrame(
 		matchKey: MatchKey
 		/** The project holds no instance of the scope yet, or a new one was asked for. */
 		firstPlacement: boolean
-		targetInstance?: TargetInstances
+		/** Only the frame instances in the scope are reported: one above it is out (C1). Absent: every one. */
+		frameScope?: TemplateScope
+		/** The run's membership memo, made with the scope. */
+		scopeCache?: ScopeCache
 		/** The element of the project the scope root is mapped onto, on a first placement. */
 		mappedOnto?: Scl.Ref<Scl.ElementsOf>
 		/** Where each level below the scope root lands, on a first placement. */
@@ -81,7 +84,7 @@ export async function reportTopologyFrame(
 		leftOut?: ReadonlySet<string>
 	},
 ): Promise<{ instances: ReportInstance[]; instanceLevelsList: InstanceLevels[] }> {
-	const { sourceQuery, scopeRef, matchKey, targetInstance, mappedOnto, pinnedMatches } = params
+	const { sourceQuery, scopeRef, matchKey, mappedOnto, pinnedMatches } = params
 
 	// On instantiate the frame scope root is entirely ADDED: diff the source root against NO instance
 	// (instanceRootRef undefined) so the added frame (Substation/VoltageLevel/Bay attrs + equipment,
@@ -142,10 +145,13 @@ export async function reportTopologyFrame(
 		matchKey,
 		leftOut: params.leftOut,
 	})
-	const instances = await scopeToTargetInstance(query, {
-		instances: frameInstances.map((frameInstance) => frameInstance.instance),
-		targetInstance,
-	})
+	const instances = (
+		await keepFramesInScope(query, {
+			frames: frameInstances,
+			scope: params.frameScope ?? { kind: 'whole' },
+			scopeCache: params.scopeCache ?? new Map(),
+		})
+	).map((frameInstance) => frameInstance.instance)
 
 	const reportInstances: ReportInstance[] = []
 	const instanceLevelsList: InstanceLevels[] = []

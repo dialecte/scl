@@ -5,6 +5,7 @@ import type { KeepNameTypesFrom } from '@/v2019C1/extensions/data-model/transact
 import type { AppliedInstances } from '@/v2019C1/extensions/lifecycle/apply/apply.types'
 import type { DecisionPolicy } from '@/v2019C1/extensions/lifecycle/engine/decision-policy.types'
 import type { DecisionMap, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type { ScopeContainerTag } from '@/v2019C1/extensions/lifecycle/instance/template-scope.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping/mapping.types'
 import type * as Core from '@dialecte/core'
 
@@ -91,8 +92,8 @@ export type LifecycleVerbTarget =
 			/** Target parent the copy lands under: the tag it becomes is the one the definition admits there. */
 			anchor: Scl.Ref<Scl.ElementsOf>
 			scenario: 'copy'
-			/** Multi-instance anchor: scope to ONE target instance (or its subtree). Absent = all. */
-			targetInstance?: Scl.Ref<Scl.ElementsOf>
+			/** A copy has no scope: it takes no `targetInstance`. */
+			targetInstance?: never
 	  }
 	| {
 			verb: 'fsd'
@@ -103,8 +104,8 @@ export type LifecycleVerbTarget =
 			anchor: Scl.Ref<Scl.ElementsOf>
 			/** Operation to perform. Defaults to `template`. */
 			scenario?: LifecycleScenario
-			/** Multi-instance anchor: scope to ONE target instance (or its subtree). Absent = all. */
-			targetInstance?: Scl.Ref<Scl.ElementsOf>
+			/** Scope of a template update: the instances under a level, or the Function instance a Function or SubFunction is or sits in. Absent = all. */
+			targetInstance?: Scl.Ref<ScopeContainerTag | 'Function' | 'SubFunction'>
 	  }
 	| {
 			verb: 'asd'
@@ -115,8 +116,8 @@ export type LifecycleVerbTarget =
 			anchor: Scl.Ref<Scl.ElementsOf>
 			/** Operation to perform. Defaults to `template`. */
 			scenario?: LifecycleScenario
-			/** Multi-instance anchor: scope to ONE target instance (or its subtree). Absent = all. */
-			targetInstance?: Scl.Ref<Scl.ElementsOf>
+			/** Scope of a template update: the instances under a level, or the Application instance and the functions it composes. Absent = all. */
+			targetInstance?: Scl.Ref<ScopeContainerTag | 'Application'>
 	  }
 	| {
 			verb: 'ssd'
@@ -131,11 +132,8 @@ export type LifecycleVerbTarget =
 			anchor: Scl.Ref<Scl.ElementsOf>
 			/** Operation to perform. Defaults to `template`. */
 			scenario?: LifecycleScenario
-			/**
-			 * Multi-instance anchor: scope to ONE target instance (a specific placed Bay) — the frame,
-			 * its Applications and composed Functions all resolve under it. Absent = all instances.
-			 */
-			targetInstance?: Scl.Ref<Scl.ElementsOf>
+			/** Scope of a template update: the frames and primaries under (or at) this level. Absent = all. */
+			targetInstance?: Scl.Ref<ScopeContainerTag>
 			/**
 			 * What a first placement does with each IED the template carries whose name another IED of the project holds,
 			 * as for an IED placed alone (see {@link IedCollisions}). Default: `number`, the placement stamping the template's

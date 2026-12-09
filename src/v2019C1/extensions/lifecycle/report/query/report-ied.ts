@@ -9,6 +9,7 @@ import { withBasePairing } from '@/v2019C1/extensions/lifecycle/engine/base-pair
 import { assembleReport, diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference-retargets'
 import { specificationRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
+import { scopeOfOwned } from '@/v2019C1/extensions/lifecycle/instance'
 import { describeCarriedIedPlacement } from '@/v2019C1/extensions/lifecycle/layers/ied/carried-ied-placement'
 import {
 	readFileCommunicationRedirects,
@@ -361,8 +362,10 @@ async function reportSpecificationUpdate(
 	const report = await reportSsd(query, {
 		...shared,
 		scenario: params.scenario === 'fork' ? 'fork' : 'template',
-		targetInstance: specificationInstance.frames,
-		primaryTargets: specificationInstance.primaries,
+		templateScope: scopeOfOwned({
+			frames: specificationInstance.frames,
+			primaries: specificationInstance.primaries,
+		}),
 		leftOut: specification.scope.leftOut,
 		gainedIn: specificationInstance.gainedIn,
 	})

@@ -937,6 +937,40 @@ This holds for an SSD, and for an FSD or an ASD started **above** the level its 
 
 On an update the levels an instance already stands on are listed `locked`, each on the level it was created from or mapped onto.
 
+### Scope — `targetInstance`
+
+For the function, application and substation layers (`verb: 'fsd' | 'asd' | 'ssd'`), a `template` update takes one
+optional `targetInstance`: a single element, never a list. It is a level (Substation, VoltageLevel, Bay, or any other
+element that holds a function or an application), a Function or a SubFunction (`fsd`), or an Application (`asd`).
+`report`, `apply` and `tx.lifecycle.update.{fsd,asd,ssd}` read it alike, and a report made for one scope is applied
+to that scope only (`REPORT_TARGET_MISMATCH`, `meta: { field: 'targetInstance' }`).
+
+| Update started from                                   | Reconciles                                                                                                 |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Substation, VoltageLevel, Bay (any level holding one) | the matched instances under that element; nothing above it or beside it                                    |
+| Application                                           | that Application instance and every Function it composes or stands on, wherever they sit                   |
+| Function                                              | that Function instance, with its SubFunctions                                                              |
+| SubFunction                                           | the nearest instance holding it: its own Function instance, or the SubFunction itself if it is an instance |
+| nothing (no `targetInstance`)                         | every instance of the template                                                                             |
+
+- An Application spanning several bays, updated from one Bay, reconciles only its Functions in that Bay.
+- An Application above the target (on the VoltageLevel, composing Functions in several bays), updated from one Bay, is
+  read and never written (`asd` and `ssd` alike): only the Functions it composes in that Bay are reconciled, by the
+  variants it selected, and nothing outside the Bay is written, a Function the template gained for another bay
+  included (its reference is reported as not placed). Under an Application target, the other instances of the
+  template only claim their own Functions: none of them is reconciled.
+- An `ssd` target below the template's frame root does not reconcile that frame, and places nothing the frame gained:
+  only the primaries under the target are reconciled. A consumer that wants the frame updated names the template's own
+  level as `ref`. A target inside a frame instance that holds no primary of the template is refused (`no-instance`):
+  the frame is evidence of an instance for a fork only, never for a template update.
+- Instantiate is not scoped: a `targetInstance` it is given is not read. Fork behaves as before.
+- A copy takes no `targetInstance`.
+- A scoped `template` update that finds no instance in scope is refused with `TARGET_INSTANCE_REQUIRED`
+  (`meta: { verb, named, reason }`), it never places a new instance. `reason: 'no-instance'`: the level holds no instance of
+  the template. `reason: 'not-an-instance'`: the Function, SubFunction or Application named is not an instance of the
+  template and is not inside one. An element that is none of the above is refused by the type, and at run time with
+  `not-an-instance`.
+
 ### Multiple instances of one template
 
 Several instances of one template may live under one anchor (each with a unique instance `uuid`,

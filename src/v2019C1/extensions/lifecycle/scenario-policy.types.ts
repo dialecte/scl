@@ -67,6 +67,11 @@ export type ScenarioPolicy = {
 	 * others), or every one it composes (`all`: a copy composes copies, never the originals).
 	 */
 	composedFunctions: 'missing' | 'all'
+	/**
+	 * What a scoped update does with a `targetInstance` that holds no instance of the template: refuses it
+	 * (`refuse`: a template update never places a new instance), or places as it would unscoped (`place`).
+	 */
+	scopedMiss: 'refuse' | 'place'
 }
 
 /**

@@ -8,16 +8,8 @@ import { scopeFunctionCarried } from '@/v2019C1/extensions/lifecycle/cross-cutti
 import { withReferencesNotPlaced } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope'
 import { assembleReport } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
-import {
-	findByOwnUuid,
-	findInstancesUnder,
-	scopeToTargetInstance,
-} from '@/v2019C1/extensions/lifecycle/instance'
+import { resolveFsdInstances, scopeOfInstance } from '@/v2019C1/extensions/lifecycle/instance'
 import { resolveTargetStructure } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/resolve-target-structure'
-import {
-	PLACED_FUNCTION_TAGS,
-	placedFunctionTag,
-} from '@/v2019C1/extensions/lifecycle/layers/function'
 import {
 	describePlacementMappings,
 	findLanding,
@@ -36,7 +28,7 @@ import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-poli
 import type { DiffReport, ReportInstance } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
-import type { TargetInstances } from '@/v2019C1/extensions/lifecycle/instance'
+import type { ScopeCache, TemplateScope } from '@/v2019C1/extensions/lifecycle/instance'
 import type { PlacementLevel } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import type { DecisionMappings, ReportPass } from '@/v2019C1/extensions/lifecycle/mapping'
 import type * as Core from '@dialecte/core'
@@ -63,7 +55,10 @@ export async function reportFsd(
 		scenario?: LifecycleScenario
 		/** Placed afresh by a larger operation: a new instance whatever the project holds. */
 		placesFresh?: boolean
-		targetInstance?: TargetInstances
+		/** The instances the report reaches, resolved once by its entry. Absent = every instance. */
+		scope?: TemplateScope
+		/** The run's membership memo, made with the scope. */
+		scopeCache?: ScopeCache
 		/** The consumer's choices for the shared elements the function is classified by. */
 		decisionMappings?: DecisionMappings
 		/**
@@ -87,8 +82,7 @@ export async function reportFsd(
 		placementListing?: PlacementListing
 	},
 ): Promise<DiffReport> {
-	const { sourceQuery, functionRef, targetParent, scenario, targetInstance, decisionMappings } =
-		params
+	const { sourceQuery, functionRef, targetParent, scenario, decisionMappings } = params
 	const { uuid: sourceUuid } = await sourceQuery.getAttributes(functionRef)
 	const policy = scenarioPolicy({ scenario, placesFresh: params.placesFresh })
 	// the template's levels, read once for the function and each of its instances
@@ -97,24 +91,18 @@ export async function reportFsd(
 	const removalBase =
 		params.removalBase ??
 		(await resolveRemovalBase({ policy, sourceQuery, target: query, within: functionRef }))
-	// a new instance is placed whatever the project holds: no existing one is matched
-	const matched = policy.matchesInstances
-		? await findInstancesUnder(query, {
-				targetParent,
-				tagName: placedFunctionTag(targetParent),
-				sourceUuid,
-				matchKey,
-			})
-		: []
-	const instances = await scopeToTargetInstance(query, { instances: matched, targetInstance })
-
-	// placed keeping the file's uuids: an element of the project already carrying the function's uuid is its instance,
-	// wherever it sits — reported there, as the update reconciles it, even outside `targetInstance`: a uuid names one
-	// element of a file, a second is never placed beside it
-	if (instances.length === 0 && policy.placementIdentity === 'keep') {
-		const owned = await findByOwnUuid(query, { tagNames: PLACED_FUNCTION_TAGS, uuid: sourceUuid })
-		if (owned.length > 0) return reportWhereKept(query, { params, elements: owned })
-	}
+	// the instances the scope reaches, as the update reads them; a miss reads here as a first placement: the entry refused it
+	const found = await resolveFsdInstances(query, {
+		scope: params.scope ?? { kind: 'whole' },
+		scopeCache: params.scopeCache ?? new Map(),
+		anchor: targetParent,
+		sourceUuid,
+		policy,
+		matchKey,
+	})
+	// an element of the project carrying the function's own uuid is reported where it sits, even outside the scope
+	if (found.kind === 'kept') return reportWhereKept(query, { params, elements: found.elements })
+	const instances = found.kind === 'matched' ? found.instances : []
 
 	// no instance yet -> first-time = fast track
 	if (instances.length === 0) {
@@ -236,7 +224,7 @@ async function reportWhereKept(
 		const where = await reportFsd(query, {
 			...params,
 			targetParent: toRef(element.parent) as Scl.Ref<Scl.ElementsOf>,
-			targetInstance: toRef(element) as Scl.Ref<Scl.ElementsOf>,
+			scope: scopeOfInstance({ record: element }),
 			placesFresh: false,
 			resolvePlacement: false,
 		})

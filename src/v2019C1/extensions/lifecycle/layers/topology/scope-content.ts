@@ -1,18 +1,14 @@
-import { findFrameInstances } from './find-frame-instances'
-
 import { toRef } from '@dialecte/core/helpers'
 
 import { collectContributionScope } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope'
 import {
 	collectComposedFunctionUuids,
 	findComposedFunctionRefs,
-	findInstancesByTemplateUuid,
 } from '@/v2019C1/extensions/lifecycle/instance'
 
 import type { ScopePrimaries, TopologyReconcilables, UnitPlacement } from './scope-content.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
-import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
 import type { AnyTreeRecord } from '@dialecte/core'
 
@@ -140,46 +136,4 @@ export async function resolveTopologyReconcilables(
 	}
 
 	return { applications, standaloneFunctions }
-}
-
-/**
- * Whether the project already holds an instance of a topology scope (by lineage): a level an earlier
- * placement put the scope on, or an instance of any primary of the scope. With none, reconciling the
- * scope is a first placement, whatever operation was asked for — a scope holding no primary (levels
- * and equipment only) is found by its level.
- */
-export async function hasScopeInstance(
-	reader: Core.Query<Config> | Core.Transaction<Config>,
-	params: {
-		sourceQuery: Core.Query<Config>
-		/** The unit of the template: the first named level. */
-		scopeRef: Scl.Ref<TopologyStructuralTag>
-		applicationRefs: readonly Scl.Ref<'Application'>[]
-		standaloneFunctions: readonly Scl.Ref<'Function'>[]
-		matchKey: MatchKey
-		/** What the scope leaves out (record ids): no evidence of an instance. */
-		leftOut?: ReadonlySet<string>
-	},
-): Promise<boolean> {
-	const { sourceQuery, scopeRef, applicationRefs, standaloneFunctions, matchKey, leftOut } = params
-
-	const frameInstances = await findFrameInstances(reader, {
-		sourceQuery,
-		scopeRef,
-		matchKey,
-		leftOut,
-	})
-	if (frameInstances.length > 0) return true
-
-	for (const primaryRef of [...applicationRefs, ...standaloneFunctions]) {
-		const { uuid } = await sourceQuery.any.getAttributes(primaryRef)
-		if (!uuid) continue
-		const instances = await findInstancesByTemplateUuid(reader, {
-			tagName: primaryRef.tagName,
-			sourceUuid: uuid,
-			matchKey,
-		})
-		if (instances.length > 0) return true
-	}
-	return false
 }

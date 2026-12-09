@@ -88,6 +88,10 @@ Known primitives people re-implement by mistake:
   `afterCreated` hook writes the names.
 - **Lifecycle work** is two-track: `query.lifecycle.report(...)` returns a diff report, then
   `tx.lifecycle.apply(...)` applies it (headless fast track, or with the user's decisions).
+  A template update (`fsd`, `asd`, `ssd`) takes one optional `targetInstance` to scope it: a level
+  (Substation, VoltageLevel, Bay), a Function or SubFunction (`fsd`), or an Application (`asd`); never a list.
+  Absent = every instance. No instance in scope: `TARGET_INSTANCE_REQUIRED` (`no-instance`, `not-an-instance`),
+  nothing is placed. A copy takes none; instantiate does not read it.
 - Public constants, guards and types for consumers come from `extensions/public.ts`, re-exported
   by the package entry. Lifecycle internals (`engine/`, `layers/`, `lifecycle/transplant/transaction/primitives`)
   are not public: import them only when composing a new verb inside scl.

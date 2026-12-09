@@ -13,7 +13,11 @@ import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { runSclTestCases } from '@/v2019C1/test'
 
 import type { Scl } from '@/v2019C1/config'
+import type { LifecycleVerbTarget } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { SclTest } from '@/v2019C1/test'
+
+/** What the `ssd` target takes as `targetInstance`, read from the contract. */
+type TargetInstance = NonNullable<Extract<LifecycleVerbTarget, { verb: 'ssd' }>['targetInstance']>
 
 const scopeRef = { tagName: 'Bay', id: 'source-bay' } as const satisfies Scl.Ref<'Bay'>
 const anchor = {
@@ -22,7 +26,7 @@ const anchor = {
 } as const satisfies Scl.Ref<Scl.ElementsOf>
 
 type IedUpdateCase = SclTest.BaseXmlTestCase & {
-	targetInstance?: Scl.Ref<Scl.ElementsOf>
+	targetInstance?: TargetInstance
 }
 
 // Applying the update of the instances of a substation template reconciles the IED copy of each instance with the

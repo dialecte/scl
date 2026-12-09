@@ -1,4 +1,5 @@
 import type { Config, Scl } from '@/v2019C1/config'
+import type { ScopeCache, TemplateScope } from '@/v2019C1/extensions/lifecycle/instance'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
 import type { AnyTrackedRecord } from '@dialecte/core'
@@ -27,4 +28,11 @@ export type FrameInstance = {
 	 * lineage and only receives what the template contributes below it.
 	 */
 	projectOwned: boolean
+}
+
+/** What `keepFramesInScope` narrows: the frame instances found, to those the scope reaches. */
+export type KeepFramesInScopeParams = {
+	frames: readonly FrameInstance[]
+	scope: TemplateScope
+	scopeCache: ScopeCache
 }

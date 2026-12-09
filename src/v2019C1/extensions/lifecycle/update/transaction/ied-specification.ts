@@ -6,6 +6,7 @@ import {
 	sourceToTargetMap,
 } from '@/v2019C1/extensions/lifecycle/engine/correlate'
 import { collisionOverrides, leftOutRefIds } from '@/v2019C1/extensions/lifecycle/engine/decide'
+import { scopeOfOwned } from '@/v2019C1/extensions/lifecycle/instance'
 import {
 	cloneProcessSection,
 	settleProcessSection,
@@ -49,8 +50,8 @@ export async function reconcileIedSpecification(
 		decisions: params.decisions,
 		keepNameTypesFrom: params.keepNameTypesFrom,
 		placeholderLineages: params.placeholderLineages,
-		targetInstance: instance.frames,
-		primaryTargets: instance.primaries,
+		// the IED's own frames and primaries, and what lies under them: no level above a frame is in the scope (R7)
+		templateScope: scopeOfOwned({ frames: instance.frames, primaries: instance.primaries }),
 		gainedIn: instance.gainedIn,
 		redirectMappings,
 		decisionMappings: params.decisionMappings,

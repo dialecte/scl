@@ -7,6 +7,7 @@ import { toRef } from '@dialecte/core/helpers'
 import { acceptedRefIds, groupsForInstance } from '@/v2019C1/extensions/lifecycle/engine/decide'
 import { deleteDropped } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references'
+import { readsApplicationOutside, WHOLE_SSD_SCOPE } from '@/v2019C1/extensions/lifecycle/instance'
 import {
 	findDroppedPrimaries,
 	readTemplatePrimaries,
@@ -16,7 +17,11 @@ import {
 } from '@/v2019C1/extensions/lifecycle/layers/topology'
 
 import type { WrittenApplications } from './asd.types'
-import type { UpdateProcessSectionParams, WritePrimaryMovesParams } from './process-section.types'
+import type {
+	IsHeldOutsideParams,
+	UpdateProcessSectionParams,
+	WritePrimaryMovesParams,
+} from './process-section.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type {
 	AppliedFunction,
@@ -44,12 +49,13 @@ export async function updateProcessSection(
 		report,
 		decisions,
 		keepNameTypesFrom,
-		targetInstance,
 		scope,
 		policy,
 		removalBase,
 	} = params
 	const { root } = scope
+	const templateScope = params.templateScope ?? WHOLE_SSD_SCOPE
+	const scopeCache = params.scopeCache ?? new Map<string, boolean>()
 	const { applications: applicationRefs, standaloneFunctions } = params.reconcilables
 	const { matchKey, identityMode, bumpsCollisions, namesFollow } = policy
 
@@ -67,7 +73,8 @@ export async function updateProcessSection(
 		anchor: targetParent,
 		unitId: root.id,
 		matchKey,
-		primaryTargets: params.primaryTargets,
+		scope: templateScope.primaries,
+		scopeCache,
 		gainedIn: params.gainedIn,
 	}
 
@@ -85,7 +92,8 @@ export async function updateProcessSection(
 		placeholderLineages: params.placeholderLineages,
 		report,
 		decisions,
-		targetInstance,
+		frameScope: templateScope.frames,
+		scopeCache,
 		decisionMappings: params.decisionMappings,
 		leftOut: scope.leftOut,
 		// a held primary the revision puts on another level moves there once the frame added what it lands in, before
@@ -119,7 +127,7 @@ export async function updateProcessSection(
 			matchKey,
 			removalBase,
 			leftOut: scope.leftOut,
-			primaryTargets: params.primaryTargets,
+			primaryTargets: templateScope.owned,
 		})
 		const accepted = decisions
 			? acceptedRefIds({ groups: groupsForInstance(report, instanceRootRef.id ?? ''), decisions })
@@ -142,7 +150,18 @@ export async function updateProcessSection(
 				detail: `Application "${applicationRef.id}" was resolved to nothing`,
 			})
 		}
-		for (const { parent, placedFor } of placement.places) {
+		// an application the project holds only above the scope, composing a function in it: its functions are reconciled,
+		// it is read, never written or placed (Q1)
+		const readOnly = await isHeldOutside(tx, {
+			placement,
+			templateScope,
+			sourceQuery,
+			applicationRef,
+			scopeCache,
+			policy,
+		})
+		const places = readOnly ? [{ parent: targetParent }] : placement.places
+		for (const { parent, placedFor } of places) {
 			// its level was left out: so is it (the report made it depend on that level)
 			if (!parent) continue
 			const result = await updateAsd(tx, {
@@ -152,7 +171,7 @@ export async function updateProcessSection(
 				placedFor,
 				// a gained application is a fresh one in each instance, whatever another instance holds
 				scenario,
-				placesFresh: placement.gained,
+				placesFresh: placement.gained && !readOnly,
 				removalBase,
 				placeholderLineages: params.placeholderLineages,
 				// placed as part of the substation template: its provenance is the document's
@@ -160,7 +179,8 @@ export async function updateProcessSection(
 				report,
 				decisions,
 				keepNameTypesFrom,
-				targetInstance: params.primaryTargets ?? targetInstance,
+				scope: templateScope.primaries,
+				scopeCache,
 				redirectMappings: params.redirectMappings,
 				decisionMappings: params.decisionMappings,
 				// the scope's standalone functions: one an application stops composing is updated as such
@@ -201,7 +221,8 @@ export async function updateProcessSection(
 				report,
 				decisions,
 				keepNameTypesFrom,
-				targetInstance: params.primaryTargets ?? targetInstance,
+				scope: templateScope.primaries,
+				scopeCache,
 				redirectMappings: params.redirectMappings,
 				decisionMappings: params.decisionMappings,
 			})
@@ -261,4 +282,22 @@ async function writePrimaryMoves(
 		}
 		await tx.any.move(move.instance, { parent: parent as Scl.Ref<Scl.ElementsOf> })
 	}
+}
+
+/** Whether a gained application of the template is held by the project only outside a scoped update (Q1). */
+async function isHeldOutside(
+	tx: Core.Transaction<Config>,
+	params: IsHeldOutsideParams,
+): Promise<boolean> {
+	const { placement, templateScope } = params
+	// a scope that names its own primaries (an IED's specification) reads none outside
+	if (!placement.gained || placement.places.length > 0) return false
+	if (templateScope.primaries.kind === 'whole' || templateScope.owned) return false
+	return readsApplicationOutside(tx, {
+		sourceQuery: params.sourceQuery,
+		applicationRef: params.applicationRef,
+		scope: templateScope.primaries,
+		scopeCache: params.scopeCache,
+		policy: params.policy,
+	})
 }

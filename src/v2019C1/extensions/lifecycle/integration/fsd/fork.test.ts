@@ -1,3 +1,4 @@
+// dialecte-allow test-file-long: the file was over the limit before this change, which only narrows the type of targetInstance
 import { listAttributeChanges, listGroups, reportAndApply } from '../integration-helpers'
 
 import { toDialecteError } from '@dialecte/core'
@@ -19,9 +20,13 @@ import type {
 	LifecycleApplyParams,
 	LifecycleScenario,
 	LifecycleTarget,
+	LifecycleVerbTarget,
 } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { SclTest } from '@/v2019C1/test'
 import type * as Core from '@dialecte/core'
+
+/** What the `fsd` target takes as `targetInstance`, read from the contract. */
+type TargetInstance = NonNullable<Extract<LifecycleVerbTarget, { verb: 'fsd' }>['targetInstance']>
 
 const id = CUSTOM_RECORD_ID_ATTRIBUTE
 const ns = ALL_XMLNS_NAMESPACES
@@ -36,7 +41,7 @@ type ForkTestCase = SclTest.BaseXmlTestCase & {
 	/** Where the fork starts in the project. */
 	anchor: Scl.Ref<Scl.ElementsOf>
 	/** The one instance the fork is scoped to, when the case says. */
-	targetInstance?: Scl.Ref<Scl.ElementsOf>
+	targetInstance?: TargetInstance
 	/** The record ids of the project elements the report matched, one per instance (none: a first placement). */
 	expectedInstances: (string | undefined)[]
 	/** The record ids of the instances the apply wrote, when it writes none of a listed instance (default: the listed ones). */

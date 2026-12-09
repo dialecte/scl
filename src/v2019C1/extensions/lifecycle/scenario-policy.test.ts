@@ -23,6 +23,7 @@ const testCases: Record<string, TestCase> = {
 			namesFollow: 'project',
 			placement: 'template-levels',
 			composedFunctions: 'missing',
+			scopedMiss: 'place',
 		},
 	},
 	'template: the instances matched by their lineage': {
@@ -39,6 +40,7 @@ const testCases: Record<string, TestCase> = {
 			namesFollow: 'project',
 			placement: 'template-levels',
 			composedFunctions: 'missing',
+			scopedMiss: 'refuse',
 		},
 	},
 	'fork: the previous revision matched by the uuids both share, kept, on what it places too, its names followed':
@@ -56,6 +58,7 @@ const testCases: Record<string, TestCase> = {
 				namesFollow: 'source',
 				placement: 'template-levels',
 				composedFunctions: 'missing',
+				scopedMiss: 'place',
 			},
 		},
 	'copy: inside one document, fresh uuids and the lineage as copied, landed by the levels its content sits on, every function it composes, no policy of its own for the references leaving it':
@@ -73,6 +76,7 @@ const testCases: Record<string, TestCase> = {
 				namesFollow: 'project',
 				placement: 'source-levels',
 				composedFunctions: 'all',
+				scopedMiss: 'place',
 			},
 		},
 	'no scenario asked: template': {
@@ -94,6 +98,7 @@ const testCases: Record<string, TestCase> = {
 				namesFollow: 'source',
 				placement: 'template-levels',
 				composedFunctions: 'missing',
+				scopedMiss: 'place',
 			},
 		},
 	'placed afresh within a template update: the template identity, matched to no instance, its references its own':

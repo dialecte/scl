@@ -1,0 +1,37 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1" dev:db-id="project">
+	<Header id="project" uuid="d1000000-0000-4000-8000-000000000002" version="1" revision="A" dev:db-id="project-header"/>
+	<Substation name="S1" dev:db-id="substation">
+		<VoltageLevel name="V1" dev:db-id="voltage-level">
+			<Bay name="B1" uuid="b1000000-0000-4000-8000-000000000001" dev:db-id="bay-a">
+				<Private type="eIEC61850-6-100" dev:db-id="bay-a-private">
+					<eIEC61850-6-100:Application name="Control" desc="before" type="DCS" uuid="a1000000-0000-4000-8000-000000000001" templateUuid="a0000000-0000-4000-8000-000000000001" dev:db-id="application-in-bay-a">
+						<eIEC61850-6-100:FunctionRole name="ROOT" dev:db-id="application-bay-a-role">
+							<eIEC61850-6-100:FunctionRoleContent dev:db-id="application-bay-a-role-content">
+								<eIEC61850-6-100:FunctionRef function="S1/V1/B1/Prot" functionUuid="f1000000-0000-4000-8000-000000000001" dev:db-id="application-bay-a-prot-ref"/>
+								<eIEC61850-6-100:FunctionRef function="S1/V1/B2/Ctrl" functionUuid="f1000000-0000-4000-8000-000000000002" dev:db-id="application-bay-a-ctrl-ref"/>
+							</eIEC61850-6-100:FunctionRoleContent>
+						</eIEC61850-6-100:FunctionRole>
+					</eIEC61850-6-100:Application>
+				</Private>
+				<Function name="Prot" desc="before" uuid="f1000000-0000-4000-8000-000000000001" templateUuid="f0000000-0000-4000-8000-000000000001" dev:db-id="prot-in-bay-a"/>
+			</Bay>
+			<Bay name="B2" uuid="b1000000-0000-4000-8000-000000000002" dev:db-id="bay-b">
+				<Function name="Ctrl" desc="before" uuid="f1000000-0000-4000-8000-000000000002" templateUuid="f0000000-0000-4000-8000-000000000002" dev:db-id="ctrl-in-bay-b-of-application-a"/>
+			</Bay>
+			<Bay name="B3" uuid="b1000000-0000-4000-8000-000000000003" dev:db-id="bay-c">
+				<Private type="eIEC61850-6-100" dev:db-id="bay-c-private">
+					<eIEC61850-6-100:Application name="Control" desc="before" type="DCS" uuid="a1000000-0000-4000-8000-000000000002" templateUuid="a0000000-0000-4000-8000-000000000001" dev:db-id="application-in-bay-c">
+						<eIEC61850-6-100:FunctionRole name="ROOT" dev:db-id="application-bay-c-role">
+							<eIEC61850-6-100:FunctionRoleContent dev:db-id="application-bay-c-role-content">
+								<eIEC61850-6-100:FunctionRef function="S1/V1/B3/Prot" functionUuid="f1000000-0000-4000-8000-000000000003" dev:db-id="application-bay-c-prot-ref"/>
+								<eIEC61850-6-100:FunctionRef function="S1/V1/B3/Ctrl" functionUuid="f1000000-0000-4000-8000-000000000004" dev:db-id="application-bay-c-ctrl-ref"/>
+							</eIEC61850-6-100:FunctionRoleContent>
+						</eIEC61850-6-100:FunctionRole>
+					</eIEC61850-6-100:Application>
+				</Private>
+				<Function name="Prot" desc="before" uuid="f1000000-0000-4000-8000-000000000003" templateUuid="f0000000-0000-4000-8000-000000000001" dev:db-id="prot-in-bay-c"/>
+				<Function name="Ctrl" desc="before" uuid="f1000000-0000-4000-8000-000000000004" templateUuid="f0000000-0000-4000-8000-000000000002" dev:db-id="ctrl-in-bay-c"/>
+			</Bay>
+		</VoltageLevel>
+	</Substation>
+</SCL>

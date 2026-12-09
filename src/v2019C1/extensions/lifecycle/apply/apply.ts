@@ -17,6 +17,7 @@ import {
 } from '@/v2019C1/extensions/lifecycle/engine'
 import { resolvePlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
+import { resolveEntryScope, ssdScopeOf } from '@/v2019C1/extensions/lifecycle/instance'
 import {
 	assertMappingsCoherent,
 	assertReportMappingsDecided,
@@ -226,6 +227,16 @@ async function applySsd(
 	params: ApplySsdParams,
 ): Promise<AppliedInstances> {
 	const { target, report, decisions, removalBase, placeholderLineages } = params
+	// resolved, and refused, before anything is staged
+	const entry = await resolveEntryScope(tx, {
+		verb: 'ssd',
+		sourceQuery: target.sourceQuery,
+		ref: target.ref,
+		anchor: target.anchor,
+		targetInstance: target.targetInstance,
+		scenario: target.scenario,
+		operation: 'apply',
+	})
 	const { applications, functions, ieds } = await updateSsd(tx, {
 		sourceQuery: target.sourceQuery,
 		scopeRef: target.ref,
@@ -233,7 +244,9 @@ async function applySsd(
 		scenario: target.scenario,
 		removalBase,
 		placeholderLineages,
-		targetInstance: target.targetInstance,
+		templateScope: ssdScopeOf({ scope: entry.scope }),
+		scopeCache: entry.scopeCache,
+		evidence: entry.evidence,
 		report,
 		decisions,
 		keepNameTypesFrom: target.resolution?.keepNameTypesFrom,
@@ -274,6 +287,16 @@ async function runVerb(
 		scenarioPolicy({ scenario: target.scenario }).placement === 'template-levels'
 	switch (target.verb) {
 		case 'fsd': {
+			// resolved, and refused, before anything is staged
+			const entry = await resolveEntryScope(tx, {
+				verb: 'fsd',
+				sourceQuery: target.sourceQuery,
+				ref: target.ref,
+				anchor: target.anchor,
+				targetInstance: target.targetInstance,
+				scenario: target.scenario,
+				operation: 'apply',
+			})
 			const functions = await updateFsd(tx, {
 				sourceQuery: target.sourceQuery,
 				functionRef: target.ref,
@@ -281,7 +304,7 @@ async function runVerb(
 				scenario: target.scenario,
 				removalBase,
 				placeholderLineages,
-				targetInstance: target.targetInstance,
+				...entry,
 				report,
 				decisions,
 				keepNameTypesFrom: target.resolution?.keepNameTypesFrom,
@@ -293,6 +316,16 @@ async function runVerb(
 		case 'ssd':
 			return applySsd(tx, { ...params, target })
 		case 'asd': {
+			// resolved, and refused, before anything is staged
+			const entry = await resolveEntryScope(tx, {
+				verb: 'asd',
+				sourceQuery: target.sourceQuery,
+				ref: target.ref,
+				anchor: target.anchor,
+				targetInstance: target.targetInstance,
+				scenario: target.scenario,
+				operation: 'apply',
+			})
 			const { applications, functions } = await updateAsd(tx, {
 				sourceQuery: target.sourceQuery,
 				applicationRef: target.ref,
@@ -300,7 +333,7 @@ async function runVerb(
 				scenario: target.scenario,
 				removalBase,
 				placeholderLineages,
-				targetInstance: target.targetInstance,
+				...entry,
 				report,
 				decisions,
 				keepNameTypesFrom: target.resolution?.keepNameTypesFrom,

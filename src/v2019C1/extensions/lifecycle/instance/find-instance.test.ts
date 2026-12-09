@@ -1,4 +1,5 @@
-import { findInstancesByTemplateUuid, scopeToTargetInstance } from './find-instance'
+import { findInstancesByTemplateUuid } from './find-instance'
+import { isInScope, scopeWithin } from './resolve-template-scope'
 
 import { describe, expect, it } from 'vitest'
 
@@ -10,9 +11,11 @@ import {
 	runSclTestCases,
 } from '@/v2019C1/test'
 
-import type { TargetInstances } from './instance.types'
-import type { Scl } from '@/v2019C1/config'
+import type { TemplateScope } from './template-scope.types'
+import type { Config, Scl } from '@/v2019C1/config'
 import type { SclTest } from '@/v2019C1/test'
+import type * as Core from '@dialecte/core'
+import type { AnyTrackedRecord } from '@dialecte/core'
 
 const id = CUSTOM_RECORD_ID_ATTRIBUTE
 const ns = ALL_XMLNS_NAMESPACES
@@ -58,8 +61,8 @@ describe('findInstancesByTemplateUuid — schema-driven, no name fallback', () =
 })
 
 type ScopeCase = SclTest.BaseXmlTestCase & {
-	/** The target instances: one, a list, or none given. */
-	targetInstance: TargetInstances | undefined
+	/** The scope the target instances give: one or a list of roots, or none given. */
+	scope: TemplateScope
 	/** The record ids of the functions that pass, in order. */
 	expected: string[]
 }
@@ -81,6 +84,20 @@ const twoBaysXml = /* xml */ `
 	</SCL>
 `
 
+/** The records the scope reaches, in order. */
+async function recordsInScope(params: {
+	reader: Core.Query<Config>
+	records: readonly (AnyTrackedRecord | undefined)[]
+	scope: TemplateScope
+}): Promise<(AnyTrackedRecord | undefined)[]> {
+	const { reader, records, scope } = params
+	const cache = new Map<string, boolean>()
+	const reached = await Promise.all(
+		records.map((record) => (record ? isInScope(reader, { scope, record, cache }) : false)),
+	)
+	return records.filter((_record, position) => reached[position])
+}
+
 // The multi-instance seam every update and report verb filters through: one instance named keeps itself and what it
 // holds (a bay its functions), unchanged by the list form; a list keeps each named and what each holds; an empty list
 // keeps none; none given keeps every instance.
@@ -89,46 +106,49 @@ describe('scopeToTargetInstance - the instances an operation is scoped to', () =
 		'one bay named → the functions it holds': {
 			sourceXml: twoBaysXml,
 			targetXml: twoBaysXml,
-			targetInstance: { tagName: 'Bay', id: 'q01' },
+			scope: scopeWithin({ roots: [{ tagName: 'Bay', id: 'q01' }] }),
 			expected: ['f1', 'f2'],
 		},
 		'one function named → that function only': {
 			sourceXml: twoBaysXml,
 			targetXml: twoBaysXml,
-			targetInstance: { tagName: 'Function', id: 'f2' },
+			scope: scopeWithin({ roots: [{ tagName: 'Function', id: 'f2' }] }),
 			expected: ['f2'],
 		},
 		'a list of a function and a bay → the function and what the bay holds': {
 			sourceXml: twoBaysXml,
 			targetXml: twoBaysXml,
-			targetInstance: [
-				{ tagName: 'Function', id: 'f1' },
-				{ tagName: 'Bay', id: 'q02' },
-			],
+			scope: scopeWithin({
+				roots: [
+					{ tagName: 'Function', id: 'f1' },
+					{ tagName: 'Bay', id: 'q02' },
+				],
+			}),
 			expected: ['f1', 'f3'],
 		},
 		'an empty list → none': {
 			sourceXml: twoBaysXml,
 			targetXml: twoBaysXml,
-			targetInstance: [],
+			scope: scopeWithin({ roots: [] }),
 			expected: [],
 		},
 		'none given → every instance': {
 			sourceXml: twoBaysXml,
 			targetXml: twoBaysXml,
-			targetInstance: undefined,
+			scope: { kind: 'whole' },
 			expected: ['f1', 'f2', 'f3'],
 		},
 	}
 
 	async function act({ target, testCase }: SclTest.ActParams<ScopeCase>): Promise<void> {
 		if (!target) throw new Error('target required')
-		const instances = ['f1', 'f2', 'f3'].map((recordId) => ({ tagName: 'Function', id: recordId }))
-		const scoped = await scopeToTargetInstance(target.query, {
-			instances,
-			targetInstance: testCase.targetInstance,
-		})
-		expect(scoped.map((instance) => instance.id)).toEqual(testCase.expected)
+		const records = await target.query.any.getRecords(
+			['f1', 'f2', 'f3'].map(
+				(recordId) => ({ tagName: 'Function', id: recordId }) as Scl.Ref<'Function'>,
+			),
+		)
+		const scoped = await recordsInScope({ reader: target.query, records, scope: testCase.scope })
+		expect(scoped.map((instance) => instance?.id)).toEqual(testCase.expected)
 	}
 
 	runSclTestCases.withoutExport({ testCases, act })

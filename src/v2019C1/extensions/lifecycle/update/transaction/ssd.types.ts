@@ -16,14 +16,16 @@ import type {
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
-import type { TargetInstances } from '@/v2019C1/extensions/lifecycle/instance'
+import type { ScopeCache, SsdTemplateScope } from '@/v2019C1/extensions/lifecycle/instance'
+import type { ScopeContainerTag } from '@/v2019C1/extensions/lifecycle/instance/template-scope.types'
+import type { SsdEvidence } from '@/v2019C1/extensions/lifecycle/layers/topology/resolve-ssd-evidence.types'
 import type { SsdScopeUnit } from '@/v2019C1/extensions/lifecycle/layers/topology/resolve-ssd-scope.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type * as Core from '@dialecte/core'
 
-/** What `tx.lifecycle.update.ssd` takes. */
-export type UpdateSsdParams = {
+/** What the ssd update reconciles from, once its entry resolved the scope. */
+export type ReconcileSsdParams = {
 	sourceQuery: Core.Query<Config>
 	/** The element of the SSD the consumer names; none: read from the file (see `resolveSsdScope`). */
 	scopeRef?: Scl.Ref<TopologyStructuralTag>
@@ -38,11 +40,12 @@ export type UpdateSsdParams = {
 	report?: DiffReport
 	decisions?: DecisionMap
 	keepNameTypesFrom?: KeepNameTypesFrom
-	/**
-	 * Multi-instance anchor: scope to ONE placed Bay (frame + fn/app under it), or to the bays of a list (an empty list
-	 * scoping to none). Absent = all.
-	 */
-	targetInstance?: TargetInstances
+	/** The frames and the primaries the update reaches (see `SsdTemplateScope`), resolved once by its entry. Absent: every instance. */
+	templateScope?: SsdTemplateScope
+	/** The evidence of instances the entry read for its refusal: reused, not read again. */
+	evidence?: SsdEvidence
+	/** The run's membership memo, made with the scope. */
+	scopeCache?: ScopeCache
 	/** The consumer's choices for the shared elements the applications refer to. */
 	decisionMappings?: DecisionMappings
 	/** What a carried IED whose name the project holds does on a first placement: see `IedCollisions`. */
@@ -55,11 +58,17 @@ export type UpdateSsdParams = {
 	fileType?: SclFileType
 }
 
+/** What `tx.lifecycle.update.ssd` takes: the reconcile's own, with the one element the consumer started from. */
+export type UpdateSsdParams = Omit<ReconcileSsdParams, 'templateScope' | 'scopeCache'> & {
+	/** Scope to the instances under (or at) this level. Absent = all. */
+	targetInstance?: Scl.Ref<ScopeContainerTag>
+}
+
 /** What `update.ssd` wrote: its applications and functions, and the IEDs a first placement carried. */
 export type WrittenSsd = WrittenApplications & { ieds: AppliedInstance<'IED'>[] }
 
 /** What a first placement of `update.ssd` takes: its params, and the unit of the scope it places. */
-export type PlaceFirstTimeParams = UpdateSsdParams & { scopeUnit: SsdScopeUnit }
+export type PlaceFirstTimeParams = ReconcileSsdParams & { scopeUnit: SsdScopeUnit }
 
 /** What `acceptedCarriedIeds` takes: the report's groups and the consumer's decisions. */
 export type AcceptedCarriedIedsParams = {

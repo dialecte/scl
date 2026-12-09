@@ -17,7 +17,11 @@ import { assembleReport } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { addDroppedGroups, placeFor } from '@/v2019C1/extensions/lifecycle/engine/group'
 import { linkPlacementDependencies } from '@/v2019C1/extensions/lifecycle/engine/link-placement-dependencies'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
-import { collectComposedFunctionUuids } from '@/v2019C1/extensions/lifecycle/instance'
+import {
+	collectComposedFunctionUuids,
+	readsApplicationOutside,
+	WHOLE_SSD_SCOPE,
+} from '@/v2019C1/extensions/lifecycle/instance'
 import {
 	describeCarriedIedPlacement,
 	linkCarriedIedBindings,
@@ -36,8 +40,8 @@ import {
 	describePlacementMappings,
 	findDroppedPrimaries,
 	findLanding,
-	hasScopeInstance,
 	pinLeftOut,
+	resolveSsdEvidence,
 	resolveSsdScope,
 	resolvePlacementMappings,
 	resolvePrimaryParents,
@@ -72,13 +76,14 @@ import type {
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
-import type { TargetInstances } from '@/v2019C1/extensions/lifecycle/instance'
+import type { ScopeCache, SsdTemplateScope } from '@/v2019C1/extensions/lifecycle/instance'
 import type {
 	PrimaryPlace,
 	PrimaryMove,
 	ResolvePrimaryParentsParams,
 } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import type { PlacementLevel } from '@/v2019C1/extensions/lifecycle/layers/topology'
+import type { SsdEvidence } from '@/v2019C1/extensions/lifecycle/layers/topology/resolve-ssd-evidence.types'
 import type { DecisionMappings, ReportPass } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
@@ -116,13 +121,16 @@ export async function reportSsd(
 		scopeRef?: Scl.Ref<TopologyStructuralTag>
 		targetParent: Scl.Ref<Scl.ElementsOf>
 		scenario?: LifecycleScenario
-		targetInstance?: TargetInstances
 		/**
-		 * The instances of the applications and functions the report is scoped to, beside the frame `targetInstance`
-		 * names: those one IED's specification holds, another placement's on the same level left out. Absent: those under
-		 * `targetInstance`.
+		 * The frames and the primaries the report reaches (see `SsdTemplateScope`): those under the element the consumer
+		 * started from, or the instances one IED's specification holds, another placement's on the same level left out.
+		 * Absent: every instance.
 		 */
-		primaryTargets?: readonly Scl.Ref<Scl.ElementsOf>[]
+		templateScope?: SsdTemplateScope
+		/** The evidence of instances the entry read for its refusal: reused, not read again. */
+		evidence?: SsdEvidence
+		/** The run's membership memo, made with the scope. */
+		scopeCache?: ScopeCache
 		/** The template's elements the report leaves out beyond what its scope does (record ids). */
 		leftOut?: ReadonlySet<string>
 		/** The one instance of the unit a primary the template gained is placed in: see `ResolvePrimaryParentsParams`. */
@@ -149,7 +157,9 @@ export async function reportSsd(
 		collisions?: IedCollisions
 	},
 ): Promise<DiffReport> {
-	const { sourceQuery, scopeRef, targetParent, scenario, targetInstance, decisionMappings } = params
+	const { sourceQuery, scopeRef, targetParent, scenario, decisionMappings } = params
+	const templateScope = params.templateScope ?? WHOLE_SSD_SCOPE
+	const scopeCache = params.scopeCache ?? new Map<string, boolean>()
 
 	const resolved = await resolveSsdScope(sourceQuery, { ref: scopeRef })
 	if (!resolved) return assembleReport({ instances: [], templateRoots: [] })
@@ -179,16 +189,22 @@ export async function reportSsd(
 		})
 		assertNoCarriedIeds({ carriedIeds: scopeIeds })
 	}
-	const firstPlacement =
-		!policy.matchesInstances ||
-		!(await hasScopeInstance(query, {
-			sourceQuery,
-			scopeRef: root,
-			applicationRefs: applications,
-			standaloneFunctions,
-			matchKey,
-			leftOut: scope.leftOut,
-		}))
+	// the entry's evidence stands for a scoped target; otherwise it is read here
+	const evidence =
+		policy.matchesInstances &&
+		(params.evidence ??
+			(await resolveSsdEvidence(query, {
+				sourceQuery,
+				scopeRef: root,
+				applicationRefs: applications,
+				standaloneFunctions,
+				matchKey,
+				leftOut: scope.leftOut,
+				scope: templateScope,
+				scopeCache,
+				scopedMiss: policy.scopedMiss,
+			})))
+	const firstPlacement = !evidence || evidence.firstPlacement
 	// where each level of the template lands, on a first placement
 	const placementLevels = firstPlacement
 		? await resolvePlacementMappings(query, {
@@ -220,7 +236,8 @@ export async function reportSsd(
 		scopeRef: root,
 		matchKey,
 		firstPlacement,
-		targetInstance,
+		frameScope: templateScope.frames,
+		scopeCache,
 		mappedOnto,
 		pinnedMatches,
 		decisionMappings,
@@ -240,7 +257,7 @@ export async function reportSsd(
 			matchKey,
 			removalBase,
 			leftOut: scope.leftOut,
-			primaryTargets: params.primaryTargets,
+			primaryTargets: templateScope.owned,
 		})
 		const groups = addDroppedGroups({ reportInstance: frameInstance, dropped })
 		await linkToComposingApplications(query, { groups })
@@ -279,18 +296,35 @@ export async function reportSsd(
 	// the held primaries the revision puts on another level of their instance of the unit
 	const primaryMoves: PrimaryMove[] = []
 	for (const applicationRef of applications) {
-		const { places, moves } = await findPrimaryPlaces(query, {
+		const { places, moves, gained } = await findPrimaryPlaces(query, {
 			sourceQuery,
 			primaryRef: applicationRef,
 			anchor: landing,
 			unitId: root.id,
 			instanceLevelsList,
 			matchKey,
-			primaryTargets: params.primaryTargets,
 			gainedIn: params.gainedIn,
+			// a first placement matches none of the project's: the scope reaches nothing there
+			scope: firstPlacement ? undefined : templateScope.primaries,
+			scopeCache,
 		})
 		primaryMoves.push(...moves)
-		for (const { parent, placedFor } of places) {
+		// an application the project holds only above the scope, composing a function in it: its functions are reported,
+		// it is read, never placed (Q1)
+		const readOnly =
+			gained &&
+			places.length === 0 &&
+			!firstPlacement &&
+			templateScope.primaries.kind !== 'whole' &&
+			!templateScope.owned &&
+			(await readsApplicationOutside(query, {
+				sourceQuery,
+				applicationRef,
+				scope: templateScope.primaries,
+				scopeCache,
+				policy,
+			}))
+		for (const { parent, placedFor } of readOnly ? [{ parent: landing }] : places) {
 			const report = await reportAsd(query, {
 				placementListing,
 				pass: params.pass,
@@ -298,8 +332,9 @@ export async function reportSsd(
 				applicationRef,
 				// placed for an instance of the unit: a new one, whatever another instance holds
 				scenario,
-				placesFresh: placedFor !== undefined,
-				targetInstance: params.primaryTargets ?? targetInstance,
+				placesFresh: gained && !readOnly,
+				scope: templateScope.primaries,
+				scopeCache,
 				decisionMappings,
 				anchor: parent ?? placedFor ?? landing,
 				removalBase,
@@ -313,15 +348,17 @@ export async function reportSsd(
 		}
 	}
 	for (const functionRef of standaloneFunctions) {
-		const { places, moves } = await findPrimaryPlaces(query, {
+		const { places, moves, gained } = await findPrimaryPlaces(query, {
 			sourceQuery,
 			primaryRef: functionRef,
 			anchor: landing,
 			unitId: root.id,
 			instanceLevelsList,
 			matchKey,
-			primaryTargets: params.primaryTargets,
 			gainedIn: params.gainedIn,
+			// a first placement matches none of the project's: the scope reaches nothing there
+			scope: firstPlacement ? undefined : templateScope.primaries,
+			scopeCache,
 		})
 		primaryMoves.push(...moves)
 		for (const { parent, placedFor } of places) {
@@ -332,8 +369,9 @@ export async function reportSsd(
 				functionRef,
 				targetParent: parent ?? placedFor ?? landing,
 				scenario,
-				placesFresh: placedFor !== undefined,
-				targetInstance: params.primaryTargets ?? targetInstance,
+				placesFresh: gained,
+				scope: templateScope.primaries,
+				scopeCache,
 				decisionMappings,
 				removalBase,
 				diffPolicy: params.diffPolicy,
@@ -540,17 +578,20 @@ async function foldFrameSatellites(
 async function findPrimaryPlaces(
 	query: Core.Query<Config>,
 	params: ResolvePrimaryParentsParams,
-): Promise<{ places: PrimaryPlace[]; moves: PrimaryMove[] }> {
+): Promise<{ places: PrimaryPlace[]; moves: PrimaryMove[]; gained: boolean }> {
 	const once = [{ parent: params.anchor }]
-	// one instance named for what is gained: placed there or nowhere, never where the consumer started from
-	if (params.instanceLevelsList.length === 0 && !params.gainedIn) return { places: once, moves: [] }
+	// one instance named for what is gained: placed there or nowhere, never where the consumer started from; a scope that
+	// is not whole places it in the frames in the scope only
+	const scoped = params.scope !== undefined && params.scope.kind !== 'whole'
+	if (params.instanceLevelsList.length === 0 && !params.gainedIn && !scoped)
+		return { places: once, moves: [], gained: false }
 
 	const { gained, places, moves } = await resolvePrimaryParents(query, params)
-	if (!gained) return { places: once, moves }
-	if (places.length === 0) return { places: [], moves }
-	if (places.length > 1) return { places, moves }
+	if (!gained) return { places: once, moves, gained }
+	if (places.length === 0) return { places: [], moves, gained }
+	if (places.length > 1) return { places, moves, gained }
 	const [{ parent, placedFor }] = places
-	return { places: [{ parent: parent ?? placedFor ?? params.anchor }], moves }
+	return { places: [{ parent: parent ?? placedFor ?? params.anchor }], moves, gained }
 }
 
 /**
