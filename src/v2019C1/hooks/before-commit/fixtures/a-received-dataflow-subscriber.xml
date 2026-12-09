@@ -4,9 +4,9 @@
      (name plate paramRev 1) holds:
      - DS_BIG, 4 entries (more than maxAttributes), sent by gcb-big to S only;
      - rcb-free, a report control block with no RptEnabled;
-     - inputs: ext-x-s, bound to S's gcb-s, and ext-x-f, bound to F's gcb-f.
-     Its LGOS1 (name plate paramRev 1) supervises S's gcb-s (setSrcRef "SLD0/LLN0.gcb-s").
-     S names this project as its owner and publishes gcb-s and gcb-s2; F (engRight fix) belongs to "exporter" and
+     - inputs: ext-x-s, bound to S's gcbS, and ext-x-f, bound to F's gcb-f.
+     Its LGOS1 (name plate paramRev 1) supervises S's gcbS (setSrcRef "SLD0/LLN0.gcbS").
+     S names this project as its owner and publishes gcbS and gcbS2; F (engRight fix) belongs to "exporter" and
      publishes gcb-f. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
 	<Header id="importer" dev:db-id="header"/>
@@ -30,7 +30,7 @@
 						<DOI name="NamPlt"><DAI name="paramRev"><Val dev:db-id="val-x-ln0-param-rev">1</Val></DAI></DOI>
 						<ReportControl name="rcb-free" rptID="rcb-free" confRev="1" dev:db-id="rcb-free"><OptFields/></ReportControl>
 						<Inputs dev:db-id="inputs-x">
-							<ExtRef iedName="S" ldInst="LD0" prefix="" lnClass="LLN0" doName="Beh" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcb-s" intAddr="in0" dev:db-id="ext-x-s"/>
+							<ExtRef iedName="S" ldInst="LD0" prefix="" lnClass="LLN0" doName="Beh" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcbS" intAddr="in0" dev:db-id="ext-x-s"/>
 							<ExtRef iedName="F" ldInst="LD0" prefix="" lnClass="LLN0" doName="Beh" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcb-f" intAddr="in1" dev:db-id="ext-x-f"/>
 						</Inputs>
 						<GSEControl name="gcb-big" appID="gcb-big" confRev="1" datSet="DS_BIG" dev:db-id="gcb-big">
@@ -39,13 +39,13 @@
 					</LN0>
 					<LN lnClass="LGOS" inst="1" prefix="" lnType="LGOS_T" dev:db-id="ln-x-lgos1">
 						<DOI name="NamPlt"><DAI name="paramRev"><Val dev:db-id="val-x-lgos1-param-rev">1</Val></DAI></DOI>
-						<DOI name="GoCBRef"><DAI name="setSrcRef" dev:db-id="dai-x-lgos1"><Val dev:db-id="val-x-lgos1">SLD0/LLN0.gcb-s</Val></DAI></DOI>
+						<DOI name="GoCBRef"><DAI name="setSrcRef" dev:db-id="dai-x-lgos1"><Val dev:db-id="val-x-lgos1">SLD0/LLN0.gcbS</Val></DAI></DOI>
 					</LN>
 				</LDevice>
 			</Server>
 		</AccessPoint>
 	</IED>
-	<IED name="S" owner="importer" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"><DataSet name="DS_S"><FCDA ldInst="LD0" prefix="" lnClass="LLN0" doName="Beh" daName="stVal" fc="ST"/></DataSet><GSEControl name="gcb-s" appID="gcb-s" confRev="1" datSet="DS_S"/><GSEControl name="gcb-s2" appID="gcb-s2" confRev="1" datSet="DS_S"/></LN0><LN lnClass="IHMI" inst="1" prefix="" lnType="IHMI_T"/></LDevice></Server></AccessPoint></IED>
+	<IED name="S" owner="importer" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"><DataSet name="DS_S"><FCDA ldInst="LD0" prefix="" lnClass="LLN0" doName="Beh" daName="stVal" fc="ST"/></DataSet><GSEControl name="gcbS" appID="gcbS" confRev="1" datSet="DS_S"/><GSEControl name="gcbS2" appID="gcbS2" confRev="1" datSet="DS_S"/></LN0><LN lnClass="IHMI" inst="1" prefix="" lnType="IHMI_T"/></LDevice></Server></AccessPoint></IED>
 	<IED name="F" engRight="fix" owner="exporter" dev:db-id="ied-f"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"><DataSet name="DS_F"><FCDA ldInst="LD0" prefix="" lnClass="LLN0" doName="Beh" daName="stVal" fc="ST"/></DataSet><GSEControl name="gcb-f" appID="gcb-f" confRev="1" datSet="DS_F"/></LN0></LDevice></Server></AccessPoint></IED>
 	<DataTypeTemplates>
 		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/><DO name="NamPlt" type="LPL_T"/></LNodeType>

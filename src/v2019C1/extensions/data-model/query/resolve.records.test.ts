@@ -321,10 +321,11 @@ describe('resolve - inside a transaction', () => {
 	runSclTestCases.withoutExport<TestCase>({
 		testCases,
 		act: async ({ source, testCase }) => {
-			await source.transaction(async (tx) => {
+			const prepared = await source.prepare(async function stageThenResolve(tx) {
 				await testCase.stage(tx)
 				await expectResolved({ query: tx, refs: testCase.records, expected: testCase.expected })
 			})
+			await prepared.discard()
 		},
 	})
 })

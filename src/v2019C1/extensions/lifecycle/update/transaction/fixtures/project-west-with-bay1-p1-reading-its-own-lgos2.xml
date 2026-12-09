@@ -20,7 +20,7 @@
 		</SubNetwork>
 	</Communication>
 	<IED dev:db-id="bay1-p1" name="BAY1_P1" manufacturer="ACME" type="P1" configVersion="1" originalSclVersion="2007" originalSclRevision="B" originalSclRelease="4" templateUuid="a2000000-0000-4000-8000-000000000001" uuid="b1000000-0000-4000-8000-000000000001">
-		<Services><ReportSettings datSet="Conf"/><GSESettings datSet="Conf"/><SMVSettings datSet="Conf"/><LogSettings datSet="Conf"/></Services>
+		<Services><ReportSettings datSet="Conf"/><GSESettings datSet="Conf"/><SMVSettings datSet="Conf"><SmpRate>80</SmpRate></SMVSettings><LogSettings datSet="Conf"/></Services>
 		<AccessPoint name="AP1" templateUuid="a1000000-0000-4000-8000-000000000002" uuid="b1000000-0000-4000-8000-000000000002">
 			<Server>
 				<Authentication/>
@@ -52,7 +52,7 @@
 		</IEDSourceFiles>
 	</IED>
 	<IED dev:db-id="bay2-p1" name="BAY2_P1" manufacturer="ACME" type="P1" configVersion="1" originalSclVersion="2007" originalSclRevision="B" originalSclRelease="4" templateUuid="c1000000-0000-4000-8000-000000000001" uuid="b2000000-0000-4000-8000-000000000001">
-		<Services><ReportSettings datSet="Conf"/><GSESettings datSet="Conf"/><SMVSettings datSet="Conf"/><LogSettings datSet="Conf"/></Services>
+		<Services><ReportSettings datSet="Conf"/><GSESettings datSet="Conf"/><SMVSettings datSet="Conf"><SmpRate>80</SmpRate></SMVSettings><LogSettings datSet="Conf"/></Services>
 		<AccessPoint name="AP1" templateUuid="c1000000-0000-4000-8000-000000000002" uuid="b2000000-0000-4000-8000-000000000002">
 			<Server>
 				<Authentication/>

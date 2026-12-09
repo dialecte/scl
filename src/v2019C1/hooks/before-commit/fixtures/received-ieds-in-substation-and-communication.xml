@@ -8,7 +8,7 @@
      - lnode-none: bound to nothing (S's CSWI2 is bound by no LNode);
      - lnode-o: bound to O's XCBR1.
      SubNetwork W1 holds the ConnectedAPs of F (AP1, with an IP address), X (AP1, with an IP address and the GSE of
-     gcb-x; AP2, empty, its access point known by the uuid x-ap2-uuid) and S (AP1). X's LD0, served by AP1, sends gcb-x (addressed) and gcb-x2 (no GSE yet). -->
+     gcbX; AP2, empty, its access point known by the uuid x-ap2-uuid) and S (AP1). X's LD0, served by AP1, sends gcbX (addressed) and gcbX2 (no GSE yet). -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
 	<Header id="OWN" dev:db-id="header"/>
 	<Substation name="SUB" dev:db-id="substation">
@@ -30,7 +30,7 @@
 			</ConnectedAP>
 			<ConnectedAP iedName="X" apName="AP1" dev:db-id="cap-x">
 				<Address dev:db-id="address-x"><P type="IP" dev:db-id="p-x-ip">10.0.0.2</P></Address>
-				<GSE ldInst="LD0" cbName="gcb-x" dev:db-id="gse-x">
+				<GSE ldInst="LD0" cbName="gcbX" dev:db-id="gse-x">
 					<Address dev:db-id="gse-x-address"><P type="MAC-Address" dev:db-id="p-gse-x-mac">01-0C-CD-01-00-01</P><P type="APPID" dev:db-id="p-gse-x-appid">0001</P></Address>
 				</GSE>
 			</ConnectedAP>
@@ -53,8 +53,8 @@
 				<LDevice inst="LD0" dev:db-id="ld-x">
 					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-x">
 						<DataSet name="DS1" dev:db-id="ds-x"><FCDA ldInst="LD0" prefix="" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST"/></DataSet>
-						<GSEControl name="gcb-x" appID="gcb-x" confRev="1" datSet="DS1" dev:db-id="gcb-x"/>
-						<GSEControl name="gcb-x2" appID="gcb-x2" confRev="1" datSet="DS1" dev:db-id="gcb-x2"/>
+						<GSEControl name="gcbX" appID="gcbX" confRev="1" datSet="DS1" dev:db-id="gcb-x"/>
+						<GSEControl name="gcbX2" appID="gcbX2" confRev="1" datSet="DS1" dev:db-id="gcb-x2"/>
 					</LN0>
 					<LN lnClass="XCBR" inst="1" prefix="" lnType="XCBR_T" uuid="x-xcbr1-uuid" dev:db-id="x-xcbr1"/>
 				</LDevice>

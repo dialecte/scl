@@ -23,12 +23,12 @@ async function subscribeToGcbS(tx: Parameters<WriteTestCase['write']>[0]): Promi
 // DOI, DAI and Val it creates there are the dataflow action's writes, the commit takes them.
 describe('commit - the instances of what the type of a received dataflow IED defines, written by a subscribe, are committed', () => {
 	const testCases: SclTest.TestCases<WriteTestCase> = {
-		"LGOS1 holds no GoCBRef, its type has it → subscribed to S's gcb-s, the GoCBRef and its setSrcRef created with the value, committed":
+		"LGOS1 holds no GoCBRef, its type has it → subscribed to S's gcbS, the GoCBRef and its setSrcRef created with the value, committed":
 			{
 				sourceXml: aReceivedDataflowIedWithATypeOnlySupervisionReference,
 				write: subscribeToGcbS,
 				expectedQueries: [
-					'//default:LN[@lnClass="LGOS"]/default:DOI[@name="GoCBRef"]/default:DAI[@name="setSrcRef"]/default:Val[.="SLD0/LLN0.gcb-s"]',
+					'//default:LN[@lnClass="LGOS"]/default:DOI[@name="GoCBRef"]/default:DAI[@name="setSrcRef"]/default:Val[.="SLD0/LLN0.gcbS"]',
 					'//default:LN[@lnClass="LGOS"]//default:DAI[@name="paramRev"]/default:Val[.="10001"]',
 					'//default:LN0//default:DAI[@name="paramRev"]/default:Val[.="10001"]',
 				],
@@ -38,7 +38,7 @@ describe('commit - the instances of what the type of a received dataflow IED def
 				sourceXml: aReceivedDataflowIedWithATypeOnlyNamePlate,
 				write: subscribeToGcbS,
 				expectedQueries: [
-					'//default:LN[@lnClass="LGOS"]//default:DAI[@name="setSrcRef"]/default:Val[.="SLD0/LLN0.gcb-s"]',
+					'//default:LN[@lnClass="LGOS"]//default:DAI[@name="setSrcRef"]/default:Val[.="SLD0/LLN0.gcbS"]',
 					'//default:LN[@lnClass="LGOS"]/default:DOI[@name="NamPlt"]//default:Val[.="10005"]',
 					'//default:LN0/default:DOI[@name="NamPlt"]//default:Val[.="10005"]',
 				],

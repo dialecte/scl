@@ -15,8 +15,8 @@ import type { SclTest } from '@/v2019C1/test'
  */
 describe('subscribe - in an IED received with the dataflow right, from a publisher of this project', () => {
 	const testCases: SclTest.TestCases<WriteTestCase> = {
-		// subscribe-supervision-received-dataflow-ied.xml: X's LGOS1 holds no setSrcRef value, S (this project's) publishes gcb-s
-		"ext-x-new of X subscribed to S's gcb-s → LGOS1's supervision value written, paramRev raised on LGOS1 and on LLN0, committed":
+		// subscribe-supervision-received-dataflow-ied.xml: X's LGOS1 holds no setSrcRef value, S (this project's) publishes gcbS
+		"ext-x-new of X subscribed to S's gcbS → LGOS1's supervision value written, paramRev raised on LGOS1 and on LLN0, committed":
 			{
 				sourceXml: receivedDataflowIed,
 				write: async (tx) => {
@@ -27,7 +27,7 @@ describe('subscribe - in an IED received with the dataflow right, from a publish
 					})
 				},
 				expectedQueries: [
-					'//default:LN[@lnClass="LGOS"]//default:DAI[@name="setSrcRef"]/default:Val[.="SLD0/LLN0.gcb-s"]',
+					'//default:LN[@lnClass="LGOS"]//default:DAI[@name="setSrcRef"]/default:Val[.="SLD0/LLN0.gcbS"]',
 					'//default:LN[@lnClass="LGOS"]//default:DAI[@name="paramRev"]/default:Val[.="10001"]',
 					'//default:LN0//default:DAI[@name="paramRev"]/default:Val[.="10001"]',
 				],

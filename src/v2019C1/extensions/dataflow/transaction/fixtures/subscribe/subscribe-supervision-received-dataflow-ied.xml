@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- This project is "importer". X (engRight dataflow) belongs to the project "exporter": received for dataflow
      engineering. Its LLN0 and its LGOS1 hold a name plate (paramRev 1); LGOS1's setSrcRef holds no value; its input
-     ext-x-new is not bound. S names this project as its owner and publishes gcb-s. -->
+     ext-x-new is not bound. S names this project as its owner and publishes gcbS. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
 	<Header id="importer" dev:db-id="header"/>
-	<Communication><SubNetwork name="N" type="8-MMS"><ConnectedAP iedName="S" apName="AP1"><Address><P type="IP">10.0.0.1</P></Address><GSE ldInst="LD0" cbName="gcb-s"/></ConnectedAP><ConnectedAP iedName="X" apName="AP1"><Address><P type="IP">10.0.0.2</P></Address></ConnectedAP></SubNetwork></Communication>
+	<Communication><SubNetwork name="N" type="8-MMS"><ConnectedAP iedName="S" apName="AP1"><Address><P type="IP">10.0.0.1</P></Address><GSE ldInst="LD0" cbName="gcbS"/></ConnectedAP><ConnectedAP iedName="X" apName="AP1"><Address><P type="IP">10.0.0.2</P></Address></ConnectedAP></SubNetwork></Communication>
 	<IED name="X" engRight="dataflow" owner="exporter" dev:db-id="ied-x">
 		<Services>
 			<ConfDataSet max="2" maxAttributes="3"/>
@@ -28,7 +28,7 @@
 			</Server>
 		</AccessPoint>
 	</IED>
-	<IED name="S" owner="importer" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"><DataSet name="DS_S"><FCDA ldInst="LD0" prefix="" lnClass="LLN0" doName="Beh" daName="stVal" fc="ST"/></DataSet><GSEControl name="gcb-s" appID="gcb-s" confRev="1" datSet="DS_S" dev:db-id="gcb-s"/></LN0></LDevice></Server></AccessPoint></IED>
+	<IED name="S" owner="importer" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"><DataSet name="DS_S"><FCDA ldInst="LD0" prefix="" lnClass="LLN0" doName="Beh" daName="stVal" fc="ST"/></DataSet><GSEControl name="gcbS" appID="gcbS" confRev="1" datSet="DS_S" dev:db-id="gcb-s"/></LN0></LDevice></Server></AccessPoint></IED>
 	<DataTypeTemplates>
 		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/><DO name="NamPlt" type="LPL_T"/></LNodeType>
 		<LNodeType id="LGOS_T" lnClass="LGOS"><DO name="Beh" type="ENS_T"/><DO name="NamPlt" type="LPL_T"/><DO name="GoCBRef" type="ORG_T"/></LNodeType>

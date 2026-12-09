@@ -55,7 +55,7 @@ describe('the Private wrapper hook - a 6-100 element goes into an SCL Private, n
 	it('a variable added to a bay holding a vendor Private of the 6-100 type → wrapped in a new SCL Private, the vendor one left empty', async () => {
 		const { source } = await createSclTestProject({ sourceXml })
 		await source.document.transaction(async function addVariable(tx) {
-			await tx.addChild(
+			const variable = await tx.addChild(
 				{ tagName: 'Bay', id: 'bay' } as Scl.Ref<'Bay'>,
 				{
 					tagName: 'Variable',
@@ -63,6 +63,11 @@ describe('the Private wrapper hook - a 6-100 element goes into an SCL Private, n
 					attributes: { name: 'VX', value: '1' },
 				} as never,
 			)
+			await tx.addChild(variable, {
+				tagName: 'VariableApplyTo',
+				namespace: SCL_NAMESPACES.v2019C1,
+				attributes: {},
+			} as never)
 		})
 		const query = source.document.query as Core.Query<Config>
 		const [variable] = await query.getRecordsByTagName('Variable')
@@ -79,7 +84,7 @@ describe('the Private wrapper hook - a 6-100 element goes into an SCL Private, n
 	it('a variable added inside a vendor Private (another namespace) held by an SCL Private of another type → wrapped in a new SCL Private there, as anywhere else', async () => {
 		const { source } = await createSclTestProject({ sourceXml: vendorPayloadXml })
 		await source.document.transaction(async function addVariable(tx) {
-			await tx.addChild(
+			const variable = await tx.addChild(
 				{ tagName: 'Private', id: 'vendor-payload' } as Scl.Ref<'Private'>,
 				{
 					tagName: 'Variable',
@@ -87,6 +92,11 @@ describe('the Private wrapper hook - a 6-100 element goes into an SCL Private, n
 					attributes: { name: 'VX', value: '1' },
 				} as never,
 			)
+			await tx.addChild(variable, {
+				tagName: 'VariableApplyTo',
+				namespace: SCL_NAMESPACES.v2019C1,
+				attributes: {},
+			} as never)
 		})
 		const query = source.document.query as Core.Query<Config>
 		const [variable] = await query.getRecordsByTagName('Variable')
