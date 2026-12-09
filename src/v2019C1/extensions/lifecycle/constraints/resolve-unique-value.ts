@@ -59,7 +59,7 @@ export function findUniqueValueInScope(params: {
 
 	const { stem, next } = splitNumber(base)
 	for (let attempt = next; attempt < next + UNIQUE_VALUE_ATTEMPTS; attempt++) {
-		const value = `${stem}_${attempt}`
+		const value = numberedWith({ stem, number: attempt })
 		const trial = { ...candidate, [attr]: value }
 		if (!violationInScopes({ scopes, candidate: trial, excludeId, fieldDefaults })) return value
 	}
@@ -74,9 +74,20 @@ export function findUniqueValueInScope(params: {
 /**
  * A value read in the engine's own numbering: the part before a trailing `_<n>` and the number
  * to try first — the next one, or 1 when the value carries none.
+ *
+ * @internal shared with the copy of an IED, which numbers the identifiers it renews the way the engine numbers a name
  */
-function splitNumber(value: string): { stem: string; next: number } {
+export function splitNumber(value: string): { stem: string; next: number } {
 	const numbered = /^(.+)_(\d+)$/.exec(value)
 	if (!numbered) return { stem: value, next: 1 }
 	return { stem: numbered[1], next: Number(numbered[2]) + 1 }
+}
+
+/**
+ * A value in the engine's own numbering: the stem and `_<number>`.
+ *
+ * @internal shared with the copy of an IED, which numbers the identifiers it renews the way the engine numbers a name
+ */
+export function numberedWith(params: { stem: string; number: number }): string {
+	return `${params.stem}_${params.number}`
 }

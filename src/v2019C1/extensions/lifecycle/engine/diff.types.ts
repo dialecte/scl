@@ -136,7 +136,10 @@ export type DiffNode = {
 	 * the report to the apply result by reading the node — no structural re-correlation.
 	 */
 	appliedRef?: AnyRefOrRecord
-	/** Attribute deltas — present for `modified`. */
+	/**
+	 * Attribute deltas — present for `modified`, and on an `added` node of a copy: a value renewed against the source's
+	 * (an identifier made fresh).
+	 */
 	attributeChanges?: AttributeChange[]
 	/**
 	 * An element the system tool made (no lineage) that gives way to the source element of its key, in an update started
@@ -399,6 +402,15 @@ export type OutsideReference = {
 	holder: ReportedElement
 	target: ReportedElement
 	effect: 'cleared' | 'deleted'
+	/**
+	 * An IED copy kept: the registration the copy takes on the control block the holder subscribes to, written on the
+	 * publisher with the copy: `iedname` (an `IEDName`), `client` (a `ClientLN` per logical node), `full` (the block's
+	 * clients are at their maximum) `fixed` (the publisher's engineering right is fixed) or `unsettled` (the copy's access point on the publisher's subnetwork cannot be settled): none of these is written.
+	 */
+	registration?: {
+		controlBlock: ReportedElement
+		kind: 'iedname' | 'client' | 'full' | 'fixed' | 'unsettled'
+	}
 }
 
 /**
@@ -803,6 +815,17 @@ export type ReportWarning =
 	| PlacementCutWarning
 	/** A first placement of an IID's IED: the engineering right or owner the project takes over, see `planIedOwnership`. */
 	| IedOwnershipTaken
+	| {
+			/** An IED copy written without the address of a connection, GSE or SMV (`source`): an address is never duplicated. */
+			code: 'address-not-carried'
+			source: AnyRefOrRecord
+	  }
+	| {
+			/** An IED copy keeping an input the publisher cannot register it for (`reason`): the input is dropped as the group's skip does. */
+			code: 'input-not-registered'
+			reason: 'full' | 'fixed' | 'access-point'
+			controlBlock: AnyRefOrRecord
+	  }
 	| {
 			/**
 			 * A fork only: a reference the newer revision points at another element (its uuid attribute changed) that the

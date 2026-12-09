@@ -31,8 +31,9 @@ export type UpdateMode = 'template' | 'fork'
  *  - `instantiate` — place a NEW instance of the template (duplicates allowed;
  *    a sibling name collision is resolved). Re-applying the same template yields
  *    another instance, never a silent no-op.
- *  - `copy` — copy a function (a Function or a SubFunction, `fsd`) or an Application with the functions it composes (`asd`)
- *    of the document itself or of another document of the project (`sourceQuery` the source's own query), under the parent
+ *  - `copy` — copy a function (a Function or a SubFunction, `fsd`), an Application with the functions it composes (`asd`) or
+ *    an IED (`ied`) with its connections, its identifiers renewed and no subscriber, of the document itself or of another
+ *    document of the project (`sourceQuery` the source's own query), under the parent
  *    the consumer picked: a uuid of its own on every element, the lineage as copied, the copied LNodes released from their
  *    IED, a name a sibling holds numbered. A function lands as the tag the definition admits under the parent. Another verb,
  *    another root are refused with `OPTION_NOT_AVAILABLE`.
