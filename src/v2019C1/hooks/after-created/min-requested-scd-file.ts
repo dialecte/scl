@@ -14,8 +14,8 @@ import type * as Core from '@dialecte/core'
  * Keep every IED's `MinRequestedSCDFiles` consistent as records are created:
  * - a created trigger (see the `MIN_REQUESTED_SCD_*_TRIGGER_TAGS` constants) syncs the affected
  *   IEDs to the current SCD;
- * - a second `MinRequestedSCDFiles` under one IED (e.g. cloning in an IED that already has one)
- *   absorbs the content of the existing wrapper, which is removed, so one container remains;
+ * - a second `MinRequestedSCDFiles` under one IED (a clone whose trigger content made the sync stage a wrapper
+ *   before the cloned one) absorbs the content of the existing wrapper, which is removed, so one container remains;
  * - a `MinRequestedSCDFile` whose `fileUuid` is already listed is folded into the listed entry.
  */
 export async function reconcileMinRequestedScdFileOnCreate<GenericElement extends Scl.ElementsOf>(

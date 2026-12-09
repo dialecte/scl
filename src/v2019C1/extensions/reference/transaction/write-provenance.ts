@@ -4,6 +4,7 @@ import { ROOT_ANCHORS } from './write-provenance.constants'
 import { throwDialecteError } from '@dialecte/core'
 
 import { SCL_ERRORS } from '@/v2019C1/errors'
+import { isSingletonChild } from '@/v2019C1/extensions/identity/query/singleton-child'
 import { findOwnProvenance } from '@/v2019C1/extensions/reference/query/provenance/find-own-provenance'
 import { readAttribute } from '@/v2019C1/helpers'
 
@@ -28,7 +29,8 @@ import type { AnyRawRecord, AnyTrackedRecord, AnyTreeRecord } from '@dialecte/co
  * - `function` / `application` — the root's own `FunctionSclRef` / `ApplicationSclRef` naming the source file (the
  *   same `fileUuid`, or the same `fileName`, with or without the extension, when the source names no uuid) is
  *   rewritten to the source's version and revision — the root records one reference per file; with none, one is
- *   added. The references it records of other files (the file its template was made from) are left.
+ *   added. A function's references of other files (the file its template was made from) are left; an application
+ *   holds one reference, the latest source file's, so its reference of another file is replaced by the source's.
  * - `document` — appended to the target `Header > SourceFiles` (SSD / SCD), unless the Header already lists that file
  *   version: the files newly imported are appended, in the order they were.
  * - `ied` — appended to the selected IED's `IEDSourceFiles`, unless that file type, identity, version and revision
@@ -88,6 +90,16 @@ export async function writeProvenance(
 		({ wrapper, reference }) => wrapper.tagName === tag && namesSameFile({ reference, sourceFile }),
 	)
 	if (!recorded) {
+		// a root that admits one wrapper (an application's `ApplicationSclRef`) records one file, the latest source:
+		// the wrapper it holds (made when none) keeps no reference of another file
+		if (isSingletonChild({ parentTag: target.root.tagName, childTag: tag })) {
+			const wrapper = await tx.any.ensureChild(target.root, { tagName: tag, attributes: {} })
+			for (const reference of await tx.any.getChildren(wrapper, 'SclFileReference')) {
+				await tx.any.delete(reference)
+			}
+			await tx.any.addChild(wrapper, { tagName: 'SclFileReference', attributes })
+			return { changed: true }
+		}
 		const sclRef = await tx.addChild(target.root, { tagName: tag })
 		await tx.addChild(sclRef, { tagName: 'SclFileReference', attributes })
 		return { changed: true }
