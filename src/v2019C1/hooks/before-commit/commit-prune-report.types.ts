@@ -68,9 +68,12 @@ export type CommitPrune = {
 	 */
 	fixedKept: FixedKeptWrite[]
 	/**
-	 * Each reference (`IEDName`, `ClientLN`, `Association`) naming a renamed access point by its names alone that the
-	 * rename left on the former name, because the name of the IED is shared or another access point of the IED holds the
-	 * old or the new name; empty when the commit follows them all.
+	 * Each reference naming a renamed element by its names alone that the rename left on the former name, because the
+	 * names cannot tell it from another: an `IEDName`, `ClientLN`, `Association` or `ConnectedAP` naming a renamed access
+	 * point (the name of the IED is shared, or another access point of the IED holds the old or the new name), a `GSE` or
+	 * `SMV` naming a renamed control block (`cbName`) or logical device (`ldInst`) (the name of the IED is shared, another
+	 * control block of the LN0 held the old name, or another logical device of the IED held the old `inst`); empty when the
+	 * commit follows them all.
 	 */
 	notFollowed?: NotFollowedReference[]
 	/**

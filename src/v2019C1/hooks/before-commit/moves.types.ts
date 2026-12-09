@@ -1,5 +1,6 @@
 import type { PrunedElement } from './prune-emptied-containers.types'
 import type { Scl } from '@/v2019C1/config'
+import type { IedRole } from '@/v2019C1/constants/reference-pairs.types'
 import type { NamedIdentity } from '@/v2019C1/hooks/shared/element-identity.types'
 import type { AnyRawRecord } from '@dialecte/core'
 
@@ -21,8 +22,16 @@ export type PlaceReadingRole = 'parent' | 'ied'
 /** How a connection names its access point: its uuid attribute, the attribute naming the IED, the one naming the access point. */
 export type ConnectionNaming = { uuid: string; ied: string; accessPoint: string }
 
-/** How an address names its control block: its uuid attribute, the attribute naming the logical device, the one naming the block. */
-export type AddressNaming = { uuid: string; lDevice: string; controlBlock: string }
+/**
+ * How an address names its control block: its uuid attribute, the attribute naming the logical device, the one naming the
+ * block, and where it reads the name of its IED.
+ */
+export type AddressNaming = {
+	uuid: string
+	lDevice: string
+	controlBlock: string
+	ied: IedRole
+}
 
 /**
  * Why a move removes an element at the commit: its new place cannot reach what it names (`out-of-reach`), or it is a

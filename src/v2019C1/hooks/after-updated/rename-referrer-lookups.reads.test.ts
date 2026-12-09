@@ -32,7 +32,11 @@ const RECORDS_MOVED = [
 const RECORD_READERS = new Set(['getAttributes', 'getAttribute'])
 
 /** A rename: the element and the attributes it writes. */
-type Rename = { tagName: 'IED' | 'LDevice'; id: string; attributes: Record<string, string> }
+type Rename = {
+	tagName: 'IED' | 'LDevice' | 'GSEControl'
+	id: string
+	attributes: Record<string, string>
+}
 
 /** What a rename's reads cost: the query calls by name and the records the store moved. */
 type Cost = { calls: Record<string, number>; recordsMoved: number }
@@ -89,6 +93,9 @@ describe('a rename finds its tuple references by lookups', () => {
 			expected: {
 				tagReads: [],
 				lookups: [
+					// the addresses naming the old inst by names alone
+					'GSE ldInst',
+					'SMV ldInst',
 					'Association lnUuid',
 					'ClientLN lnUuid',
 					'ExtCtrl lnUuid',
@@ -102,6 +109,20 @@ describe('a rename finds its tuple references by lookups', () => {
 				],
 			},
 		},
+		'P2 control block renamed, no address naming it by names -> the uuid lookups and one lookup of the GSE by cbName, no tag read':
+			{
+				sourceXml: subscription,
+				rename: { tagName: 'GSEControl', id: 'p2-gcb', attributes: { name: 'gcb9' } },
+				expected: {
+					tagReads: [],
+					lookups: [
+						// the addresses naming the old name by names alone
+						'GSE cbName',
+						'ExtRef srcCBUuid',
+						'GSE cbUuid',
+					],
+				},
+			},
 	}
 
 	runSclTestCases.withoutExport<TestCase>({
@@ -178,7 +199,7 @@ describe('a rename moves the records of its referrers only', () => {
 				extraTagReads: 'ExtRef once (2 records), IEDName once (1 record)',
 			},
 			main: { calls: { getRecordsByTagName: 8, getTree: 1, findAncestors: 1 }, recordsMoved: 17 },
-			expected: { calls: { findByAttributes: 10, getTree: 1, findAncestors: 1 }, recordsMoved: 16 },
+			expected: { calls: { findByAttributes: 12, getTree: 1, findAncestors: 1 }, recordsMoved: 16 },
 		},
 		'P2 renamed, six referrers among twelve per tag -> its referrers only': {
 			sourceXml: sixSubscriptionsToEach,
@@ -220,7 +241,7 @@ describe('a rename moves the records of its referrers only', () => {
 				extraTagReads: 'none: no tag holding records is looked up by two uuid attributes',
 			},
 			main: { calls: { getRecordsByTagName: 7, getTree: 1, findAncestors: 1 }, recordsMoved: 37 },
-			expected: { calls: { findByAttributes: 8, getTree: 1, findAncestors: 1 }, recordsMoved: 25 },
+			expected: { calls: { findByAttributes: 10, getTree: 1, findAncestors: 1 }, recordsMoved: 25 },
 		},
 	}
 

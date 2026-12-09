@@ -21,7 +21,9 @@ import type { AnyRawRecord } from '@dialecte/core'
  * them to it. Nothing follows while another IED still holds the old name (a copy not renamed yet): the
  * references may as well name that one; nor when another IED holds the new name (a swap of two names in
  * one step): the references of both would then name one IED. The names of a logical node, device or
- * access point are not followed this way: a rename of one of those reaches a reference by its uuid only.
+ * access point are not followed this way: a rename of one of those reaches a reference by its uuid only, but for the
+ * names-only followers of an access point (`followAccessPointRenameByName`) and of a control block or logical device
+ * (`followControlBlockAddressRenameByName`).
  *
  * A reference reading its IED from where it sits (`@`, the IED it is in, the IED of its parent) is
  * not written: it reads the new name already.

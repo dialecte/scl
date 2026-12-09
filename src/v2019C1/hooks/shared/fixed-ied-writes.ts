@@ -57,7 +57,9 @@ export async function fixedIedOf(
  * `dataflow` right where they are none of the importing project's dataflow actions ({@link readKeptDataflowWrites}:
  * a children list follows its children), or in an LN link or the addresses of an IED received from another project
  * ({@link readReceivedSections}; not for an IED `causes` delete whole), are left out and listed (`kept`), the others
- * kept in order; `causes`, the writes the cascade follows, are judged with them and never split. Reads as the guard's
+ * kept in order; `causes`, the writes the cascade follows, are judged with them and never split. An update of a record
+ * of a received IED's LN link or addresses that the transaction created is kept in the operations too: the commit's
+ * received-sections step judges it with the transaction's writes, as it judges the creation. Reads as the guard's
  * (`guard`, shared by the cascades of one reader; one lookup of the IEDs), {@link fixedIedOf} and
  * {@link readReceivedSections}.
  */
@@ -100,12 +102,17 @@ export async function splitFixedIedWrites(
 					dataflow: dataflowIeds,
 				})
 			: new Set<Scl.Operation>()
+	// an update of a record of a received section the transaction created is the commit's to judge, as its creation is
+	const createdHere =
+		sections.size > 0 ? createdBy({ transaction: guard.transaction() }) : new Set<string>()
 	const split: SplitFixedIedWrites = { operations: [], kept: [] }
 	for (const operation of operations) {
 		const record = recordOfOperation({ operation })
 		const inside = iedOf.get(record.id)
 		const ied = inside ?? sections.get(record.id)?.ied
-		if (!ied || (inside && allowed.has(operation))) {
+		const createdSectionUpdate =
+			!inside && operation.status === 'updated' && createdHere.has(record.id)
+		if (!ied || createdSectionUpdate || (inside && allowed.has(operation))) {
 			split.operations.push(operation)
 			continue
 		}
@@ -117,6 +124,16 @@ export async function splitFixedIedWrites(
 		split.kept.push(kept)
 	}
 	return split
+}
+
+/** The ids of the records the transaction created: those whose first operation in it is a creation. */
+function createdBy(params: { transaction: readonly Scl.Operation[] }): ReadonlySet<string> {
+	const first = new Map<string, Scl.Operation['status']>()
+	for (const operation of params.transaction) {
+		const { id } = recordOfOperation({ operation })
+		if (!first.has(id)) first.set(id, operation.status)
+	}
+	return new Set([...first].flatMap(([id, status]) => (status === 'created' ? [id] : [])))
 }
 
 /**

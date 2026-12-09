@@ -1,5 +1,7 @@
 import { followAccessPointRenameByName } from './access-point-name-rename'
+import { followControlBlockAddressRenameByName } from './control-block-address-rename'
 import { splitFixedIedWrites } from './fixed-ied-writes'
+import { createGuardReads } from './guard-reads'
 import { inTagReadOrder } from './in-tag-read-order'
 import { namedTargetUuids, partsOf } from './named-target-uuids'
 import { followNamesOnlyIedRename } from './names-only-ied-rename'
@@ -27,7 +29,10 @@ import type { AnyRawRecord } from '@dialecte/core'
  * When an element naming a part of a tuple address is renamed (an IED, an access point, a logical
  * device, a logical node, a control block), the tuple references pointing by uuid at it or at an
  * element below it write the new names (see `tupleReferenceWrite`). A reference that names its target
- * without the uuid is not found this way, except by the IED it names (see `followNamesOnlyIedRename`).
+ * without the uuid is not found this way, except by the IED it names (see `followNamesOnlyIedRename`), by the access
+ * point a reference names by its names alone (`IEDName`, `ClientLN`, `Association`, a `ConnectedAP` without `apUuid`:
+ * see `followAccessPointRenameByName`), and by the control block or logical device a `GSE` or `SMV` names by `cbName` /
+ * `ldInst` without `cbUuid` (see `followControlBlockAddressRenameByName`).
  *
  * A reference inside an IED with the `fix` engineering right is never written: its write is left out and listed in
  * `kept` (`splitFixedIedWrites`).
@@ -41,8 +46,14 @@ export async function followTupleTargetRename(
 		guard?: GuardReads
 	},
 ): Promise<SplitFixedIedWrites> {
-	const { oldRecord, newRecord, guard } = params
-	const operations = await tupleRenameOperations(query, { oldRecord, newRecord })
+	const { oldRecord, newRecord } = params
+	const guard = params.guard ?? createGuardReads(query)
+	// the names-only followers judge their ambiguity over the transaction, as the commit's preview does
+	const operations = await tupleRenameOperations(query, {
+		oldRecord,
+		newRecord,
+		transaction: guard.transaction(),
+	})
 	const cause: Scl.Operation = { status: 'updated', oldRecord, newRecord }
 	return await splitFixedIedWrites(query, { operations, causes: [cause], guard })
 }
@@ -50,9 +61,13 @@ export async function followTupleTargetRename(
 /** The names the rename brings to every reference naming the renamed element or one below it, by uuid or IED name. */
 async function tupleRenameOperations(
 	query: Core.Query<Config>,
-	params: { oldRecord: Scl.RawRecord<Scl.ElementsOf>; newRecord: Scl.RawRecord<Scl.ElementsOf> },
+	params: {
+		oldRecord: Scl.RawRecord<Scl.ElementsOf>
+		newRecord: Scl.RawRecord<Scl.ElementsOf>
+		transaction: readonly Scl.Operation[]
+	},
 ): Promise<Scl.Operation[]> {
-	const { oldRecord, newRecord } = params
+	const { oldRecord, newRecord, transaction } = params
 	if (newRecord.tagName !== 'IED' && !TUPLE_TARGET_KINDS.has(newRecord.tagName)) return []
 	const names = [...getIdentityFields(newRecord.tagName)]
 	if (!hasAttributeChange({ oldRecord, newRecord, names })) return []
@@ -62,7 +77,8 @@ async function tupleRenameOperations(
 	const targetTags = new Set(targetTagByUuid.values())
 	const operations = [
 		...(await followNamesOnlyIedRename(query, { oldRecord, newRecord })),
-		...(await followAccessPointRenameByName(query, { oldRecord, newRecord })),
+		...(await followAccessPointRenameByName(query, { oldRecord, newRecord, transaction })),
+		...(await followControlBlockAddressRenameByName(query, { oldRecord, newRecord, transaction })),
 	]
 	if (partsByUuid.size === 0) return operations
 

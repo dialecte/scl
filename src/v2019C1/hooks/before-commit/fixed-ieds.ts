@@ -19,6 +19,7 @@ import { iedsStampedOnCreate } from '@/v2019C1/hooks/after-created/min-requested
 import { iedsStampedOnUpdate } from '@/v2019C1/hooks/after-updated/min-requested-scd-file'
 import { iedsStampedOnDelete } from '@/v2019C1/hooks/before-delete/min-requested-scd-file'
 import { listAccessPointRenameNotFollowed } from '@/v2019C1/hooks/shared/access-point-name-rename'
+import { listControlBlockAddressRenameNotFollowed } from '@/v2019C1/hooks/shared/control-block-address-rename'
 import { fixedIedOf } from '@/v2019C1/hooks/shared/fixed-ied-writes'
 import { createGuardReads } from '@/v2019C1/hooks/shared/guard-reads'
 import {
@@ -287,9 +288,12 @@ export async function readRenameKept(
 }
 
 /**
- * The references an access point's rename of the transaction left on its former name because its names could not tell
- * it from another access point (the rename hook drops its list): each renamed access point's rename read again on the
- * staged state, each reference once. Read by the commit's preview only.
+ * The references a rename of the transaction left on its former name because its names could not tell the element from
+ * another (the rename hook drops its list): an access point's (`IEDName`, `ClientLN`, `Association`, `ConnectedAP`), a
+ * control block's or a logical device's (`GSE`, `SMV`) rename read again on the staged state, each reference once. Read
+ * by the commit's preview only. Cost: per renamed record of the transaction, one ancestors read, one search per
+ * address tag (or per referrer tag) and a few lookups of the IEDs and elements holding the names; a transaction that
+ * renames few records, which is what the preview is for, reads little.
  */
 export async function readRenameNotFollowed(
 	query: Core.Query<Config>,
@@ -300,14 +304,24 @@ export async function readRenameNotFollowed(
 		{ oldRecord: Scl.RawRecord<Scl.ElementsOf>; newRecord: Scl.RawRecord<Scl.ElementsOf> }
 	>()
 	for (const operation of params.operations) {
-		if (operation.status !== 'updated' || operation.newRecord.tagName !== 'AccessPoint') continue
+		if (operation.status !== 'updated') continue
 		const id = operation.newRecord.id
 		const oldRecord = changed.get(id)?.oldRecord ?? operation.oldRecord
 		changed.set(id, { oldRecord, newRecord: operation.newRecord })
 	}
+	// the ambiguity of each rename is judged over the transaction, as the hook judged it
+	const transaction = params.operations
 	const listed = new Map<string, NotFollowedReference>()
 	for (const pair of changed.values()) {
-		for (const reference of await listAccessPointRenameNotFollowed(query, pair)) {
+		const references = [
+			...(await listAccessPointRenameNotFollowed(query, { ...pair, transaction, replay: true })),
+			...(await listControlBlockAddressRenameNotFollowed(query, {
+				...pair,
+				transaction,
+				replay: true,
+			})),
+		]
+		for (const reference of references) {
 			if (!listed.has(reference.element.id)) listed.set(reference.element.id, reference)
 		}
 	}
