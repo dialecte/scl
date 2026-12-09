@@ -148,15 +148,17 @@ async function assertIedCopyFits(params: {
 		})
 	}
 	const sourceType = await readCopyFileType(target.sourceQuery)
-	if (!sourceType || !COPY_SOURCE_ACCEPTED_FILE_TYPES.has(sourceType)) {
-		// an undefined type is defensive: every extension an import accepts names a type
+	// every extension an import accepts names a type: a document of unknown type cannot reach a copy
+	invariant(sourceType, {
+		key: 'ASSERTION_FAILED',
+		detail: `${operation}: the source document has a file type`,
+	})
+	if (!COPY_SOURCE_ACCEPTED_FILE_TYPES.has(sourceType)) {
 		return throwRefusal({
 			code: 'OPTION_NOT_AVAILABLE',
 			reason: 'copy-not-offered',
-			meta: sourceType
-				? { option: 'source', value: sourceType }
-				: { option: 'sourceExtension', value: 'unknown' },
-			detail: `${operation}: a copy reads an SCD or an SSD, not a document of ${sourceType ? `type ${sourceType}` : 'unknown type'}`,
+			meta: { option: 'source', value: sourceType },
+			detail: `${operation}: a copy reads an SCD or an SSD, not a document of type ${sourceType}`,
 		})
 	}
 	assertParentAdmits({ anchor: target.anchor, tagName: 'IED', operation })

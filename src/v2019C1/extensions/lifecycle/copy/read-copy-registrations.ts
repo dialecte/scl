@@ -84,6 +84,7 @@ export async function readCopyRegistrations(
 	const fallbackSupervisions = await supervisionsOfUnwrittenBlocks({
 		sourceQuery: params.sourceQuery,
 		ref: params.ref,
+		sourceSection,
 		blocks: [...byBlock.values()].filter(({ block }) => unwritten.has(block.record.id)),
 	})
 	const rows = holders.flatMap(function rowOf({ reference, node }): CopyReferenceRow[] {
@@ -144,16 +145,25 @@ export async function readCopyRegistrations(
  */
 async function supervisionsOfUnwrittenBlocks(params: {
 	sourceQuery: Core.Query<Config>
+	sourceSection: IedSection
 	ref: ReadCopyRegistrationsParams['ref']
-	blocks: readonly { block: ControlBlockNode }[]
+	blocks: readonly { block: ControlBlockNode; inputs: readonly IedNode<'ExtRef'>[] }[]
 }): Promise<ReadonlySet<string>> {
-	const { sourceQuery, ref, blocks } = params
+	const { sourceQuery, sourceSection, ref, blocks } = params
 	if (blocks.length === 0) return new Set()
 	const index = await createDataflowContext(sourceQuery).supervisionIndex()
 	return new Set(
-		blocks.flatMap(({ block }) => {
-			const supervision = index.supervisionOf({ controlBlock: block, subscriber: ref })
-			return supervision ? [supervision.val.id] : []
+		blocks.flatMap(({ block, inputs }) => {
+			// the block of the source, resolved from the input that names it (its names and uuids are the source's own); the
+			// destination's block only for an input naming one the source lacks
+			const sourceBlocks = inputs.flatMap((extRef) => {
+				const resolved = resolveControlBlockInSection({ extRef, iedSection: sourceSection })
+				return resolved ? [resolved] : []
+			})
+			return (sourceBlocks.length > 0 ? sourceBlocks : [block]).flatMap((controlBlock) => {
+				const supervision = index.supervisionOf({ controlBlock, subscriber: ref })
+				return supervision ? [supervision.val.id] : []
+			})
 		}),
 	)
 }

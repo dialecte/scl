@@ -422,25 +422,36 @@ async function decideSupervisions(params: {
 		),
 	})
 	// a reference is present when an input of a root naming the same control block is: the supervision follows its input
+	const presentInputs = bindings.flatMap(function nodeOfPresentInput(binding) {
+		if (binding.family !== 'input' || binding.class !== 'present') return []
+		const extRef = section.implementations.get(binding.holder.id ?? '')
+		return extRef ? [extRef as IedNode<'ExtRef'>] : []
+	})
+	const resolved = presentInputs.map((extRef) => ({
+		extRef,
+		block: resolveControlBlockInSection({ extRef, iedSection: section }),
+	}))
 	const presentValueIds = await supervisionValuesOf({
 		context,
 		roots,
-		controlBlocks: bindings.flatMap(function blockOfPresentInput(binding) {
-			if (binding.family !== 'input' || binding.class !== 'present') return []
-			const extRef = section.implementations.get(binding.holder.id ?? '')
-			const block =
-				extRef &&
-				resolveControlBlockInSection({ extRef: extRef as IedNode<'ExtRef'>, iedSection: section })
-			return block ? [block] : []
-		}),
+		controlBlocks: resolved.flatMap(({ block }) => (block ? [block] : [])),
 	})
+	// an input naming a block the file lacks (names only) is matched to its supervision by the reference it spells
+	const spelledForms = new Set(
+		resolved.flatMap(({ extRef, block }) => (block ? [] : [spelledReferenceOf(extRef)])),
+	)
 	const references = await readSupervisionReferences({
 		query: sourceQuery,
 		logicalNodes: supervising.map(({ record }) => record),
 	})
 	// the index keeps the first value of each reference: a reference is inside when the index resolves one of its values
 	const insideReferences = referencesNaming({ references, valueIds: insideValueIds })
-	const presentReferences = referencesNaming({ references, valueIds: presentValueIds })
+	const presentReferences = new Set([
+		...referencesNaming({ references, valueIds: presentValueIds }),
+		...references.flatMap(({ value }) =>
+			spelledForms.has(value.value ?? '') ? [value.value ?? ''] : [],
+		),
+	])
 	return references.flatMap(function decideReference({ ln, value }) {
 		const reference = value.value ?? ''
 		if (reference === '') return []
@@ -495,6 +506,15 @@ async function supervisionValuesOf(params: {
 			}),
 		),
 	)
+}
+
+/** The reference an input spells for its control block by names: `<IED name><logical device inst>/LLN0.<control block name>`. */
+function spelledReferenceOf(extRef: IedNode<'ExtRef'>): string {
+	const { record } = extRef
+	const iedName = readAttribute({ record, name: 'iedName', defaults: 'none' }) ?? ''
+	const ldInst = readAttribute({ record, name: 'srcLDInst', defaults: 'none' }) ?? ''
+	const name = readAttribute({ record, name: 'srcCBName', defaults: 'none' }) ?? ''
+	return `${iedName}${ldInst}/LLN0.${name}`
 }
 
 /** The reference texts of the supervision values whose ids are given. */
