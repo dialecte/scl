@@ -16,9 +16,11 @@ import { toRef } from '@dialecte/core/helpers'
 import { invariant } from '@dialecte/core/utils'
 
 import { INTERNAL_ADDRESS_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
+import { EXT_REF_CONTROL_BLOCK_PAIR } from '@/v2019C1/extensions/dataflow/constants/control-blocks.constants'
 import { createDataflowContext } from '@/v2019C1/extensions/dataflow/query/dataflow-context'
 import { resolveControlBlockInSection } from '@/v2019C1/extensions/dataflow/query/resolve-control-block'
 import { isNativeRecord } from '@/v2019C1/extensions/reference/query/find/is-native-record'
+import { referrerTupleAddress } from '@/v2019C1/extensions/reference/query/ied-tuple/referrer-tuple-address'
 import { readAttribute, readAttributes } from '@/v2019C1/helpers'
 
 import type {
@@ -425,7 +427,7 @@ async function decideSupervisions(params: {
 	const presentInputs = bindings.flatMap(function nodeOfPresentInput(binding) {
 		if (binding.family !== 'input' || binding.class !== 'present') return []
 		const extRef = section.implementations.get(binding.holder.id ?? '')
-		return extRef ? [extRef as IedNode<'ExtRef'>] : []
+		return extRef && isExtRefNode(extRef) ? [extRef] : []
 	})
 	const resolved = presentInputs.map((extRef) => ({
 		extRef,
@@ -508,13 +510,23 @@ async function supervisionValuesOf(params: {
 	)
 }
 
-/** The reference an input spells for its control block by names: `<IED name><logical device inst>/LLN0.<control block name>`. */
+/** An input, not an output. */
+function isExtRefNode(node: IedNode<'ExtRef' | 'ExtCtrl'>): node is IedNode<'ExtRef'> {
+	return node.record.tagName === 'ExtRef'
+}
+
+/**
+ * The reference an input spells for its control block by names, in the default-name form (`<IED name><logical device
+ * inst>/LLN0.<control block name>`), composed from the address the input names (its logical device defaulting to `ldInst`,
+ * its logical node to LN0). A supervision written in the `ldName` form is not matched by it: the block is not in the file,
+ * so no `ldName` is known.
+ */
 function spelledReferenceOf(extRef: IedNode<'ExtRef'>): string {
-	const { record } = extRef
-	const iedName = readAttribute({ record, name: 'iedName', defaults: 'none' }) ?? ''
-	const ldInst = readAttribute({ record, name: 'srcLDInst', defaults: 'none' }) ?? ''
-	const name = readAttribute({ record, name: 'srcCBName', defaults: 'none' }) ?? ''
-	return `${iedName}${ldInst}/LLN0.${name}`
+	const { record, ancestry } = extRef
+	const address = referrerTupleAddress({ pair: EXT_REF_CONTROL_BLOCK_PAIR, record, ancestry })
+	if (!address) return ''
+	const [ied, lDevice, logicalNodeAndName] = address.slice(address.indexOf(':') + 1).split('/')
+	return `${ied}${lDevice}/${logicalNodeAndName}`
 }
 
 /** The reference texts of the supervision values whose ids are given. */
