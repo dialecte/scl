@@ -1,11 +1,10 @@
-import { applyCopyFrom, keyOf } from './copy-helpers'
+import { keyOf } from './copy-helpers'
 import { COPY } from './copy-helpers.constants'
 import cidXml from './fixtures/a-cid-holding-one-ied.xml?raw'
 import icdXml from './fixtures/an-icd-holding-one-ied.xml?raw'
 import iidXml from './fixtures/an-iid-holding-one-ied.xml?raw'
 import isdXml from './fixtures/an-isd-holding-an-ied.xml?raw'
 import iedsXml from './fixtures/ieds-to-copy.scd.xml?raw'
-import { iedNamed } from './ied-copy-helpers'
 import { PROJECT_ROOT } from './ied-copy-helpers.constants'
 
 import { toDialecteError } from '@dialecte/core'
@@ -27,8 +26,8 @@ function notOffered(option: string, value: string): { key: string; meta: unknown
 	return { key: 'OPTION_NOT_AVAILABLE', meta: { option, value } }
 }
 
-// A device file holds exactly one IED: a copy into one is refused; a copy reads a project document only, so a device file
-// as the source is refused too; a project document of several IEDs, an ISD included, takes the copy.
+// A device file holds exactly one IED and an ISD specifies a system: a copy into one is refused; a copy reads a project
+// document only, so a device file as the source is refused too.
 describe('ied copy - refused by the documents it reads and writes', () => {
 	type RefusedCase = SclTest.BaseXmlTestCase & {
 		/** The document the copy is pasted into; the case's `sourceXml` is the one it is read from. */
@@ -127,34 +126,6 @@ describe('ied copy - refused by the documents it reads and writes', () => {
 	}
 
 	runSclTestCases.withoutExport({ testCases, act })
-})
-
-// A project document of several IEDs takes the copy: an ISD is a specification of a system, not one device.
-describe('ied copy - an ISD takes the copy', () => {
-	type IsdCase = SclTest.BaseXmlTestCase & { targetXml: string }
-
-	const testCases: SclTest.TestCases<IsdCase> = {
-		// P2 copied into an ISD
-		'P2 copied into an ISD → committed, P2 and S1 in the ISD': {
-			sourceXml: iedsXml,
-			targetXml: isdXml,
-			expectedQueries: [iedNamed('P2'), iedNamed('S1')],
-		},
-	}
-
-	async function act({ source, target }: SclTest.ActParams<IsdCase>): Promise<SclTest.ActResult> {
-		if (!target) throw new Error('target required')
-		await expect(
-			applyCopyFrom({
-				target,
-				sourceQuery: source.query,
-				copy: { verb: 'ied', ref: { tagName: 'IED', id: 'p2' }, anchor: DEVICE_ROOT },
-			}),
-		).resolves.toBe('committed')
-		return { assertOn: 'target' }
-	}
-
-	runSclTestCases.withExport({ testCases, act })
 })
 
 // A name the consumer asked not to be numbered, taken, refuses the apply.
