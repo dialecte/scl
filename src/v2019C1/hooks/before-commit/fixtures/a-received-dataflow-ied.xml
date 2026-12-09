@@ -2,18 +2,18 @@
 <!-- This project is "importer". X (engRight dataflow) belongs to the project "exporter": received for dataflow
      engineering. Its Services allow 7 data sets of at most 3 entries, 4 GOOSE control blocks and 3 report control block
      instances; no sampled value or log control block may be added (no SMVsc, no ConfLogControl). Its LLN0 holds:
-     - DS_OWN (entries a, b), sent by gcb-own to S and reported by rcb-own (RptEnabled max 1, full) to S;
-     - DS_MIXED (entries a, b), sent by gcb-mixed to S and F;
+     - DS_OWN (entries a, b), sent by gcbOwn to S and reported by rcbOwn (RptEnabled max 1, full) to S;
+     - DS_MIXED (entries a, b), sent by gcbMixed to S and F;
      - DS_FREE (entry a), sent by no control block;
-     - DS_GHOST (entry a), reported by rcb-ghost (RptEnabled max 2) to Z, an IED this document does not hold;
-     - DS_EXT (entry a), sent by gcb-ext, which no IEDName registers: F's input ext-f-x reads it;
-     - DS_LOG (entry a), logged by lc-x in X's own log;
+     - DS_GHOST (entry a), reported by rcbGhost (RptEnabled max 2) to Z, an IED this document does not hold;
+     - DS_EXT (entry a), sent by gcbExt, which no IEDName registers: F's input ext-f-x reads it;
+     - DS_LOG (entry a), logged by lcX in X's own log;
      - inputs: ext-s, bound to S, and the unbound template ext-in1.
      Its PTOC1 holds a value (Beh.stVal). F (engRight fix) belongs to "exporter" as well. S names this project as its
      owner.
      Y (engRight dataflow, no owner) is this project's own IED, off the standard but not received. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
-	<Header id="importer" dev:db-id="header"/>
+	<Header id="importer" uuid="3f1c2a6e-8b4d-4e2a-9c71-5d0e6f7a8b90" dev:db-id="header"/>
 	<IED name="X" engRight="dataflow" owner="exporter" dev:db-id="ied-x">
 		<Services dev:db-id="services-x">
 			<ConfDataSet max="7" maxAttributes="3"/>
@@ -45,32 +45,32 @@
 						<DataSet name="DS_LOG" dev:db-id="ds-log">
 							<FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-log-a"/>
 						</DataSet>
-						<ReportControl name="rcb-own" rptID="rcb-own" confRev="1" datSet="DS_OWN" dev:db-id="rcb-own">
+						<ReportControl name="rcbOwn" rptID="rcbOwn" confRev="1" datSet="DS_OWN" dev:db-id="rcb-own">
 							<OptFields/>
 							<RptEnabled max="1" dev:db-id="rpt-own">
 								<ClientLN iedName="S" apRef="AP1" ldInst="LD0" prefix="" lnClass="IHMI" lnInst="1" dev:db-id="client-own-s"/>
 							</RptEnabled>
 						</ReportControl>
-						<ReportControl name="rcb-ghost" rptID="rcb-ghost" confRev="1" datSet="DS_GHOST" dev:db-id="rcb-ghost">
+						<ReportControl name="rcbGhost" rptID="rcbGhost" confRev="1" datSet="DS_GHOST" dev:db-id="rcb-ghost">
 							<OptFields/>
 							<RptEnabled max="2" dev:db-id="rpt-ghost">
 								<ClientLN iedName="Z" apRef="AP1" ldInst="LD0" prefix="" lnClass="IHMI" lnInst="1" dev:db-id="client-ghost-z"/>
 							</RptEnabled>
 						</ReportControl>
-						<LogControl name="lc-x" datSet="DS_LOG" logName="log-x" dev:db-id="lc-x"/>
+						<LogControl name="lcX" datSet="DS_LOG" logName="logX" dev:db-id="lc-x"/>
 						<Inputs dev:db-id="inputs-x">
 							<ExtRef iedName="S" ldInst="LD0" prefix="" lnClass="IHMI" lnInst="1" doName="Beh" daName="stVal" intAddr="in0" dev:db-id="ext-s"/>
 							<ExtRef intAddr="in1" desc="first input" dev:db-id="ext-in1"/>
 						</Inputs>
-						<Log name="log-x"/>
-						<GSEControl name="gcb-own" appID="gcb-own" confRev="1" datSet="DS_OWN" dev:db-id="gcb-own">
+						<Log name="logX"/>
+						<GSEControl name="gcbOwn" appID="gcbOwn" confRev="1" datSet="DS_OWN" dev:db-id="gcb-own">
 							<IEDName apRef="AP1" dev:db-id="iedname-own-s">S</IEDName>
 						</GSEControl>
-						<GSEControl name="gcb-mixed" appID="gcb-mixed" confRev="1" datSet="DS_MIXED" dev:db-id="gcb-mixed">
+						<GSEControl name="gcbMixed" appID="gcbMixed" confRev="1" datSet="DS_MIXED" dev:db-id="gcb-mixed">
 							<IEDName apRef="AP1" dev:db-id="iedname-mixed-s">S</IEDName>
 							<IEDName apRef="AP1" dev:db-id="iedname-mixed-f">F</IEDName>
 						</GSEControl>
-						<GSEControl name="gcb-ext" appID="gcb-ext" confRev="1" datSet="DS_EXT" dev:db-id="gcb-ext"/>
+						<GSEControl name="gcbExt" appID="gcbExt" confRev="1" datSet="DS_EXT" dev:db-id="gcb-ext"/>
 					</LN0>
 					<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" dev:db-id="ln-x-ptoc">
 						<DOI name="Beh"><DAI name="stVal"><Val dev:db-id="val-x-beh">1</Val></DAI></DOI>
@@ -79,7 +79,7 @@
 			</Server>
 		</AccessPoint>
 	</IED>
-	<IED name="F" engRight="fix" owner="exporter" dev:db-id="ied-f"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"><Inputs><ExtRef iedName="X" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcb-ext" intAddr="in0" dev:db-id="ext-f-x"/></Inputs></LN0><LN lnClass="IHMI" inst="1" prefix="" lnType="IHMI_T"/></LDevice></Server></AccessPoint></IED>
+	<IED name="F" engRight="fix" owner="exporter" dev:db-id="ied-f"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"><Inputs><ExtRef iedName="X" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcbExt" intAddr="in0" dev:db-id="ext-f-x"/></Inputs></LN0><LN lnClass="IHMI" inst="1" prefix="" lnType="IHMI_T"/></LDevice></Server></AccessPoint></IED>
 	<IED name="S" owner="importer" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/><LN lnClass="IHMI" inst="1" prefix="" lnType="IHMI_T" dev:db-id="ln-s-ihmi"/></LDevice></Server></AccessPoint></IED>
 	<IED name="Y" engRight="dataflow" dev:db-id="ied-y"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T"><DataSet name="DS_Y" dev:db-id="ds-y"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST"/></DataSet></LN0><LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/></LDevice></Server></AccessPoint></IED>
 	<DataTypeTemplates>

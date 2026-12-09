@@ -34,7 +34,7 @@ const SOURCE_S = {
 // "importer". What the standard lets the importing project do on such an IED commits.
 describe('commit - the dataflow actions of the importing project on a received dataflow IED are written', () => {
 	const testCases: SclTest.TestCases<WriteTestCase> = {
-		'Y (this project) registered under gcb-mixed → committed': {
+		'Y (this project) registered under gcbMixed → committed': {
 			...FIXTURE,
 			write: async (tx) => {
 				await tx.addChild(
@@ -42,9 +42,9 @@ describe('commit - the dataflow actions of the importing project on a received d
 					{ tagName: 'IEDName', attributes: { apRef: 'AP1' }, value: 'Y' },
 				)
 			},
-			expectedQueries: ['//default:GSEControl[@name="gcb-mixed"]/default:IEDName[.="Y"]'],
+			expectedQueries: ['//default:GSEControl[@name="gcbMixed"]/default:IEDName[.="Y"]'],
 		},
-		'S added as a client of rcb-ghost, 2 within RptEnabled max 2 → committed': {
+		'S added as a client of rcbGhost, 2 within RptEnabled max 2 → committed': {
 			...FIXTURE,
 			write: async (tx) => {
 				await tx.addChild(
@@ -64,12 +64,12 @@ describe('commit - the dataflow actions of the importing project on a received d
 			},
 			expectedQueries: ['//default:RptEnabled/default:ClientLN[@iedName="S"]'],
 		},
-		"S's registration removed from gcb-own (S is this project's) → committed": {
+		"S's registration removed from gcbOwn (S is this project's) → committed": {
 			...FIXTURE,
 			write: async (tx) => {
 				await tx.delete({ tagName: 'IEDName', id: 'iedname-own-s' })
 			},
-			unexpectedQueries: ['//default:GSEControl[@name="gcb-own"]/default:IEDName'],
+			unexpectedQueries: ['//default:GSEControl[@name="gcbOwn"]/default:IEDName'],
 		},
 		'a data set with an entry and a GOOSE control block sending it created, within the capabilities → committed':
 			{
@@ -93,7 +93,7 @@ describe('commit - the dataflow actions of the importing project on a received d
 					'//default:GSEControl[@name="gcbNew"][@datSet="DS_NEW"]',
 				],
 			},
-		'an entry added to DS_MIXED, shared with F of the other project, gcb-mixed confRev raised → committed':
+		'an entry added to DS_MIXED, shared with F of the other project, gcbMixed confRev raised → committed':
 			{
 				...FIXTURE,
 				write: async (tx) => {
@@ -108,7 +108,7 @@ describe('commit - the dataflow actions of the importing project on a received d
 				},
 				expectedQueries: [
 					'//default:DataSet[@name="DS_MIXED"]/default:FCDA[@doName="Beh"]',
-					'//default:GSEControl[@name="gcb-mixed"][@confRev="2"]',
+					'//default:GSEControl[@name="gcbMixed"][@confRev="2"]',
 				],
 			},
 		'an entry added to DS_GHOST, its client Z not in the document → committed': {
@@ -121,7 +121,7 @@ describe('commit - the dataflow actions of the importing project on a received d
 			},
 			expectedQueries: ['//default:DataSet[@name="DS_GHOST"]/default:FCDA[@doName="Beh"]'],
 		},
-		"an entry of DS_OWN deleted (S, its only client, is this project's), gcb-own confRev raised → committed":
+		"an entry of DS_OWN deleted (S, its only client, is this project's), gcbOwn confRev raised → committed":
 			{
 				...FIXTURE,
 				write: async (tx) => {
@@ -131,7 +131,7 @@ describe('commit - the dataflow actions of the importing project on a received d
 						{ attributes: { confRev: '2' } },
 					)
 				},
-				expectedQueries: ['//default:GSEControl[@name="gcb-own"][@confRev="2"]'],
+				expectedQueries: ['//default:GSEControl[@name="gcbOwn"][@confRev="2"]'],
 				unexpectedQueries: ['//default:DataSet[@name="DS_OWN"]/default:FCDA[@doName="Op"]'],
 			},
 		"DS_OWN's entries reordered → committed": {
@@ -188,7 +188,7 @@ describe('commit - the dataflow actions of the importing project on a received d
 			},
 			expectedQueries: [
 				'//default:ExtRef[@intAddr="in0"][@iedName="S2"]',
-				'//default:GSEControl[@name="gcb-own"]/default:IEDName[.="S2"]',
+				'//default:GSEControl[@name="gcbOwn"]/default:IEDName[.="S2"]',
 			],
 		},
 		'X deleted whole → committed': {

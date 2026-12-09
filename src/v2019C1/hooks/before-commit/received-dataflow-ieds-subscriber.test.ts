@@ -16,7 +16,7 @@ import type { SclTest } from '@/v2019C1/test'
 const FIXTURE = { sourceXml: aReceivedDataflowSubscriber }
 
 // a-received-dataflow-subscriber.xml: X holds the dataflow right and belongs to the project "exporter"; this project is
-// "importer" (S its IED, F the other project's). X subscribes to S's gcbS (supervised by its LGOS1) and to F's gcb-f.
+// "importer" (S its IED, F the other project's). X subscribes to S's gcbS (supervised by its LGOS1) and to F's gcbF.
 // Ending or moving a subscription of X is a dataflow action of this project when what X reads, before and after, is
 // none or one of this project's control blocks.
 describe('commit - a subscription of a received dataflow IED ended or moved within this project is written', () => {
@@ -37,14 +37,14 @@ describe('commit - a subscription of a received dataflow IED ended or moved with
 				},
 				unexpectedQueries: ['//default:ExtRef[@iedName="S"]', '//default:Val[.="SLD0/LLN0.gcbS"]'],
 			},
-		"ext-x-f unsubscribed while LGOS1 supervises F's gcb-f (the other project's) → its source and the supervision value cleared, committed":
+		"ext-x-f unsubscribed while LGOS1 supervises F's gcbF (the other project's) → its source and the supervision value cleared, committed":
 			{
-				// a-received-dataflow-subscriber-supervising-other.xml: the same, LGOS1 naming F's gcb-f
+				// a-received-dataflow-subscriber-supervising-other.xml: the same, LGOS1 naming F's gcbF
 				sourceXml: aReceivedDataflowSubscriberSupervisingOther,
 				write: async (tx) => {
 					await unsubscribe(tx, { extRefs: [{ tagName: 'ExtRef', id: 'ext-x-f' }] })
 				},
-				unexpectedQueries: ['//default:ExtRef[@iedName="F"]', '//default:Val[.="FLD0/LLN0.gcb-f"]'],
+				unexpectedQueries: ['//default:ExtRef[@iedName="F"]', '//default:Val[.="FLD0/LLN0.gcbF"]'],
 			},
 		"LGOS1 moved to S's gcbS2, paramRev raised on LGOS1 and on LLN0 → committed": {
 			...FIXTURE,
@@ -73,11 +73,11 @@ describe('commit - a subscription of a received dataflow IED ended or moved with
 
 describe('commit - a value, data set or registration container of a received dataflow subscriber past the rule is refused', () => {
 	const testCases: SclTest.TestCases<RefusedTestCase> = {
-		"LGOS1's supervision set to F's gcb-f (the other project's) → refused on the value, its source not this project's":
+		"LGOS1's supervision set to F's gcbF (the other project's) → refused on the value, its source not this project's":
 			{
 				...FIXTURE,
 				write: async (tx) => {
-					await tx.update({ tagName: 'Val', id: 'val-x-lgos1' }, { value: 'FLD0/LLN0.gcb-f' })
+					await tx.update({ tagName: 'Val', id: 'val-x-lgos1' }, { value: 'FLD0/LLN0.gcbF' })
 				},
 				reason: 'source-of-other-project',
 				record: { tagName: 'Val', id: 'val-x-lgos1' },
@@ -105,7 +105,7 @@ describe('commit - a value, data set or registration container of a received dat
 					'//default:DataSet[@name="DS_BIG"]/default:FCDA[@daName="stVal"][@lnClass="LLN0"]',
 				],
 			},
-		"an RptEnabled created in rcb-free with S's ClientLN (a container created is no free instance) → refused on the RptEnabled":
+		"an RptEnabled created in rcbFree with S's ClientLN (a container created is no free instance) → refused on the RptEnabled":
 			{
 				...FIXTURE,
 				write: async (tx) => {

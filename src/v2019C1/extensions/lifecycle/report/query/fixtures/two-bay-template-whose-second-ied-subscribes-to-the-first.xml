@@ -2,6 +2,7 @@
 <!-- Two bays of one template: Q01's LNode is bound to the XCBR 1 of S1, Q02's to the PTOC 1 of S2 (by lnUuid). S2 has
      one input naming the XCBR 1 of LD1 of S1, an IED the file holds but a placement of Q02 alone does not carry. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="source-root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+    <Header id="template" uuid="40000000-0000-4000-8000-000000000047" dev:db-id="source-header"/>
     <Substation name="TEMPLATE" dev:db-id="source-substation">
         <VoltageLevel name="TEMPLATE" dev:db-id="source-voltage-level">
             <Bay name="Q01" uuid="80000000-0000-4000-8000-000000000001" dev:db-id="first-bay">

@@ -10,15 +10,15 @@ import type { Scl } from '@/v2019C1/config'
 import type { SclTest } from '@/v2019C1/test'
 
 // a-received-dataflow-ied.xml: X holds the dataflow right and belongs to the project "exporter"; this project is
-// "importer" (S its IED). A cascade removing S's registration from X's gcb-own changes gcb-own's children list with
+// "importer" (S its IED). A cascade removing S's registration from X's gcbOwn changes gcbOwn's children list with
 // it: the list follows the registration's own write, kept with it.
 describe('splitFixedIedWrites - a children list in a received dataflow IED follows its children', () => {
 	const testCases: SclTest.TestCases<SclTest.BaseXmlTestCase> = {
-		"S's IEDName removed from gcb-own, gcb-own's children list with it → both written, nothing kept":
+		"S's IEDName removed from gcbOwn, gcbOwn's children list with it → both written, nothing kept":
 			{
 				sourceXml: aReceivedDataflowIed,
 				// the split only reads: the document keeps the registration
-				expectedQueries: ['//default:GSEControl[@name="gcb-own"]/default:IEDName[.="S"]'],
+				expectedQueries: ['//default:GSEControl[@name="gcbOwn"]/default:IEDName[.="S"]'],
 			},
 	}
 
