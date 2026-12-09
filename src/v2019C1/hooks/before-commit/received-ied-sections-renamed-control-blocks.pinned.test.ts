@@ -19,16 +19,16 @@ import type {
 import type { SclTest } from '@/v2019C1/test'
 
 // received-ieds-in-substation-and-communication.xml: F (fix) and X (dataflow) belong to the project "OTHER". X's LD0
-// sends gcb-x, addressed by gse-x under cap-x, and gcb-x2 with no address. A control block of X that is there already is
+// sends gcbX, addressed by gse-x under cap-x, and gcbX2 with no address. A control block of X that is there already is
 // no dataflow action to rename: the rename is refused, and the follow it would have written on its address is left out
 // and listed.
 describe('commit - the rename of a control block of a received dataflow IED is refused, its address follow listed', () => {
 	const testCases: SclTest.TestCases<RefusedAndListedTestCase> = {
-		'R1: the GSEControl gcb-x of X renamed gcb-y -> refused IED_DATAFLOW_WRITTEN, gse-x unchanged and listed as left by the rename':
+		'R1: the GSEControl gcbX of X renamed gcbY -> refused IED_DATAFLOW_WRITTEN, gse-x unchanged and listed as left by the rename':
 			{
 				sourceXml: receivedIedsInSubstationAndCommunication,
 				write: async (tx) => {
-					await tx.update({ tagName: 'GSEControl', id: 'gcb-x' }, { attributes: { name: 'gcb-y' } })
+					await tx.update({ tagName: 'GSEControl', id: 'gcb-x' }, { attributes: { name: 'gcbY' } })
 				},
 				seen: {
 					key: 'IED_DATAFLOW_WRITTEN',
@@ -37,10 +37,10 @@ describe('commit - the rename of a control block of a received dataflow IED is r
 				},
 				keptByRenames: ['gse-x'],
 				expectedQueries: [
-					'//default:GSEControl[@name="gcb-x"]',
-					'//default:ConnectedAP[@iedName="X"]/default:GSE[@cbName="gcb-x"]',
+					'//default:GSEControl[@name="gcbX"]',
+					'//default:ConnectedAP[@iedName="X"]/default:GSE[@cbName="gcbX"]',
 				],
-				unexpectedQueries: ['//default:GSE[@cbName="gcb-y"]'],
+				unexpectedQueries: ['//default:GSE[@cbName="gcbY"]'],
 			},
 		// a-received-fix-ied-with-a-goose-address.xml: BCU1 holds the fix right and belongs to the project "OTHER"
 		'R6: the GSEControl PositionGoose of a received fix IED renamed -> refused IED_FIXED_WRITTEN, the GSE unchanged and listed as left by the rename':
@@ -81,20 +81,20 @@ describe('commit - the rename of a control block of a received dataflow IED is r
 // refused as an address added. An own fix IED is renamed by nobody.
 describe('commit - the rename of a control block that the received IED rules do not allow is refused', () => {
 	const testCases: SclTest.TestCases<RefusedTestCase> = {
-		'R4: gcbN created in X with its GSE by names and renamed gcb-x (another address names gcb-x) in one transaction -> refused RECEIVED_IED_ADDRESS_WRITTEN on the created GSE':
+		'R4: gcbN created in X with its GSE by names and renamed gcbX (another address names gcbX) in one transaction -> refused RECEIVED_IED_ADDRESS_WRITTEN on the created GSE':
 			{
 				sourceXml: receivedIedsInSubstationAndCommunication,
 				write: async (tx) => {
 					const controlBlock = await createControlBlock(tx)
 					await addAddressOfControlBlock({ tx, byUuid: false })
-					await tx.update(controlBlock, { attributes: { name: 'gcb-x' } })
+					await tx.update(controlBlock, { attributes: { name: 'gcbX' } })
 				},
 				seen: {
 					key: 'RECEIVED_IED_ADDRESS_WRITTEN',
 					ied: 'X',
 					record: { tagName: 'GSE' },
 				},
-				unexpectedQueries: ['//default:GSE[@cbName="gcb-x"][2]', '//default:GSE[@cbName="gcbN"]'],
+				unexpectedQueries: ['//default:GSE[@cbName="gcbX"][2]', '//default:GSE[@cbName="gcbN"]'],
 			},
 		'R5: gcbN created in X with its GSE and committed in a first transaction, then renamed gcbM -> refused IED_DATAFLOW_WRITTEN on gcbN, the GSE unchanged':
 			{
