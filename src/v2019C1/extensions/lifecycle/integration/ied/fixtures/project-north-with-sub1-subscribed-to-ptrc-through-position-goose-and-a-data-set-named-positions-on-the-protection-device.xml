@@ -42,7 +42,7 @@
 		</SubNetwork>
 	</Communication>
 	<IED name="BCU1" templateUuid="a0000000-0000-4000-8000-000000000030" uuid="b0000000-0000-4000-8000-000000000030">
-		<Services><ReportSettings datSet="Conf"/><GSESettings datSet="Conf"/><SMVSettings datSet="Conf"/><LogSettings datSet="Conf"/></Services>
+		<Services><ReportSettings datSet="Conf"/><GSESettings datSet="Conf"/><SMVSettings datSet="Conf"><SmpRate>80</SmpRate></SMVSettings><LogSettings datSet="Conf"/></Services>
 		<IEDSourceFiles>
 			<SclFileReference fileType="ISD" fileName="BCU_Template.isd" fileUuid="f0000000-0000-4000-8000-000000000001" version="0" revision="1"/>
 		</IEDSourceFiles>

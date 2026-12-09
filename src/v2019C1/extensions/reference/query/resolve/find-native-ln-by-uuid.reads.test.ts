@@ -108,7 +108,7 @@ describe('findNativeLnByUuid - inside a transaction', () => {
 		testCases,
 		act: async ({ source, testCase }) => {
 			const answered: { found?: { ln: string; ied: string } } = {}
-			await source.transaction(async function findStaged(tx) {
+			const prepared = await source.prepare(async function findStaged(tx) {
 				await tx.delete({ tagName: 'LN', id: 'xcbr-1' })
 				await tx.addChild(
 					{ tagName: 'LDevice', id: 'ld-2' },
@@ -120,6 +120,7 @@ describe('findNativeLnByUuid - inside a transaction', () => {
 				const found = await findNativeLnByUuid(tx, { uuid: UUID })
 				answered.found = found && { ln: found.ln.id, ied: found.ied.id }
 			})
+			await prepared.discard()
 			expect(answered.found).toEqual(testCase.expected)
 		},
 	})

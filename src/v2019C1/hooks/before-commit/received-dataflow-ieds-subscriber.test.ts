@@ -16,7 +16,7 @@ import type { SclTest } from '@/v2019C1/test'
 const FIXTURE = { sourceXml: aReceivedDataflowSubscriber }
 
 // a-received-dataflow-subscriber.xml: X holds the dataflow right and belongs to the project "exporter"; this project is
-// "importer" (S its IED, F the other project's). X subscribes to S's gcb-s (supervised by its LGOS1) and to F's gcb-f.
+// "importer" (S its IED, F the other project's). X subscribes to S's gcbS (supervised by its LGOS1) and to F's gcb-f.
 // Ending or moving a subscription of X is a dataflow action of this project when what X reads, before and after, is
 // none or one of this project's control blocks.
 describe('commit - a subscription of a received dataflow IED ended or moved within this project is written', () => {
@@ -35,7 +35,7 @@ describe('commit - a subscription of a received dataflow IED ended or moved with
 				write: async (tx) => {
 					await unsubscribe(tx, { extRefs: [{ tagName: 'ExtRef', id: 'ext-x-s' }] })
 				},
-				unexpectedQueries: ['//default:ExtRef[@iedName="S"]', '//default:Val[.="SLD0/LLN0.gcb-s"]'],
+				unexpectedQueries: ['//default:ExtRef[@iedName="S"]', '//default:Val[.="SLD0/LLN0.gcbS"]'],
 			},
 		"ext-x-f unsubscribed while LGOS1 supervises F's gcb-f (the other project's) → its source and the supervision value cleared, committed":
 			{
@@ -46,15 +46,15 @@ describe('commit - a subscription of a received dataflow IED ended or moved with
 				},
 				unexpectedQueries: ['//default:ExtRef[@iedName="F"]', '//default:Val[.="FLD0/LLN0.gcb-f"]'],
 			},
-		"LGOS1 moved to S's gcb-s2, paramRev raised on LGOS1 and on LLN0 → committed": {
+		"LGOS1 moved to S's gcbS2, paramRev raised on LGOS1 and on LLN0 → committed": {
 			...FIXTURE,
 			write: async (tx) => {
-				await tx.update({ tagName: 'Val', id: 'val-x-lgos1' }, { value: 'SLD0/LLN0.gcb-s2' })
+				await tx.update({ tagName: 'Val', id: 'val-x-lgos1' }, { value: 'SLD0/LLN0.gcbS2' })
 				await tx.update({ tagName: 'Val', id: 'val-x-lgos1-param-rev' }, { value: '2' })
 				await tx.update({ tagName: 'Val', id: 'val-x-ln0-param-rev' }, { value: '2' })
 			},
 			expectedQueries: [
-				'//default:LN[@lnClass="LGOS"]//default:Val[.="SLD0/LLN0.gcb-s2"]',
+				'//default:LN[@lnClass="LGOS"]//default:Val[.="SLD0/LLN0.gcbS2"]',
 				'//default:LN[@lnClass="LGOS"]//default:DAI[@name="paramRev"]/default:Val[.="2"]',
 				'//default:LN0//default:DAI[@name="paramRev"]/default:Val[.="2"]',
 			],
@@ -81,7 +81,7 @@ describe('commit - a value, data set or registration container of a received dat
 				},
 				reason: 'source-of-other-project',
 				record: { tagName: 'Val', id: 'val-x-lgos1' },
-				expectedQueries: ['//default:Val[.="SLD0/LLN0.gcb-s"]'],
+				expectedQueries: ['//default:Val[.="SLD0/LLN0.gcbS"]'],
 			},
 		"LLN0's paramRev raised with no supervision written → refused on the value, not a dataflow action":
 			{

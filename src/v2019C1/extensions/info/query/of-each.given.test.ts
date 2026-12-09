@@ -44,6 +44,7 @@ const EVERY_READ_XML = /* xml */ `
 						<LNode lnClass="XCBR" lnInst="1" iedName="None" ${id}="lnode-free"/>
 					</Function>
 				</Bay>
+				<Bay name="B0" ${id}="bay0"/>
 			</VoltageLevel>
 			<eIEC61850-6-100:Application name="App1" ${id}="app">
 				<eIEC61850-6-100:ApplicationSclRef ${id}="asr">

@@ -28,6 +28,7 @@
                     </Private>
                 </LNode>
             </Bay>
+            <Bay name="B0" dev:db-id="bay-0"/>
         </VoltageLevel>
     </Substation>
     <IED name="IED1" dev:db-id="ied-1">

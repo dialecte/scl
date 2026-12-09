@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- This project is "OWN". X holds the dataflow right and belongs to the project "OTHER": received. X's AP1 serves LD0, which sends gcb-x (no address yet); X's AP2 is another access point to that server (ServerAt AP1). SubNetwork W1 holds X's AP1 connection, W2 its AP2 connection, neither with an address of gcb-x. -->
+<!-- This project is "OWN". X holds the dataflow right and belongs to the project "OTHER": received. X's AP1 serves LD0, which sends gcbX (no address yet); X's AP2 is another access point to that server (ServerAt AP1). SubNetwork W1 holds X's AP1 connection, W2 its AP2 connection, neither with an address of gcbX. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5">
 	<Header id="OWN" version="1" revision="A" dev:db-id="header"/>
 	<Communication dev:db-id="communication">
@@ -21,7 +21,7 @@
 				<LDevice inst="LD0" dev:db-id="ld-x">
 					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="ln0-x">
 						<DataSet name="DS1" dev:db-id="ds-x"><FCDA ldInst="LD0" prefix="" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST"/></DataSet>
-						<GSEControl name="gcb-x" appID="gcb-x" confRev="1" datSet="DS1" dev:db-id="gcb-x"/>
+						<GSEControl name="gcbX" appID="gcbX" confRev="1" datSet="DS1" dev:db-id="gcb-x"/>
 					</LN0>
 					<LN lnClass="XCBR" inst="1" prefix="" lnType="XCBR_T" uuid="x-xcbr1-uuid" dev:db-id="x-xcbr1"/>
 				</LDevice>

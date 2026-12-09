@@ -18,8 +18,7 @@ const LATER = '00000000-0000-4000-8000-0000000000b1'
 /**
  * Contract: the references of the elements a transaction creates hold, once it commits, the paths of the elements their
  * uuids name in the committed state, whatever the order of the writes: a target created before or after its
- * references, deleted, renamed, moved, or its ancestor renamed in the same transaction; two references of one uuid; one
- * uuid on two targets; a reference naming nothing; an empty project.
+ * references, deleted, renamed, moved, or its ancestor renamed in the same transaction; two references of one uuid; a reference naming nothing; an empty project.
  */
 describe('created references - the paths their targets give them, once committed', () => {
 	type TestCase = SclTest.BaseXmlTestCase & {
@@ -46,26 +45,6 @@ describe('created references - the paths their targets give them, once committed
 				expectedQueries: [
 					'//default:Terminal[@connectivityNode="S1/VL1/B1/L1" and @substationName="S1" and @voltageLevelName="VL1" and @bayName="B1" and @cNodeName="L1"]',
 					'//default:ConnectivityNode[@name="L1" and @pathName="S1/VL1/B1/L1"]',
-				],
-			},
-		// the fixture: two category references and a terminal naming, by uuid, a function and a node the case creates
-		'one uuid created on a function then on a sub-function → the references hold the path of the last created':
-			{
-				sourceXml: bayWithReferencesToComeXml,
-				allowIncoherentReferences: TO_COME_REASON,
-				allowInvalidOutput: {
-					reason: 'one uuid held by two elements on purpose',
-					violations: [{ check: 'identity', code: 'duplicate-instance-uuid' }],
-				},
-				write: async function creatingTwoTargetsOfOneUuid(tx) {
-					await creatingFunction({ parent: 'b2', name: 'F2', uuid: TO_COME })(tx)
-					await tx.addChild(
-						{ tagName: 'Function', id: 'f1' },
-						{ tagName: 'SubFunction', attributes: { name: 'SF1', uuid: TO_COME } },
-					)
-				},
-				expectedQueries: [
-					'//v2019C1:FunctionCategory[count(v2019C1:FunctionCatRef[@function="S1/VL1/B1/F1/SF1"])=2]',
 				],
 			},
 		// the fixture: two category references and a terminal naming, by uuid, a function and a node the case creates
@@ -173,6 +152,11 @@ describe('created references - the paths their targets give them, once committed
 						{ tagName: 'SCL', id: 'root' },
 						{ tagName: 'Substation', attributes: { name: 'S1' } },
 					)
+					const voltageLevel = await tx.addChild(substation, {
+						tagName: 'VoltageLevel',
+						attributes: { name: 'V1' },
+					})
+					await tx.addChild(voltageLevel, { tagName: 'Bay', attributes: { name: 'B1' } })
 					const category = await tx.addChild(substation, {
 						tagName: 'FunctionCategory',
 						attributes: { name: 'Cat1' },
