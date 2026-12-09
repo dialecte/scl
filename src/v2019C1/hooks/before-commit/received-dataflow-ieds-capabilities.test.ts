@@ -48,14 +48,14 @@ describe('commit - an addition past the capabilities of a received dataflow IED 
 						{ tagName: 'LN0', id: 'ln0-x' },
 						{
 							tagName: 'ReportControl',
-							attributes: { name: 'rcb-new', rptID: 'rcb-new', confRev: '1', datSet: 'DS_FREE' },
+							attributes: { name: 'rcbNew', rptID: 'rcbNew', confRev: '1', datSet: 'DS_FREE' },
 						},
 					)
 					await tx.addChild(report, { tagName: 'OptFields' })
 				},
 				reason: 'over-capability',
 				record: { tagName: 'ReportControl' },
-				unexpectedQueries: ['//default:ReportControl[@name="rcb-new"]'],
+				unexpectedQueries: ['//default:ReportControl[@name="rcbNew"]'],
 			},
 		'two entries added to DS_OWN, 4 past maxAttributes 3 → refused on an entry, over the capability':
 			{
@@ -78,7 +78,7 @@ describe('commit - an addition past the capabilities of a received dataflow IED 
 			{
 				...FIXTURE,
 				write: async (tx) => {
-					for (const name of ['gcb-new1', 'gcb-new2']) {
+					for (const name of ['gcbNew1', 'gcbNew2']) {
 						await tx.addChild(
 							{ tagName: 'LN0', id: 'ln0-x' },
 							{
@@ -90,7 +90,7 @@ describe('commit - an addition past the capabilities of a received dataflow IED 
 				},
 				reason: 'over-capability',
 				record: { tagName: 'GSEControl' },
-				unexpectedQueries: ['//default:GSEControl[@name="gcb-new1"]'],
+				unexpectedQueries: ['//default:GSEControl[@name="gcbNew1"]'],
 			},
 		'a sampled value control block created, X has no SMVsc → refused on it, over the capability': {
 			...FIXTURE,
@@ -100,8 +100,8 @@ describe('commit - an addition past the capabilities of a received dataflow IED 
 					{
 						tagName: 'SampledValueControl',
 						attributes: {
-							name: 'svc-new',
-							smvID: 'svc-new',
+							name: 'svcNew',
+							smvID: 'svcNew',
 							smpRate: '80',
 							nofASDU: '1',
 							confRev: '1',
@@ -121,15 +121,15 @@ describe('commit - an addition past the capabilities of a received dataflow IED 
 					{ tagName: 'LN0', id: 'ln0-x' },
 					{
 						tagName: 'LogControl',
-						attributes: { name: 'lc-new', datSet: 'DS_FREE', logName: 'log-x' },
+						attributes: { name: 'lcNew', datSet: 'DS_FREE', logName: 'logX' },
 					},
 				)
 			},
 			reason: 'over-capability',
 			record: { tagName: 'LogControl' },
-			unexpectedQueries: ['//default:LogControl[@name="lc-new"]'],
+			unexpectedQueries: ['//default:LogControl[@name="lcNew"]'],
 		},
-		'Y added as a second client of rcb-own, past RptEnabled max 1 → refused on the client, over the capability':
+		'Y added as a second client of rcbOwn, past RptEnabled max 1 → refused on the client, over the capability':
 			{
 				...FIXTURE,
 				write: async (tx) => {

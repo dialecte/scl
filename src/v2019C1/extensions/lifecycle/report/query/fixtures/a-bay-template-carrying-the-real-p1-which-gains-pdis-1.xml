@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The bay template Q01 revised: its real IED P1 (an ICD source) gains the logical node PDIS 1 and the bay an LNode bound to it. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="source-root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+    <Header id="template" uuid="40000000-0000-4000-8000-000000000030" dev:db-id="source-header"/>
     <Substation name="TEMPLATE" dev:db-id="source-substation">
         <VoltageLevel name="TEMPLATE" dev:db-id="source-voltage-level">
             <Bay name="Q01" uuid="40000000-0000-4000-8000-000000000001" dev:db-id="source-bay">
@@ -15,9 +16,6 @@
         </SubNetwork>
     </Communication>
     <IED name="P1" uuid="40000000-0000-4000-8000-000000000020" dev:db-id="carried-ied">
-        <IEDSourceFiles dev:db-id="carried-sources">
-            <SclFileReference fileType="ICD" fileName="P1.icd" dev:db-id="carried-source-file"/>
-        </IEDSourceFiles>
         <AccessPoint name="AP1" uuid="40000000-0000-4000-8000-000000000021" dev:db-id="carried-access-point">
             <Server dev:db-id="carried-server">
                 <Authentication dev:db-id="carried-authentication"/>
@@ -28,6 +26,9 @@
                 </LDevice>
             </Server>
         </AccessPoint>
+        <IEDSourceFiles dev:db-id="carried-sources">
+            <SclFileReference fileType="ICD" fileName="P1.icd" version="1" revision="A" dev:db-id="carried-source-file"/>
+        </IEDSourceFiles>
     </IED>
     <DataTypeTemplates dev:db-id="source-types">
         <LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="source-lln0-type">

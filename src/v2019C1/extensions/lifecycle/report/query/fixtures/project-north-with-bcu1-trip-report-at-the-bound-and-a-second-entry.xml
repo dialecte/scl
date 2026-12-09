@@ -41,9 +41,6 @@
 		</SubNetwork>
 	</Communication>
 	<IED name="BCU1" templateUuid="a0000000-0000-4000-8000-000000000030" uuid="b0000000-0000-4000-8000-000000000030">
-		<IEDSourceFiles>
-			<SclFileReference fileType="ISD" fileName="BCU_Template.isd" fileUuid="f0000000-0000-4000-8000-000000000001" version="0" revision="1"/>
-		</IEDSourceFiles>
 		<AccessPoint name="AP1" templateUuid="a0000000-0000-4000-8000-000000000031" uuid="b0000000-0000-4000-8000-000000000031">
 			<Server>
 				<Authentication/>
@@ -68,7 +65,9 @@
 							<FCDA ldInst="PROT" prefix="" lnClass="PTRC" lnInst="1" doName="Tr" daName="general" fc="ST" lnUuid="b0000000-0000-4000-8000-000000000024"/>
 							<FCDA ldInst="CTRL" prefix="" lnClass="CSWI" lnInst="1" doName="Pos" daName="stVal" fc="ST"/>
 						</DataSet>
-						<ReportControl name="TripReport" datSet="Trips" confRev="4294967295" uuid="e0000000-0000-4000-8000-000000000002"/>
+						<ReportControl name="TripReport" datSet="Trips" confRev="4294967295" uuid="e0000000-0000-4000-8000-000000000002">
+							<OptFields/>
+						</ReportControl>
 					</LN0>
 					<LN lnClass="LPHD" inst="1" prefix="" lnType="LPHD_T" templateUuid="a0000000-0000-4000-8000-000000000028" uuid="b0000000-0000-4000-8000-000000000028"/>
 					<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T" templateUuid="a0000000-0000-4000-8000-000000000023" uuid="b0000000-0000-4000-8000-000000000023">
@@ -82,6 +81,9 @@
 				</LDevice>
 			</Server>
 		</AccessPoint>
+		<IEDSourceFiles>
+			<SclFileReference fileType="ISD" fileName="BCU_Template.isd" fileUuid="f0000000-0000-4000-8000-000000000001" version="0" revision="1"/>
+		</IEDSourceFiles>
 	</IED>
 	<DataTypeTemplates>
 		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Loc" type="SPS_T"/></LNodeType>

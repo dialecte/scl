@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The bay template Q01 placed once, its copy S1 already holding PDIS 1, the bay lacking the LNode bound to it. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="project-root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
-    <Header id="project" dev:db-id="project-header"/>
+    <Header id="project" uuid="90000000-0000-4000-8000-000000000001" dev:db-id="project-header"/>
     <Substation name="S1" dev:db-id="project-substation">
         <VoltageLevel name="E1" dev:db-id="project-voltage-level">
             <Bay name="Q01" uuid="70000000-0000-4000-8000-000000000001" templateUuid="40000000-0000-4000-8000-000000000001" dev:db-id="first-bay">

@@ -54,7 +54,7 @@ describe('commit - a write in a received dataflow IED that the standard does not
 			record: { tagName: 'Val', id: 'val-x-beh' },
 			unexpectedQueries: ['//default:Val[.="2"]'],
 		},
-		"gcb-own's appID changed → refused on the control block, not a dataflow action": {
+		"gcbOwn's appID changed → refused on the control block, not a dataflow action": {
 			...FIXTURE,
 			write: async (tx) => {
 				await tx.update(
@@ -66,7 +66,7 @@ describe('commit - a write in a received dataflow IED that the standard does not
 			record: { tagName: 'GSEControl', id: 'gcb-own' },
 			unexpectedQueries: ['//default:GSEControl[@appID="moved"]'],
 		},
-		"gcb-own's confRev raised, its data set untouched → refused on the control block, not a dataflow action":
+		"gcbOwn's confRev raised, its data set untouched → refused on the control block, not a dataflow action":
 			{
 				...FIXTURE,
 				write: async (tx) => {
@@ -77,9 +77,9 @@ describe('commit - a write in a received dataflow IED that the standard does not
 				},
 				reason: 'not-a-dataflow-action',
 				record: { tagName: 'GSEControl', id: 'gcb-own' },
-				unexpectedQueries: ['//default:GSEControl[@name="gcb-own"][@confRev="2"]'],
+				unexpectedQueries: ['//default:GSEControl[@name="gcbOwn"][@confRev="2"]'],
 			},
-		"an entry added to DS_MIXED and gcb-mixed's confRev lowered → refused on the control block, not a dataflow action":
+		"an entry added to DS_MIXED and gcbMixed's confRev lowered → refused on the control block, not a dataflow action":
 			{
 				...FIXTURE,
 				write: async (tx) => {
@@ -105,7 +105,7 @@ describe('commit - a write in a received dataflow IED that the standard does not
 				},
 				reason: 'not-a-dataflow-action',
 				record: { tagName: 'GSEControl', id: 'gcb-mixed' },
-				unexpectedQueries: ['//default:GSEControl[@name="gcb-mixed"][@confRev="0"]'],
+				unexpectedQueries: ['//default:GSEControl[@name="gcbMixed"][@confRev="0"]'],
 			},
 		"X's owner set to this project and its value changed → refused on the IED, its owner changed": {
 			...FIXTURE,
@@ -127,7 +127,7 @@ describe('commit - a write in a received dataflow IED that the standard does not
 			record: { tagName: 'IED', id: 'ied-x' },
 			expectedQueries: ['//default:IED[@name="X"][@owner="exporter"]', '//default:Val[.="1"]'],
 		},
-		'S given to the project "exporter", then registered under gcb-ext → refused on the IEDName, S no longer this project\'s':
+		'S given to the project "exporter", then registered under gcbExt → refused on the IEDName, S no longer this project\'s':
 			{
 				...FIXTURE,
 				write: async (tx) => {
@@ -140,9 +140,9 @@ describe('commit - a write in a received dataflow IED that the standard does not
 				reason: 'not-a-dataflow-action',
 				record: { tagName: 'IEDName' },
 				expectedQueries: ['//default:IED[@name="S"][@owner="importer"]'],
-				unexpectedQueries: ['//default:GSEControl[@name="gcb-ext"]/default:IEDName'],
+				unexpectedQueries: ['//default:GSEControl[@name="gcbExt"]/default:IEDName'],
 			},
-		'gcb-own deleted, its only client S of this project → refused on the control block, never removed':
+		'gcbOwn deleted, its only client S of this project → refused on the control block, never removed':
 			{
 				...FIXTURE,
 				write: async (tx) => {
@@ -150,16 +150,16 @@ describe('commit - a write in a received dataflow IED that the standard does not
 				},
 				reason: 'not-a-dataflow-action',
 				record: { tagName: 'GSEControl', id: 'gcb-own' },
-				expectedQueries: ['//default:GSEControl[@name="gcb-own"]'],
+				expectedQueries: ['//default:GSEControl[@name="gcbOwn"]'],
 			},
-		"F's registration removed from gcb-mixed (F is the other project's) → refused on the IEDName": {
+		"F's registration removed from gcbMixed (F is the other project's) → refused on the IEDName": {
 			...FIXTURE,
 			write: async (tx) => {
 				await tx.delete({ tagName: 'IEDName', id: 'iedname-mixed-f' })
 			},
 			reason: 'not-a-dataflow-action',
 			record: { tagName: 'IEDName', id: 'iedname-mixed-f' },
-			expectedQueries: ['//default:GSEControl[@name="gcb-mixed"]/default:IEDName[.="F"]'],
+			expectedQueries: ['//default:GSEControl[@name="gcbMixed"]/default:IEDName[.="F"]'],
 		},
 		'the template ext-in1 bound to S and its intAddr changed → refused on the input, not a dataflow action':
 			{
@@ -196,7 +196,7 @@ describe('commit - a write in a received dataflow IED that the standard does not
 			record: { tagName: 'IED', id: 'ied-x' },
 			unexpectedQueries: ['//default:Val[.="2"]'],
 		},
-		'DS_OWN deleted while gcb-own and rcb-own send it → refused on the data set, not a dataflow action':
+		'DS_OWN deleted while gcbOwn and rcbOwn send it → refused on the data set, not a dataflow action':
 			{
 				...FIXTURE,
 				write: async (tx) => {
@@ -291,7 +291,7 @@ describe('commit - a write in a received dataflow IED that the standard does not
 // The preview collecting refusals lists every refused write in a received dataflow IED, each record once.
 describe('tx.cleanUp.commitPrune - collecting, the writes refused in a received dataflow IED are listed', () => {
 	const testCases: SclTest.TestCases<WriteTestCase> = {
-		"X's value changed and gcb-own's appID changed → both listed, each once": {
+		"X's value changed and gcbOwn's appID changed → both listed, each once": {
 			...FIXTURE,
 			write: async (tx) => {
 				await tx.update({ tagName: 'Val', id: 'val-x-beh' }, { value: '2' })

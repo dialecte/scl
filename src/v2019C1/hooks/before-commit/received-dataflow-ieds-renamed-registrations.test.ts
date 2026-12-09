@@ -18,16 +18,16 @@ const FIXTURE = { sourceXml: aReceivedDataflowIed }
 // commits only when it named an IED of this project and still does.
 describe('commit - a registration or an input of a received dataflow IED renamed between the projects is refused', () => {
 	const testCases: SclTest.TestCases<RefusedTestCase> = {
-		"gcb-own's subscriber S renamed F (from this project to the other) → refused on the IEDName": {
+		"gcbOwn's subscriber S renamed F (from this project to the other) → refused on the IEDName": {
 			...FIXTURE,
 			write: async (tx) => {
 				await tx.update({ tagName: 'IEDName', id: 'iedname-own-s' }, { value: 'F' })
 			},
 			reason: 'not-a-dataflow-action',
 			record: { tagName: 'IEDName', id: 'iedname-own-s' },
-			expectedQueries: ['//default:GSEControl[@name="gcb-own"]/default:IEDName[.="S"]'],
+			expectedQueries: ['//default:GSEControl[@name="gcbOwn"]/default:IEDName[.="S"]'],
 		},
-		"gcb-mixed's subscriber F renamed Y (from the other project to this one) → refused on the IEDName":
+		"gcbMixed's subscriber F renamed Y (from the other project to this one) → refused on the IEDName":
 			{
 				...FIXTURE,
 				write: async (tx) => {
@@ -35,9 +35,9 @@ describe('commit - a registration or an input of a received dataflow IED renamed
 				},
 				reason: 'not-a-dataflow-action',
 				record: { tagName: 'IEDName', id: 'iedname-mixed-f' },
-				expectedQueries: ['//default:GSEControl[@name="gcb-mixed"]/default:IEDName[.="F"]'],
+				expectedQueries: ['//default:GSEControl[@name="gcbMixed"]/default:IEDName[.="F"]'],
 			},
-		"rcb-ghost's client Z renamed S (from the other project to this one) → refused on the ClientLN":
+		"rcbGhost's client Z renamed S (from the other project to this one) → refused on the ClientLN":
 			{
 				...FIXTURE,
 				write: async (tx) => {
@@ -68,7 +68,7 @@ describe('commit - a registration or an input of a received dataflow IED renamed
 // The same fixture: a registration or an input of X renamed from one IED of this project to another commits.
 describe('commit - a registration or an input of a received dataflow IED renamed within this project is written', () => {
 	const testCases: SclTest.TestCases<WriteTestCase> = {
-		"gcb-own's subscriber S renamed Y, its access point uuid cleared (both this project's) → committed":
+		"gcbOwn's subscriber S renamed Y, its access point uuid cleared (both this project's) → committed":
 			{
 				...FIXTURE,
 				write: async (tx) => {
@@ -77,9 +77,9 @@ describe('commit - a registration or an input of a received dataflow IED renamed
 						{ value: 'Y', attributes: { apUuid: '' } },
 					)
 				},
-				expectedQueries: ['//default:GSEControl[@name="gcb-own"]/default:IEDName[.="Y"]'],
+				expectedQueries: ['//default:GSEControl[@name="gcbOwn"]/default:IEDName[.="Y"]'],
 			},
-		"rcb-own's client S's IHMI1 moved to Y's PTOC1 (both this project's) → committed": {
+		"rcbOwn's client S's IHMI1 moved to Y's PTOC1 (both this project's) → committed": {
 			...FIXTURE,
 			write: async (tx) => {
 				await tx.update(

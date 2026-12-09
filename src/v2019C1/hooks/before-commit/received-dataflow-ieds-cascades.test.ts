@@ -11,7 +11,7 @@ import type { Scl } from '@/v2019C1/config'
 import type { SclTest } from '@/v2019C1/test'
 
 // a-received-dataflow-ied.xml: X holds the dataflow right and belongs to the project "exporter"; this project is
-// "importer". F (engRight fix) is the other project's IED and is registered under X's gcb-mixed. Deleting F leaves its
+// "importer". F (engRight fix) is the other project's IED and is registered under X's gcbMixed. Deleting F leaves its
 // registration in X as it is: the delete's cascade lists it kept, the commit goes through.
 describe("commit - a delete's cascade keeps what it may not write in a received dataflow IED", () => {
 	const testCases: SclTest.TestCases<WriteTestCase> = {
@@ -20,7 +20,7 @@ describe("commit - a delete's cascade keeps what it may not write in a received 
 			write: async (tx) => {
 				await tx.delete({ tagName: 'IED', id: 'ied-f' })
 			},
-			expectedQueries: ['//default:GSEControl[@name="gcb-mixed"]/default:IEDName[.="F"]'],
+			expectedQueries: ['//default:GSEControl[@name="gcbMixed"]/default:IEDName[.="F"]'],
 			unexpectedQueries: ['//default:IED[@name="F"]'],
 		},
 	}

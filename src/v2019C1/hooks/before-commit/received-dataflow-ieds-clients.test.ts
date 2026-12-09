@@ -51,7 +51,7 @@ describe('commit - a data set of a received dataflow IED with a client of the ot
 				record: { tagName: 'FCDA', id: 'fcda-ghost-a' },
 				expectedQueries: ['//default:DataSet[@name="DS_GHOST"]/default:FCDA'],
 			},
-		"DS_EXT's entry deleted (F, of the other project, reads gcb-ext through its input) → refused on the entry":
+		"DS_EXT's entry deleted (F, of the other project, reads gcbExt through its input) → refused on the entry":
 			{
 				...FIXTURE,
 				write: async (tx) => {
@@ -61,7 +61,7 @@ describe('commit - a data set of a received dataflow IED with a client of the ot
 				record: { tagName: 'FCDA', id: 'fcda-ext-a' },
 				expectedQueries: ['//default:DataSet[@name="DS_EXT"]/default:FCDA'],
 			},
-		"DS_EXT's entry deleted, then F's input reading gcb-ext deleted → refused on the entry, F read it before":
+		"DS_EXT's entry deleted, then F's input reading gcbExt deleted → refused on the entry, F read it before":
 			{
 				...FIXTURE,
 				write: async (tx) => {
@@ -72,7 +72,7 @@ describe('commit - a data set of a received dataflow IED with a client of the ot
 				record: { tagName: 'FCDA', id: 'fcda-ext-a' },
 				expectedQueries: [
 					'//default:DataSet[@name="DS_EXT"]/default:FCDA',
-					'//default:ExtRef[@srcCBName="gcb-ext"]',
+					'//default:ExtRef[@srcCBName="gcbExt"]',
 				],
 			},
 		"DS_LOG's entry deleted (X logs it itself: the other project's IED) → refused on the entry": {
