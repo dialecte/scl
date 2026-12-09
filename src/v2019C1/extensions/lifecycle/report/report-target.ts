@@ -56,6 +56,8 @@ export async function reportTargetOf(
 async function sourceFileType(target: LifecycleTarget): Promise<SclFileType | undefined> {
 	switch (target.verb) {
 		case 'ied':
+			// a copy reads a project document, whatever its extension: no type of file it is placed from
+			if (target.scenario === 'copy') return undefined
 			return readSourceFileType(target.sourceQuery, {
 				accepted: IED_SOURCE_EXTENSIONS,
 				operation: 'report (ied)',

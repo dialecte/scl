@@ -16,6 +16,7 @@ import type { IedCommunicationDescription } from './read-ied-communication.types
 import type { Config, Scl } from '@/v2019C1/config'
 import type { ContributeResult } from '@/v2019C1/extensions/lifecycle/engine/contribute.types'
 import type { InstanceDiff } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type { WrittenAttributes } from '@/v2019C1/extensions/lifecycle/transplant/transaction/primitives/clone-tree.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -32,12 +33,10 @@ export async function placeIedCommunication(
 	const description = params.description ?? (await readCommunicationOf(sourceQuery, { iedRef }))
 	const [communication] = description.satelliteRefs
 	if (!communication) return { cloneMappings: [], redirectMappings: [] }
-	// each connection is written naming the IED as placed: it never names, even for a moment, another IED of its name
-	const attributes = params.iedName
-		? new Map(
-				[...description.connections].map((id) => [id, { iedName: params.iedName ?? '' }] as const),
-			)
-		: undefined
+	const attributes = writtenConnectionAttributes({
+		connections: description.connections,
+		placement: params,
+	})
 	const root = await tx.getRecord(anchor)
 	const target = root?.children.find((child) => child.tagName === 'Communication')
 	// a project with no Communication takes the source's, holding only what the IED is on
@@ -63,6 +62,8 @@ export async function placeIedCommunication(
 		placeholderLineages: params.placeholderLineages,
 		redirectMappings: params.redirectMappings,
 		writtenAttributes: attributes,
+		sourceIsProject: params.copySource !== undefined,
+		sameDocument: params.copySource === 'same-document',
 	})
 }
 
@@ -92,6 +93,8 @@ export async function describeIedCommunication(
 			contributedChildren: CONTRIBUTED_CHILDREN,
 			placeholderLineages: params.placeholderLineages,
 			redirectMappings: params.redirectMappings,
+			sourceIsProject: params.copySource !== undefined,
+			sameDocument: params.copySource === 'same-document',
 		})
 	}
 	return diff({
@@ -103,6 +106,25 @@ export async function describeIedCommunication(
 		placeholderLineages: params.placeholderLineages,
 		redirectMappings: params.redirectMappings,
 	})
+}
+
+/**
+ * What each connection of the IED is written with over the source's: it names the IED as placed, so it never names, even
+ * for a moment, another IED of its name; a copy's connection is written with an empty `apUuid` in place of the source's, so it is
+ * never taken for the one of the same access point (the caller binds it to the copy's access point once placed,
+ * after the clone's identity is finalized: the empty value is filled, never left in the document).
+ */
+function writtenConnectionAttributes(params: {
+	connections: ReadonlySet<string>
+	placement: IedCommunicationParams
+}): WrittenAttributes | undefined {
+	const { connections, placement } = params
+	const written = {
+		...(placement.iedName ? { iedName: placement.iedName } : {}),
+		...(placement.copySource ? { apUuid: '' } : {}),
+	}
+	if (Object.keys(written).length === 0) return undefined
+	return new Map([...connections].map((id) => [id, written] as const))
 }
 
 /** The Communication slice of the source IED, by its name. */

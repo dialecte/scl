@@ -1,6 +1,7 @@
 import { throwDialecteError } from '@dialecte/core'
 
 import { SCL_ERRORS } from '@/v2019C1/errors'
+import { applyIedCopy } from '@/v2019C1/extensions/lifecycle/copy'
 import {
 	annotateInstance,
 	sourceToTargetMap,
@@ -39,6 +40,8 @@ export async function applyIed(
 	params: ApplyIedParams,
 ): Promise<AppliedInstance<'IED'>[]> {
 	const { target, report, decisions } = params
+	// a copy is its own pass: no file it is placed from, no instance of a template to update
+	if (target.scenario === 'copy') return applyIedCopy(tx, params)
 	const { sourceQuery, ref: iedRef } = target
 	const fileType = report.target?.fileType
 	// an IED the project holds from this template is updated, never placed a second time

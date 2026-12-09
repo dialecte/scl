@@ -1,0 +1,85 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1" dev:db-id="project">
+	<Header id="project" fileType="SCD" uuid="a0000000-0000-4000-8000-000000000029" version="1" revision="A"/>
+	<Substation name="S1" uuid="a0000000-0000-4000-8000-000000000061"><VoltageLevel name="VL1" uuid="a0000000-0000-4000-8000-000000000062"><Bay name="B1" uuid="a0000000-0000-4000-8000-000000000063" dev:db-id="b1">
+		<LNode iedName="P2" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" lnUuid="a0000000-0000-4000-8000-000000000005" uuid="a0000000-0000-4000-8000-000000000064"/>
+	</Bay></VoltageLevel></Substation>
+	<Communication>
+		<SubNetwork name="N1" type="8-MMS" uuid="a0000000-0000-4000-8000-000000000059">
+			<ConnectedAP iedName="P1" apName="AP1" apUuid="a0000000-0000-4000-8000-000000000009"><Address><P type="IP">10.0.0.1</P></Address></ConnectedAP>			<ConnectedAP iedName="P2" apName="AP1" apUuid="a0000000-0000-4000-8000-000000000031"><Address><P type="IP">10.0.0.2</P></Address><SMV ldInst="LD0" cbName="smv1" cbUuid="a0000000-0000-4000-8000-000000000017"><Address><P type="MAC-Address">01-0C-CD-04-00-01</P></Address></SMV></ConnectedAP>
+		</SubNetwork>		<SubNetwork name="N2" type="8-MMS" uuid="a0000000-0000-4000-8000-000000000060">
+			<ConnectedAP iedName="P1" apName="AP1" apUuid="a0000000-0000-4000-8000-000000000009"><Address><P type="IP">10.0.0.1</P></Address></ConnectedAP>			<ConnectedAP iedName="P2" apName="AP1" apUuid="a0000000-0000-4000-8000-000000000031"><Address><P type="IP">10.0.0.2</P></Address><GSE ldInst="LD0" cbName="gcb1" cbUuid="a0000000-0000-4000-8000-000000000015"><Address><P type="MAC-Address">01-0C-CD-01-00-01</P></Address></GSE></ConnectedAP>			<ConnectedAP iedName="P6" apName="AP1" apUuid="a0000000-0000-4000-8000-000000000038"><Address><P type="IP">10.0.0.6</P></Address></ConnectedAP>			<ConnectedAP iedName="P7" apName="AP1" apUuid="a0000000-0000-4000-8000-000000000044"><Address><P type="IP">10.0.0.7</P></Address></ConnectedAP>			<ConnectedAP iedName="P8" apName="AP1" apUuid="a0000000-0000-4000-8000-000000000050"><Address><P type="IP">10.0.0.8</P></Address></ConnectedAP>			<ConnectedAP iedName="P9" apName="AP1" apUuid="a0000000-0000-4000-8000-000000000056"><Address><P type="IP">10.0.0.9</P></Address><GSE ldInst="LD0" cbName="gcb9" cbUuid="a0000000-0000-4000-8000-000000000054"><Address><P type="MAC-Address">01-0C-CD-01-00-09</P></Address></GSE></ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="P1" uuid="a0000000-0000-4000-8000-000000000008" dev:db-id="p1">
+		<AccessPoint name="AP1" uuid="a0000000-0000-4000-8000-000000000009"><Server><Authentication/>
+			<LDevice inst="LD0" uuid="a0000000-0000-4000-8000-000000000010">
+				<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="a0000000-0000-4000-8000-000000000011"></LN0>
+				<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="a0000000-0000-4000-8000-000000000012"><Inputs><ExtRef intAddr="in1" iedName="P2" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcb1" uuid="a0000000-0000-4000-8000-000000000001"/><ExtRef iedName="P2" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcb1" uuid="a0000000-0000-4000-8000-000000000002"/><ExtRef intAddr="in3" iedName="P2" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" serviceType="Report" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="rcb1" uuid="a0000000-0000-4000-8000-000000000003"/><ExtRef intAddr="in4" iedName="P2" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" serviceType="Report" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="rcb2" uuid="a0000000-0000-4000-8000-000000000004"/></Inputs><Outputs><ExtCtrl iedName="P2" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" lnUuid="a0000000-0000-4000-8000-000000000005" uuid="a0000000-0000-4000-8000-000000000006"/></Outputs></LN>
+				<LN lnClass="LGOS" inst="1" prefix="" lnType="LGOS_T" uuid="a0000000-0000-4000-8000-000000000007"><DOI name="GoCBRef"><DAI name="setSrcRef" valImport="true"><Val>P2LD0/LLN0.gcb1</Val></DAI></DOI></LN>
+			</LDevice>
+		</Server></AccessPoint>
+	</IED>
+	<IED name="P2" uuid="a0000000-0000-4000-8000-000000000030" manufacturer="ACME" templateUuid="a0000000-0000-4000-8000-000000000019" dev:db-id="p2">
+		<Private type="acme-settings"/>
+		<AccessPoint name="AP1" uuid="a0000000-0000-4000-8000-000000000031"><Server><Authentication/>
+			<LDevice inst="LD0" uuid="a0000000-0000-4000-8000-000000000032">
+				<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="a0000000-0000-4000-8000-000000000033"><DataSet name="DS"><FCDA ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" fc="ST" lnUuid="a0000000-0000-4000-8000-000000000005"/></DataSet><ReportControl name="rcb1" confRev="1" datSet="DS" rptID="rcb1" uuid="a0000000-0000-4000-8000-000000000013"><OptFields/><RptEnabled max="2"><ClientLN iedName="P1" apRef="AP1" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1"/></RptEnabled></ReportControl><ReportControl name="rcb2" confRev="1" datSet="DS" rptID="rcb2" uuid="a0000000-0000-4000-8000-000000000014"><OptFields/><RptEnabled max="1"><ClientLN iedName="P1" apRef="AP1" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1"/></RptEnabled></ReportControl><GSEControl name="gcb1" appID="P2LD0/LLN0.gcb1" confRev="1" datSet="DS" uuid="a0000000-0000-4000-8000-000000000015"><IEDName apRef="AP1">P1</IEDName></GSEControl><GSEControl name="gcb2" appID="P2LD0/LLN0.gcb2" confRev="1" datSet="DS" uuid="a0000000-0000-4000-8000-000000000016"></GSEControl><SampledValueControl name="smv1" smvID="P2SV1" smpRate="80" nofASDU="1" confRev="1" datSet="DS" uuid="a0000000-0000-4000-8000-000000000017"><SmvOpts/></SampledValueControl><SampledValueControl name="smv2" smvID="P2SV2" smpRate="80" nofASDU="1" confRev="1" datSet="DS" uuid="a0000000-0000-4000-8000-000000000018"><SmvOpts/></SampledValueControl></LN0>
+				<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="a0000000-0000-4000-8000-000000000005"><Inputs><ExtRef intAddr="in9" iedName="P9" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcb9" uuid="a0000000-0000-4000-8000-000000000020"/><ExtRef intAddr="in8" iedName="P8" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcb8" uuid="a0000000-0000-4000-8000-000000000021"/></Inputs></LN>
+				<LN lnClass="LGOS" inst="2" prefix="" lnType="LGOS_T" uuid="a0000000-0000-4000-8000-000000000022"><DOI name="GoCBRef"><DAI name="setSrcRef" valImport="true"><Val>P2LD0/LLN0.gcb1</Val></DAI></DOI></LN>
+				<!-- free text that spells like an object reference: typed VisString255, not an object reference, it stays as written --><LN lnClass="GGIO" inst="2" prefix="" lnType="NOTE_T" uuid="a0000000-0000-4000-8000-0000000000f1"><DOI name="Desc"><DAI name="d"><Val>P2LD0/LLN0.gcb2</Val></DAI></DOI></LN>
+				<!-- an object reference the definition does not let the file set (valImport false): it stays as written --><LN lnClass="GGIO" inst="4" prefix="" lnType="FIXREF_T" uuid="a0000000-0000-4000-8000-0000000000f2"><DOI name="Ref"><DAI name="ref"><Val>P2LD0/LLN0.gcb3</Val></DAI></DOI></LN>
+			</LDevice>
+			<LDevice inst="LD1" ldName="AuxLD" uuid="a0000000-0000-4000-8000-000000000023"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="a0000000-0000-4000-8000-000000000024"/><!-- an object reference naming LD1 by its ldName: it follows the renewed ldName --><LN lnClass="GGIO" inst="3" prefix="" lnType="REF_T" uuid="a0000000-0000-4000-8000-000000000025"><DOI name="Ref"><DAI name="ref" valImport="true"><Val>AuxLD/GGIO3.Ind</Val></DAI></DOI></LN></LDevice>
+			<LDevice inst="LD2" ldName="AuxLD2" uuid="a0000000-0000-4000-8000-000000000026"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="a0000000-0000-4000-8000-000000000027"/></LDevice>
+			<Association kind="predefined" iedName="P1" apRef="AP1" ldInst="LD0" prefix="" lnClass="LLN0" lnInst=""/>
+		</Server></AccessPoint>
+		<IEDSourceFiles><SclFileReference fileType="ICD" fileName="P2.icd" fileUuid="a0000000-0000-4000-8000-000000000028" version="1" revision="A"/></IEDSourceFiles>
+		<MinRequestedSCDFiles><MinRequestedSCDFile fileType="SCD" fileName="project" fileUuid="a0000000-0000-4000-8000-000000000029" version="1" revision="A"/></MinRequestedSCDFiles>
+	</IED>
+	<IED name="P6" uuid="a0000000-0000-4000-8000-000000000037" dev:db-id="p6">
+		<AccessPoint name="AP1" uuid="a0000000-0000-4000-8000-000000000038"><Server><Authentication/>
+			<LDevice inst="LD0" uuid="a0000000-0000-4000-8000-000000000039">
+				<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="a0000000-0000-4000-8000-000000000040"><DataSet name="DS"><FCDA ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" fc="ST" lnUuid="a0000000-0000-4000-8000-000000000034"/></DataSet><GSEControl name="gcb6" appID="P6LD0/LLN0.gcb6" confRev="1" datSet="DS" uuid="a0000000-0000-4000-8000-000000000035"><IEDName apRef="AP1">P6</IEDName></GSEControl></LN0>
+				<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="a0000000-0000-4000-8000-000000000034"><Inputs><ExtRef intAddr="in6" iedName="P6" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcb6" uuid="a0000000-0000-4000-8000-000000000036"/></Inputs></LN>
+			</LDevice>
+		</Server></AccessPoint>
+	</IED>
+	<IED name="P7" uuid="a0000000-0000-4000-8000-000000000043" engRight="dataflow" owner="another-project" dev:db-id="p7">
+		<AccessPoint name="AP1" uuid="a0000000-0000-4000-8000-000000000044"><Server><Authentication/>
+			<LDevice inst="LD0" uuid="a0000000-0000-4000-8000-000000000045">
+				<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="a0000000-0000-4000-8000-000000000046"><DataSet name="DS"><FCDA ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" fc="ST" lnUuid="a0000000-0000-4000-8000-000000000041"/></DataSet><GSEControl name="gcb7" appID="P7LD0/LLN0.gcb7" confRev="1" datSet="DS" uuid="a0000000-0000-4000-8000-000000000042"></GSEControl></LN0>
+				<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="a0000000-0000-4000-8000-000000000041"></LN>
+			</LDevice>
+		</Server></AccessPoint>
+	</IED>
+	<IED name="P8" uuid="a0000000-0000-4000-8000-000000000049" engRight="fix" dev:db-id="p8">
+		<AccessPoint name="AP1" uuid="a0000000-0000-4000-8000-000000000050"><Server><Authentication/>
+			<LDevice inst="LD0" uuid="a0000000-0000-4000-8000-000000000051">
+				<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="a0000000-0000-4000-8000-000000000052"><DataSet name="DS"><FCDA ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" fc="ST" lnUuid="a0000000-0000-4000-8000-000000000047"/></DataSet><GSEControl name="gcb8" appID="P8LD0/LLN0.gcb8" confRev="1" datSet="DS" uuid="a0000000-0000-4000-8000-000000000048"></GSEControl></LN0>
+				<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="a0000000-0000-4000-8000-000000000047"></LN>
+			</LDevice>
+		</Server></AccessPoint>
+	</IED>
+	<IED name="P9" uuid="a0000000-0000-4000-8000-000000000055" dev:db-id="p9">
+		<AccessPoint name="AP1" uuid="a0000000-0000-4000-8000-000000000056"><Server><Authentication/>
+			<LDevice inst="LD0" uuid="a0000000-0000-4000-8000-000000000057">
+				<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="a0000000-0000-4000-8000-000000000058"><DataSet name="DS"><FCDA ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" fc="ST" lnUuid="a0000000-0000-4000-8000-000000000053"/></DataSet><GSEControl name="gcb9" appID="P9LD0/LLN0.gcb9" confRev="1" datSet="DS" uuid="a0000000-0000-4000-8000-000000000054"><IEDName apRef="AP1">P2</IEDName></GSEControl></LN0>
+				<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="a0000000-0000-4000-8000-000000000053"></LN>
+			</LDevice>
+		</Server></AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="GGIO_T" lnClass="GGIO"><DO name="Ind" type="SPS_T"/></LNodeType>
+		<LNodeType id="LGOS_T" lnClass="LGOS"><DO name="GoCBRef" type="ORG_T"/></LNodeType>
+		<LNodeType id="NOTE_T" lnClass="GGIO"><DO name="Desc" type="DPL_T"/></LNodeType>
+		<LNodeType id="REF_T" lnClass="GGIO"><DO name="Ref" type="ORF_T"/></LNodeType>
+		<LNodeType id="FIXREF_T" lnClass="GGIO"><DO name="Ref" type="FIXORF_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="SPS_T" cdc="SPS"><DA name="stVal" fc="ST" bType="BOOLEAN"/></DOType>
+		<DOType id="ORG_T" cdc="ORG"><DA name="setSrcRef" fc="SP" bType="ObjRef" valImport="true"/></DOType>
+		<DOType id="DPL_T" cdc="DPL"><DA name="d" fc="DC" bType="VisString255"/></DOType>
+		<DOType id="FIXORF_T" cdc="ORG"><DA name="ref" fc="SP" bType="ObjRef" valImport="false"/></DOType>
+		<DOType id="ORF_T" cdc="ORG"><DA name="ref" fc="SP" bType="ObjRef" valImport="true"/></DOType>
+	</DataTypeTemplates>
+</SCL>

@@ -13,6 +13,7 @@ import {
 	assertCopyFits,
 	assertNoFunctionLeftOut,
 	describeCopy,
+	reportIedCopy,
 } from '@/v2019C1/extensions/lifecycle/copy'
 import { acceptedCollisions, withDecisionPolicy } from '@/v2019C1/extensions/lifecycle/engine'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
@@ -116,6 +117,7 @@ export async function report(
 		placeholderLineages,
 		diffPolicy,
 		reportTarget,
+		copySource,
 	})
 	// a value the consumer takes over is one the report keeps: refuse a take-over naming anything else
 	assertTakeOversOffered({ instances: report.instances, takeOver: target.resolution?.takeOver })
@@ -203,7 +205,8 @@ export async function report(
 		report.needsDecisions = true
 	}
 	// who owns each change of an IED update, once its groups and what they reach are listed: information only
-	if (target.verb === 'ied') {
+	// (a copy is the project's own: nothing of it is someone's)
+	if (target.verb === 'ied' && !copySource) {
 		await markChangeOwnership(query, {
 			report,
 			sourceQuery: target.sourceQuery,
@@ -241,6 +244,7 @@ async function reportVerb(
 		diffPolicy: DiffPolicy
 		reportTarget: ReportTarget
 		guard: GuardReads
+		copySource: CopySource | undefined
 	},
 ): Promise<DiffReport> {
 	const { target } = params
@@ -286,6 +290,17 @@ async function reportVerb(
 				sharedFunctions: target.resolution?.sharedFunctions,
 			})
 		case 'ied':
+			if (params.copySource) {
+				return reportIedCopy(query, {
+					sourceQuery: target.sourceQuery,
+					copySource: params.copySource,
+					iedRef: target.ref,
+					anchor: target.anchor,
+					diffPolicy: params.diffPolicy,
+					placeholderLineages: params.placeholderLineages,
+					collisions: target.collisions,
+				})
+			}
 			return reportIed(query, {
 				...shared,
 				iedRef: target.ref,

@@ -1,5 +1,10 @@
 import { assertNoFunctionLeftOut } from './assert-no-function-left-out'
+import {
+	COPY_SOURCE_REFUSED_FILE_TYPES,
+	COPY_TARGET_REFUSED_FILE_TYPES,
+} from './copy-ied.constants'
 import { COPY_ROOT_TAGS_BY_VERB } from './copy.constants'
+import { readCopyFileType } from './read-copy-file-type'
 import { readCopySource } from './read-copy-source'
 
 import { throwDialecteError } from '@dialecte/core'
@@ -8,10 +13,16 @@ import { invariant } from '@dialecte/core/utils'
 import { SCL_DIALECTE_CONFIG } from '@/v2019C1/config'
 import { SCL_ERRORS } from '@/v2019C1/errors'
 import { FSD_PLACEABLE_ROOT_TAGS } from '@/v2019C1/extensions/lifecycle/contract.constants'
+import { collisionOverrides } from '@/v2019C1/extensions/lifecycle/engine/decide'
+import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { findComposedFunctionRefs } from '@/v2019C1/extensions/lifecycle/instance/composed-functions'
 import { placedFunctionTag } from '@/v2019C1/extensions/lifecycle/layers/function/placed-function-tag'
 import { resolveFunctionSatellites } from '@/v2019C1/extensions/lifecycle/layers/function/satellites'
 import { FUNCTION_ROLE_CONTAINERS } from '@/v2019C1/extensions/lifecycle/layers/function/satellites.constants'
+import {
+	claimPlacedIedNames,
+	resolveIedCollisions,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
 import { readSourceLevels } from '@/v2019C1/extensions/lifecycle/layers/topology/resolve-primary-placement'
 import { throwRefusal } from '@/v2019C1/extensions/lifecycle/refusal'
 import { isTopologyLevel } from '@/v2019C1/helpers'
@@ -24,12 +35,15 @@ import type * as Core from '@dialecte/core'
 
 /**
  * Refuse, before anything is read beyond the copied root, a copy the report and the apply do not offer, with
- * `OPTION_NOT_AVAILABLE`: one made with another verb than `fsd` or `asd` (`meta: { option: 'scenario', value: 'copy' }`)
+ * `OPTION_NOT_AVAILABLE`: one made with another verb than `fsd`, `asd` or `ied` (`meta: { option: 'scenario', value: 'copy' }`)
  * — read from the document it is pasted into or from another one of the project alike; a root other than a function (a
- * Function or a SubFunction, fsd) or an Application (asd); outside a copy, a SubFunction root (`{ option: 'ref', value: <its tag> }`); an application merged onto the functions it
+ * Function or a SubFunction, fsd), an Application (asd) or an IED (ied); outside a copy, a SubFunction root (`{ option: 'ref', value: <its tag> }`); an application merged onto the functions it
  * composes (`{ option: 'sharedFunctions', value: 'merge' }`); from another document, an application leaving out a function
  * it composes (`{ option: 'leave-out', value: 'Function', sourceId }`, see `assertNoFunctionLeftOut`); a copied function's role to be created in place of the one
- * it joins (`{ option: 'mappings', value: 'create', sourceId }`).
+ * it joins (`{ option: 'mappings', value: 'create', sourceId }`); an IED pasted into a device file (ICD, IID or CID: each
+ * holds one IED, `{ option: 'target', value: <type> }`) or read from one (ICD, IID, CID or ISD: placed with instantiate or
+ * fork, `{ option: 'source', value: <type> }`). An IED copy asked to refuse a taken name, applied, is refused with
+ * `IED_NAME_TAKEN` before anything is written.
  * A parent the definition does not let the copy sit under is refused with `INVALID_PARENT_CHILD`; a choice for a level
  * row the paste cannot honour as `assertLevelChoicesFit` says. Nothing for another scenario.
  */
@@ -38,12 +52,12 @@ export async function assertCopyFits(params: AssertCopyFitsParams): Promise<void
 	if (target.scenario !== 'copy') return assertRootOutsideCopy(target)
 	const operation = `lifecycle (${target.verb}, copy)`
 	const notACopy = { option: 'scenario', value: 'copy' }
-	if (target.verb !== 'fsd' && target.verb !== 'asd') {
+	if (target.verb !== 'fsd' && target.verb !== 'asd' && target.verb !== 'ied') {
 		return throwRefusal({
 			code: 'OPTION_NOT_AVAILABLE',
 			reason: 'copy-not-offered',
 			meta: notACopy,
-			detail: `${operation}: a copy is offered for a function (fsd) and an Application (asd) only`,
+			detail: `${operation}: a copy is offered for a function (fsd), an Application (asd) and an IED (ied) only`,
 		})
 	}
 	const rootTags: readonly string[] = COPY_ROOT_TAGS_BY_VERB[target.verb]
@@ -55,6 +69,7 @@ export async function assertCopyFits(params: AssertCopyFitsParams): Promise<void
 			detail: `${operation}: a ${target.ref.tagName} is no copy root, ${rootTags.join(' or ')} is`,
 		})
 	}
+	if (target.verb === 'ied') return assertIedCopyFits({ query, target, operation })
 	assertParentAdmits({
 		anchor: target.anchor,
 		tagName: placedFunctionTag(target.anchor),
@@ -106,6 +121,53 @@ export async function assertCopyFits(params: AssertCopyFitsParams): Promise<void
 		anchor: target.anchor,
 		mappings: target.resolution?.mappings,
 		operation,
+	})
+}
+
+/**
+ * What an IED copy needs of the documents it reads and writes: the target holds no device file (one IED each), the source
+ * is no device file or specification file (their IEDs are placed with instantiate or fork), the parent admits an IED. An
+ * applied copy asked to refuse a taken name is refused before the decisions it waits for are read.
+ */
+async function assertIedCopyFits(params: {
+	query: Core.Query<Config>
+	target: AssertCopyFitsParams['target'] & { verb: 'ied' }
+	operation: string
+}): Promise<void> {
+	const { query, target, operation } = params
+	const targetType = await readCopyFileType(query)
+	if (targetType && COPY_TARGET_REFUSED_FILE_TYPES.has(targetType)) {
+		return throwRefusal({
+			code: 'OPTION_NOT_AVAILABLE',
+			reason: 'copy-not-offered',
+			meta: { option: 'target', value: targetType },
+			detail: `${operation}: a ${targetType} holds one IED, a copy is pasted into a project document`,
+		})
+	}
+	const sourceType = await readCopyFileType(target.sourceQuery)
+	if (sourceType && COPY_SOURCE_REFUSED_FILE_TYPES.has(sourceType)) {
+		return throwRefusal({
+			code: 'OPTION_NOT_AVAILABLE',
+			reason: 'copy-not-offered',
+			meta: { option: 'source', value: sourceType },
+			detail: `${operation}: the IED of a ${sourceType} is placed with instantiate or fork, a copy reads a project document`,
+		})
+	}
+	assertParentAdmits({ anchor: target.anchor, tagName: 'IED', operation })
+	const collisions = resolveIedCollisions({
+		collisions: target.collisions,
+		placementIdentity: 'copy',
+	})
+	if (collisions !== 'refuse' || !target.report) return
+	const { decisions = new Map() } = target.resolution ?? {}
+	const chosen = collisionOverrides({ groups: allGroups(target.report), decisions }).get(
+		target.ref.id ?? '',
+	)?.name
+	await claimPlacedIedNames(query, {
+		sourceQuery: target.sourceQuery,
+		anchor: target.anchor as Scl.Ref<'SCL'>,
+		ieds: [{ iedRef: target.ref as Scl.Ref<'IED'>, chosen }],
+		collisions,
 	})
 }
 
