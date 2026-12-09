@@ -17,6 +17,7 @@ import { invariant } from '@dialecte/core/utils'
 
 import { INTERNAL_ADDRESS_ATTRIBUTE } from '@/v2019C1/constants/attribute-names.constants'
 import { createDataflowContext } from '@/v2019C1/extensions/dataflow/query/dataflow-context'
+import { resolveControlBlockInSection } from '@/v2019C1/extensions/dataflow/query/resolve-control-block'
 import { isNativeRecord } from '@/v2019C1/extensions/reference/query/find/is-native-record'
 import { readAttribute, readAttributes } from '@/v2019C1/helpers'
 
@@ -36,7 +37,10 @@ import type {
 	Landing,
 } from './reference-closure.types'
 import type { Config, Scl } from '@/v2019C1/config'
-import type { ControlBlockNode } from '@/v2019C1/extensions/dataflow/query/ied-section.types'
+import type {
+	ControlBlockNode,
+	IedNode,
+} from '@/v2019C1/extensions/dataflow/query/ied-section.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -129,14 +133,13 @@ async function planIedReferences(
 			uuids: root.uuids,
 		})),
 	})
+	const bindings = rootRecords.flatMap(({ records }) =>
+		decideBindings({ records, landing, policy }),
+	)
 	const decisions = [
-		...rootRecords.flatMap(function decideRoot({ records }) {
-			return [
-				...decideBindings({ records, landing, policy }),
-				...decideNamedReferences({ records, landing, policy }),
-			]
-		}),
-		...(await decideSupervisions({ sourceQuery, roots, policy, landing, iedById })),
+		...bindings,
+		...rootRecords.flatMap(({ records }) => decideNamedReferences({ records, landing, policy })),
+		...(await decideSupervisions({ sourceQuery, roots, policy, bindings })),
 	]
 	return composePlan({ decisions, rootRecords })
 }
@@ -387,10 +390,10 @@ async function decideSupervisions(params: {
 	sourceQuery: Core.Query<Config>
 	roots: readonly ClosureRoot[]
 	policy: ReferencePolicy
-	landing: Landing
-	iedById: ReadonlyMap<string, Scl.RawRecord<'IED'>>
+	/** The decisions on the roots' inputs and outputs: a supervision follows the input naming its block. */
+	bindings: readonly Decision[]
 }): Promise<Decision[]> {
-	const { sourceQuery, roots, policy, landing, iedById } = params
+	const { sourceQuery, roots, policy, bindings } = params
 	const rootIds = new Set(
 		roots.flatMap((root) => (root.depth === 'whole' ? [root.ref.id ?? ''] : [])),
 	)
@@ -418,15 +421,18 @@ async function decideSupervisions(params: {
 				rootIds.has(controlBlock.ied.id) || interfaceControlBlocks.has(controlBlock.record.id),
 		),
 	})
-	// a reference is present when it names a control block the destination holds outside the closure, as an input is
+	// a reference is present when an input of a root naming the same control block is: the supervision follows its input
 	const presentValueIds = await supervisionValuesOf({
 		context,
 		roots,
-		controlBlocks: controlBlocks.filter(
-			(controlBlock) =>
-				!rootIds.has(controlBlock.ied.id) &&
-				isHeldByDestination({ controlBlock, landing, iedById }),
-		),
+		controlBlocks: bindings.flatMap(function blockOfPresentInput(binding) {
+			if (binding.family !== 'input' || binding.class !== 'present') return []
+			const extRef = section.implementations.get(binding.holder.id ?? '')
+			const block =
+				extRef &&
+				resolveControlBlockInSection({ extRef: extRef as IedNode<'ExtRef'>, iedSection: section })
+			return block ? [block] : []
+		}),
 	})
 	const references = await readSupervisionReferences({
 		query: sourceQuery,
@@ -462,23 +468,6 @@ async function decideSupervisions(params: {
 			},
 		]
 	})
-}
-
-/**
- * Whether the destination holds a control block: by its uuid when it carries one (a homonym IED of other uuids does not
- * hold it), else, a block carrying none, by its IED's name, as the inputs naming it are classed.
- */
-function isHeldByDestination(params: {
-	controlBlock: ControlBlockNode
-	landing: Landing
-	iedById: ReadonlyMap<string, Scl.RawRecord<'IED'>>
-}): boolean {
-	const { controlBlock, landing, iedById } = params
-	const uuid = readAttribute({ record: controlBlock.record, name: 'uuid', defaults: 'none' })
-	if (uuid) return landing.presentUuids.has(uuid)
-	const iedRecord = iedById.get(controlBlock.ied.id ?? '')
-	const iedName = iedRecord && readAttribute({ record: iedRecord, name: 'name' })
-	return iedName !== undefined && landing.presentIeds.has(iedName)
 }
 
 /**
