@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- This project is "OWN". P1 has two access points (AP1 serving LD0, AP2 with no server); P5 is an IED with no access point; F, with the full right, serves LD0 from its AP1. SubNetwork W1 holds no ConnectedAP: a test creates the ones it needs by names. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="OWN" dev:db-id="header"/>
+	<Communication dev:db-id="communication">
+		<SubNetwork name="W1" type="8-MMS" dev:db-id="w1"/>
+	</Communication>
+	<IED name="P1" dev:db-id="p1">
+		<AccessPoint name="AP1" uuid="p1-ap1-uuid" dev:db-id="p1-ap1">
+			<Server dev:db-id="p1-server">
+				<Authentication/>
+				<LDevice inst="LD0" uuid="p1-ld0-uuid" dev:db-id="p1-ld0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="p1-ln0"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<AccessPoint name="AP2" uuid="p1-ap2-uuid" dev:db-id="p1-ap2"/>
+	</IED>
+	<IED name="P5" dev:db-id="p5"/>
+	<IED name="F" dev:db-id="f">
+		<AccessPoint name="AP1" uuid="f-ap1-uuid" dev:db-id="f-ap1">
+			<Server dev:db-id="f-server">
+				<Authentication/>
+				<LDevice inst="LD0" uuid="f-ld0-uuid" dev:db-id="f-ld0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="f-ln0"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"/>
+	</DataTypeTemplates>
+</SCL>

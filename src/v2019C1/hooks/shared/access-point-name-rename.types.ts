@@ -1,13 +1,20 @@
+import type { ControlBlockAddressNotFollowedReason } from './control-block-address-rename.types'
 import type { Scl } from '@/v2019C1/config'
 
 /** The rename of an access point the references naming it by name follow. */
 export type AccessPointRenameParams = {
 	oldRecord: Scl.RawRecord<Scl.ElementsOf>
 	newRecord: Scl.RawRecord<Scl.ElementsOf>
+	/**
+	 * The operations of the transaction: another element holding a name at any point of it counts as holding it
+	 * (`holdersInTransaction`). None for a reader that is no transaction.
+	 */
+	transaction?: readonly Scl.Operation[]
 }
 
-/** The names a rename of an access point moves: the IED holding it, its name before and after. */
+/** The names a rename of an access point moves: the access point, the IED holding it, its name before and after. */
 export type AccessPointRename = {
+	accessPoint: Scl.Ref<'AccessPoint'>
 	ied: Scl.Ref<'IED'>
 	iedName: string
 	oldName: string
@@ -18,12 +25,13 @@ export type AccessPointRename = {
 export type AccessPointNotFollowedReason = 'ied-name-shared' | 'access-point-name-shared'
 
 /**
- * A reference naming an access point by its names alone that its renaming left on the former name: the element, its
- * `apRef` and why no name could be told from another.
+ * A reference naming an element by its names alone that its renaming left on the former name: the element, the
+ * attribute naming it (`apRef`, `apName` of a `ConnectedAP`, `cbName` or `ldInst` of a `GSE` or `SMV`) and why no name
+ * could be told from another.
  */
 export type NotFollowedReference = {
-	element: Scl.Ref<'IEDName' | 'ClientLN' | 'Association'>
+	element: Scl.Ref<'IEDName' | 'ClientLN' | 'Association' | 'ConnectedAP' | 'GSE' | 'SMV'>
 	attribute: string
 	value: string
-	reason: AccessPointNotFollowedReason
+	reason: AccessPointNotFollowedReason | ControlBlockAddressNotFollowedReason
 }

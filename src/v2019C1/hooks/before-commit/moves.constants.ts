@@ -175,7 +175,7 @@ function connectionNaming(): ConnectionNaming {
 
 /**
  * How each address tag names its control block, read from the tuple registry: the uuid attribute, the attribute naming
- * the logical device, the one naming the control block.
+ * the logical device, the one naming the control block, where the IED is read.
  */
 export const ADDRESS_NAMING_BY_TAG: ReadonlyMap<string, AddressNaming> = addressNamingByTag()
 
@@ -186,7 +186,12 @@ function addressNamingByTag(): Map<string, AddressNaming> {
 			const [pair] = TUPLE_PAIRS_BY_TAG[tagName] ?? []
 			const { lDevice, controlBlock } = pair?.tuple ?? {}
 			if (pair && lDevice && controlBlock) {
-				byTag.set(tagName, { uuid: pair.attribute.uuid, lDevice, controlBlock })
+				byTag.set(tagName, {
+					uuid: pair.attribute.uuid,
+					lDevice,
+					controlBlock,
+					ied: pair.tuple.ied,
+				})
 			}
 		}
 	}

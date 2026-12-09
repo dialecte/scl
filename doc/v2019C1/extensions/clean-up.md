@@ -121,10 +121,13 @@ with `{ collect: true }` (below), which the report never does: a transaction the
   told this project needs a newer file. A write of the transaction itself inside such an IED is
   refused (`IED_FIXED_WRITTEN`, or `IED_DATAFLOW_WRITTEN` with its `reason`), and one in such an LN link or address
   (`LNODE_BINDING_FIXED`, `RECEIVED_IED_ADDRESS_WRITTEN`), listed in `refusals` with `{ collect: true }`.
-- `notFollowed`: each `IEDName`, `ClientLN` and `Association` naming an access point renamed by the transaction by its
-  names alone that the rename left on the former `apRef`, `{ element: { tagName, id }, attribute: 'apRef', value, reason }`
-  with `reason` `ied-name-shared` (two IEDs hold the name of the IED) or `access-point-name-shared` (another access
-  point of the IED holds the old or the new name); empty when every such reference follows. Absent in a report read
+- `notFollowed`: each reference naming its target by names alone that the rename left on the former name,
+  `{ element: { tagName, id }, attribute, value, reason }`: an `IEDName`, `ClientLN`, `Association` or `ConnectedAP` naming a
+  renamed access point (`attribute` `apRef`, `apName` for a `ConnectedAP`), a `GSE` or `SMV` naming a renamed control block or
+  logical device (`attribute` `cbName` or `ldInst`). `reason` is `ied-name-shared` (two IEDs hold the name of the IED),
+  `access-point-name-shared` (another access point of the IED holds the old or the new name), `control-block-name-shared`
+  (another control block of the same kind in the logical node holds the old name) or `logical-device-inst-shared`
+  (another logical device of the IED holds the old `inst`); empty when every such reference follows. Absent in a report read
   before this field existed.
 - `paramRevsNotRaised`: each `paramRev` of a supervising logical node or `LN0` that the commit's supervision bookkeeping
   could not raise, `{ logicalNode, val?, value, refusal }` with `refusal` `invalid` (no `INT32`) or `overflow` (10000
