@@ -48,7 +48,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Breaking: `@dialecte/core` is pinned at 0.21.0** (was 0.20.0). Breaking for library copies: load one core version per page; the storage kinds are version 21, so a stored copy made by an earlier version is read as a new kind and must be reloaded.
+- **Breaking: `@dialecte/core` is pinned at 0.21.0** (was 0.19.0). Breaking for library copies: load one core version per page (a copy at another version finds no storage kind registered); stored data is not affected.
 - **Breaking: adding 6-100 content to a Private of another type (or to a Private of another namespace) is refused with `INVALID_PARENT_CHILD`, and nothing is written.** A 6-100 Private still takes it.
 - **Breaking: a write that adds a child past its maximum is refused (`MAX_OCCURRENCES_REACHED`).** A copy of an IED still ends with one `MinRequestedSCDFiles`.
 - **Breaking: the results of the dataflow verbs gain required fields.** `UnsubscribeResult.paramRevsNotRaised` and `UnsubscribeResult.confRevsNotRaised`, and `SubscribeSupervisions.paramRevsNotRaised`. Code that builds or fully spells these types must set them.
