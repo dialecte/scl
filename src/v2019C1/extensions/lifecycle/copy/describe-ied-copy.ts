@@ -108,7 +108,8 @@ export async function describeIedCopy(
 		ownership,
 		warnings: [
 			...plan.warnings.filter(isCopyWarning),
-			...registrations.warnings,
+			// a block that cannot register the copy matters only once its inputs are kept: the row's registration tells it before
+			...(keptFamilies(decisions).has('input') ? registrations.warnings : []),
 			...communication.holders.map((source): ReportWarning => ({
 				code: 'address-not-carried',
 				source,

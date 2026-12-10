@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 import DataOfAMappedToAnotherLnOfAXml from './fixtures/data-of-a-mapped-to-another-ln-of-a.xml?raw'
+import IcdRealIedWhoseOutputLinkedToAnLnodeIsBoundToBXml from './fixtures/icd-real-ied-whose-output-linked-to-an-lnode-is-bound-to-b.xml?raw'
 import InputBetweenTwoLnodesOfAXml from './fixtures/input-between-two-lnodes-of-a.xml?raw'
 import InputOfAFedByAnLnodeOfBXml from './fixtures/input-of-a-fed-by-an-lnode-of-b.xml?raw'
 import InputOfALinkedToAnExtrefOfAXml from './fixtures/input-of-a-linked-to-an-extref-of-a.xml?raw'
@@ -27,6 +28,13 @@ const EXPORT = {
 	kind: 'instance',
 	inputs: 'none',
 	issuer: 'TEST_ISSUER',
+	tool: 'TEST',
+	who: 'engineer',
+} as const
+
+const ICD_EXPORT = {
+	iedRef: { tagName: 'IED', id: 'ied-a' },
+	fileType: 'ICD',
 	tool: 'TEST',
 	who: 'engineer',
 } as const
@@ -96,6 +104,36 @@ describe('an input or output specification naming what the file does not hold st
 	}
 
 	runSclTestCases.withExport({ testCases, act })
+})
+
+// An ICD cuts every binding of the IED and writes the substation part it implements: an external control the cut leaves
+// out takes its link with it, the output it implements keeping its expected data.
+describe('an ICD of an IED whose output is linked to an external control bound to another IED', () => {
+	const testCases: SclTest.TestCases = {
+		// A (an ICD source file: a real IED): its XCBR's ExtCtrl bound to B, holding nothing else, named by F1's LNode ControlRef
+		'the external control of A bound to B holding nothing else → not written, the output of its LNode with its expected data and no link':
+			{
+				sourceXml: IcdRealIedWhoseOutputLinkedToAnLnodeIsBoundToBXml,
+				targetXml: emptyIsd,
+				expectedQueries: [
+					'//default:LNode/default:Private/v2019C1:LNodeOutputs/v2019C1:ControlRef[@output="Open"][@pDO="Op"][not(@extCtrlUuid)]',
+				],
+				unexpectedQueries: ['//default:ExtCtrl', '//default:Outputs'],
+			},
+	}
+
+	async function actIcd({
+		source,
+		target,
+	}: SclTest.ActParams<SclTest.BaseXmlTestCase>): Promise<SclTest.ActResult> {
+		if (!target) throw new Error('target required')
+		await target.transaction(async function exportIcd(tx) {
+			return tx.lifecycle.extract.ied({ ...ICD_EXPORT, sourceQuery: source.query })
+		})
+		return { assertOn: 'target' }
+	}
+
+	runSclTestCases.withExport({ testCases, act: actIcd })
 })
 
 describe('the specification of a written LNode describes the LNode only', () => {

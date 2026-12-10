@@ -1,3 +1,4 @@
+import { IED_COPY_DESCRIPTION_WARNING_CODES } from './copy.constants'
 import { describeIedCopy } from './describe-ied-copy'
 import { followCopiedObjectReferences } from './follow-copied-object-references'
 import { readCopySource } from './read-copy-source'
@@ -29,7 +30,8 @@ import { deep } from '@/v2019C1/extensions/lifecycle/transplant/transaction'
 import type { ApplyIedCopyParams } from './apply-ied-copy.types'
 import type { IedCopyDescription } from './describe-ied-copy.types'
 import type { Config, Scl } from '@/v2019C1/config'
-import type { AppliedInstance } from '@/v2019C1/extensions/lifecycle/apply/apply.types'
+import type { AppliedIed } from '@/v2019C1/extensions/lifecycle/apply/apply-ied.types'
+import type { ReportWarning } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlacedCarriedIed } from '@/v2019C1/extensions/lifecycle/layers/ied/follow-carried-names.types'
 import type * as Core from '@dialecte/core'
 
@@ -38,18 +40,20 @@ import type * as Core from '@dialecte/core'
  * asks it and the name is taken), its connections beside the original's, then the references it keeps and the identifiers it
  * renews as the description says, each element a uuid of its own, what names the IED by its name following its new name,
  * the ownership the project takes, and — the inputs kept — the registrations on the publishers' control blocks. The
- * report's nodes are annotated with what they became. Nothing is written when the consumer skips the IED's group.
+ * report's nodes are annotated with what they became. Returns the IED placed and the warnings of the copy as decided (the
+ * effective report's). Nothing is written, nor warned, when the consumer skips the IED's group.
  */
 export async function applyIedCopy(
 	tx: Core.Transaction<Config>,
 	params: ApplyIedCopyParams,
-): Promise<AppliedInstance<'IED'>[]> {
+): Promise<AppliedIed> {
 	const { target, report, decisions } = params
 	const { sourceQuery } = target
 	const iedRef = target.ref as Scl.Ref<'IED'>
 	const { anchor } = target
 	const groups = firstTimeGroups(report, {})
-	if (!acceptedRefIds({ groups, decisions }).sourceIds.has(iedRef.id ?? '')) return []
+	if (!acceptedRefIds({ groups, decisions }).sourceIds.has(iedRef.id ?? ''))
+		return { ieds: [], warnings: [] }
 	const policy = scenarioPolicy({ scenario: 'copy' })
 	const copySource =
 		(await readCopySource({ query: tx, sourceQuery, scenario: 'copy' })) ?? 'same-document'
@@ -129,7 +133,30 @@ export async function applyIedCopy(
 	for (const reportInstance of report.instances) {
 		if (!reportInstance.rootRef) annotateInstance({ reportInstance, added })
 	}
-	return [{ ref: placed, placement: 'placed' }]
+	return {
+		ieds: [{ ref: placed, placement: 'placed' }],
+		warnings: effectiveCopyWarnings({
+			given: report.warnings ?? [],
+			decided: description.warnings,
+		}),
+	}
+}
+
+/**
+ * The warnings of a copy as decided: the given report's own (its nodes', not the copy's description) kept, the
+ * description's replaced with those of the decided one.
+ */
+function effectiveCopyWarnings(params: {
+	given: readonly ReportWarning[]
+	decided: readonly ReportWarning[]
+}): ReportWarning[] {
+	const { given, decided } = params
+	return [
+		...decided,
+		...given.filter(function isReportOwn({ code }) {
+			return !IED_COPY_DESCRIPTION_WARNING_CODES.includes(code)
+		}),
+	]
 }
 
 /**

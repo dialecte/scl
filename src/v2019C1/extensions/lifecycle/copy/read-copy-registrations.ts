@@ -10,6 +10,7 @@ import { createDataflowContext } from '@/v2019C1/extensions/dataflow/query/dataf
 import { maxClientsOf } from '@/v2019C1/extensions/dataflow/query/max-clients-of'
 import { readConnectedAps } from '@/v2019C1/extensions/dataflow/query/read-connected-aps'
 import { resolveControlBlockInSection } from '@/v2019C1/extensions/dataflow/query/resolve-control-block'
+import { outputHoldsNothingOfItsOwn } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/output-holds-nothing-of-its-own'
 import { ownIedName } from '@/v2019C1/extensions/reference/query/ied-tuple/own-ied-name'
 import { referrerTupleAddress } from '@/v2019C1/extensions/reference/query/ied-tuple/referrer-tuple-address'
 import { readAttribute } from '@/v2019C1/helpers'
@@ -33,8 +34,10 @@ import type * as Core from '@dialecte/core'
 /**
  * What the copy of an IED takes on the control blocks of the IEDs its inputs name (`planCopyRegistrations`), whether or not
  * the consumer keeps those inputs: the report says it on each input row, the apply writes it when they are kept. A block
- * that cannot register the copy (`full`, `fixed`, or no access point to name) is warned of, and its inputs are the ones
- * that fall back to the drop shape. Reads the control blocks' clients and the connections once, when an input names one.
+ * that cannot register the copy (`full`, `fixed`, or no access point to name) is warned of (the description keeps the
+ * warning once the inputs are kept; before, the row's `registration.kind` tells it), and its inputs are the ones that fall
+ * back to the drop shape. A row's effect is the drop shape's: an input without internal address and an output holding
+ * nothing but its binding are `deleted`, any other `cleared`. Reads the control blocks' clients and the connections once, when an input names one.
  */
 export async function readCopyRegistrations(
 	query: Core.Query<Config>,
@@ -102,7 +105,7 @@ export async function readCopyRegistrations(
 				family,
 				holder: { tagName: node.record.tagName, id: node.record.id },
 				target,
-				effect: family === 'input' && !intAddr ? 'deleted' : 'cleared',
+				effect: droppedWhole({ family, record: node.record, intAddr }) ? 'deleted' : 'cleared',
 				...(kind && block ? { registration: { controlBlock: target, kind } } : {}),
 			},
 		]
@@ -136,6 +139,16 @@ export async function readCopyRegistrations(
 			warnings,
 		},
 	}
+}
+
+/** Whether the drop shape leaves a holder out whole: an input without internal address, an output naming its signal only. */
+function droppedWhole(params: {
+	family: 'input' | 'output'
+	record: Core.AnyRawRecord
+	intAddr: string
+}): boolean {
+	const { family, record, intAddr } = params
+	return family === 'input' ? !intAddr : outputHoldsNothingOfItsOwn({ record })
 }
 
 /**
