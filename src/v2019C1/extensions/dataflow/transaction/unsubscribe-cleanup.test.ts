@@ -37,14 +37,14 @@ describe('unsubscribe - unused-data cleanup', () => {
 					confRevs: [],
 				},
 				expectedQueries: [
-					'//default:DataSet[@name="DS-shared"]/default:FCDA[@daName="q"]',
-					'//default:GSEControl[@name="g-shared"][@confRev="7"]',
-					'//default:ConnectedAP/default:GSE[@cbName="g-shared"]',
+					'//default:DataSet[@name="DSShared"]/default:FCDA[@daName="q"]',
+					'//default:GSEControl[@name="gShared"][@confRev="7"]',
+					'//default:ConnectedAP/default:GSE[@cbName="gShared"]',
 				],
 				unexpectedQueries: [
-					'//default:DataSet[@name="DS-unused"]',
-					'//default:GSEControl[@name="g-unused"]',
-					'//default:GSE[@cbName="g-unused"]',
+					'//default:DataSet[@name="DSUnused"]',
+					'//default:GSEControl[@name="gUnused"]',
+					'//default:GSE[@cbName="gUnused"]',
 				],
 			},
 	}
@@ -66,8 +66,8 @@ describe('unsubscribe - unused-data cleanup capabilities', () => {
 				dataSets: ['ds-fixed'],
 				confRevs: [{ controlBlock: 'cb-fixed', from: '1', to: '10001' }],
 			},
-			expectedQueries: ['//default:GSEControl[@name="g-fixed"][not(@datSet)][@confRev="10001"]'],
-			unexpectedQueries: ['//default:DataSet[@name="DS-fixed"]'],
+			expectedQueries: ['//default:GSEControl[@name="gFixed"][not(@datSet)][@confRev="10001"]'],
+			unexpectedQueries: ['//default:DataSet[@name="DSFixed"]'],
 		},
 		'data sets cannot be modified → their entry, data set and control block stay': {
 			sourceXml: unsubscribeCleanupRights,
@@ -142,7 +142,7 @@ describe('unsubscribe - unused-data cleanup capabilities', () => {
 				dataSets: ['ds-app-fixed'],
 				confRevs: [{ controlBlock: 'cb-app-fixed', from: '1', to: '10001' }],
 			},
-			expectedQueries: ['//default:GSEControl[@name="g-app-fixed"]'],
+			expectedQueries: ['//default:GSEControl[@name="gAppFixed"]'],
 		},
 		'control-block name setting absent → it reads Fix and the block stays fixed': {
 			sourceXml: unsubscribeCleanupSettings,
@@ -169,7 +169,7 @@ describe('unsubscribe - unused-data cleanup capabilities', () => {
 					dataSets: ['ds-no-conf-data-set'],
 					controlBlocks: ['cb-no-conf-data-set'],
 				},
-				unexpectedQueries: ['//default:GSEControl[@name="g-no-conf-data-set"]'],
+				unexpectedQueries: ['//default:GSEControl[@name="gNoConfDataSet"]'],
 			},
 		'ConfDataSet without modify → modify reads true: the entry, data set and control block go': {
 			sourceXml: unsubscribeCleanupDataSetServices,
@@ -198,7 +198,7 @@ describe('unsubscribe - unused-data cleanup capabilities', () => {
 						{ element: 'cb-max-attributes', why: 'used' },
 					],
 				},
-				expectedQueries: ['//default:DataSet[@name="DS-max-attributes"][count(default:FCDA)=2]'],
+				expectedQueries: ['//default:DataSet[@name="DSMaxAttributes"][count(default:FCDA)=2]'],
 			},
 		'publisher received with dataflow right from another project → its entry, data set and control block stay':
 			{
@@ -214,9 +214,7 @@ describe('unsubscribe - unused-data cleanup capabilities', () => {
 						{ element: 'cb-other-project', why: 'eng-right-dataflow' },
 					],
 				},
-				expectedQueries: [
-					'//default:GSEControl[@name="g-other-project"][@datSet="DS-other-project"]',
-				],
+				expectedQueries: ['//default:GSEControl[@name="gOtherProject"][@datSet="DSOtherProject"]'],
 			},
 		'publisher with dataflow right owned by this project → its entry, data set and control block stay':
 			{
@@ -246,7 +244,7 @@ describe('unsubscribe - unused-data cleanup capabilities', () => {
 					{ element: 'cb-no-owner', why: 'eng-right-dataflow' },
 				],
 			},
-			expectedQueries: ['//default:GSEControl[@name="g-no-owner"][@datSet="DS-no-owner"]'],
+			expectedQueries: ['//default:GSEControl[@name="gNoOwner"][@datSet="DSNoOwner"]'],
 		},
 		'dataLabel absent → GOOSE goes but GSSE stays fixed': {
 			sourceXml: unsubscribeCleanupControlTypes,
@@ -260,8 +258,8 @@ describe('unsubscribe - unused-data cleanup capabilities', () => {
 				controlBlocks: ['cb-goose'],
 				confRevs: [{ controlBlock: 'cb-gsse', from: '1', to: '10001' }],
 			},
-			expectedQueries: ['//default:GSEControl[@name="g-gsse"][not(@datSet)]'],
-			unexpectedQueries: ['//default:GSEControl[@name="g-goose"]'],
+			expectedQueries: ['//default:GSEControl[@name="gGsse"][not(@datSet)]'],
+			unexpectedQueries: ['//default:GSEControl[@name="gGoose"]'],
 		},
 		'dataLabel explicitly Fix on GOOSE → the unused block goes': {
 			sourceXml: unsubscribeCleanupControlTypes,
@@ -273,7 +271,7 @@ describe('unsubscribe - unused-data cleanup capabilities', () => {
 				dataSets: ['ds-goose-explicit'],
 				controlBlocks: ['cb-goose-explicit'],
 			},
-			unexpectedQueries: ['//default:GSEControl[@name="g-goose-explicit"]'],
+			unexpectedQueries: ['//default:GSEControl[@name="gGooseExplicit"]'],
 		},
 		'fixed report buffer mode → the other buffer type stays while the matching type goes': {
 			sourceXml: unsubscribeCleanupControlTypes,
@@ -287,8 +285,8 @@ describe('unsubscribe - unused-data cleanup capabilities', () => {
 				controlBlocks: ['cb-report-matching'],
 				confRevs: [{ controlBlock: 'cb-report-other', from: '1', to: '10001' }],
 			},
-			expectedQueries: ['//default:ReportControl[@name="report-other"][not(@datSet)]'],
-			unexpectedQueries: ['//default:ReportControl[@name="report-matching"]'],
+			expectedQueries: ['//default:ReportControl[@name="reportOther"][not(@datSet)]'],
+			unexpectedQueries: ['//default:ReportControl[@name="reportMatching"]'],
 		},
 		'fixed sampled-value delivery → the other delivery type stays while the matching type goes': {
 			sourceXml: unsubscribeCleanupControlTypes,
@@ -302,8 +300,8 @@ describe('unsubscribe - unused-data cleanup capabilities', () => {
 				controlBlocks: ['cb-sv-matching'],
 				confRevs: [{ controlBlock: 'cb-sv-other', from: '1', to: '10001' }],
 			},
-			expectedQueries: ['//default:SampledValueControl[@name="sv-other"][not(@datSet)]'],
-			unexpectedQueries: ['//default:SampledValueControl[@name="sv-matching"]'],
+			expectedQueries: ['//default:SampledValueControl[@name="svOther"][not(@datSet)]'],
+			unexpectedQueries: ['//default:SampledValueControl[@name="svMatching"]'],
 		},
 		'configurable delivery and buffer modes or both by default → unused blocks go': {
 			sourceXml: unsubscribeCleanupControlTypes,
@@ -316,8 +314,8 @@ describe('unsubscribe - unused-data cleanup capabilities', () => {
 				controlBlocks: ['cb-report-configurable', 'cb-sv-configurable', 'cb-report-both'],
 			},
 			unexpectedQueries: [
-				'//default:ReportControl[@name="report-configurable" or @name="report-both"]',
-				'//default:SampledValueControl[@name="sv-configurable"]',
+				'//default:ReportControl[@name="reportConfigurable" or @name="reportBoth"]',
+				'//default:SampledValueControl[@name="svConfigurable"]',
 			],
 		},
 	}

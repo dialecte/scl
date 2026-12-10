@@ -58,7 +58,7 @@ describe('commit - what is still refused in a fix IED beside its free control bl
 	type RefusedCase = TestCase & { record: { tagName: string; id?: string } }
 
 	const testCases: SclTest.TestCases<RefusedCase> = {
-		'a ClientLN added under the RptEnabled of rcb-full, max 1 already used → refused on the client':
+		'a ClientLN added under the RptEnabled of rcbFull, max 1 already used → refused on the client':
 			{
 				...FIXTURE,
 				write: async (tx) => {
@@ -79,13 +79,13 @@ describe('commit - what is still refused in a fix IED beside its free control bl
 				record: { tagName: 'ClientLN' },
 				unexpectedQueries: ['//default:ClientLN[@iedName="S"]'],
 			},
-		'a RptEnabled created under rcb-none → refused on it': {
+		'a RptEnabled created under rcbNone → refused on it': {
 			...FIXTURE,
 			write: async (tx) => {
 				await tx.addChild({ tagName: 'ReportControl', id: 'rcb-none' }, { tagName: 'RptEnabled' })
 			},
 			record: { tagName: 'RptEnabled' },
-			unexpectedQueries: ['//default:ReportControl[@name="rcb-none"]/default:RptEnabled'],
+			unexpectedQueries: ['//default:ReportControl[@name="rcbNone"]/default:RptEnabled'],
 		},
 		'an IEDName S added and the confRev of the control block raised → refused on the control block':
 			{
@@ -165,7 +165,7 @@ describe('commit - the registrations a fix IED of another project takes, within 
 					)
 				},
 				expectedQueries: [
-					'//default:ReportControl[@name="rcb-default-free"]/default:RptEnabled/default:ClientLN[@iedName="S"]',
+					'//default:ReportControl[@name="rcbDefaultFree"]/default:RptEnabled/default:ClientLN[@iedName="S"]',
 				],
 			},
 	}
@@ -194,9 +194,7 @@ describe('commit - the registrations a fix IED of another project still refuses'
 					)
 				},
 				record: { tagName: 'ClientLN' },
-				unexpectedQueries: [
-					'//default:ReportControl[@name="rcb-default-used"]//default:ClientLN[2]',
-				],
+				unexpectedQueries: ['//default:ReportControl[@name="rcbDefaultUsed"]//default:ClientLN[2]'],
 			},
 		'two ClientLNs added in one commit under rcb, max 2 holding one client → refused on a client, the count goes past the max':
 			{
@@ -234,7 +232,7 @@ describe('commit - the registrations a fix IED of another project still refuses'
 						{ tagName: 'LN0', id: 'ln0-p' },
 						{
 							tagName: 'GSEControl',
-							attributes: { name: 'gcb-new', appID: 'gcb-new', confRev: '1' },
+							attributes: { name: 'gcbNew', appID: 'gcbNew', confRev: '1' },
 						},
 					)
 					await tx.addChild(
@@ -243,7 +241,7 @@ describe('commit - the registrations a fix IED of another project still refuses'
 					)
 				},
 				record: { tagName: 'GSEControl' },
-				unexpectedQueries: ['//default:GSEControl[@name="gcb-new"]'],
+				unexpectedQueries: ['//default:GSEControl[@name="gcbNew"]'],
 			},
 	}
 
@@ -273,7 +271,7 @@ describe('commit - a fix IED exported by this project takes a subscriber of a GO
 					{ tagName: 'IEDName', attributes: { apRef: 'AP1' }, value: 'S' },
 				)
 			},
-			expectedQueries: ['//default:GSEControl[@name="gcb-o1"]/default:IEDName[.="S"]'],
+			expectedQueries: ['//default:GSEControl[@name="gcbO1"]/default:IEDName[.="S"]'],
 		},
 	}
 
@@ -298,7 +296,7 @@ describe('commit - a fix IED exported by this project refuses a client', () => {
 				)
 			},
 			record: { tagName: 'ClientLN' },
-			unexpectedQueries: ['//default:ReportControl[@name="rcb-o1"]//default:ClientLN'],
+			unexpectedQueries: ['//default:ReportControl[@name="rcbO1"]//default:ClientLN'],
 		},
 		'a ClientLN added under the RptEnabled of O2, owner naming the Header id → refused on the client':
 			{
@@ -310,7 +308,7 @@ describe('commit - a fix IED exported by this project refuses a client', () => {
 					)
 				},
 				record: { tagName: 'ClientLN' },
-				unexpectedQueries: ['//default:ReportControl[@name="rcb-o2"]//default:ClientLN'],
+				unexpectedQueries: ['//default:ReportControl[@name="rcbO2"]//default:ClientLN'],
 			},
 	}
 

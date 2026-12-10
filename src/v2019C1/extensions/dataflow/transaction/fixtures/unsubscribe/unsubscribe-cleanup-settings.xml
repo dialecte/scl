@@ -1,21 +1,21 @@
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
-	<Header id="our-project"/>
-	<IED name="P-app-fixed" dev:db-id="ied-app-fixed">
+	<Header id="our-project" uuid="5e1f0000-0000-4000-8000-000000000001"/>
+	<IED name="PAppFixed" dev:db-id="ied-app-fixed">
 		<Services><ConfDataSet max="1" modify="true"/><GSESettings cbName="Conf" datSet="Conf" appID="Fix" dataLabel="Conf"/></Services>
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
 			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
-				<DataSet name="DS-app-fixed" dev:db-id="ds-app-fixed"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-app-fixed"/></DataSet>
-				<GSEControl name="g-app-fixed" appID="app-fixed" confRev="1" datSet="DS-app-fixed" dev:db-id="cb-app-fixed"><IEDName apRef="AP1" dev:db-id="registration-app-fixed">S</IEDName></GSEControl>
+				<DataSet name="DSAppFixed" dev:db-id="ds-app-fixed"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-app-fixed"/></DataSet>
+				<GSEControl name="gAppFixed" appID="app-fixed" confRev="1" datSet="DSAppFixed" dev:db-id="cb-app-fixed"><IEDName apRef="AP1" dev:db-id="registration-app-fixed">S</IEDName></GSEControl>
 			</LN0>
 			<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/>
 		</LDevice></Server></AccessPoint>
 	</IED>
-	<IED name="P-cb-name-default" dev:db-id="ied-cb-name-default">
+	<IED name="PCbNameDefault" dev:db-id="ied-cb-name-default">
 		<Services><ConfDataSet max="1" modify="true"/><GSESettings datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
 			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
-				<DataSet name="DS-cb-name-default" dev:db-id="ds-cb-name-default"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-cb-name-default"/></DataSet>
-				<GSEControl name="g-cb-name-default" appID="cb-name-default" confRev="1" datSet="DS-cb-name-default" dev:db-id="cb-cb-name-default"><IEDName apRef="AP1" dev:db-id="registration-cb-name-default">S</IEDName></GSEControl>
+				<DataSet name="DSCbNameDefault" dev:db-id="ds-cb-name-default"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-cb-name-default"/></DataSet>
+				<GSEControl name="gCbNameDefault" appID="cb-name-default" confRev="1" datSet="DSCbNameDefault" dev:db-id="cb-cb-name-default"><IEDName apRef="AP1" dev:db-id="registration-cb-name-default">S</IEDName></GSEControl>
 			</LN0>
 			<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/>
 		</LDevice></Server></AccessPoint>
@@ -23,8 +23,8 @@
 	<IED name="S" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
 		<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
 		<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T"><Inputs>
-			<ExtRef intAddr="app-fixed" iedName="P-app-fixed" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-app-fixed" dev:db-id="ext-app-fixed"/>
-			<ExtRef intAddr="cb-name-default" iedName="P-cb-name-default" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-cb-name-default" dev:db-id="ext-cb-name-default"/>
+			<ExtRef intAddr="app-fixed" iedName="PAppFixed" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gAppFixed" dev:db-id="ext-app-fixed"/>
+			<ExtRef intAddr="cb-name-default" iedName="PCbNameDefault" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gCbNameDefault" dev:db-id="ext-cb-name-default"/>
 		</Inputs></LN>
 	</LDevice></Server></AccessPoint></IED>
 	<DataTypeTemplates>

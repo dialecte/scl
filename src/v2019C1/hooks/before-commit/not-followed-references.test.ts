@@ -66,5 +66,5 @@ describe('tx.cleanUp.commitPrune - the references an access point rename left on
 		expect(listed).toEqual(testCase.notFollowed)
 	}
 
-	runSclTestCases.withoutExport({ testCases, act })
+	runSclTestCases.withExport({ testCases, act })
 })
