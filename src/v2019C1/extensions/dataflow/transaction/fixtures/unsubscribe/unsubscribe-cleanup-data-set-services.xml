@@ -1,31 +1,31 @@
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
-	<Header id="our-project"/>
-	<IED name="P-no-conf-data-set" dev:db-id="ied-no-conf-data-set">
+	<Header id="our-project" uuid="5e1f0000-0000-4000-8000-000000000001"/>
+	<IED name="PNoConfDataSet" dev:db-id="ied-no-conf-data-set">
 		<Services><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
 			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
-				<DataSet name="DS-no-conf-data-set" dev:db-id="ds-no-conf-data-set"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-no-conf-data-set"/></DataSet>
-				<GSEControl name="g-no-conf-data-set" appID="no-conf-data-set" confRev="1" datSet="DS-no-conf-data-set" dev:db-id="cb-no-conf-data-set"><IEDName apRef="AP1" dev:db-id="registration-no-conf-data-set">S</IEDName></GSEControl>
+				<DataSet name="DSNoConfDataSet" dev:db-id="ds-no-conf-data-set"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-no-conf-data-set"/></DataSet>
+				<GSEControl name="gNoConfDataSet" appID="no-conf-data-set" confRev="1" datSet="DSNoConfDataSet" dev:db-id="cb-no-conf-data-set"><IEDName apRef="AP1" dev:db-id="registration-no-conf-data-set">S</IEDName></GSEControl>
 			</LN0>
 			<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/>
 		</LDevice></Server></AccessPoint>
 	</IED>
-	<IED name="P-modify-default" dev:db-id="ied-modify-default">
+	<IED name="PModifyDefault" dev:db-id="ied-modify-default">
 		<Services><ConfDataSet max="1"/><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
 			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
-				<DataSet name="DS-modify-default" dev:db-id="ds-modify-default"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-modify-default"/></DataSet>
-				<GSEControl name="g-modify-default" appID="modify-default" confRev="1" datSet="DS-modify-default" dev:db-id="cb-modify-default"><IEDName apRef="AP1" dev:db-id="registration-modify-default">S</IEDName></GSEControl>
+				<DataSet name="DSModifyDefault" dev:db-id="ds-modify-default"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-modify-default"/></DataSet>
+				<GSEControl name="gModifyDefault" appID="modify-default" confRev="1" datSet="DSModifyDefault" dev:db-id="cb-modify-default"><IEDName apRef="AP1" dev:db-id="registration-modify-default">S</IEDName></GSEControl>
 			</LN0>
 			<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/>
 		</LDevice></Server></AccessPoint>
 	</IED>
-	<IED name="P-max-attributes" dev:db-id="ied-max-attributes">
+	<IED name="PMaxAttributes" dev:db-id="ied-max-attributes">
 		<Services><ConfDataSet max="1" maxAttributes="1" modify="true"/><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Conf"/></Services>
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
 			<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
-				<DataSet name="DS-max-attributes" dev:db-id="ds-max-attributes"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-max-attributes-general"/><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="q" fc="ST" dev:db-id="fcda-max-attributes-q"/></DataSet>
-				<GSEControl name="g-max-attributes" appID="max-attributes" confRev="1" datSet="DS-max-attributes" dev:db-id="cb-max-attributes"><IEDName apRef="AP1" dev:db-id="registration-max-attributes">S</IEDName></GSEControl>
+				<DataSet name="DSMaxAttributes" dev:db-id="ds-max-attributes"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-max-attributes-general"/><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="q" fc="ST" dev:db-id="fcda-max-attributes-q"/></DataSet>
+				<GSEControl name="gMaxAttributes" appID="max-attributes" confRev="1" datSet="DSMaxAttributes" dev:db-id="cb-max-attributes"><IEDName apRef="AP1" dev:db-id="registration-max-attributes">S</IEDName></GSEControl>
 			</LN0>
 			<LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/>
 		</LDevice></Server></AccessPoint>
@@ -33,9 +33,9 @@
 	<IED name="S" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
 		<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
 		<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T"><Inputs>
-			<ExtRef intAddr="no-conf-data-set" iedName="P-no-conf-data-set" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-no-conf-data-set" dev:db-id="ext-no-conf-data-set"/>
-			<ExtRef intAddr="modify-default" iedName="P-modify-default" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-modify-default" dev:db-id="ext-modify-default"/>
-			<ExtRef intAddr="max-attributes" iedName="P-max-attributes" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-max-attributes" dev:db-id="ext-max-attributes"/>
+			<ExtRef intAddr="no-conf-data-set" iedName="PNoConfDataSet" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gNoConfDataSet" dev:db-id="ext-no-conf-data-set"/>
+			<ExtRef intAddr="modify-default" iedName="PModifyDefault" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gModifyDefault" dev:db-id="ext-modify-default"/>
+			<ExtRef intAddr="max-attributes" iedName="PMaxAttributes" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gMaxAttributes" dev:db-id="ext-max-attributes"/>
 		</Inputs></LN>
 	</LDevice></Server></AccessPoint></IED>
 	<DataTypeTemplates>

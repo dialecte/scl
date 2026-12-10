@@ -1,10 +1,11 @@
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="our-project" uuid="5e1f0000-0000-4000-8000-000000000001"/>
 	<Communication>
 		<SubNetwork name="N" type="8-MMS">
 			<ConnectedAP iedName="P" apName="AP1">
 				<Address><P type="IP">10.0.0.1</P></Address>
-				<GSE ldInst="LD0" cbName="g-shared" dev:db-id="gse-shared"/>
-				<GSE ldInst="LD0" cbName="g-unused" dev:db-id="gse-unused"/>
+				<GSE ldInst="LD0" cbName="gShared" dev:db-id="gse-shared"/>
+				<GSE ldInst="LD0" cbName="gUnused" dev:db-id="gse-unused"/>
 			</ConnectedAP>
 		</SubNetwork>
 	</Communication>
@@ -16,19 +17,19 @@
 		<AccessPoint name="AP1"><Server><Authentication/>
 			<LDevice inst="LD0">
 				<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
-					<DataSet name="DS-shared" dev:db-id="ds-shared">
+					<DataSet name="DSShared" dev:db-id="ds-shared">
 						<FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-shared-general"/>
 						<FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="q" fc="ST" dev:db-id="fcda-shared-q"/>
 					</DataSet>
-					<DataSet name="DS-unused" dev:db-id="ds-unused">
+					<DataSet name="DSUnused" dev:db-id="ds-unused">
 						<FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-unused-general"/>
 						<FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="q" fc="ST" dev:db-id="fcda-unused-q"/>
 					</DataSet>
-					<GSEControl name="g-shared" appID="shared" confRev="7" datSet="DS-shared" dev:db-id="cb-shared">
+					<GSEControl name="gShared" appID="shared" confRev="7" datSet="DSShared" dev:db-id="cb-shared">
 						<IEDName apRef="AP1" dev:db-id="registration-shared-s">S</IEDName>
 						<IEDName apRef="AP1" dev:db-id="registration-shared-t">T</IEDName>
 					</GSEControl>
-					<GSEControl name="g-unused" appID="unused" confRev="1" datSet="DS-unused" dev:db-id="cb-unused">
+					<GSEControl name="gUnused" appID="unused" confRev="1" datSet="DSUnused" dev:db-id="cb-unused">
 						<IEDName apRef="AP1" dev:db-id="registration-unused-s">S</IEDName>
 					</GSEControl>
 				</LN0>
@@ -39,15 +40,15 @@
 	<IED name="S" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
 		<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
 		<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T"><Inputs>
-			<ExtRef intAddr="shared-general" pDO="Op" iedName="P" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-shared" dev:db-id="ext-shared-general"/>
-			<ExtRef intAddr="unused-general" pDO="Op" iedName="P" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-unused" dev:db-id="ext-unused-general"/>
-			<ExtRef intAddr="unused-q" pDO="Op" iedName="P" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="q" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-unused" dev:db-id="ext-unused-q"/>
+			<ExtRef intAddr="shared-general" pDO="Op" iedName="P" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gShared" dev:db-id="ext-shared-general"/>
+			<ExtRef intAddr="unused-general" pDO="Op" iedName="P" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gUnused" dev:db-id="ext-unused-general"/>
+			<ExtRef intAddr="unused-q" pDO="Op" iedName="P" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="q" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gUnused" dev:db-id="ext-unused-q"/>
 		</Inputs></LN>
 	</LDevice></Server></AccessPoint></IED>
 	<IED name="T" dev:db-id="ied-t"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
 		<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
 		<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T"><Inputs>
-			<ExtRef intAddr="shared-do" pDO="Op" iedName="P" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-shared" dev:db-id="ext-shared-do"/>
+			<ExtRef intAddr="shared-do" pDO="Op" iedName="P" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gShared" dev:db-id="ext-shared-do"/>
 		</Inputs></LN>
 	</LDevice></Server></AccessPoint></IED>
 	<DataTypeTemplates>

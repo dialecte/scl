@@ -166,7 +166,7 @@ describe('unsubscribe - the paramRev of a supervision at the bound of INT32', ()
 // entries by 10000, up to 4294967295 included. Past it the counter stays and the result lists it (`confRevsNotRaised`).
 describe('dataflow verbs - the confRev a cleanup raises at the bound of unsigned 32-bit', () => {
 	const testCases: SclTest.TestCases<RevisionOverflowCase> = {
-		// the control block g-fixed states confRev 4294957295: a raise by 10000 gives the greatest unsigned int
+		// the control block gFixed states confRev 4294957295: a raise by 10000 gives the greatest unsigned int
 		'unsubscribe with cleanup, cb-fixed at 4294957295 → raised to 4294967295, nothing listed as not raised':
 			{
 				sourceXml: cleanupAtBound,
@@ -174,16 +174,16 @@ describe('dataflow verbs - the confRev a cleanup raises at the bound of unsigned
 				expectedRaised: [],
 				expectedNotRaised: [],
 				expectedConfRevsNotRaised: [],
-				expectedQueries: ['//default:GSEControl[@name="g-fixed"][@confRev="4294967295"]'],
+				expectedQueries: ['//default:GSEControl[@name="gFixed"][@confRev="4294967295"]'],
 			},
-		// the control block g-fixed states confRev 4294957296: a raise by 10000 would pass unsigned int
+		// the control block gFixed states confRev 4294957296: a raise by 10000 would pass unsigned int
 		'unsubscribe with cleanup, cb-fixed at 4294957296 → the counter left, listed as overflow': {
 			sourceXml: cleanupOnePast,
 			extRef: 'ext-fixed',
 			expectedRaised: [],
 			expectedNotRaised: [],
 			expectedConfRevsNotRaised: ['cb-fixed 4294957296 overflow'],
-			expectedQueries: ['//default:GSEControl[@name="g-fixed"][@confRev="4294957296"]'],
+			expectedQueries: ['//default:GSEControl[@name="gFixed"][@confRev="4294957296"]'],
 		},
 		// X, received with the dataflow right, sends DS_OWN read only by this project's S and S2; gOwn states confRev
 		// 4294957296: S's entry goes, and the commit accepts it with the counter left as it is
