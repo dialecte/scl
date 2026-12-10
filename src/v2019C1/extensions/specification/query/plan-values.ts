@@ -31,6 +31,8 @@ export function planValues(params: PlanValuesParams): PlannedValues {
 				planned.valuesLeftOut.push({ das: value.das, reason: 'functional-constraint' })
 				continue
 			}
+			if (value.valKindDropped)
+				planned.valuesLeftOut.push({ das: value.das, reason: 'value-kind-invalid' })
 			const there = held.find((candidate) => samePath({ path: candidate.path, other: value.path }))
 			if (there && sameValue({ held: there, specified: value })) continue
 			planned.values.push(valuePlanOf({ lnode: logicalNode.lnode, value, there }))

@@ -46,8 +46,16 @@ export const BUILD_REFUSAL_REASONS = [
 /** The open points `buildIed` declares. */
 export const BUILD_OPEN_POINTS = ['ldInst', 'lnType'] as const
 
-/** Why a specified value is not written: the logical node's type holds no such data, or its functional constraint is excluded. */
-export const VALUE_LEFT_OUT_REASONS = ['path-not-in-type', 'functional-constraint'] as const
+/**
+ * Why a specified value is not written as specified: it is left out (the logical node's type holds no such data, or its
+ * functional constraint is excluded), or an attribute of it is left out (its `valKind` is not one the schema admits: the
+ * value is written without it).
+ */
+export const VALUE_LEFT_OUT_REASONS = [
+	'path-not-in-type',
+	'functional-constraint',
+	'value-kind-invalid',
+] as const
 
 /** The report of a build that changes nothing in logical nodes built before. */
 export const EMPTY_REBUILD_REPORT = {
