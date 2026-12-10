@@ -203,10 +203,11 @@ const { plan, created } = await tx.specification.buildIed({
   functional constraint (the `fc` of the first data attribute on its path) is in `excludeFunctionalConstraints`
   (`functional-constraint`), is listed in `plan.valuesLeftOut`; the build goes on. A `valKind` that is none of the four values is left out of the
   value alone: it is written without it and listed (`value-kind-invalid`); the value is "not written as specified",
-  whole (the first two reasons) or in one attribute (this one).
+  whole (the first two reasons) or in one attribute (this one). A DAI written without a `valKind` takes the one of its
+  data attribute in the type (`Set` when the type gives none).
 - **Built again** — a value the logical node already holds as specified is not planned; one it holds otherwise is
   planned with `existing` (its DAI): its `Val`s are replaced, and a `valKind` or `valImport` the specification no
-  longer gives is cleared, one it gives that is none of the four included (the DAI is written without its former `valKind`). A DAI whose DAS no longer holds a `Val` is left as it is.
+  longer gives is cleared. A specified `valKind` that is none of the four values is not copied and does not clear: the DAI keeps the `valKind` it holds (the value is still replaced and listed as `value-kind-invalid`). A DAI whose DAS no longer holds a `Val` is left as it is.
 - **Paths** — a value sits on a leaf: a path ending on a sub data object or a structured attribute, array data
   without its index, or an index on data that is no array is `path-not-in-type`. A type whose id several types of
   the document carry is not read, so its values are `path-not-in-type` too.
@@ -220,6 +221,7 @@ type IedValuePlan = {
 	valKind?: 'Spec' | 'Conf' | 'RO' | 'Set'
 	valImport?: string
 	existing?: Scl.Ref<'DAI'>
+	keepsValKind?: true // the specification's valKind was refused: the DAI already there keeps its own
 }
 // IedBuildPlan gains: values: IedValuePlan[]; valuesLeftOut: { das: Scl.Ref<'DAS'>; reason: 'path-not-in-type' | 'functional-constraint' | 'value-kind-invalid' }[]
 ```

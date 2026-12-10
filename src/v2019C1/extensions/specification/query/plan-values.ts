@@ -9,7 +9,9 @@ import type { AnyTrackedRecord } from '@dialecte/core'
 /**
  * The values each logical node of the plan gets from what its LNode specifies (pure): a value whose data its type does
  * not hold, or whose functional constraint (the `fc` of the first data attribute on its path) is excluded, is left out;
- * a value the logical node already holds as specified is not planned; one it holds otherwise replaces it.
+ * a value the logical node already holds as specified is not planned; one it holds otherwise replaces it. A value
+ * whose `valKind` the read dropped is planned without it, listed as `value-kind-invalid`, and leaves the `valKind` of the
+ * DAI it replaces as it is.
  */
 export function planValues(params: PlanValuesParams): PlannedValues {
 	const { logicalNodes, specifiedValues, heldValues, valueTypes, contextTypeIds } = params
@@ -55,6 +57,7 @@ function valuePlanOf(params: {
 		...(value.valKind && { valKind: value.valKind }),
 		...(value.valImport && { valImport: value.valImport }),
 		...(there && { existing: there.dai }),
+		...(there && value.valKindDropped && { keepsValKind: true as const }),
 	}
 }
 
@@ -145,7 +148,7 @@ function sameValue(params: { held: HeldValue; specified: SpecifiedValue }): bool
 	const { held, specified } = params
 	return (
 		JSON.stringify(held.vals) === JSON.stringify(specified.vals) &&
-		held.valKind === specified.valKind &&
+		(specified.valKindDropped || held.valKind === specified.valKind) &&
 		held.valImport === specified.valImport
 	)
 }

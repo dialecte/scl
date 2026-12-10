@@ -16,7 +16,7 @@ SCL files are the exchange format between engineering tools in the substation au
 
 ### 1. Generated definition
 
-The SCL definition is produced from the **IEC 61850-6 v2019C1 XSD** by `@dialecte/create` (0.1 and later) and read through `@dialecte/core` 0.7. Every element, attribute, parent–child constraint, and namespace declared in the standard is captured in a typed config object. The version is reflected in the import path:
+The SCL definition is produced from the **IEC 61850-6 v2019C1 XSD** by `@dialecte/create` (0.3 and later) and read through `@dialecte/core` 0.21. Every element, attribute, parent–child constraint, and namespace declared in the standard is captured in a typed config object. The version is reflected in the import path:
 
 ```ts
 import { createSclProject } from '@dialecte/scl/v2019C1'

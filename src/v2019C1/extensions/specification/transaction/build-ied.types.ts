@@ -130,6 +130,8 @@ export type IedValuePlan = {
 	valImport?: string
 	/** The DAI already there with other values: its values are replaced. */
 	existing?: Scl.Ref<'DAI'>
+	/** The specification's `valKind` was refused: the DAI already there keeps the one it holds. */
+	keepsValKind?: true
 }
 
 export type ValueLeftOut = { das: Scl.Ref<'DAS'>; reason: ValueLeftOutReason }
