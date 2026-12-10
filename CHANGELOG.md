@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.35.1] - 2026-12-10
+
+### Changed
+
+- @dialecte/core pinned to 0.21.1: content the definition does not know can again be added under an element it does not know (vendor content under a vendor element).
+
 ## [0.35.0] - 2026-12-09
 
 ### Added
