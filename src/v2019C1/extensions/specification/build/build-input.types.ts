@@ -1,4 +1,5 @@
 import type { ValuePath } from '../transaction/build-ied.types'
+import type { ValueKind } from './value-kind.types'
 import type { Scl } from '@/v2019C1/config'
 import type { DataTypeRecords } from '@/v2019C1/extensions/data-model/query/read-data-type-records.types'
 import type { IedKind } from '@/v2019C1/extensions/lifecycle/ied/classify-ieds.types'
@@ -82,7 +83,9 @@ export type SpecifiedValue = {
 	das: Scl.Ref<'DAS'>
 	path: ValuePath
 	vals: { value: string; sGroup?: string }[]
-	valKind?: string
+	valKind?: ValueKind
+	/** The specification names a `valKind` the schema refuses: it is not copied. */
+	valKindDropped?: true
 	valImport?: string
 }
 

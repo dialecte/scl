@@ -46,9 +46,13 @@ async function writeDaiValues(params: {
 	value: IedValuePlan
 }): Promise<void> {
 	const { tx, dai, value } = params
-	// a DAI held before takes the attributes as specified, those the specification no longer gives cleared
+	// a DAI held before takes the attributes as specified, those the specification no longer gives cleared; its own
+	// valKind stays when the specification's was refused
 	const attributes = value.existing
-		? { valKind: value.valKind, valImport: value.valImport }
+		? {
+				...(!value.keepsValKind && { valKind: value.valKind }),
+				valImport: value.valImport,
+			}
 		: {
 				...(value.valKind && { valKind: value.valKind }),
 				...(value.valImport && { valImport: value.valImport }),

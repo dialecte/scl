@@ -62,8 +62,8 @@ export type AttributesAssociation = {
 	associationID?: string
 	desc?: string
 	iedName: string
-	initiator?: 'client' | 'server' | (string & {})
-	kind: 'pre-established' | 'predefined' | (string & {})
+	initiator?: 'client' | 'server'
+	kind: 'pre-established' | 'predefined'
 	ldInst: string
 	lnClass:
 		| 'LLN0'
@@ -279,7 +279,6 @@ export type AttributesBDA = {
 		| 'EntryID'
 		| 'Octet6'
 		| 'Octet16'
-		| (string & {})
 	count?:
 		| 'T'
 		| 'Test'
@@ -322,7 +321,7 @@ export type AttributesBDA = {
 	sAddr?: string
 	type?: string
 	valImport?: string
-	valKind?: 'Spec' | 'Conf' | 'RO' | 'Set' | (string & {})
+	valKind?: 'Spec' | 'Conf' | 'RO' | 'Set'
 }
 
 export type AttributesBay = {
@@ -369,7 +368,7 @@ export type AttributesBinaryWiringParameters = {
 	outOffDl?: string
 	outOnDl?: string
 	outRef?: string
-	outTyp?: 'Normally open' | 'Normally closed' | 'Change over' | (string & {})
+	outTyp?: 'Normally open' | 'Normally closed' | 'Change over'
 	vInOff?: string
 	vInOn?: string
 }
@@ -380,35 +379,13 @@ export type AttributesBinaryWiringParametersRef = {
 }
 
 export type AttributesBitRate = {
-	multiplier?:
-		| ''
-		| 'm'
-		| 'k'
-		| 'M'
-		| 'mu'
-		| 'y'
-		| 'z'
-		| 'a'
-		| 'f'
-		| 'p'
-		| 'n'
-		| 'c'
-		| 'd'
-		| 'da'
-		| 'h'
-		| 'G'
-		| 'T'
-		| 'P'
-		| 'E'
-		| 'Z'
-		| 'Y'
-		| (string & {})
+	multiplier?: 'M'
 	unit?: 'b/s'
 }
 
 export type AttributesCheckoutID = {
 	desc?: string
-	engRight?: 'full' | 'fix' | 'dataflow' | (string & {})
+	engRight?: 'full' | 'fix' | 'dataflow'
 	fileName?: string
 	fileType: 'SED' | 'SCC' | (string & {})
 	fileUuid?: string
@@ -754,7 +731,7 @@ export type AttributesConfLogControl = {
 
 export type AttributesConfReportControl = {
 	bufConf?: string
-	bufMode?: 'unbuffered' | 'buffered' | 'both' | (string & {})
+	bufMode?: 'unbuffered' | 'buffered' | 'both'
 	max: string
 	maxBuf?: string
 }
@@ -772,7 +749,7 @@ export type AttributesConnectedAP = {
 	apUuid?: string
 	desc?: string
 	iedName: string
-	redProt?: 'none' | 'hsr' | 'prp' | 'rstp' | (string & {})
+	redProt?: 'none' | 'hsr' | 'prp' | 'rstp'
 }
 
 export type AttributesConnectivityNode = {
@@ -849,7 +826,6 @@ export type AttributesDA = {
 		| 'EntryID'
 		| 'Octet6'
 		| 'Octet16'
-		| (string & {})
 	count?:
 		| 'T'
 		| 'Test'
@@ -910,7 +886,7 @@ export type AttributesDA = {
 	sAddr?: string
 	type?: string
 	valImport?: string
-	valKind?: 'Spec' | 'Conf' | 'RO' | 'Set' | (string & {})
+	valKind?: 'Spec' | 'Conf' | 'RO' | 'Set'
 }
 
 export type AttributesDAI = {
@@ -937,7 +913,7 @@ export type AttributesDAI = {
 		| (string & {})
 	sAddr?: string
 	valImport?: string
-	valKind?: 'Spec' | 'Conf' | 'RO' | 'Set' | (string & {})
+	valKind?: 'Spec' | 'Conf' | 'RO' | 'Set'
 }
 
 export type AttributesDAS = {
@@ -965,7 +941,7 @@ export type AttributesDAS = {
 		| 'IPAddress'
 		| (string & {})
 	valImport?: string
-	valKind?: 'Spec' | 'Conf' | 'RO' | 'Set' | (string & {})
+	valKind?: 'Spec' | 'Conf' | 'RO' | 'Set'
 }
 
 export type AttributesDAType = {
@@ -1280,8 +1256,8 @@ export type AttributesEqSubFunction = {
 
 export type AttributesExtCtrl = {
 	apRef?: string
-	checkInterlock?: 'true' | 'false' | 'conserve' | (string & {})
-	checkSynchrocheck?: 'true' | 'false' | 'conserve' | (string & {})
+	checkInterlock?: 'true' | 'false' | 'conserve'
+	checkSynchrocheck?: 'true' | 'false' | 'conserve'
 	desc?: string
 	doName?: string
 	iedName?: string
@@ -1950,9 +1926,9 @@ export type AttributesExtRef = {
 		| 'ZTCF'
 		| 'ZTCR'
 		| (string & {})
-	pServT?: 'Poll' | 'Report' | 'GOOSE' | 'SMV' | (string & {})
+	pServT?: 'Poll' | 'Report' | 'GOOSE' | 'SMV'
 	prefix?: string
-	serviceType?: 'Poll' | 'Report' | 'GOOSE' | 'SMV' | (string & {})
+	serviceType?: 'Poll' | 'Report' | 'GOOSE' | 'SMV'
 	srcCBName?: string
 	srcCBUuid?: string
 	srcLDInst?: string
@@ -2349,7 +2325,7 @@ export type AttributesFunctionRef = {
 }
 
 export type AttributesFunctionRole = {
-	cardinality?: '0..1' | '1..1' | '0..n' | '1..n' | (string & {})
+	cardinality?: '0..1' | '1..1' | '0..n' | '1..n'
 	desc?: string
 	max?: string
 	name: string
@@ -2404,7 +2380,7 @@ export type AttributesFunctionalVariantGroup = {
 export type AttributesFunctionalVariantRef = {
 	functionalVariant?: string
 	functionalVariantUuid?: string
-	update?: 'add' | 'remove' | (string & {})
+	update?: 'add' | 'remove'
 }
 
 export type AttributesGOOSE = {
@@ -2442,9 +2418,9 @@ export type AttributesGSEControl = {
 	desc?: string
 	fixedOffs?: string
 	name: string
-	securityEnable?: 'None' | 'Signature' | 'SignatureAndEncryption' | (string & {})
+	securityEnable?: 'None' | 'Signature' | 'SignatureAndEncryption'
 	templateUuid?: string
-	type?: 'GSSE' | 'GOOSE' | (string & {})
+	type?: 'GSSE' | 'GOOSE'
 	uuid?: string
 }
 
@@ -2531,10 +2507,10 @@ export type AttributesGSEDir_tTimeSyncProt = {
 }
 
 export type AttributesGSESettings = {
-	appID?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
-	cbName?: 'Conf' | 'Fix' | (string & {})
-	datSet?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
-	dataLabel?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
+	appID?: 'Dyn' | 'Conf' | 'Fix'
+	cbName?: 'Conf' | 'Fix'
+	datSet?: 'Dyn' | 'Conf' | 'Fix'
+	dataLabel?: 'Dyn' | 'Conf' | 'Fix'
 	kdaParticipant?: string
 }
 
@@ -2583,7 +2559,7 @@ export type AttributesGSSE_tGOOSEcapabilities = {
 
 export type AttributesGSSE_tSMVsc = {
 	'xsi:type': 'tSMVsc'
-	delivery?: 'unicast' | 'multicast' | 'both' | (string & {})
+	delivery?: 'unicast' | 'multicast' | 'both'
 	deliveryConf?: string
 	max: string
 	rSV?: string
@@ -2601,7 +2577,7 @@ export type AttributesGSSE_tSMVsc = {
 export type AttributesGSSE_tServiceConfReportControl = {
 	'xsi:type': 'tServiceConfReportControl'
 	bufConf?: string
-	bufMode?: 'unbuffered' | 'buffered' | 'both' | (string & {})
+	bufMode?: 'unbuffered' | 'buffered' | 'both'
 	max: string
 	maxBuf?: string
 	fixedOffs?: undefined
@@ -3023,7 +2999,7 @@ export type AttributesHeader = {
 	baseUuid?: string
 	fileType?: 'ICD' | 'IID' | 'CID' | 'SSD' | 'SCD' | 'SED' | (string & {})
 	id: string
-	nameStructure?: 'IEDName' | (string & {})
+	nameStructure?: 'IEDName'
 	revision?: string
 	toolID?: string
 	uuid: string
@@ -3044,7 +3020,7 @@ export type AttributesHitem = {
 export type AttributesIED = {
 	configVersion?: string
 	desc?: string
-	engRight?: 'full' | 'fix' | 'dataflow' | (string & {})
+	engRight?: 'full' | 'fix' | 'dataflow'
 	manufacturer?: string
 	name: string
 	originalSclRelease?: string
@@ -3483,167 +3459,7 @@ export type AttributesLN = {
 export type AttributesLN0 = {
 	desc?: string
 	inst: string
-	lnClass:
-		| 'LLN0'
-		| 'LPHD'
-		| 'LCCH'
-		| 'LGOS'
-		| 'LSVS'
-		| 'LTIM'
-		| 'LTMS'
-		| 'LTRK'
-		| 'ANCR'
-		| 'ARCO'
-		| 'ARIS'
-		| 'ATCC'
-		| 'AVCO'
-		| 'CALH'
-		| 'CCGR'
-		| 'CILO'
-		| 'CPOW'
-		| 'CSWI'
-		| 'CSYN'
-		| 'FCNT'
-		| 'FCSD'
-		| 'FFIL'
-		| 'FLIM'
-		| 'FPID'
-		| 'FRMP'
-		| 'FSPT'
-		| 'FXOT'
-		| 'FXUT'
-		| 'GAPC'
-		| 'GGIO'
-		| 'GLOG'
-		| 'GSAL'
-		| 'IARC'
-		| 'IHMI'
-		| 'ISAF'
-		| 'ITCI'
-		| 'ITMI'
-		| 'ITPC'
-		| 'KFAN'
-		| 'KFIL'
-		| 'KPMP'
-		| 'KTNK'
-		| 'KVLV'
-		| 'MDIF'
-		| 'MENV'
-		| 'MFLK'
-		| 'MHAI'
-		| 'MHAN'
-		| 'MHYD'
-		| 'MMDC'
-		| 'MMET'
-		| 'MMTN'
-		| 'MMTR'
-		| 'MMXN'
-		| 'MMXU'
-		| 'MSQI'
-		| 'MSTA'
-		| 'PDIF'
-		| 'PDIR'
-		| 'PDIS'
-		| 'PDOP'
-		| 'PDUP'
-		| 'PFRC'
-		| 'PHAR'
-		| 'PHIZ'
-		| 'PIOC'
-		| 'PMRI'
-		| 'PMSS'
-		| 'POPF'
-		| 'PPAM'
-		| 'PRTR'
-		| 'PSCH'
-		| 'PSDE'
-		| 'PTEF'
-		| 'PTHF'
-		| 'PTOC'
-		| 'PTOF'
-		| 'PTOV'
-		| 'PTRC'
-		| 'PTTR'
-		| 'PTUC'
-		| 'PTUF'
-		| 'PTUV'
-		| 'PUPF'
-		| 'PVOC'
-		| 'PVPH'
-		| 'PZSU'
-		| 'QFVR'
-		| 'QITR'
-		| 'QIUB'
-		| 'QVTR'
-		| 'QVUB'
-		| 'QVVR'
-		| 'RADR'
-		| 'RBDR'
-		| 'RBRF'
-		| 'RDIR'
-		| 'RDRE'
-		| 'RDRS'
-		| 'RFLO'
-		| 'RMXU'
-		| 'RPSB'
-		| 'RREC'
-		| 'RSYN'
-		| 'SARC'
-		| 'SCBR'
-		| 'SIMG'
-		| 'SIML'
-		| 'SLTC'
-		| 'SOPM'
-		| 'SPDC'
-		| 'SPTR'
-		| 'SSWI'
-		| 'STMP'
-		| 'SVBR'
-		| 'TANG'
-		| 'TAXD'
-		| 'TCTR'
-		| 'TDST'
-		| 'TFLW'
-		| 'TFRQ'
-		| 'TGSN'
-		| 'THUM'
-		| 'TLVL'
-		| 'TMGF'
-		| 'TMVM'
-		| 'TPOS'
-		| 'TPRS'
-		| 'TRTN'
-		| 'TSND'
-		| 'TTMP'
-		| 'TTNS'
-		| 'TVBR'
-		| 'TVTR'
-		| 'TWPH'
-		| 'XCBR'
-		| 'XSWI'
-		| 'YEFN'
-		| 'YLTC'
-		| 'YPSH'
-		| 'YPTR'
-		| 'ZAXN'
-		| 'ZBAT'
-		| 'ZBSH'
-		| 'ZCAB'
-		| 'ZCAP'
-		| 'ZCON'
-		| 'ZGEN'
-		| 'ZGIL'
-		| 'ZLIN'
-		| 'ZMOT'
-		| 'ZREA'
-		| 'ZRES'
-		| 'ZRRC'
-		| 'ZSAR'
-		| 'ZSCR'
-		| 'ZSMC'
-		| 'ZTCF'
-		| 'ZTCR'
-		| (string & {})
+	lnClass: 'LLN0'
 	lnType: string
 	templateUuid?: string
 	uuid?: string
@@ -4567,37 +4383,15 @@ export type AttributesLogParametersRef = {
 }
 
 export type AttributesLogSettings = {
-	cbName?: 'Conf' | 'Fix' | (string & {})
-	datSet?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
-	intgPd?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
-	logEna?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
-	trgOps?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
+	cbName?: 'Conf' | 'Fix'
+	datSet?: 'Dyn' | 'Conf' | 'Fix'
+	intgPd?: 'Dyn' | 'Conf' | 'Fix'
+	logEna?: 'Dyn' | 'Conf' | 'Fix'
+	trgOps?: 'Dyn' | 'Conf' | 'Fix'
 }
 
 export type AttributesMaxTime = {
-	multiplier?:
-		| ''
-		| 'm'
-		| 'k'
-		| 'M'
-		| 'mu'
-		| 'y'
-		| 'z'
-		| 'a'
-		| 'f'
-		| 'p'
-		| 'n'
-		| 'c'
-		| 'd'
-		| 'da'
-		| 'h'
-		| 'G'
-		| 'T'
-		| 'P'
-		| 'E'
-		| 'Z'
-		| 'Y'
-		| (string & {})
+	multiplier?: 'm'
 	unit?: 's'
 }
 
@@ -4619,29 +4413,7 @@ export type AttributesMinRequestedSCDFile = {
 export type AttributesMinRequestedSCDFiles = {}
 
 export type AttributesMinTime = {
-	multiplier?:
-		| ''
-		| 'm'
-		| 'k'
-		| 'M'
-		| 'mu'
-		| 'y'
-		| 'z'
-		| 'a'
-		| 'f'
-		| 'p'
-		| 'n'
-		| 'c'
-		| 'd'
-		| 'da'
-		| 'h'
-		| 'G'
-		| 'T'
-		| 'P'
-		| 'E'
-		| 'Z'
-		| 'Y'
-		| (string & {})
+	multiplier?: 'm'
 	unit?: 's'
 }
 
@@ -4860,1017 +4632,147 @@ export type AttributesP_Own = {
 
 export type AttributesP_tP_APPID = {
 	'xsi:type': 'tP_APPID'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'APPID'
 }
 
 export type AttributesP_TP_C37118IPPort = {
 	'xsi:type': 'tP_C37-118-IP-Port'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'C37-118-IP-Port'
 }
 
 export type AttributesP_tP_DNSName = {
 	'xsi:type': 'tP_DNSName'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'DNSName'
 }
 
 export type AttributesP_tP_IP = {
 	'xsi:type': 'tP_IP'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IP'
 }
 
 export type AttributesP_TP_IPClassOfTraffic = {
 	'xsi:type': 'tP_IP-ClassOfTraffic'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IP-ClassOfTraffic'
 }
 
 export type AttributesP_TP_IPGATEWAY = {
 	'xsi:type': 'tP_IP-GATEWAY'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IP-GATEWAY'
 }
 
 export type AttributesP_TP_IPIGMPv3Src = {
 	'xsi:type': 'tP_IP-IGMPv3Src'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IP-IGMPv3Src'
 }
 
 export type AttributesP_TP_IPSUBNET = {
 	'xsi:type': 'tP_IP-SUBNET'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IP-SUBNET'
 }
 
 export type AttributesP_tP_IPv6 = {
 	'xsi:type': 'tP_IPv6'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IPv6'
 }
 
 export type AttributesP_TP_IPv6GATEWAY = {
 	'xsi:type': 'tP_IPv6-GATEWAY'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IPv6-GATEWAY'
 }
 
 export type AttributesP_TP_IPv6IGMPv3Src = {
 	'xsi:type': 'tP_IPv6-IGMPv3Src'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IPv6-IGMPv3Src'
 }
 
 export type AttributesP_TP_IPv6SUBNET = {
 	'xsi:type': 'tP_IPv6-SUBNET'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IPv6-SUBNET'
 }
 
 export type AttributesP_tP_IPv6ClassOfTraffic = {
 	'xsi:type': 'tP_IPv6ClassOfTraffic'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IPv6ClassOfTraffic'
 }
 
 export type AttributesP_tP_IPv6FlowLabel = {
 	'xsi:type': 'tP_IPv6FlowLabel'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IPv6FlowLabel'
 }
 
 export type AttributesP_TP_MACAddress = {
 	'xsi:type': 'tP_MAC-Address'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'MAC-Address'
 }
 
 export type AttributesP_TP_MMSPort = {
 	'xsi:type': 'tP_MMS-Port'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'MMS-Port'
 }
 
 export type AttributesP_TP_OSIAEInvoke = {
 	'xsi:type': 'tP_OSI-AE-Invoke'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-AE-Invoke'
 }
 
 export type AttributesP_TP_OSIAEQualifier = {
 	'xsi:type': 'tP_OSI-AE-Qualifier'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-AE-Qualifier'
 }
 
 export type AttributesP_TP_OSIAPInvoke = {
 	'xsi:type': 'tP_OSI-AP-Invoke'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-AP-Invoke'
 }
 
 export type AttributesP_TP_OSIAPTitle = {
 	'xsi:type': 'tP_OSI-AP-Title'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-AP-Title'
 }
 
 export type AttributesP_TP_OSINSAP = {
 	'xsi:type': 'tP_OSI-NSAP'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-NSAP'
 }
 
 export type AttributesP_TP_OSIPSEL = {
 	'xsi:type': 'tP_OSI-PSEL'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-PSEL'
 }
 
 export type AttributesP_TP_OSISSEL = {
 	'xsi:type': 'tP_OSI-SSEL'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-SSEL'
 }
 
 export type AttributesP_TP_OSITSEL = {
 	'xsi:type': 'tP_OSI-TSEL'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-TSEL'
 }
 
 export type AttributesP_TP_SNTPPort = {
 	'xsi:type': 'tP_SNTP-Port'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'SNTP-Port'
 }
 
 export type AttributesP_TP_TCPPort = {
 	'xsi:type': 'tP_TCP-Port'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IP-TCP-PORT'
 }
 
 export type AttributesP_TP_UDPPort = {
 	'xsi:type': 'tP_UDP-Port'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IP-UDP-PORT'
 }
 
 export type AttributesP_TP_VLANID = {
 	'xsi:type': 'tP_VLAN-ID'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'VLAN-ID'
 }
 
 export type AttributesP_TP_VLANPRIORITY = {
 	'xsi:type': 'tP_VLAN-PRIORITY'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'VLAN-PRIORITY'
 }
 
 export type AttributesPInAddress =
@@ -5942,1017 +4844,147 @@ export type AttributesPInAddress_Own = {
 
 export type AttributesPInAddress_tP_APPID = {
 	'xsi:type': 'tP_APPID'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'APPID'
 }
 
 export type AttributesPInAddress_TP_C37118IPPort = {
 	'xsi:type': 'tP_C37-118-IP-Port'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'C37-118-IP-Port'
 }
 
 export type AttributesPInAddress_tP_DNSName = {
 	'xsi:type': 'tP_DNSName'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'DNSName'
 }
 
 export type AttributesPInAddress_tP_IP = {
 	'xsi:type': 'tP_IP'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IP'
 }
 
 export type AttributesPInAddress_TP_IPClassOfTraffic = {
 	'xsi:type': 'tP_IP-ClassOfTraffic'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IP-ClassOfTraffic'
 }
 
 export type AttributesPInAddress_TP_IPGATEWAY = {
 	'xsi:type': 'tP_IP-GATEWAY'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IP-GATEWAY'
 }
 
 export type AttributesPInAddress_TP_IPIGMPv3Src = {
 	'xsi:type': 'tP_IP-IGMPv3Src'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IP-IGMPv3Src'
 }
 
 export type AttributesPInAddress_TP_IPSUBNET = {
 	'xsi:type': 'tP_IP-SUBNET'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IP-SUBNET'
 }
 
 export type AttributesPInAddress_tP_IPv6 = {
 	'xsi:type': 'tP_IPv6'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IPv6'
 }
 
 export type AttributesPInAddress_TP_IPv6GATEWAY = {
 	'xsi:type': 'tP_IPv6-GATEWAY'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IPv6-GATEWAY'
 }
 
 export type AttributesPInAddress_TP_IPv6IGMPv3Src = {
 	'xsi:type': 'tP_IPv6-IGMPv3Src'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IPv6-IGMPv3Src'
 }
 
 export type AttributesPInAddress_TP_IPv6SUBNET = {
 	'xsi:type': 'tP_IPv6-SUBNET'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IPv6-SUBNET'
 }
 
 export type AttributesPInAddress_tP_IPv6ClassOfTraffic = {
 	'xsi:type': 'tP_IPv6ClassOfTraffic'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IPv6ClassOfTraffic'
 }
 
 export type AttributesPInAddress_tP_IPv6FlowLabel = {
 	'xsi:type': 'tP_IPv6FlowLabel'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IPv6FlowLabel'
 }
 
 export type AttributesPInAddress_TP_MACAddress = {
 	'xsi:type': 'tP_MAC-Address'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'MAC-Address'
 }
 
 export type AttributesPInAddress_TP_MMSPort = {
 	'xsi:type': 'tP_MMS-Port'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'MMS-Port'
 }
 
 export type AttributesPInAddress_TP_OSIAEInvoke = {
 	'xsi:type': 'tP_OSI-AE-Invoke'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-AE-Invoke'
 }
 
 export type AttributesPInAddress_TP_OSIAEQualifier = {
 	'xsi:type': 'tP_OSI-AE-Qualifier'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-AE-Qualifier'
 }
 
 export type AttributesPInAddress_TP_OSIAPInvoke = {
 	'xsi:type': 'tP_OSI-AP-Invoke'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-AP-Invoke'
 }
 
 export type AttributesPInAddress_TP_OSIAPTitle = {
 	'xsi:type': 'tP_OSI-AP-Title'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-AP-Title'
 }
 
 export type AttributesPInAddress_TP_OSINSAP = {
 	'xsi:type': 'tP_OSI-NSAP'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-NSAP'
 }
 
 export type AttributesPInAddress_TP_OSIPSEL = {
 	'xsi:type': 'tP_OSI-PSEL'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-PSEL'
 }
 
 export type AttributesPInAddress_TP_OSISSEL = {
 	'xsi:type': 'tP_OSI-SSEL'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-SSEL'
 }
 
 export type AttributesPInAddress_TP_OSITSEL = {
 	'xsi:type': 'tP_OSI-TSEL'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'OSI-TSEL'
 }
 
 export type AttributesPInAddress_TP_SNTPPort = {
 	'xsi:type': 'tP_SNTP-Port'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'SNTP-Port'
 }
 
 export type AttributesPInAddress_TP_TCPPort = {
 	'xsi:type': 'tP_TCP-Port'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IP-TCP-PORT'
 }
 
 export type AttributesPInAddress_TP_UDPPort = {
 	'xsi:type': 'tP_UDP-Port'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'IP-UDP-PORT'
 }
 
 export type AttributesPInAddress_TP_VLANID = {
 	'xsi:type': 'tP_VLAN-ID'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'VLAN-ID'
 }
 
 export type AttributesPInAddress_TP_VLANPRIORITY = {
 	'xsi:type': 'tP_VLAN-PRIORITY'
-	type:
-		| 'IP'
-		| 'IP-SUBNET'
-		| 'IP-GATEWAY'
-		| 'OSI-NSAP'
-		| 'OSI-TSEL'
-		| 'OSI-SSEL'
-		| 'OSI-PSEL'
-		| 'OSI-AP-Title'
-		| 'OSI-AP-Invoke'
-		| 'OSI-AE-Qualifier'
-		| 'OSI-AE-Invoke'
-		| 'MAC-Address'
-		| 'APPID'
-		| 'VLAN-PRIORITY'
-		| 'VLAN-ID'
-		| 'SNTP-Port'
-		| 'MMS-Port'
-		| 'DNSName'
-		| 'IPv6FlowLabel'
-		| 'IPv6ClassOfTraffic'
-		| 'C37-118-IP-Port'
-		| 'IP-UDP-PORT'
-		| 'IP-TCP-PORT'
-		| 'IPv6'
-		| 'IPv6-SUBNET'
-		| 'IPv6-GATEWAY'
-		| 'IPv6-IGMPv3Src'
-		| 'IP-IGMPv3Src'
-		| 'IP-ClassOfTraffic'
-		| (string & {})
+	type: 'VLAN-PRIORITY'
 }
 
 export type AttributesPInPhysConn = {
@@ -6989,7 +5021,7 @@ export type AttributesPowerTransformer = {
 	desc?: string
 	name: string
 	templateUuid?: string
-	type: 'PTR' | (string & {})
+	type: 'PTR'
 	uuid?: string
 	virtual?: string
 }
@@ -7016,7 +5048,7 @@ export type AttributesProcessEcho = {
 }
 
 export type AttributesProcessResource = {
-	cardinality?: '0..1' | '1..1' | '0..n' | '1..n' | (string & {})
+	cardinality?: '0..1' | '1..1' | '0..n' | '1..n'
 	desc?: string
 	max?: string
 	name: string
@@ -7174,15 +5206,15 @@ export type AttributesReportParametersRef = {
 }
 
 export type AttributesReportSettings = {
-	bufTime?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
-	cbName?: 'Conf' | 'Fix' | (string & {})
-	datSet?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
-	intgPd?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
-	optFields?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
+	bufTime?: 'Dyn' | 'Conf' | 'Fix'
+	cbName?: 'Conf' | 'Fix'
+	datSet?: 'Dyn' | 'Conf' | 'Fix'
+	intgPd?: 'Dyn' | 'Conf' | 'Fix'
+	optFields?: 'Dyn' | 'Conf' | 'Fix'
 	owner?: string
 	resvTms?: string
-	rptID?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
-	trgOps?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
+	rptID?: 'Dyn' | 'Conf' | 'Fix'
+	trgOps?: 'Dyn' | 'Conf' | 'Fix'
 }
 
 export type AttributesResource = {
@@ -7288,7 +5320,7 @@ export type AttributesSMVParameters = {
 	multicast?: string
 	nofASDU?: string
 	securityEnabled?: string
-	smpMod?: 'SmpPerPeriod' | 'SmpPerSec' | 'SecPerSmp' | (string & {})
+	smpMod?: 'SmpPerPeriod' | 'SmpPerSec' | 'SecPerSmp'
 	smpRate?: string
 	smvId?: string
 }
@@ -7308,20 +5340,20 @@ export type AttributesSMVSecurity = {
 }
 
 export type AttributesSMVSettings = {
-	cbName?: 'Conf' | 'Fix' | (string & {})
-	datSet?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
+	cbName?: 'Conf' | 'Fix'
+	datSet?: 'Dyn' | 'Conf' | 'Fix'
 	kdaParticipant?: string
-	nofASDU?: 'Conf' | 'Fix' | (string & {})
-	optFields?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
+	nofASDU?: 'Conf' | 'Fix'
+	optFields?: 'Dyn' | 'Conf' | 'Fix'
 	pdcTimeStamp?: string
 	samplesPerSec?: string
-	smpRate?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
-	svID?: 'Dyn' | 'Conf' | 'Fix' | (string & {})
+	smpRate?: 'Dyn' | 'Conf' | 'Fix'
+	svID?: 'Dyn' | 'Conf' | 'Fix'
 	synchSrcId?: string
 }
 
 export type AttributesSMVsc = {
-	delivery?: 'unicast' | 'multicast' | 'both' | (string & {})
+	delivery?: 'unicast' | 'multicast' | 'both'
 	deliveryConf?: string
 	max: string
 	rSV?: string
@@ -7340,8 +5372,8 @@ export type AttributesSampledValueControl = {
 	multicast?: string
 	name: string
 	nofASDU: string
-	securityEnable?: 'None' | 'Signature' | 'SignatureAndEncryption' | (string & {})
-	smpMod?: 'SmpPerPeriod' | 'SmpPerSec' | 'SecPerSmp' | (string & {})
+	securityEnable?: 'None' | 'Signature' | 'SignatureAndEncryption'
+	smpMod?: 'SmpPerPeriod' | 'SmpPerSec' | 'SecPerSmp'
 	smpRate: string
 	smvID: string
 	templateUuid?: string
@@ -7385,7 +5417,7 @@ export type AttributesSclFileReference_tMinRequestedSCDFile = {
 export type AttributesSclFileReference_EIEC618506100TCheckoutID = {
 	'xsi:type': 'eIEC61850-6-100:tCheckoutID'
 	desc?: string
-	engRight?: 'full' | 'fix' | 'dataflow' | (string & {})
+	engRight?: 'full' | 'fix' | 'dataflow'
 	fileName?: string
 	fileType: 'SED' | 'SCC' | (string & {})
 	fileUuid?: string
@@ -7560,7 +5592,7 @@ export type AttributesSourceRef = {
 	pLN?: string
 	resourceName?: string
 	resourceUuid?: string
-	service?: 'Poll' | 'Report' | 'GOOSE' | 'SMV' | 'Wired' | 'Internal' | (string & {})
+	service?: 'Poll' | 'Report' | 'GOOSE' | 'SMV' | 'Wired' | 'Internal'
 	source?: string
 	sourceDaName?: string
 	sourceDoName?: string
@@ -7579,7 +5611,7 @@ export type AttributesSubCategory = {
 
 export type AttributesSubCheckoutID = {
 	desc?: string
-	engRight?: 'full' | 'fix' | 'dataflow' | (string & {})
+	engRight?: 'full' | 'fix' | 'dataflow'
 	fileName?: string
 	fileType: 'SED' | 'SCC' | (string & {})
 	fileUuid?: string
@@ -7592,7 +5624,7 @@ export type AttributesSubCheckoutID = {
 export type AttributesSubEquipment = {
 	desc?: string
 	name: string
-	phase?: 'A' | 'B' | 'C' | 'N' | 'all' | 'none' | 'AB' | 'BC' | 'CA' | (string & {})
+	phase?: 'A' | 'B' | 'C' | 'N' | 'all' | 'none' | 'AB' | 'BC' | 'CA'
 	templateUuid?: string
 	uuid?: string
 	virtual?: string
@@ -7634,7 +5666,7 @@ export type AttributesSubscriberLNode = {
 	pLN?: string
 	resourceName?: string
 	resourceUuid?: string
-	service?: 'Poll' | 'Report' | 'GOOSE' | 'SMV' | 'Wired' | 'Internal' | (string & {})
+	service?: 'Poll' | 'Report' | 'GOOSE' | 'SMV' | 'Wired' | 'Internal'
 }
 
 export type AttributesSubstation = {
@@ -7768,7 +5800,7 @@ export type AttributesTransformerWinding = {
 	desc?: string
 	name: string
 	templateUuid?: string
-	type: 'PTW' | (string & {})
+	type: 'PTW'
 	uuid?: string
 	virtual?: string
 }
@@ -7840,7 +5872,6 @@ export type AttributesVoltage = {
 		| 'E'
 		| 'Z'
 		| 'Y'
-		| (string & {})
 	unit: 'V'
 }
 

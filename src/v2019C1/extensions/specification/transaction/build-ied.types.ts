@@ -1,3 +1,4 @@
+import type { ValueKind } from '../build/value-kind.types'
 import type { IedRebuildReport } from '../query/plan-rebuild.types'
 import type {
 	BUILD_OPEN_POINTS,
@@ -109,7 +110,7 @@ export type OpenValueUsed = {
 	value: string
 }
 
-/** Why a specified value is not written. */
+/** Why a specified value is not written as specified: left out whole, or in one attribute. */
 export type ValueLeftOutReason = (typeof VALUE_LEFT_OUT_REASONS)[number]
 
 /** Where a value sits below its logical node: the DOI, the SDIs down from it, the DAI. */
@@ -125,10 +126,12 @@ export type IedValuePlan = {
 	das: Scl.Ref<'DAS'>
 	path: ValuePath
 	vals: { value: string; sGroup?: string }[]
-	valKind?: string
+	valKind?: ValueKind
 	valImport?: string
 	/** The DAI already there with other values: its values are replaced. */
 	existing?: Scl.Ref<'DAI'>
+	/** The specification's `valKind` was refused: the DAI already there keeps the one it holds. */
+	keepsValKind?: true
 }
 
 export type ValueLeftOut = { das: Scl.Ref<'DAS'>; reason: ValueLeftOutReason }

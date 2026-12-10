@@ -195,16 +195,19 @@ const { plan, created } = await tx.specification.buildIed({
 
 `buildIed` also writes the values the logical nodes specify, in the same transaction, after their logical nodes.
 
-- **What is copied** — every DAS holding at least one `Val`: its `Val`s (with `sGroup`), `valKind` and `valImport`
-  become those of the DAI at the same place below the built logical node (DOS → DOI, SDS → SDI, by `name` and `ix`).
+- **What is copied** — every DAS holding at least one `Val`: its `Val`s (with `sGroup`), `valKind` (one of `Spec`, `Conf`, `RO`, `Set`, copied in that spelling when
+  the DAS pads it with blanks) and `valImport` become those of the DAI at the same place below the built logical node (DOS → DOI, SDS → SDI, by `name` and `ix`).
   The values of an LLN0 LNode land on the logical device's LN0. A DAS without `Val`, and the mapping attributes
   (`mappedDoName`, `mappedDaName`, `mappedLnUuid`), are never written.
 - **Left out, not refused** — a value whose data the logical node's type does not hold (`path-not-in-type`), or whose
   functional constraint (the `fc` of the first data attribute on its path) is in `excludeFunctionalConstraints`
-  (`functional-constraint`), is listed in `plan.valuesLeftOut`; the build goes on.
+  (`functional-constraint`), is listed in `plan.valuesLeftOut`; the build goes on. A `valKind` that is none of the four values is left out of the
+  value alone: it is written without it and listed (`value-kind-invalid`); the value is "not written as specified",
+  whole (the first two reasons) or in one attribute (this one). A DAI written without a `valKind` takes the one of its
+  data attribute in the type (`Set` when the type gives none).
 - **Built again** — a value the logical node already holds as specified is not planned; one it holds otherwise is
   planned with `existing` (its DAI): its `Val`s are replaced, and a `valKind` or `valImport` the specification no
-  longer gives is cleared. A DAI whose DAS no longer holds a `Val` is left as it is.
+  longer gives is cleared. A specified `valKind` that is none of the four values is not copied and does not clear: the DAI keeps the `valKind` it holds (the value is still replaced and listed as `value-kind-invalid`). A DAI whose DAS no longer holds a `Val` is left as it is.
 - **Paths** — a value sits on a leaf: a path ending on a sub data object or a structured attribute, array data
   without its index, or an index on data that is no array is `path-not-in-type`. A type whose id several types of
   the document carry is not read, so its values are `path-not-in-type` too.
@@ -215,11 +218,12 @@ type IedValuePlan = {
 	das: Scl.Ref<'DAS'>
 	path: { doi: string; sdi: { name: string; ix?: string }[]; dai: { name: string; ix?: string } }
 	vals: { value: string; sGroup?: string }[]
-	valKind?: string
+	valKind?: 'Spec' | 'Conf' | 'RO' | 'Set'
 	valImport?: string
 	existing?: Scl.Ref<'DAI'>
+	keepsValKind?: true // the specification's valKind was refused: the DAI already there keeps its own
 }
-// IedBuildPlan gains: values: IedValuePlan[]; valuesLeftOut: { das: Scl.Ref<'DAS'>; reason: 'path-not-in-type' | 'functional-constraint' }[]
+// IedBuildPlan gains: values: IedValuePlan[]; valuesLeftOut: { das: Scl.Ref<'DAS'>; reason: 'path-not-in-type' | 'functional-constraint' | 'value-kind-invalid' }[]
 ```
 
 ### `stageIsd`
