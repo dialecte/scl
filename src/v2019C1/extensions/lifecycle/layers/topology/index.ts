@@ -23,7 +23,6 @@ export { resolveFrameLandings } from './frame-landings'
 export { reconcileTopologyFrame } from './reconcile-topology-frame'
 export type { FrameReconciliation } from './reconcile-topology-frame.types'
 export {
-	hasScopeInstance,
 	primariesUnderScope,
 	resolveTopologyReconcilables,
 	resolveUnitPlacement,
@@ -39,7 +38,9 @@ export {
 	describeHeldPlacement,
 	describePlacementMappings,
 } from './describe-placement-mappings'
-export { findFrameInstances } from './find-frame-instances'
+export { findFrameInstances, keepFramesInScope } from './find-frame-instances'
+export { resolveSsdEvidence } from './resolve-ssd-evidence'
+export type { ResolveSsdEvidenceParams, SsdEvidence } from './resolve-ssd-evidence.types'
 export {
 	resolveInstanceLevels,
 	leaveOutOfFrame,

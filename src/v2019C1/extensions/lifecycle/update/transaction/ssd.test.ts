@@ -1,7 +1,9 @@
+// dialecte-allow test-file-long: the file was over the limit before this change, which only rewrites one call
 import { ssd as updateSsd } from './ssd'
 
 import { describe } from 'vitest'
 
+import { scopeWithin, ssdScopeOf } from '@/v2019C1/extensions/lifecycle/instance'
 import { ssd as instantiateSsd } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
 import { ALL_XMLNS_NAMESPACES, CUSTOM_RECORD_ID_ATTRIBUTE, runSclTestCases } from '@/v2019C1/test'
 
@@ -422,7 +424,7 @@ describe('update.ssd - targetInstance scopes the update to one bay instance', ()
 				scopeRef: tScope,
 				targetParent: tVlA,
 				scenario: 'template',
-				targetInstance,
+				templateScope: ssdScopeOf({ scope: scopeWithin({ roots: [targetInstance] }) }),
 			})
 		})
 

@@ -1,5 +1,6 @@
 import type { InstanceLevels } from './resolve-instance-levels.types'
 import type { Config, Scl } from '@/v2019C1/config'
+import type { ScopeCache, TemplateScope } from '@/v2019C1/extensions/lifecycle/instance'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
 import type { AnyTrackedRecord } from '@dialecte/core'
@@ -15,10 +16,13 @@ export type ResolvePrimaryParentsParams = {
 	instanceLevelsList: readonly InstanceLevels[]
 	matchKey: MatchKey
 	/**
-	 * The instances the operation is scoped to (those one IED's specification holds): the primary is held when one of
-	 * them is an instance of it, another placement's instance telling nothing. Absent: any instance in the project.
+	 * The instances the operation reaches: the primary is held when one of them, in the scope, is an instance of it,
+	 * another placement's instance or one outside the scope telling nothing. A primary not held is gained, as seen from
+	 * the scope, and a scope that is not whole places it in the frames in the scope only, nowhere else. Absent: whole.
 	 */
-	primaryTargets?: readonly Scl.Ref<Scl.ElementsOf>[]
+	scope?: TemplateScope
+	/** The run's membership memo, made with the scope. */
+	scopeCache?: ScopeCache
 	/**
 	 * The one instance of the unit (the level it sits on) a primary the template gained is placed in, when the operation
 	 * names one (an IED's specification on several bays). Absent: one placement per instance.

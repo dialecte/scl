@@ -1,0 +1,17 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1" dev:db-id="project">
+	<Header id="project" uuid="d1000000-0000-4000-8000-000000000002" version="1" revision="A" dev:db-id="project-header"/>
+	<Substation name="S1" dev:db-id="substation">
+		<VoltageLevel name="V1" dev:db-id="voltage-level">
+			<Bay name="B1" uuid="b1000000-0000-4000-8000-000000000011" dev:db-id="bay-a-without-instance">
+				<Function name="Own" desc="before" uuid="f1000000-0000-4000-8000-000000000011" dev:db-id="function-without-lineage-bay-a">
+					<SubFunction name="Trip" desc="before" uuid="f1000000-0000-4000-8000-000000000012" dev:db-id="subfunction-in-function-without-lineage"/>
+				</Function>
+			</Bay>
+			<Bay name="B2" uuid="b1000000-0000-4000-8000-000000000012" dev:db-id="bay-b">
+				<Function name="Prot" desc="before" uuid="f1000000-0000-4000-8000-000000000013" templateUuid="f0000000-0000-4000-8000-000000000001" dev:db-id="function-instance-bay-b">
+					<SubFunction name="Trip" desc="before" uuid="f1000000-0000-4000-8000-000000000014" templateUuid="f0000000-0000-4000-8000-000000000002" dev:db-id="subfunction-in-function-bay-b"/>
+				</Function>
+			</Bay>
+		</VoltageLevel>
+	</Substation>
+</SCL>

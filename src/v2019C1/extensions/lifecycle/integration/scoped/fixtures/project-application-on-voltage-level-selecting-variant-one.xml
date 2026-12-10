@@ -1,0 +1,20 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1" dev:db-id="project">
+	<Header id="project" uuid="d1000000-0000-4000-8000-000000000053" version="1" revision="A" dev:db-id="project-header"/>
+	<Substation name="S1" dev:db-id="substation">
+		<VoltageLevel name="V1" dev:db-id="voltage-level">
+			<Private type="eIEC61850-6-100" dev:db-id="voltage-level-private">
+				<eIEC61850-6-100:Application name="Control" desc="before" type="DCS" uuid="a1000000-0000-4000-8000-000000000053" templateUuid="a0000000-0000-4000-8000-000000000001" dev:db-id="application-on-voltage-level">
+					<eIEC61850-6-100:FunctionRole name="ROOT" dev:db-id="application-role">
+						<eIEC61850-6-100:FunctionRoleContent dev:db-id="application-role-content">
+							<eIEC61850-6-100:FunctionRef function="S1/V1/B1/Prot" functionUuid="f1000000-0000-4000-8000-000000000055" dev:db-id="application-prot-ref"/>
+						</eIEC61850-6-100:FunctionRoleContent>
+					</eIEC61850-6-100:FunctionRole>
+					<eIEC61850-6-100:FunctionalVariant name="V1" uuid="c1000000-0000-4000-8000-000000000001" templateUuid="c0000000-0000-4000-8000-000000000001" dev:db-id="application-variant-one"/>
+				</eIEC61850-6-100:Application>
+			</Private>
+			<Bay name="B1" uuid="b1000000-0000-4000-8000-000000000053" dev:db-id="bay-a">
+				<Function name="Prot" desc="before" uuid="f1000000-0000-4000-8000-000000000055" templateUuid="f0000000-0000-4000-8000-000000000001" dev:db-id="prot-in-bay-a"/>
+			</Bay>
+		</VoltageLevel>
+	</Substation>
+</SCL>

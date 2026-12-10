@@ -1,0 +1,10 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1" dev:db-id="template">
+	<Header id="ssd-bay-file" uuid="d0000000-0000-4000-8000-000000000011" version="1" revision="B" dev:db-id="template-header"/>
+	<Substation name="TEMPLATE" dev:db-id="template-substation">
+		<VoltageLevel name="TEMPLATE" dev:db-id="template-voltage-level">
+			<Bay name="TEMPLATE" desc="revised" uuid="b0000000-0000-4000-8000-000000000001" dev:db-id="template-bay">
+				<Function name="Prot" desc="revised" uuid="f0000000-0000-4000-8000-000000000001" dev:db-id="template-prot"/>
+			</Bay>
+		</VoltageLevel>
+	</Substation>
+</SCL>

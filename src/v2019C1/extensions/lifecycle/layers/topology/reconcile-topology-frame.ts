@@ -1,4 +1,4 @@
-import { findFrameInstances } from './find-frame-instances'
+import { findFrameInstances, keepFramesInScope } from './find-frame-instances'
 import {
 	resolveInstanceLevels,
 	leaveOutOfFrame,
@@ -21,7 +21,6 @@ import {
 	reportInstanceById,
 } from '@/v2019C1/extensions/lifecycle/engine/decide'
 import { reconcile } from '@/v2019C1/extensions/lifecycle/engine/reconcile'
-import { scopeToTargetInstance } from '@/v2019C1/extensions/lifecycle/instance'
 
 import type {
 	FrameBeforeRemovalsParams,
@@ -35,7 +34,7 @@ import type { DecisionMap, DiffReport } from '@/v2019C1/extensions/lifecycle/eng
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type { InstanceAdditions } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references.types'
-import type { TargetInstances } from '@/v2019C1/extensions/lifecycle/instance'
+import type { ScopeCache, TemplateScope } from '@/v2019C1/extensions/lifecycle/instance'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
@@ -73,8 +72,10 @@ export async function reconcileTopologyFrame(
 		placeholderLineages?: PlaceholderLineages
 		report?: DiffReport
 		decisions?: DecisionMap
-		/** Multi-instance anchor: reconcile only the frame instance that IS the target (or under it). */
-		targetInstance?: TargetInstances
+		/** Reconcile only the frame instances in the scope: one above it is out (C1). Absent: every one. */
+		frameScope?: TemplateScope
+		/** The run's membership memo, made with the scope. */
+		scopeCache?: ScopeCache
 		/** The consumer's choices, among them where a level the template gained lands per instance. */
 		decisionMappings?: DecisionMappings
 		/** The template's elements the scope leaves out (record ids): never matched to what the project holds, nor written. */
@@ -87,7 +88,7 @@ export async function reconcileTopologyFrame(
 	},
 ): Promise<FrameReconciliation> {
 	const { sourceQuery, scopeRef, matchKey, identityMode, bumpsCollisions, report } = params
-	const { decisions, targetInstance } = params
+	const { decisions } = params
 
 	const frameInstances = await findFrameInstances(tx, {
 		sourceQuery,
@@ -95,10 +96,13 @@ export async function reconcileTopologyFrame(
 		matchKey,
 		leftOut: params.leftOut,
 	})
-	const instances = await scopeToTargetInstance(tx, {
-		instances: frameInstances.map((frameInstance) => frameInstance.instance),
-		targetInstance,
-	})
+	const instances = (
+		await keepFramesInScope(tx, {
+			frames: frameInstances,
+			scope: params.frameScope ?? { kind: 'whole' },
+			scopeCache: params.scopeCache ?? new Map(),
+		})
+	).map((frameInstance) => frameInstance.instance)
 
 	// what was added to each frame instance: its references are repointed by the caller once the
 	// fn/app cascade has placed everything they can point at

@@ -1,11 +1,20 @@
 import { toRef } from '@dialecte/core/helpers'
 
-import { findInstancesByTemplateUuid } from '@/v2019C1/extensions/lifecycle/instance'
+import {
+	findInstancesByTemplateUuid,
+	isInScope,
+	scopeWithin,
+} from '@/v2019C1/extensions/lifecycle/instance'
 import { findMappingPolicy } from '@/v2019C1/extensions/lifecycle/mapping'
 import { isTopologyLevel, readAttribute } from '@/v2019C1/helpers'
 
-import type { FindFrameInstancesParams, FrameInstance } from './find-frame-instances.types'
+import type {
+	FindFrameInstancesParams,
+	FrameInstance,
+	KeepFramesInScopeParams,
+} from './find-frame-instances.types'
 import type { Scl } from '@/v2019C1/config'
+import type { ScopeCache } from '@/v2019C1/extensions/lifecycle/instance'
 import type { MappingReader } from '@/v2019C1/extensions/lifecycle/mapping/mapping.types'
 import type { AnyTrackedRecord, AnyTreeRecord } from '@dialecte/core'
 
@@ -32,9 +41,11 @@ export async function findFrameInstances(
 		sourceUuid,
 		matchKey,
 	})
+	// one membership memo for the run: each ancestor is read once
+	const cache: ScopeCache = new Map()
 	const created: AnyTrackedRecord[] = []
 	for (const instance of everyCreated) {
-		if (await isWithin(reader, { level: instance, within })) created.push(instance)
+		if (await isWithin(reader, { level: instance, within, cache })) created.push(instance)
 	}
 	const frameInstances: FrameInstance[] = created.map((instance) => ({
 		instance,
@@ -63,7 +74,7 @@ export async function findFrameInstances(
 			// a level created from another level of the unit is that level's instance: what it holds may have moved
 			const lineage = readAttribute({ record: level, name: matchKey, defaults: 'none' })
 			if (lineage && lineage !== sourceUuid && params.unitLineages?.has(lineage)) continue
-			if (!(await isWithin(reader, { level, within }))) continue
+			if (!(await isWithin(reader, { level, within, cache }))) continue
 			knownIds.add(level.id)
 			frameInstances.push({ instance: level, projectOwned: true })
 		}
@@ -71,17 +82,37 @@ export async function findFrameInstances(
 	return frameInstances
 }
 
-/** Whether a level sits below `within` — any level does when no scope is given. */
+/** Whether a level sits below `within` (or is it): any level does when no scope is given. */
 async function isWithin(
 	reader: MappingReader,
-	params: { level: AnyTrackedRecord; within: FindFrameInstancesParams['within'] },
+	params: {
+		level: AnyTrackedRecord
+		within: FindFrameInstancesParams['within']
+		cache: ScopeCache
+	},
 ): Promise<boolean> {
-	const { level, within } = params
+	const { level, within, cache } = params
 	if (!within) return true
+	return isInScope(reader, {
+		scope: scopeWithin({ roots: [within] }),
+		record: level,
+		cache,
+	})
+}
 
-	const levelRef = toRef(level) as Scl.Ref<Scl.ElementsOf>
-	const ancestors = await reader.findAncestors(levelRef, { stopAtTagName: 'Substation' })
-	return ancestors.some((ancestor) => ancestor.id === within.id)
+/** The frame instances the scope reaches: a frame above the scope's roots is out of it (C1). */
+export async function keepFramesInScope(
+	reader: MappingReader,
+	params: KeepFramesInScopeParams,
+): Promise<FrameInstance[]> {
+	const { frames, scope, scopeCache } = params
+	if (scope.kind === 'whole') return [...frames]
+	const kept: FrameInstance[] = []
+	for (const frame of frames) {
+		const record = frame.instance
+		if (await isInScope(reader, { scope, record, cache: scopeCache })) kept.push(frame)
+	}
+	return kept
 }
 
 /**

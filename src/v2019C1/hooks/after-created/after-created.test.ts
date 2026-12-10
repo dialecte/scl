@@ -235,18 +235,20 @@ describe('afterCreated', () => {
 	// Operations inspected directly rather than committing to DB.
 
 	describe('direct hook call — parent is Private', () => {
-		const buildLnodeInputs = (parentId: string | null): Core.AnyRawRecord => ({
-			id: '0-0-0-0-1',
-			tagName: 'LNodeInputs',
-			namespace: v2019C1,
-			attributes: [{ name: 'desc', value: 'inputs' }],
-			value: '',
-			children: [],
-			parent: parentId ? { id: parentId, tagName: 'Private' as const } : null,
-		})
+		function buildLnodeInputs(parentId: string): Core.AnyRawRecord {
+			return {
+				id: '0-0-0-0-1',
+				tagName: 'LNodeInputs',
+				namespace: v2019C1,
+				attributes: [{ name: 'desc', value: 'inputs' }],
+				value: '',
+				children: [],
+				parent: { id: parentId, tagName: 'Private' as const },
+			}
+		}
 
 		type TestCase = {
-			childParentId: string | null
+			childParentId: string
 			expected: {
 				operationCount: number
 				operations: Array<{
@@ -257,28 +259,6 @@ describe('afterCreated', () => {
 		}
 
 		const testCases: Record<string, TestCase> = {
-			'child has no parent → staged under Private, 2 operations': {
-				childParentId: null,
-				expected: {
-					operationCount: 2,
-					operations: [
-						{
-							status: 'updated',
-							newRecord: {
-								tagName: 'LNodeInputs',
-								parent: { tagName: 'Private', id: 'priv1' },
-							},
-						},
-						{
-							status: 'updated',
-							newRecord: {
-								tagName: 'Private',
-								children: expect.arrayContaining([{ tagName: 'LNodeInputs', id: '0-0-0-0-1' }]),
-							},
-						},
-					],
-				},
-			},
 			'child parent already set to Private → no operations staged (cloning scenario)': {
 				childParentId: 'priv1',
 				expected: { operationCount: 0, operations: [] },

@@ -22,6 +22,7 @@ import { resolvePlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engin
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { assertTakeOversOffered } from '@/v2019C1/extensions/lifecycle/engine/value-ownership'
 import { compareFileIdentity } from '@/v2019C1/extensions/lifecycle/file-identity'
+import { resolveEntryScope, ssdScopeOf } from '@/v2019C1/extensions/lifecycle/instance'
 import { markChangeOwnership } from '@/v2019C1/extensions/lifecycle/layers/ied/change-ownership'
 import { assertInputProposalsOffered } from '@/v2019C1/extensions/lifecycle/layers/ied/input-proposals'
 import { listOtherIedImpacts } from '@/v2019C1/extensions/lifecycle/layers/ied/other-ied-impacts'
@@ -263,32 +264,67 @@ async function reportVerb(
 	const resolvePlacement =
 		scenarioPolicy({ scenario: target.scenario }).placement === 'template-levels'
 	switch (target.verb) {
-		case 'fsd':
+		case 'fsd': {
+			// resolved, and refused, before the verb reads anything further
+			const entry = await resolveEntryScope(query, {
+				verb: 'fsd',
+				sourceQuery: target.sourceQuery,
+				ref: target.ref,
+				anchor: target.anchor,
+				targetInstance: target.targetInstance,
+				scenario: target.scenario,
+				operation: 'report',
+			})
 			return reportFsd(query, {
 				...shared,
 				functionRef: target.ref,
 				targetParent: target.anchor,
-				targetInstance: target.targetInstance,
+				...entry,
 				resolvePlacement,
 			})
-		case 'ssd':
+		}
+		case 'ssd': {
+			// resolved, and refused, before the verb reads anything further
+			const entry = await resolveEntryScope(query, {
+				verb: 'ssd',
+				sourceQuery: target.sourceQuery,
+				ref: target.ref,
+				anchor: target.anchor,
+				targetInstance: target.targetInstance,
+				scenario: target.scenario,
+				operation: 'report',
+			})
 			return reportSsd(query, {
 				...shared,
 				scopeRef: target.ref,
 				targetParent: target.anchor,
-				targetInstance: target.targetInstance,
+				templateScope: ssdScopeOf({ scope: entry.scope }),
+				scopeCache: entry.scopeCache,
+				evidence: entry.evidence,
 				carriesIeds: true,
 				collisions: target.collisions,
 			})
-		case 'asd':
+		}
+		case 'asd': {
+			// resolved, and refused, before the verb reads anything further
+			const entry = await resolveEntryScope(query, {
+				verb: 'asd',
+				sourceQuery: target.sourceQuery,
+				ref: target.ref,
+				anchor: target.anchor,
+				targetInstance: target.targetInstance,
+				scenario: target.scenario,
+				operation: 'report',
+			})
 			return reportAsd(query, {
 				...shared,
 				applicationRef: target.ref,
-				targetInstance: target.targetInstance,
+				...entry,
 				anchor: target.anchor,
 				resolvePlacement,
 				sharedFunctions: target.resolution?.sharedFunctions,
 			})
+		}
 		case 'ied':
 			if (params.copySource) {
 				return reportIedCopy(query, {

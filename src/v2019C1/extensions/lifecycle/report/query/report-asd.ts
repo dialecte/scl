@@ -18,9 +18,8 @@ import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/remova
 import { describeStandingChoice } from '@/v2019C1/extensions/lifecycle/engine/standing'
 import {
 	collectForeignScopes,
-	findByOwnUuid,
-	findInstancesByTemplateUuid,
-	scopeToTargetInstance,
+	findComposedFunctionsInScope,
+	resolveAsdInstances,
 } from '@/v2019C1/extensions/lifecycle/instance'
 import { findComposedFunctionRefs } from '@/v2019C1/extensions/lifecycle/instance'
 import { resolveTargetStructure } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/resolve-target-structure'
@@ -33,6 +32,7 @@ import {
 	resolveApplicationScope,
 	resolveComposedFunctions,
 	resolveRoleSatellites,
+	resolveScopedSelections,
 	sharedSelection,
 	withoutHeldSatellites,
 } from '@/v2019C1/extensions/lifecycle/layers/application'
@@ -70,7 +70,7 @@ import type {
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type { StandingPlacement } from '@/v2019C1/extensions/lifecycle/engine/standing'
-import type { TargetInstances } from '@/v2019C1/extensions/lifecycle/instance'
+import type { ScopeCache, TemplateScope } from '@/v2019C1/extensions/lifecycle/instance'
 import type { VariantSelection } from '@/v2019C1/extensions/lifecycle/layers/application'
 import type { PlacementLevel, TemplateLevel } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import type {
@@ -105,7 +105,10 @@ export async function reportAsd(
 		scenario?: LifecycleScenario
 		/** Placed afresh by a larger operation: a new instance whatever the project holds. */
 		placesFresh?: boolean
-		targetInstance?: TargetInstances
+		/** The instances the report reaches, resolved once by its entry. Absent = every instance. */
+		scope?: TemplateScope
+		/** The run's membership memo, made with the scope. */
+		scopeCache?: ScopeCache
 		/** The consumer's choices for the shared elements the application refers to. */
 		decisionMappings?: DecisionMappings
 		/** The project element the application is placed under. */
@@ -144,7 +147,7 @@ export async function reportAsd(
 		standaloneFunctions?: readonly Scl.Ref<'Function'>[]
 	},
 ): Promise<DiffReport> {
-	const { sourceQuery, applicationRef, scenario, targetInstance, decisionMappings } = params
+	const { sourceQuery, applicationRef, scenario, decisionMappings } = params
 
 	const { uuid: sourceUuid } = await sourceQuery.getAttributes(applicationRef)
 	const policy = scenarioPolicy({ scenario, placesFresh: params.placesFresh })
@@ -152,30 +155,36 @@ export async function reportAsd(
 	const removalBase =
 		params.removalBase ??
 		(await resolveRemovalBase({ policy, sourceQuery, target: query, within: applicationRef }))
-	// a new instance is placed whatever the project holds: no existing one is matched
-	const matchedApplications = policy.matchesInstances
-		? await findInstancesByTemplateUuid(query, { tagName: 'Application', sourceUuid, matchKey })
-		: []
-	const applicationInstances = await scopeToTargetInstance(query, {
-		instances: matchedApplications,
-		targetInstance,
+	// the instances the scope reaches, as the update reads them; a miss reads here as a first placement: the entry refused it
+	const scope = params.scope ?? { kind: 'whole' as const }
+	const scopeCache = params.scopeCache ?? new Map<string, boolean>()
+	const found = await resolveAsdInstances(query, {
+		sourceQuery,
+		applicationRef,
+		scope,
+		scopeCache,
+		sourceUuid,
+		policy,
+		matchKey,
 	})
-
-	// placed keeping the file's uuids: an application of the project already carrying its uuid is its instance,
-	// wherever it sits — reported as the update of that instance, as the update reconciles it, even outside
-	// `targetInstance`: a uuid names one element of a file, a second is never placed beside it
-	if (applicationInstances.length === 0 && policy.placementIdentity === 'keep') {
-		const owned = await findByOwnUuid(query, { tagNames: ['Application'], uuid: sourceUuid })
-		if (owned.length > 0) {
-			return reportAsd(query, { ...params, placesFresh: false, targetInstance: undefined })
-		}
+	// an application of the project carrying the application's own uuid is reported where it sits, even outside the
+	// scope, as the update reconciles it: a uuid names one element of a file, a second is never placed beside it
+	if (found.kind === 'kept') {
+		return reportAsd(query, {
+			...params,
+			placesFresh: false,
+			scope: undefined,
+			scopeCache: undefined,
+		})
 	}
+	const matched = found.kind === 'matched' ? found : { applications: [], readOnly: [] }
+	const applicationInstances = matched.applications
 
 	// a first placement: where the application and its functions land is where the consumer
 	// started, or — started above a level one of them was made for — the levels their template says
 	// the template's levels, read once for every instance and function this report lists
 	const templateLevels = await readTemplateLevels(sourceQuery)
-	const firstPlacement = applicationInstances.length === 0
+	const firstPlacement = found.kind !== 'matched'
 	const composedFunctionRefs = firstPlacement
 		? await findComposedFunctionRefs(sourceQuery, applicationRef)
 		: []
@@ -282,11 +291,38 @@ export async function reportAsd(
 	} else {
 		// an element the instances share (a role) holds one reference per instance: each instance
 		// is compared with its own
-		const foreignScopes = await collectForeignScopes(query, { instances: matchedApplications })
+		const foreignScopes = await collectForeignScopes(query, {
+			instances: [...matched.applications, ...matched.readOnly],
+		})
 		// the template read once for the selections of its instances
 		const template = await readVariantTemplate(sourceQuery, { applicationRef, namesFollow })
+		// the selections of the variants, and, under a level, the gained functions that level does not reach
+		const readSelections = new Map<string, VariantSelection>()
+		for (const instance of [...applicationInstances, ...matched.readOnly]) {
+			const read = await readVariantSelection(query, { template, instance, matchKey })
+			readSelections.set(instance.id, read)
+		}
+		// an application outside the scope is read by its own selection when a function it composes is reconciled
+		for (const instance of matched.readOnly) {
+			selections.set(instance.id, readSelections.get(instance.id) ?? NO_VARIANT_SELECTION)
+		}
+		const scopedSelections = await resolveScopedSelections(query, {
+			sourceQuery,
+			applicationRef,
+			applicationInstances,
+			readOnlyInstances: matched.readOnly,
+			selections: readSelections,
+			anchor: params.anchor,
+			matchKey,
+			decisionMappings,
+			scope,
+			scopeCache,
+		})
 		for (const instance of applicationInstances) {
-			const selection = await readVariantSelection(query, { template, instance, matchKey })
+			const { selection, referencesNotPlaced } = scopedSelections.get(instance.id) ?? {
+				selection: NO_VARIANT_SELECTION,
+				referencesNotPlaced: [],
+			}
 			selections.set(instance.id, selection)
 			const { instanceDiff } = await reportApplicationInstance(query, {
 				templateLevels,
@@ -312,7 +348,8 @@ export async function reportAsd(
 			})
 			if (selection.variantsNotSelected.length > 0)
 				reportInstance.variantsNotSelected = selection.variantsNotSelected
-			reportInstances.push(reportInstance)
+			// the functions the scope does not reach are neither placed nor referenced: told of
+			reportInstances.push(withReferencesNotPlaced({ told: reportInstance, referencesNotPlaced }))
 		}
 	}
 
@@ -323,8 +360,10 @@ export async function reportAsd(
 		sourceQuery,
 		applicationRef,
 		applicationInstances,
+		readOnlyInstances: matched.readOnly,
 		policy,
-		targetInstance,
+		scope,
+		scopeCache,
 		decisionMappings,
 		anchor,
 		removalBase,
@@ -660,7 +699,11 @@ async function reportComposedFunctions(
 		applicationInstances: readonly AnyTrackedRecord[]
 		/** The application's policy: the functions it composes are reported under it. */
 		policy: ScenarioPolicy
-		targetInstance?: TargetInstances
+		/** The instances the report reaches: the functions a scope does not reach are not reconciled. */
+		scope: TemplateScope
+		scopeCache: ScopeCache
+		/** The instances of the application outside the scope, read for the functions they own and take. */
+		readOnlyInstances: readonly AnyTrackedRecord[]
 		decisionMappings?: DecisionMappings
 		anchor?: Scl.Ref<Scl.ElementsOf>
 		/** What the whole report already listed and named. */
@@ -688,7 +731,7 @@ async function reportComposedFunctions(
 	const { matchKey } = policy
 
 	const reportInstances: ReportInstance[] = []
-	if (applicationInstances.length === 0) {
+	if (applicationInstances.length === 0 && params.readOnlyInstances.length === 0) {
 		// a function stood on is listed as the mapping it is; the others are placed — one another application of the
 		// placement composes too once, with the first
 		const composed = await findComposedFunctionRefs(sourceQuery, applicationRef)
@@ -710,7 +753,7 @@ async function reportComposedFunctions(
 	const composedFunctions = await resolveComposedFunctions(query, {
 		sourceQuery,
 		applicationRef,
-		applicationInstances,
+		applicationInstances: [...applicationInstances, ...params.readOnlyInstances],
 		anchor,
 		matchKey,
 		decisionMappings: params.decisionMappings,
@@ -755,11 +798,27 @@ async function reportComposedFunctions(
 				placements.push({ placedFor: instance.id, reportInstance })
 			}
 		}
+		// an application outside the scope is read, never written: what it owns and takes is reconciled where it lies in the
+		// scope, by its own selection. Under an application target the others only claim their functions.
+		for (const instance of params.scope.kind === 'within' ? params.readOnlyInstances : []) {
+			const standing = standings.get(instance.id)
+			const selection = params.selections.get(instance.id)
+			if (standing?.kind === 'owned')
+				for (const owned of standing.elements) {
+					reconciled.set(owned.id, owned)
+					standOn({ standers, functionId: owned.id, selection })
+				}
+			if (standing?.kind === 'taken') {
+				reconciled.set(standing.element.id, standing.element)
+				standOn({ standers, functionId: standing.element.id, selection })
+			}
+		}
 		for (const unowned of unclaimed) reconciled.set(unowned.id, unowned)
 
-		const scoped = await scopeToTargetInstance(query, {
-			instances: [...reconciled.values()],
-			targetInstance: params.targetInstance,
+		const scoped = await findComposedFunctionsInScope(query, {
+			scope: params.scope,
+			scopeCache: params.scopeCache,
+			records: [...reconciled.values()],
 		})
 		for (const functionInstance of scoped) {
 			const reportInstance = await reportComposedFunction(query, {

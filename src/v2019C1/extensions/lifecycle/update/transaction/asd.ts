@@ -33,19 +33,19 @@ import {
 import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references'
 import {
 	collectForeignScopes,
-	findByOwnUuid,
 	findComposedFunctionRefs,
-	findInstancesByTemplateUuid,
-	scopeToTargetInstance,
+	resolveAsdInstances,
 } from '@/v2019C1/extensions/lifecycle/instance'
 import { resolveTargetStructure } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
 import { placeApplication } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/asd'
 import {
 	findDroppedComposedFunctions,
+	NO_VARIANT_SELECTION,
 	readVariantSelection,
 	readVariantTemplate,
 	resolveApplicationSatellites,
 	resolveApplicationScope,
+	resolveScopedSelections,
 } from '@/v2019C1/extensions/lifecycle/layers/application'
 import { landLevels, readTemplateLevels } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import { readLinkedSections } from '@/v2019C1/extensions/lifecycle/linked-sections/read'
@@ -56,7 +56,7 @@ import {
 } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 import { writeProvenance } from '@/v2019C1/extensions/reference/transaction'
 
-import type { UpdateAsdParams, WrittenApplications } from './asd.types'
+import type { ReconcileAsdParams, WrittenApplications } from './asd.types'
 import type { ApplicationInstance } from './cascade-composed-functions.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type {
@@ -97,7 +97,7 @@ import type * as Core from '@dialecte/core'
  */
 export async function asd(
 	tx: Core.Transaction<Config>,
-	params: UpdateAsdParams,
+	params: ReconcileAsdParams,
 ): Promise<WrittenApplications> {
 	const {
 		sourceQuery,
@@ -107,7 +107,6 @@ export async function asd(
 		report,
 		decisions,
 		keepNameTypesFrom,
-		targetInstance,
 	} = params
 
 	const { uuid: sourceUuid } = await sourceQuery.getAttributes(applicationRef)
@@ -123,23 +122,33 @@ export async function asd(
 			target: tx,
 			within: params.applicationRef,
 		}))
-	// a new instance is placed whatever the project holds: no existing one is matched
-	const matched = policy.matchesInstances
-		? await findInstancesByTemplateUuid(tx, { tagName: 'Application', sourceUuid, matchKey })
-		: []
-	const instances = await scopeToTargetInstance(tx, { instances: matched, targetInstance })
-
-	// placed keeping the file's uuids: an application of the project already carrying its uuid is its instance,
-	// wherever it sits — reconciled as the update of that instance, even outside `targetInstance`: a uuid names one
-	// element of a file, a second is never placed beside it
-	if (instances.length === 0 && policy.placementIdentity === 'keep') {
-		const owned = await findByOwnUuid(tx, { tagNames: ['Application'], uuid: sourceUuid })
-		if (owned.length > 0) {
-			return asd(tx, { ...params, placesFresh: false, targetInstance: undefined, removalBase })
-		}
+	// the instances the scope reaches, as the report read them; a miss reads here as a first placement: the entry refused it
+	const templateScope = params.scope ?? { kind: 'whole' as const }
+	const scopeCache = params.scopeCache ?? new Map<string, boolean>()
+	const found = await resolveAsdInstances(tx, {
+		sourceQuery,
+		applicationRef,
+		scope: templateScope,
+		scopeCache,
+		sourceUuid,
+		policy,
+		matchKey,
+	})
+	// an application of the project carrying the application's own uuid is reconciled where it sits, even outside the
+	// scope: a uuid names one element of a file, a second is never placed beside it
+	if (found.kind === 'kept') {
+		return asd(tx, {
+			...params,
+			placesFresh: false,
+			scope: undefined,
+			scopeCache: undefined,
+			removalBase,
+		})
 	}
+	const matched = found.kind === 'matched' ? found : { applications: [], readOnly: [] }
+	const instances = matched.applications
 
-	if (instances.length === 0) {
+	if (found.kind !== 'matched') {
 		// a first placement writes what the consumer did not leave out — decided by the groups of
 		// this place when the report lists the placement per place. The report made the application
 		// depend on the functions it composes: left out, the kept ones are placed without it.
@@ -192,7 +201,9 @@ export async function asd(
 	const applicationInstances: ApplicationInstance[] = []
 	// what belongs to the other instances of the application: an element the instances share (a
 	// role) holds one reference per instance, and each instance reconciles its own
-	const foreignScopes = await collectForeignScopes(tx, { instances: matched })
+	const foreignScopes = await collectForeignScopes(tx, {
+		instances: [...matched.applications, ...matched.readOnly],
+	})
 	// what this update already added for an earlier instance: that instance's too
 	const addedForEarlierInstances = new Set<string>()
 	// the functions the instances compose that the newer application no longer does — read before any reconcile
@@ -211,8 +222,32 @@ export async function asd(
 	const selections = new Map<string, VariantSelection>()
 	const template = await readVariantTemplate(sourceQuery, { applicationRef, namesFollow })
 
+	// the selections the report read: the variants each instance selected, and, under a level, the gained functions
+	// that level does not reach, left out with the references composing them
+	const readSelections = new Map<string, VariantSelection>()
+	for (const instance of [...instances, ...matched.readOnly]) {
+		const read = await readVariantSelection(tx, { template, instance, matchKey })
+		readSelections.set(instance.id, read)
+	}
+	const scopedSelections = await resolveScopedSelections(tx, {
+		sourceQuery,
+		applicationRef,
+		applicationInstances: instances,
+		readOnlyInstances: matched.readOnly,
+		selections: readSelections,
+		anchor: targetParent,
+		matchKey,
+		decisionMappings: params.decisionMappings,
+		scope: templateScope,
+		scopeCache,
+	})
+
 	// the template's levels, read once: where they land for each instance is read from it
 	const templateLevels = await readTemplateLevels(sourceQuery)
+	// an application outside the scope is read by its own selection when a function it composes is reconciled
+	for (const instance of matched.readOnly) {
+		selections.set(instance.id, readSelections.get(instance.id) ?? NO_VARIANT_SELECTION)
+	}
 	for (const instance of instances) {
 		// gate THIS instance by only its own groups (source ids are unique within one instance)
 		const instanceGroups = groupsForInstance(report, instance.id)
@@ -222,7 +257,7 @@ export async function asd(
 			: undefined
 
 		applicationInstances.push({ instance, accepted })
-		const selection = await readVariantSelection(tx, { template, instance, matchKey })
+		const selection = scopedSelections.get(instance.id)?.selection ?? NO_VARIANT_SELECTION
 		selections.set(instance.id, selection)
 		// what the application refers to outside it, but through what the selection leaves out
 		const satelliteRefs = await resolveApplicationSatellites(sourceQuery, {
@@ -366,7 +401,9 @@ export async function asd(
 		report,
 		decisions,
 		keepNameTypesFrom,
-		targetInstance,
+		scope: templateScope,
+		scopeCache,
+		readOnlyInstances: matched.readOnly,
 		redirectMappings: params.redirectMappings,
 		decisionMappings: params.decisionMappings,
 		selections,

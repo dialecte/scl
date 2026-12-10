@@ -11,13 +11,14 @@ import type {
 import type { DecisionMap, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
-import type { TargetInstances } from '@/v2019C1/extensions/lifecycle/instance'
+import type { ScopeCache, TemplateScope } from '@/v2019C1/extensions/lifecycle/instance'
+import type { ScopeContainerTag } from '@/v2019C1/extensions/lifecycle/instance/template-scope.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 import type * as Core from '@dialecte/core'
 
-/** What `tx.lifecycle.update.asd` takes. */
-export type UpdateAsdParams = {
+/** What the asd update reconciles from, once its entry resolved the scope. */
+export type ReconcileAsdParams = {
 	sourceQuery: Core.Query<Config>
 	applicationRef: Scl.Ref<'Application'>
 	targetParent: Scl.Ref<Scl.ElementsOf>
@@ -42,8 +43,10 @@ export type UpdateAsdParams = {
 	decisions?: DecisionMap
 	/** Type-dedup name authority, forwarded to `importTypes`. Default `'target'`. */
 	keepNameTypesFrom?: KeepNameTypesFrom
-	/** Multi-instance anchor: scope to ONE target instance (or its subtree). Absent = all. */
-	targetInstance?: TargetInstances
+	/** The instances the update reaches, resolved once by its entry. Absent = every instance. */
+	scope?: TemplateScope
+	/** The run's membership memo, made with the scope. */
+	scopeCache?: ScopeCache
 	/**
 	 * What the template's elements outside the primary stand for in the project, beyond what the update matches by
 	 * lineage: for the specification of an IED, the IED's logical nodes, so an LNode the update adds is bound to the
@@ -62,6 +65,12 @@ export type UpdateAsdParams = {
 	 * write. Default: `targetParent`.
 	 */
 	placedFor?: Scl.Ref<Scl.ElementsOf>
+}
+
+/** What `tx.lifecycle.update.asd` takes: the reconcile's own, with the one element the consumer started from. */
+export type UpdateAsdParams = Omit<ReconcileAsdParams, 'scope' | 'scopeCache'> & {
+	/** Scope to the instances under (a level) or being (an application) this element. Absent = all. */
+	targetInstance?: Scl.Ref<ScopeContainerTag | 'Application'>
 }
 
 /** The roots `tx.lifecycle.update.asd` or `.ssd` wrote, each saying how it was written. */

@@ -40,6 +40,39 @@ const vendorPayloadXml = /* xml */ `
 	</SCL>
 `
 
+/** A bay holding an empty SCL Private of the 6-100 type. */
+const sixHundredPrivateXml = /* xml */ `
+	<SCL ${ALL_XMLNS_NAMESPACES} ${id}="root">
+		<Substation ${id}="sub" name="S1">
+			<VoltageLevel ${id}="vl" name="V1">
+				<Bay ${id}="bay" name="B1">
+					<Private ${id}="scl-private" type="eIEC61850-6-100"/>
+				</Bay>
+			</VoltageLevel>
+		</Substation>
+	</SCL>
+`
+
+/** A bay holding an empty SCL Private of another type. */
+const otherPrivateXml = /* xml */ `
+	<SCL ${ALL_XMLNS_NAMESPACES} ${id}="root">
+		<Substation ${id}="sub" name="S1">
+			<VoltageLevel ${id}="vl" name="V1">
+				<Bay ${id}="bay" name="B1">
+					<Private ${id}="scl-private" type="ACME"/>
+				</Bay>
+			</VoltageLevel>
+		</Substation>
+	</SCL>
+`
+
+/** A 6-100 variable, as every row adds it. */
+const variableToAdd = {
+	tagName: 'Variable',
+	namespace: SCL_NAMESPACES.v2019C1,
+	attributes: { name: 'VX', value: '1' },
+} as never
+
 /** The namespace of each level above a record, nearest first, every stored level kept. */
 async function storedChain(params: {
 	query: Core.Query<Config>
@@ -81,31 +114,41 @@ describe('the Private wrapper hook - a 6-100 element goes into an SCL Private, n
 		expect(vendorPrivate?.children).toEqual([])
 	})
 
-	it('a variable added inside a vendor Private (another namespace) held by an SCL Private of another type → wrapped in a new SCL Private there, as anywhere else', async () => {
-		const { source } = await createSclTestProject({ sourceXml: vendorPayloadXml })
+	const refusals = {
+		'a variable added inside a vendor Private (another namespace) held by an SCL Private of another type → refused, nothing written':
+			{ sourceXml: vendorPayloadXml, parentId: 'vendor-payload' },
+		'a variable added to an SCL Private of another type → refused, nothing written': {
+			sourceXml: otherPrivateXml,
+			parentId: 'scl-private',
+		},
+	}
+
+	it.each(Object.entries(refusals))('%s', async (_, { sourceXml, parentId }) => {
+		const { source } = await createSclTestProject({ sourceXml })
+		await expect(
+			source.document.transaction(async function addVariable(tx) {
+				await tx.addChild({ tagName: 'Private', id: parentId } as Scl.Ref<'Private'>, variableToAdd)
+			}),
+		).rejects.toMatchObject({ cause: { key: 'INVALID_PARENT_CHILD' } })
+		const query = source.document.query as Core.Query<Config>
+		const variables = await query.getRecordsByTagName('Variable')
+		const parent = await query.getRecord({ tagName: 'Private', id: parentId })
+
+		expect(variables).toEqual([])
+		expect(parent?.children).toEqual([])
+	})
+
+	it('a variable added to a 6-100 SCL Private → added there', async () => {
+		const { source } = await createSclTestProject({ sourceXml: sixHundredPrivateXml })
 		await source.document.transaction(async function addVariable(tx) {
-			const variable = await tx.addChild(
-				{ tagName: 'Private', id: 'vendor-payload' } as Scl.Ref<'Private'>,
-				{
-					tagName: 'Variable',
-					namespace: SCL_NAMESPACES.v2019C1,
-					attributes: { name: 'VX', value: '1' },
-				} as never,
+			await tx.addChild(
+				{ tagName: 'Private', id: 'scl-private' } as Scl.Ref<'Private'>,
+				variableToAdd,
 			)
-			await tx.addChild(variable, {
-				tagName: 'VariableApplyTo',
-				namespace: SCL_NAMESPACES.v2019C1,
-				attributes: {},
-			} as never)
 		})
 		const query = source.document.query as Core.Query<Config>
 		const [variable] = await query.getRecordsByTagName('Variable')
-		const chain = await storedChain({ query, record: variable as Scl.Ref<Scl.ElementsOf> })
 
-		expect(chain.slice(0, 3)).toEqual([
-			`Private@${SCL_NAMESPACES.default.uri}`,
-			'Private@urn:vendor',
-			`Private@${SCL_NAMESPACES.default.uri}`,
-		])
+		expect(variable?.parent?.id).toBe('scl-private')
 	})
 })

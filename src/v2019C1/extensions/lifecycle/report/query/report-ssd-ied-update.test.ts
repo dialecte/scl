@@ -17,8 +17,12 @@ import { describe, expect } from 'vitest'
 import { runSclTestCases } from '@/v2019C1/test'
 
 import type { Scl } from '@/v2019C1/config'
+import type { LifecycleVerbTarget } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { ReportWarning } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { SclTest } from '@/v2019C1/test'
+
+/** What the `ssd` target takes as `targetInstance`, read from the contract. */
+type TargetInstance = NonNullable<Extract<LifecycleVerbTarget, { verb: 'ssd' }>['targetInstance']>
 
 const scopeRef = { tagName: 'Bay', id: 'source-bay' } as const satisfies Scl.Ref<'Bay'>
 const anchor = {
@@ -36,7 +40,7 @@ type CascadeWarning = {
 
 type IedUpdateCase = SclTest.BaseXmlTestCase & {
 	/** The project's bay instance the update is scoped to; every one when absent. */
-	targetInstance?: Scl.Ref<Scl.ElementsOf>
+	targetInstance?: TargetInstance
 	expected: {
 		/** The IED instances of the report: the copy updated, how it was found, what its groups add. */
 		iedInstances: { root: string; correlation: string | undefined; groups: string[] }[]

@@ -14,11 +14,12 @@ import {
 } from '@/v2019C1/extensions/lifecycle/engine/decide'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
+import { WHOLE_SSD_SCOPE } from '@/v2019C1/extensions/lifecycle/instance'
 import { ssd as instantiateSsd } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
 import { DEFAULT_SSD_FILE_TYPE } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/ssd.constants'
 import { inputBindingsOf } from '@/v2019C1/extensions/lifecycle/layers/ied/input-proposals'
 import {
-	hasScopeInstance,
+	resolveSsdEvidence,
 	resolveSsdScope,
 	resolveTopologyReconcilables,
 } from '@/v2019C1/extensions/lifecycle/layers/topology'
@@ -33,7 +34,7 @@ import type { WrittenApplications } from './asd.types'
 import type {
 	AcceptedCarriedIedsParams,
 	PlaceFirstTimeParams,
-	UpdateSsdParams,
+	ReconcileSsdParams,
 	WrittenSsd,
 } from './ssd.types'
 import type { Scl, Config } from '@/v2019C1/config'
@@ -64,7 +65,7 @@ import type * as Core from '@dialecte/core'
  */
 export async function ssd(
 	tx: Core.Transaction<Config>,
-	params: UpdateSsdParams,
+	params: ReconcileSsdParams,
 ): Promise<WrittenSsd> {
 	const { sourceQuery, scopeRef, scenario, report, decisions } = params
 
@@ -91,16 +92,24 @@ export async function ssd(
 			target: tx,
 			within: scope.root,
 		}))
-	const firstTime =
-		!policy.matchesInstances ||
-		!(await hasScopeInstance(tx, {
-			sourceQuery,
-			scopeRef: root,
-			applicationRefs,
-			standaloneFunctions,
-			matchKey,
-			leftOut: scope.leftOut,
-		}))
+	const templateScope = params.templateScope ?? WHOLE_SSD_SCOPE
+	const scopeCache = params.scopeCache ?? new Map<string, boolean>()
+	// the entry's evidence stands for a scoped target; otherwise it is read here
+	const evidence =
+		policy.matchesInstances &&
+		(params.evidence ??
+			(await resolveSsdEvidence(tx, {
+				sourceQuery,
+				scopeRef: root,
+				applicationRefs,
+				standaloneFunctions,
+				matchKey,
+				leftOut: scope.leftOut,
+				scope: templateScope,
+				scopeCache,
+				scopedMiss: policy.scopedMiss,
+			})))
+	const firstTime = !evidence || evidence.firstPlacement
 
 	if (firstTime) return placeFirstTime(tx, { ...params, scopeUnit })
 
@@ -108,10 +117,19 @@ export async function ssd(
 	// binds to its own copy as it now stands, so each instance is updated on its own
 	const copies =
 		(scenario ?? 'template') === 'template'
-			? await reconcileIedCopies(tx, { ...params, scope, policy, removalBase })
+			? await reconcileIedCopies(tx, {
+					...params,
+					templateScope,
+					scopeCache,
+					scope,
+					policy,
+					removalBase,
+				})
 			: undefined
 	const process = {
 		...params,
+		templateScope,
+		scopeCache,
 		scope,
 		reconcilables: { applications: applicationRefs, standaloneFunctions },
 		policy,

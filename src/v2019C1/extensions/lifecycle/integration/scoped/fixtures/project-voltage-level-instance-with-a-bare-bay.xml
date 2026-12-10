@@ -1,0 +1,11 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1" dev:db-id="project">
+	<Header id="project" uuid="d1000000-0000-4000-8000-000000000072" version="1" revision="A" dev:db-id="project-header"/>
+	<Substation name="S1" dev:db-id="substation">
+		<VoltageLevel name="V1" uuid="c1000000-0000-4000-8000-000000000073" templateUuid="c0000000-0000-4000-8000-000000000073" dev:db-id="voltage-level">
+			<Bay name="B1" uuid="b1000000-0000-4000-8000-000000000072" templateUuid="b0000000-0000-4000-8000-000000000072" dev:db-id="bay-a">
+				<Function name="Prot" desc="before" uuid="f1000000-0000-4000-8000-000000000072" templateUuid="f0000000-0000-4000-8000-000000000072" dev:db-id="prot-in-bay-a"/>
+			</Bay>
+			<Bay name="B3" uuid="b1000000-0000-4000-8000-000000000073" templateUuid="b0000000-0000-4000-8000-000000000073" dev:db-id="bay-c-without-primary"/>
+		</VoltageLevel>
+	</Substation>
+</SCL>

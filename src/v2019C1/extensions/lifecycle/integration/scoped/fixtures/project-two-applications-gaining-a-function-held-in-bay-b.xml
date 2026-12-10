@@ -1,0 +1,33 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1" dev:db-id="project">
+	<Header id="project" uuid="d1000000-0000-4000-8000-000000000054" version="1" revision="A" dev:db-id="project-header"/>
+	<Substation name="S1" dev:db-id="substation">
+		<VoltageLevel name="V1" dev:db-id="voltage-level">
+			<Private type="eIEC61850-6-100" dev:db-id="voltage-level-private">
+				<eIEC61850-6-100:Application name="ControlV" desc="before" type="DCS" uuid="a1000000-0000-4000-8000-000000000054" templateUuid="a0000000-0000-4000-8000-000000000001" dev:db-id="application-on-voltage-level">
+					<eIEC61850-6-100:FunctionRole name="ROOT" dev:db-id="application-v-role">
+						<eIEC61850-6-100:FunctionRoleContent dev:db-id="application-v-role-content">
+							<eIEC61850-6-100:FunctionRef function="S1/V1/B1/ProtV" functionUuid="f1000000-0000-4000-8000-000000000056" dev:db-id="application-v-prot-ref"/>
+							<eIEC61850-6-100:FunctionRef function="S1/V1/B2/Gain" functionUuid="f1000000-0000-4000-8000-000000000057" dev:db-id="application-v-gain-ref"/>
+						</eIEC61850-6-100:FunctionRoleContent>
+					</eIEC61850-6-100:FunctionRole>
+				</eIEC61850-6-100:Application>
+			</Private>
+			<Bay name="B1" uuid="b1000000-0000-4000-8000-000000000054" dev:db-id="bay-a">
+				<Private type="eIEC61850-6-100" dev:db-id="bay-a-private">
+					<eIEC61850-6-100:Application name="Control" desc="before" type="DCS" uuid="a1000000-0000-4000-8000-000000000055" templateUuid="a0000000-0000-4000-8000-000000000001" dev:db-id="application-in-bay-a">
+						<eIEC61850-6-100:FunctionRole name="ROOT" dev:db-id="application-a-role">
+							<eIEC61850-6-100:FunctionRoleContent dev:db-id="application-a-role-content">
+								<eIEC61850-6-100:FunctionRef function="S1/V1/B1/Prot" functionUuid="f1000000-0000-4000-8000-000000000058" dev:db-id="application-a-prot-ref"/>
+							</eIEC61850-6-100:FunctionRoleContent>
+						</eIEC61850-6-100:FunctionRole>
+					</eIEC61850-6-100:Application>
+				</Private>
+				<Function name="Prot" desc="before" uuid="f1000000-0000-4000-8000-000000000058" templateUuid="f0000000-0000-4000-8000-000000000001" dev:db-id="prot-of-application-a"/>
+				<Function name="ProtV" desc="before" uuid="f1000000-0000-4000-8000-000000000056" templateUuid="f0000000-0000-4000-8000-000000000001" dev:db-id="prot-of-application-v"/>
+			</Bay>
+			<Bay name="B2" uuid="b1000000-0000-4000-8000-000000000055" dev:db-id="bay-b">
+				<Function name="Gain" desc="before" uuid="f1000000-0000-4000-8000-000000000057" templateUuid="f0000000-0000-4000-8000-000000000003" dev:db-id="gain-of-application-v-in-bay-b"/>
+			</Bay>
+		</VoltageLevel>
+	</Substation>
+</SCL>

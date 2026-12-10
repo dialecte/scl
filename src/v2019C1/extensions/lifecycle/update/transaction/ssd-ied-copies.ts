@@ -3,11 +3,14 @@ import { updateProcessSection } from './process-section'
 
 import { toRef } from '@dialecte/core/helpers'
 
-import { scopeToTargetInstance } from '@/v2019C1/extensions/lifecycle/instance'
+import { scopeWithin } from '@/v2019C1/extensions/lifecycle/instance'
 import { DEFAULT_SSD_FILE_TYPE } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/ssd.constants'
 import { readInstanceRedirectsOfEach } from '@/v2019C1/extensions/lifecycle/layers/ied/instance-redirects'
 import { readSsdIedInstances } from '@/v2019C1/extensions/lifecycle/layers/ied/ssd-ied-instances'
-import { findFrameInstances } from '@/v2019C1/extensions/lifecycle/layers/topology'
+import {
+	findFrameInstances,
+	keepFramesInScope,
+} from '@/v2019C1/extensions/lifecycle/layers/topology'
 
 import type {
 	ReconcileIedCopiesParams,
@@ -39,11 +42,14 @@ export async function reconcileIedCopies(
 		matchKey,
 		leftOut: scope.leftOut,
 	})
-	const instances = await scopeToTargetInstance(tx, {
-		instances: frameInstances.map((frameInstance) => frameInstance.instance),
-		targetInstance: params.targetInstance,
+	const inScope = await keepFramesInScope(tx, {
+		frames: frameInstances,
+		scope: params.templateScope?.frames ?? { kind: 'whole' },
+		scopeCache: params.scopeCache ?? new Map(),
 	})
-	const frames = instances.map((instance) => toRef(instance) as Scl.Ref<Scl.ElementsOf>)
+	const frames = inScope.map(
+		(frameInstance) => toRef(frameInstance.instance) as Scl.Ref<Scl.ElementsOf>,
+	)
 	const copies = await readSsdIedInstances(tx, {
 		sourceQuery,
 		scopeRef: scope.root,
@@ -119,7 +125,11 @@ export async function updateEachInstance(
 	for (const frame of copies.frames) {
 		const updated = await updateProcessSection(tx, {
 			...process,
-			targetInstance: frame,
+			// the instance and what lies under it, no level above it (R7)
+			templateScope: {
+				frames: scopeWithin({ roots: [frame] }),
+				primaries: scopeWithin({ roots: [frame] }),
+			},
 			redirectMappings: copies.redirectsByFrame.get(frame.id ?? '') ?? [],
 		})
 		written.applications.push(...updated.applications)
