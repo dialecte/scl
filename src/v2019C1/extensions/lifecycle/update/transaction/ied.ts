@@ -22,6 +22,7 @@ import {
 	reportInstanceById,
 } from '@/v2019C1/extensions/lifecycle/engine/decide'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
+import { undecidedEditIds } from '@/v2019C1/extensions/lifecycle/engine/not-permitted'
 import { reconcile } from '@/v2019C1/extensions/lifecycle/engine/reconcile'
 import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference-retargets'
 import {
@@ -29,6 +30,7 @@ import {
 	specificationRemovalBase,
 } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references'
+import { readNotPermittedAtEntry } from '@/v2019C1/extensions/lifecycle/engine/value-ownership'
 import { ied as instantiateIed } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
 import { bindConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/bind-connections'
 import {
@@ -60,6 +62,7 @@ import type {
 	ConnectAccessPointsParams,
 	GiveWayParams,
 	ReconcileFileCommunicationParams,
+	AssertNoUndecidedParams,
 	ReconcileIedParams,
 	ReconcileIedTreeParams,
 	SettleRevisionParams,
@@ -69,7 +72,6 @@ import type { Config, Scl } from '@/v2019C1/config'
 import type { AppliedInstance } from '@/v2019C1/extensions/lifecycle/apply/apply.types'
 import type { DecisionGroup } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { ReconcileResult } from '@/v2019C1/extensions/lifecycle/engine/reconcile.types'
-import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -255,15 +257,20 @@ export async function reconcileIed(
 		sourceQuery,
 		sourceIedRef: params.iedRef,
 		instanceRef,
+		fileType: params.fileType,
 	})
-	// no decision to read: what the project changed and the newer version drops, or the project deleted and it changed,
-	// is never settled for the user
-	if (!params.decisions) assertNoUndecidedConflicts(removalBase)
+	const before = await tx.any.getTree(instanceRef)
+	// what the project changed and the newer version drops, or the project deleted and it changed, is never settled for
+	// the user; nor is an edit of the device's parts that waits for a take-over or a keep: refused before any write
+	await assertNoUndecidedConflicts(tx, {
+		removalBase,
+		instanceTree: before ?? undefined,
+		reconcileParams: params,
+	})
 	// one set of the guard's reads for the IED's update: its reconcile and the subscriptions it loses share it, read
 	// again once the update writes
 	const guard = createGuardReads(tx)
 	// the inputs of other IEDs subscribed to what the IED's data sets send, read before the update changes them
-	const before = await tx.any.getTree(instanceRef)
 	const subscriptions = before ? await readSubscriptionsTo(tx, { instance: before }) : []
 
 	// a logical node the system tool made gives way to the device file's of its key, before the walk adds it
@@ -356,6 +363,8 @@ async function reconcileIedTree(
 		namesFollow: policy.namesFollow,
 		placeholderLineages: params.placeholderLineages,
 		takeOver: params.takeOver,
+		notPermitted: params.notPermitted,
+		keep: params.keep,
 		supervision: params.supervision,
 		guard: params.guard,
 	})
@@ -433,13 +442,41 @@ function isIedGroup(group: DecisionGroup): boolean {
 }
 
 /**
- * Refuse an update with no decisions that has an element both sides touched: one the newer version drops that the project
- * changed inside, one the project deleted that the newer version changed. Nothing is written.
+ * Refuse, before anything is written, what the consumer has not decided: an edit of the device's parts that waits for
+ * `takeOver` or `keep` (`notPermitted: 'decide'`), and, given no decisions, an element both sides touched (one the newer
+ * version drops that the project changed inside, one the project deleted that the newer version changed). The edits are
+ * read as the diff and the reconcile read them: from the same inputs.
  */
-function assertNoUndecidedConflicts(removalBase: RemovalBase): void {
+async function assertNoUndecidedConflicts(
+	tx: Core.Transaction<Config>,
+	params: AssertNoUndecidedParams,
+): Promise<void> {
+	const { removalBase, instanceTree, reconcileParams } = params
 	if (removalBase.kind !== 'template-base' || !removalBase.pairing) return
-	const { removedButChanged, deletedButChanged } = removalBase.pairing
-	const elementIds = [...removedButChanged, ...deletedButChanged]
+	const { pairing } = removalBase
+	const edits = instanceTree
+		? await readNotPermittedAtEntry(reconcileParams.sourceQuery, {
+				sourceTree: pairing.theirsRoot,
+				instanceTree,
+				namesFollow: reconcileParams.policy.namesFollow,
+				notPermitted: reconcileParams.notPermitted,
+				keep: reconcileParams.keep,
+				takeOver: reconcileParams.takeOver,
+				basePairing: pairing,
+			})
+		: undefined
+	const undecided = edits ? undecidedEditIds(edits) : []
+	// a device part the project deleted is put back when the update applies the rule; it waits for a decision otherwise
+	const deviceOwned = edits?.deletions ?? new Set<string>()
+	const conflicts = reconcileParams.decisions
+		? []
+		: [
+				...pairing.removedButChanged,
+				...(reconcileParams.notPermitted === 'decide'
+					? [...new Set([...deviceOwned, ...pairing.deletedButChanged])]
+					: [...pairing.deletedButChanged].filter((id) => !deviceOwned.has(id))),
+			]
+	const elementIds = [...conflicts, ...undecided]
 	if (elementIds.length === 0) return
 	throwDialecteError(SCL_ERRORS.DECISION_REQUIRED, {
 		meta: { elementIds },

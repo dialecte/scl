@@ -20,6 +20,8 @@ describe('readDiffPolicy', () => {
 				boundLogicalNodeTypes: 'follow',
 				consumerManagedTags: new Set(),
 				takeOver: [],
+				notPermitted: 'apply',
+				keep: [],
 			},
 		},
 		'a resolution naming neither option → the same defaults': {
@@ -28,6 +30,8 @@ describe('readDiffPolicy', () => {
 				boundLogicalNodeTypes: 'follow',
 				consumerManagedTags: new Set(),
 				takeOver: [],
+				notPermitted: 'apply',
+				keep: [],
 			},
 		},
 		"boundLogicalNodeTypes keep → carried, no tag is the consumer's": {
@@ -36,6 +40,8 @@ describe('readDiffPolicy', () => {
 				boundLogicalNodeTypes: 'keep',
 				consumerManagedTags: new Set(),
 				takeOver: [],
+				notPermitted: 'apply',
+				keep: [],
 			},
 		},
 		'consumerManagedTags → the set of the tags, bound logical nodes follow': {
@@ -44,6 +50,8 @@ describe('readDiffPolicy', () => {
 				boundLogicalNodeTypes: 'follow',
 				consumerManagedTags: new Set(['FunctionRole', 'FunctionRoleContent']),
 				takeOver: [],
+				notPermitted: 'apply',
+				keep: [],
 			},
 		},
 		'takeOver → carried as given, resolved against each tree compared': {
@@ -52,6 +60,18 @@ describe('readDiffPolicy', () => {
 				boundLogicalNodeTypes: 'follow',
 				consumerManagedTags: new Set(),
 				takeOver: [{ element: { tagName: 'Val', id: 'ctl-t' } }],
+				notPermitted: 'apply',
+				keep: [],
+			},
+		},
+		'notPermitted decide and keep all → carried as given': {
+			resolution: { notPermitted: 'decide', keep: 'all' },
+			expected: {
+				boundLogicalNodeTypes: 'follow',
+				consumerManagedTags: new Set(),
+				takeOver: [],
+				notPermitted: 'decide',
+				keep: 'all',
 			},
 		},
 	}

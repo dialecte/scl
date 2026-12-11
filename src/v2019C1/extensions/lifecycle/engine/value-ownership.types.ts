@@ -1,8 +1,28 @@
-import type { OwnershipPolicy } from './change-ownership.types'
-import type { DecisionRequiredReason, KeptTextChange, TextChange } from './diff.types'
+import type { BasePairing } from './base-pairing.types'
+import type { IedCapabilities, OwnershipPolicy } from './change-ownership.types'
+import type {
+	DecisionRequiredReason,
+	KeptTextChange,
+	ReportInstance,
+	TextChange,
+} from './diff.types'
+import type { NotPermittedEdits } from './not-permitted.types'
 import type { SupervisionAdmission } from './supervision-admission.types'
-import type { ValueDefinition } from '@/v2019C1/extensions/data-model/query/read-value-types.types'
+import type { TypeComparison } from './type-change.types'
+import type { Config } from '@/v2019C1/config'
+import type {
+	ValueDefinition,
+	ValueTypes,
+} from '@/v2019C1/extensions/data-model/query/read-value-types.types'
+import type {
+	Keeps,
+	NotPermittedRule,
+	TakeOvers,
+} from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
+import type { MatchKey, NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
+import type * as Core from '@dialecte/core'
+import type { AnyTreeRecord } from '@dialecte/core'
 
 /** A value of the template the project may set: the values its enumeration allows, when it has one. */
 export type SettableValue = { allowed?: ReadonlySet<string> }
@@ -47,6 +67,8 @@ export type ValueOwnership = {
 	 * it name them (`Services/ConfLdName`) and the instance's names are the project's (`namesFollow: 'project'`).
 	 */
 	projectNamesLogicalDevices: boolean
+	/** What the project edited of the device's own parts, and what the update does with it: see `readNotPermitted`. */
+	notPermitted: NotPermittedEdits
 	/** The project's own supervision logical nodes the device's `SupSubscription` refuses or keeps: see `readSupervisionAdmission`. */
 	supervision: SupervisionAdmission
 }
@@ -63,3 +85,61 @@ export type TextComparison = {
 
 /** The values a consumer takes over in one subtree of the project: every one (`all`), or those of the elements `ids`. */
 export type TakenOver = { all: boolean; ids: ReadonlySet<string> }
+
+/** What `readValueOwnership` reads an update's values from. */
+export type ReadValueOwnershipParams = {
+	sourceTree: AnyTreeRecord
+	instanceTree: AnyTreeRecord
+	matchKey: MatchKey
+	takeOver: TakeOvers | undefined
+	/** What the update does with a project edit of a part only the device may change (`Resolution.notPermitted`). */
+	notPermitted?: NotPermittedRule
+	/** The not-permitted edits the consumer keeps (`Resolution.keep`). */
+	keep?: Keeps
+	/** The project, the version the IED was placed from and the newer version, paired: see `readBasePairing`. */
+	basePairing?: BasePairing
+	/** Whose names and values: `'source'` (a fork) keeps none of the project's values. */
+	namesFollow: NamesFollow
+	/** Every source element the walk lands on an instance element (`KeyPairings.matches`). */
+	matches: ReadonlyMap<string, string>
+	/** Whether the project's supervision stays its own (see `keepsSupervision`). */
+	keepsSupervision?: boolean
+	/** The project's query and the types read on each side: the type a supervision logical node references. */
+	targetQuery: Core.Query<Config>
+	typeComparison: TypeComparison
+}
+
+/** What an update reads the ownership of its values from: the device file's tree, the project's, and how names follow. */
+export type ReadOwnershipInputsParams = {
+	sourceTree: AnyTreeRecord
+	instanceTree: AnyTreeRecord
+	namesFollow: NamesFollow
+	/** Whether the project's supervision stays its own (see `keepsSupervision`). */
+	keepsSupervision?: boolean
+}
+
+/** What `readOwnershipInputs` reads, once per update. */
+export type OwnershipInputs = {
+	capabilities: IedCapabilities
+	policy: OwnershipPolicy
+	projectNamesLogicalDevices: boolean
+	settableValues: SettableValues
+	/** The values the device file holds, with what the project may set of them. */
+	held: [string, HeldValue][]
+	/** The template's types, read only when either tree holds data. */
+	types: ValueTypes | undefined
+}
+
+/** What `readNotPermittedAtEntry` reads the project's edits of the device's parts from. */
+export type ReadNotPermittedAtEntryParams = ReadOwnershipInputsParams & {
+	notPermitted?: NotPermittedRule
+	keep?: Keeps
+	takeOver: TakeOvers | undefined
+	basePairing: BasePairing | undefined
+}
+
+/** The report's instances and the keeps the consumer names. */
+export type AssertKeepsOfferedParams = {
+	instances: readonly ReportInstance[]
+	keep: Keeps | undefined
+}

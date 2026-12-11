@@ -2,6 +2,7 @@ import type { Config, Scl } from '@/v2019C1/config'
 import type { PinnedMatches } from '@/v2019C1/extensions/lifecycle/engine/match-child.types'
 import type { KeyPairings } from '@/v2019C1/extensions/lifecycle/engine/pair-by-key.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
+import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 import type * as Core from '@dialecte/core'
 import type { AnyTreeRecord } from '@dialecte/core'
@@ -19,6 +20,14 @@ export type BasePairing = {
 	projectToBase: ReadonlyMap<string, string>
 	/** The base's elements by record id: what an element paired with a base element held there. */
 	baseById: ReadonlyMap<string, AnyTreeRecord>
+	/** The newer version's IED. */
+	theirsRoot: AnyTreeRecord
+	/** The project's elements by record id. */
+	projectById: ReadonlyMap<string, AnyTreeRecord>
+	/** The newer version's elements by record id. */
+	theirsById: ReadonlyMap<string, AnyTreeRecord>
+	/** Whether the update is one of a device tool's file (`IED_TOOL_FILE_TYPES`): the limits on the project's edits are told. */
+	fromDeviceTool: boolean
 	/** The newer version's elements paired with a base element (the roots included): the base element's record id. */
 	theirsToBase: ReadonlyMap<string, string>
 	/** The newer version's elements below the root: the project element each lands on, `undefined` when it is new. */
@@ -47,6 +56,8 @@ export type ReadBasePairingParams = {
 	sourceIedRef: Scl.Ref<'IED'>
 	/** The IED of the project the update starts from. */
 	instanceRef: Scl.Ref<'IED'>
+	/** The kind of file the newer version is. */
+	fileType?: SclFileType
 }
 
 /** The three IED trees as held, the lineage index of the project and of the base, and the uuids of the base and the newer version. */
@@ -74,6 +85,8 @@ export type SubtreeChangedParams = {
 
 export type WithBasePairingParams = {
 	removalBase: RemovalBase
+	/** The kind of file the newer version is. */
+	fileType?: SclFileType
 	sourceQuery: Core.Query<Config>
 	sourceIedRef: Scl.Ref<'IED'>
 	/** The IED of the project the update starts from. */

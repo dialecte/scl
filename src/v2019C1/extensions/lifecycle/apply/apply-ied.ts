@@ -120,6 +120,8 @@ async function applyIedUpdate(
 		placeholderLineages: params.placeholderLineages,
 		keepNameTypesFrom: target.resolution?.keepNameTypesFrom,
 		takeOver: target.resolution?.takeOver,
+		notPermitted: target.resolution?.notPermitted,
+		keep: target.resolution?.keep,
 		supervision: target.resolution?.supervision,
 		decisionMappings: target.resolution?.mappings,
 	})

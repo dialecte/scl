@@ -2,21 +2,27 @@ import {
 	COMMUNICATION_TAGS,
 	CONFIGURABLE_SETTING_VALUES,
 	CONF_DATA_SET_TAG,
+	CONF_LNS_TAG,
 	CONTROL_BLOCK_SETTINGS,
+	DATA_INSTANCE_CHILD_TAGS,
+	DATA_INSTANCE_ADDRESS_ATTRIBUTE,
 	DATA_SET_SETTING,
 	EVERY_ATTRIBUTE,
+	FIXED_LN_NAMING,
 	NAME_PLATE_REVISIONS,
 	NO_CAPABILITIES,
 	REGISTRATION_TAGS,
 	SUP_SUBSCRIPTION_TAG,
 	SUPERVISION_LN_CLASSES,
 } from './change-ownership.constants'
+import { SUPERVISION_MAXIMUM_ATTRIBUTE } from './supervision-admission.constants'
 
+import { VALUE_TAGS } from '@/v2019C1/extensions/data-model/query/read-value-types.constants'
 import {
 	SUPERVISION_KINDS,
 	SUPERVISION_REFERENCE_ATTRIBUTE,
 } from '@/v2019C1/extensions/dataflow/constants/supervision.constants'
-import { readAttribute } from '@/v2019C1/helpers'
+import { readAttribute, readAttributes } from '@/v2019C1/helpers'
 
 import type {
 	ChangeOwner,
@@ -26,10 +32,13 @@ import type {
 	ClassifyTextParams,
 	ConfDataSet,
 	IedCapabilities,
+	LogicalNodeNaming,
+	NodeInAccessPointParams,
 	OwnershipClass,
 	OwnershipPolicy,
 	PolicyParts,
 	ReadOwnershipPolicyParams,
+	SettableOnlyParams,
 	SupSubscription,
 } from './change-ownership.types'
 import type { RemovalBase } from './removal-base.types'
@@ -97,6 +106,18 @@ export function readIedCapabilities(params: { sourceTree: AnyTreeRecord }): IedC
 		configurableSettings: new Map(
 			services.map(([level, element]) => [level, configurableOf({ services: element })]),
 		),
+		fixedLnNames: new Map(
+			servicesOf(CONF_LNS_TAG).map(([level, element]): [string, ReadonlySet<LogicalNodeNaming>] => [
+				level,
+				new Set(
+					[...FIXED_LN_NAMING].flatMap(([attribute, naming]) =>
+						readAttribute({ record: element, name: attribute, defaults: 'none' }) === 'true'
+							? [naming]
+							: [],
+					),
+				),
+			]),
+		),
 	}
 }
 
@@ -136,6 +157,8 @@ export function readOwnershipPolicy(params: ReadOwnershipPolicyParams): Ownershi
 		entryLimits: new Map(entryLimitsOf({ node: sourceTree, accessPoint: '', capabilities })),
 		supervisionValues: new Set(params.keepsSupervision ? supervisionValuesOf(sourceTree) : []),
 		keepsSupervision: params.keepsSupervision === true,
+		sharedElements: new Set(parts.sharedElements),
+		fixedLnNames: new Map(parts.fixedLnNames),
 	}
 }
 
@@ -197,20 +220,56 @@ function policyPartsOf(params: {
 			NAME_PLATE_REVISIONS.has(readAttribute({ record: node, name: 'name' }))
 				? node.tree.filter((child) => child.tagName === 'Val').map((value) => value.id)
 				: [],
+		sharedElements: sharedPresenceOf({ node, accessPoint, capabilities }) ? [node.id] : [],
+		fixedLnNames: fixedLnNamesOf({ node, accessPoint, capabilities }),
 	}
 	const below = node.tree.map((child) => policyPartsOf({ node: child, accessPoint, capabilities }))
 	return {
 		configurable: [...own.configurable, ...below.flatMap((part) => part.configurable)],
 		revisionValues: [...own.revisionValues, ...below.flatMap((part) => part.revisionValues)],
+		sharedElements: [...own.sharedElements, ...below.flatMap((part) => part.sharedElements)],
+		fixedLnNames: [...own.fixedLnNames, ...below.flatMap((part) => part.fixedLnNames)],
 	}
 }
 
+/**
+ * Whether the system tool may add or remove an element of the device file: a control block whose Services settings
+ * (those of its kind, see `CONTROL_BLOCK_SETTINGS`) exist and are all configurable, an absent one being fixed; a
+ * supervision logical node its access point's `SupSubscription` admits (the access point's, else the IED's).
+ */
+function sharedPresenceOf(params: NodeInAccessPointParams): boolean {
+	const { node, accessPoint, capabilities } = params
+	const blockSettings = CONTROL_BLOCK_SETTINGS.get(node.tagName)
+	if (blockSettings) {
+		const configurable =
+			capabilities.configurableSettings.get(accessPoint)?.get(blockSettings.settingsTag) ??
+			capabilities.configurableSettings.get('')?.get(blockSettings.settingsTag)
+		if (!configurable) return false
+		return [...blockSettings.attributes.keys(), ...blockSettings.children.keys()].every((setting) =>
+			configurable.has(setting),
+		)
+	}
+	if (!isSupervisionLn(node)) return false
+	const admitted =
+		capabilities.supSubscription.get(accessPoint) ?? capabilities.supSubscription.get('')
+	const lnClass = readAttribute({ record: node, name: 'lnClass', defaults: 'none' })
+	const maximum =
+		SUPERVISION_MAXIMUM_ATTRIBUTE[lnClass as keyof typeof SUPERVISION_MAXIMUM_ATTRIBUTE]
+	return admitted !== undefined && admitted[maximum] > 0
+}
+
+/** What `ConfLNs` fixes of a logical node's naming, by record id (the access point's, else the IED's). */
+function fixedLnNamesOf(
+	params: NodeInAccessPointParams,
+): [string, ReadonlySet<LogicalNodeNaming>][] {
+	const { node, accessPoint, capabilities } = params
+	if (node.tagName !== 'LN') return []
+	const fixed = capabilities.fixedLnNames.get(accessPoint) ?? capabilities.fixedLnNames.get('')
+	return fixed && fixed.size > 0 ? [[node.id, fixed]] : []
+}
+
 /** A control block, and the children holding the attributes of a setting, with what their Services let be configured. */
-function markedBlock(params: {
-	node: AnyTreeRecord
-	accessPoint: string
-	capabilities: IedCapabilities
-}): [string, ReadonlySet<string>][] {
+function markedBlock(params: NodeInAccessPointParams): [string, ReadonlySet<string>][] {
 	const { node, accessPoint, capabilities } = params
 	const blockSettings = CONTROL_BLOCK_SETTINGS.get(node.tagName)
 	if (!blockSettings) return []
@@ -230,31 +289,97 @@ function markedBlock(params: {
 	return [...block, ...children]
 }
 
-/** The class of an element by its tag and place: the system tool's own, or the device's. */
+/**
+ * The class of an element: the system tool's own by its tag and place; a device file's element by what it holds, given
+ * its record and the policy. The device's unless its Services let the system tool change its presence: a control block
+ * whose settings are configurable, an entry or a data set the device does not fix, a supervision logical node the access
+ * point admits, a data instance holding settable values only. An input with no internal address is the system tool's.
+ */
 export function classifyElement(params: ClassifyElementParams): ClassifiedPart {
-	const { tagName, section } = params
+	const { tagName, section, record, parent, policy } = params
 	if (section === 'communication' || COMMUNICATION_TAGS.has(tagName))
 		return { ownership: 'system-owned', restriction: 'communication' }
 	if (section === 'process') return { ownership: 'system-owned' }
 	if (REGISTRATION_TAGS.has(tagName)) return { ownership: 'system-owned', restriction: 'data-flow' }
 	if (tagName === 'LNode') return { ownership: 'system-owned' }
+	if (!record || !policy) return { ownership: 'device-owned' }
+	if (tagName === 'ExtRef' && !readAttribute({ record, name: 'intAddr', defaults: 'none' }))
+		return { ownership: 'system-owned', restriction: 'data-flow' }
+	if (policy.sharedElements.has(record.id)) return { ownership: 'shared' }
+	if (tagName === 'DataSet')
+		return { ownership: policy.fixedDataSets.has(record.id) ? 'device-owned' : 'shared' }
+	if (tagName === 'FCDA' && parent?.tagName === 'DataSet')
+		return { ownership: policy.fixedDataSets.has(parent.id) ? 'device-owned' : 'shared' }
+	if (isDataInstance(record))
+		return {
+			ownership: holdsSettableValuesOnly({ record, settableValues: params.settableValues })
+				? 'shared'
+				: 'device-owned',
+		}
 	return { ownership: 'device-owned' }
 }
 
-/** The class of an attribute of the device file's element: shared when its Services let the system tool configure it. */
-export function classifyAttribute(params: ClassifyAttributeParams): ClassifiedPart {
-	const configurable = params.policy.configurable.get(params.recordId)
-	return configurable?.has(params.name) || configurable?.has(EVERY_ATTRIBUTE)
-		? { ownership: 'shared', reason: 'system-setting' }
-		: { ownership: 'device-owned' }
+/** Whether a node is a data object, a sub-instance or a data attribute instance. */
+export function isDataInstance(record: AnyTreeRecord): boolean {
+	return (
+		record.tagName === VALUE_TAGS.object ||
+		record.tagName === VALUE_TAGS.subInstance ||
+		record.tagName === VALUE_TAGS.attribute
+	)
 }
 
-/** The class of a value of the device file: a name plate revision is the system tool's, and only rises. */
+/**
+ * Whether a data instance holds values the project may set and nothing else: at least one `Val`, every `Val` settable,
+ * no attribute of the device's (a `sAddr`) and no child that is no data instance or value. Deleting it then only resets
+ * the values to the type's.
+ */
+function holdsSettableValuesOnly(params: SettableOnlyParams): boolean {
+	const { record, settableValues } = params
+	if (!settableValues) return false
+	const values: AnyTreeRecord[] = []
+	function walk(node: AnyTreeRecord): boolean {
+		const foreignAttribute = Object.keys(readAttributes({ record: node, defaults: 'none' })).some(
+			(name) => name === DATA_INSTANCE_ADDRESS_ATTRIBUTE,
+		)
+		if (foreignAttribute) return false
+		for (const child of node.tree) {
+			if (!DATA_INSTANCE_CHILD_TAGS.has(child.tagName)) return false
+			if (child.tagName === VALUE_TAGS.value) values.push(child)
+			else if (!walk(child)) return false
+		}
+		return true
+	}
+	return walk(record) && values.length > 0 && values.every((value) => settableValues.has(value.id))
+}
+
+/**
+ * The class of an attribute of the device file's element: shared when its Services let the system tool configure it, or
+ * when it names a logical node the device's `ConfLNs` does not fix (`prefix`, `inst`), or describes any element (`desc`).
+ */
+export function classifyAttribute(params: ClassifyAttributeParams): ClassifiedPart {
+	const { policy, recordId, name, tagName } = params
+	const configurable = policy.configurable.get(recordId)
+	if (configurable?.has(name) || configurable?.has(EVERY_ATTRIBUTE))
+		return { ownership: 'shared', reason: 'system-setting' }
+	if (name === 'desc') return { ownership: 'shared' }
+	if (tagName === 'LN' && (name === 'prefix' || name === 'inst'))
+		return policy.fixedLnNames.get(recordId)?.has(name)
+			? { ownership: 'device-owned' }
+			: { ownership: 'shared' }
+	return { ownership: 'device-owned' }
+}
+
+/**
+ * The class of a value of the device file: a name plate revision is the system tool's, and only rises; a supervision
+ * reference the project keeps and a value the project may set are shared; any other is the device's.
+ */
 export function classifyText(params: ClassifyTextParams): ClassifiedPart {
 	if (params.policy.supervisionValues.has(params.valId))
 		return { ownership: 'shared', reason: 'supervision' }
-	return params.policy.revisionValues.has(params.valId)
-		? { ownership: 'system-owned', reason: 'revision-only-rises' }
+	if (params.policy.revisionValues.has(params.valId))
+		return { ownership: 'system-owned', reason: 'revision-only-rises' }
+	return params.settableValues?.has(params.valId)
+		? { ownership: 'shared', reason: 'settable-value' }
 		: { ownership: 'device-owned' }
 }
 

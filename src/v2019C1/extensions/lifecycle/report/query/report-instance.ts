@@ -26,7 +26,7 @@ export async function buildReportInstance(
 	},
 ): Promise<ReportInstance> {
 	const { instanceDiff, instance, sourceQuery, sourceRef } = params
-	const upToDate = instanceDiff.groups.length === 0
+	const upToDate = instanceDiff.groups.length === 0 && !instanceDiff.summary.undecided
 
 	if (!instance) {
 		return {

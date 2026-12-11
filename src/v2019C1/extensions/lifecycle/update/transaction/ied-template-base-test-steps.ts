@@ -9,10 +9,14 @@ import {
 import type {
 	DecideRequiredParams,
 	GroupLine,
+	IedNamedParams,
+	OpenDocumentParams,
 	TemplateBaseUpdateParams,
 } from './ied-template-base-test-steps.types'
+import type { Config, Scl } from '@/v2019C1/config'
 import type { LifecycleTarget } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DecisionMap, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type * as Core from '@dialecte/core'
 
 /** The steps the tests of an IED update given its base share: the update's descriptor, its report, one decision for all. */
 
@@ -70,5 +74,23 @@ export function groupLines(report: DiffReport): GroupLine[] {
 			change: group.change,
 			tagName: group.primary.tagName,
 			requiresDecision: group.requiresDecision,
+			...(group.primary.notPermitted ? { notPermitted: true as const } : {}),
 		}))
+}
+
+/** Import a file of the case into the project and open it. */
+export async function openDocument(params: OpenDocumentParams): Promise<Core.Query<Config>> {
+	const { project, xml, fileName } = params
+	const imported = await project.importFile(new File([xml], fileName, { type: 'text/xml' }))
+	return project.openDocument(imported.documentId).query
+}
+
+/** The IED of a document named so. */
+export async function iedNamed(params: IedNamedParams): Promise<Scl.Ref<'IED'>> {
+	const [ied] = await params.query.findByAttributes({
+		tagName: 'IED',
+		attributes: { name: params.name },
+	})
+	if (!ied) throw new Error(`no IED ${params.name}`)
+	return { tagName: 'IED', id: ied.id }
 }
