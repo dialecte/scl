@@ -84,7 +84,7 @@ describe('placements from two imports of the same bytes', () => {
 	})
 
 	// lineage through v2 needs its base (a later lot): a third import of v1 stands for the template both came from
-	it('IEDs instantiated from two imports of v1, a template update from a third -> both instances found', async () => {
+	it('IEDs instantiated from two imports of v1, a template report from a third -> both instances found', async () => {
 		const opened = await createSclTestProject({ sourceXml: projectEmpty })
 		for (const fileName of ['P1-a.icd', 'P1-b.icd']) {
 			const sourceQuery = await importSource({

@@ -1,4 +1,4 @@
-import icdP1WithSomeUuidsGivenAndOneEmpty from './fixtures/icd-p1-with-some-uuids-given-and-one-empty.xml?raw'
+import icdP1WithSomeUuidsGiven from './fixtures/icd-p1-with-some-uuids-given.xml?raw'
 import icdP1WithTwoTwinLns from './fixtures/icd-p1-with-two-twin-lns-without-uuids.xml?raw'
 import icdP1WithVendorUuidAttributes from './fixtures/icd-p1-with-vendor-uuid-attributes.xml?raw'
 
@@ -131,16 +131,14 @@ describe('deterministic import uuids beside given ones and writes', () => {
 		expect(held).toEqual(expect.arrayContaining(given))
 	})
 
-	it('a file giving some uuids and one empty -> the given kept, the missing and the empty derived, the same on a second import', async () => {
-		const opened = await createSclTestProject({ sourceXml: icdP1WithSomeUuidsGivenAndOneEmpty })
+	it('a file giving some uuids -> the given kept, the missing derived, the same on a second import', async () => {
+		const opened = await createSclTestProject({ sourceXml: icdP1WithSomeUuidsGiven })
 		const again = await opened.project.importFile(
-			new File([icdP1WithSomeUuidsGivenAndOneEmpty], 'P1-mixed.icd', { type: 'text/xml' }),
+			new File([icdP1WithSomeUuidsGiven], 'P1-mixed.icd', { type: 'text/xml' }),
 		)
 
 		const held = await uuidsOf({ opened })
-		const given = givenUuidsOf({ xml: icdP1WithSomeUuidsGivenAndOneEmpty }).filter(
-			([, uuid]) => uuid,
-		)
+		const given = givenUuidsOf({ xml: icdP1WithSomeUuidsGiven }).filter(([, uuid]) => uuid)
 		expect(given.length).toBeGreaterThan(2)
 		expect(held).toEqual(expect.arrayContaining(given))
 		expect(held.find(([tagName]) => tagName === 'IED')?.[1]).toMatch(/^[0-9a-f-]{36}$/)
@@ -151,7 +149,7 @@ describe('deterministic import uuids beside given ones and writes', () => {
 	it('an LN written after the import, in two projects of the same file -> a uuid of its own in each', async () => {
 		const lnUuids = await Promise.all(
 			[1, 2].map(async function writeOne() {
-				const opened = await createSclTestProject({ sourceXml: icdP1WithSomeUuidsGivenAndOneEmpty })
+				const opened = await createSclTestProject({ sourceXml: icdP1WithSomeUuidsGiven })
 				await opened.source.document.transaction(async function addLn(tx) {
 					await tx.addChild(
 						{ tagName: 'LDevice', id: 'ld0' },

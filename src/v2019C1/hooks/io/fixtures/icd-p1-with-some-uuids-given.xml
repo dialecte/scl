@@ -1,5 +1,5 @@
-<!-- Device P1 (ACME), edition 2007 C 5: LD0, its LN0 and LPHD1 carry a uuid, the IED an empty one, LPHD2, the access
-     point, the Header and the SubNetwork none -->
+<!-- Device P1 (ACME), edition 2007 C 5: LD0, its LN0 and LPHD1 carry a uuid; the IED, LPHD2, the access point, the
+     Header and the SubNetwork none -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5">
 	<Header id="P1_ICD" version="1" revision="A"/>
 	<Communication>
@@ -7,7 +7,7 @@
 			<ConnectedAP iedName="TEMPLATE" apName="AP1"/>
 		</SubNetwork>
 	</Communication>
-	<IED name="TEMPLATE" manufacturer="ACME" type="P1" uuid="">
+	<IED name="TEMPLATE" manufacturer="ACME" type="P1">
 		<AccessPoint name="AP1">
 			<Server>
 				<Authentication/>

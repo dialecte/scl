@@ -133,6 +133,8 @@ export function createSclImportSession(params?: ImportSessionParams): SclImportS
  * Unresolvable references (path not in index) produce an `unresolved-reference` diagnostic
  * instead of an update.
  *
+ * Uuids are derived only with both `options.contentHash` and each record's `parsedAttributes`: a caller handing records
+ * without them gets the uuids the hooks filled, as before.
  */
 export function createSclImportSessionWith(options: SclImportSessionOptions): SclImportSession {
 	const targets: CollectedTarget[] = []
