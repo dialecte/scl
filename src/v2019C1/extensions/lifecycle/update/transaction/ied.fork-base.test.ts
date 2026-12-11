@@ -11,18 +11,32 @@ import type * as Core from '@dialecte/core'
 
 type Project = SclTest.ActParams<SclTest.BaseXmlTestCase>['project']
 
-/** What an IED update given its base writes of an IED's lineage and history: the references listed, the uuids named. */
-async function lineageOf(
-	query: Core.Query<Config>,
-): Promise<{ references: number; templateUuids: string[] }> {
+/** What an IED update given its base writes of an IED's lineage, history and values. */
+async function lineageOf(query: Core.Query<Config>): Promise<Lineage> {
 	const references = await query.getRecordsByTagName('SclFileReference')
 	const ieds = await query.getRecordsByTagName('IED')
+	const values = await query.getRecordsByTagName('Val')
 	return {
 		references: references.length,
-		templateUuids: ieds.map((ied) =>
-			String(ied.attributes.find((a) => a.name === 'templateUuid')?.value ?? ''),
-		),
+		templateUuids: ieds.map((ied) => attributeOf({ ied, name: 'templateUuid' })),
+		uuids: ieds.map((ied) => attributeOf({ ied, name: 'uuid' })),
+		values: values.map((value) => value.value),
 	}
+}
+
+/** The value of an attribute of an IED, empty when it has none. */
+function attributeOf(params: {
+	ied: { attributes: readonly { name: string; value?: unknown }[] }
+	name: string
+}): string {
+	return String(params.ied.attributes.find((a) => a.name === params.name)?.value ?? '')
+}
+
+type Lineage = {
+	references: number
+	templateUuids: string[]
+	uuids: string[]
+	values: string[]
 }
 
 // A fork given its previous revision is no template update: the three-way, the re-stamp and the revision of a base
@@ -58,6 +72,8 @@ describe('tx.lifecycle.apply - an IED fork given its previous revision, every gr
 			await tx.lifecycle.apply({ ...lifecycle, report, resolution: { decisions: declined } })
 		})
 		const after = await lineageOf(open.query)
+		// the version 2 changes something, every group of it skipped: it all stays as the open ISD held it
+		expect(declined.size).toBeGreaterThan(0)
 		expect(after).toEqual(before)
 	}
 

@@ -1,7 +1,7 @@
 import baseP1 from './fixtures/icd-p1-version-1-kept-with-the-uuids-bay1-p1-names.xml?raw'
 import icdVersion2Gaining from './fixtures/icd-p1-version-2-setting-2-xcbr-type-gaining-a-do.xml?raw'
 import icdVersion3 from './fixtures/icd-p1-version-3-as-version-2.xml?raw'
-import projectWestSetting7 from './fixtures/project-west-with-bay1-p1-xcbr1-setting-7-without-lgos2.xml?raw'
+import projectWestSetting7 from './fixtures/project-west-with-bay1-p1-xcbr1-prefixed-q9-setting-7-without-lgos2.xml?raw'
 import { textItems } from './ied-not-permitted-test-steps'
 import { reportOrFail, templateBaseUpdate } from './ied-template-base-test-steps'
 
