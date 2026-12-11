@@ -1,0 +1,84 @@
+<!-- Project North as the one of Q1_P4 subscribing to SUB2 GCB1 and SUB1 subscribing to it, SUB2 holding the fix engineering right: Q1_P4 placed from version 1 of the ICD of device P4, its input Trip1 bound to SUB2 GCB1 (registered there, supervised by its LGOS1), Trip2 and Spare1 unbound; SUB1 subscribing by In1 to XCBR1 Pos through GCB1. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5">
+	<Header id="North" fileType="SCD" uuid="f4000000-0000-4000-8000-000000000101" version="1" revision="A"/>
+	<IED name="Q1_P4" manufacturer="ACME" type="P4" configVersion="1" originalSclVersion="2007" originalSclRevision="B" originalSclRelease="4" templateUuid="f4000000-0000-4000-8000-000000000001" uuid="d4000000-0000-4000-8000-000000000001" dev:db-id="q1-p4">
+		<Services><GSESettings datSet="Conf"/></Services>
+		<AccessPoint name="AP1" templateUuid="f4000000-0000-4000-8000-000000000002" uuid="d4000000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" templateUuid="f4000000-0000-4000-8000-000000000003" uuid="d4000000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="P4_LLN0" templateUuid="f4000000-0000-4000-8000-000000000004" uuid="d4000000-0000-4000-8000-000000000004">
+						<Inputs>
+							<ExtRef intAddr="Trip1" desc="Trip" iedName="SUB2" ldInst="LD1" lnClass="LLN0" doName="Beh" daName="stVal" srcLDInst="LD1" srcLNClass="LLN0" srcCBName="GCB1" lnUuid="e4200000-0000-4000-8000-000000000004" srcCBUuid="e4200000-0000-4000-8000-000000000006" templateUuid="f4000000-0000-4000-8000-000000000008" uuid="d4000000-0000-4000-8000-000000000008" dev:db-id="trip1"/>
+							<ExtRef intAddr="Trip2" templateUuid="f4000000-0000-4000-8000-000000000009" uuid="d4000000-0000-4000-8000-000000000009" dev:db-id="trip2"/>
+							<ExtRef intAddr="Spare1" templateUuid="f4000000-0000-4000-8000-00000000000c" uuid="d4000000-0000-4000-8000-00000000000c" dev:db-id="spare1"/>
+						</Inputs>
+						<DataSet name="DS1" templateUuid="f4000000-0000-4000-8000-000000000005" uuid="d4000000-0000-4000-8000-000000000005" dev:db-id="q1-p4-ds1">
+							<FCDA ldInst="LD1" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST" lnUuid="d4000000-0000-4000-8000-00000000000a" dev:db-id="fcda-pos-st-val"/>
+							<FCDA ldInst="LD1" lnClass="LLN0" doName="Beh" daName="stVal" fc="ST" lnUuid="d4000000-0000-4000-8000-000000000004" dev:db-id="fcda-beh-st-val"/>
+							<FCDA ldInst="LD1" lnClass="XCBR" lnInst="1" doName="Pos" daName="q" fc="ST" lnUuid="d4000000-0000-4000-8000-00000000000a" dev:db-id="fcda-pos-q"/>
+						</DataSet>
+						<GSEControl name="GCB1" datSet="DS1" appID="Q1P4GCB1" confRev="1" templateUuid="f4000000-0000-4000-8000-000000000006" uuid="d4000000-0000-4000-8000-000000000006" dev:db-id="q1-p4-gcb1">
+							<IEDName dev:db-id="sub1-in-q1-p4-gcb1">SUB1</IEDName>
+						</GSEControl>
+					</LN0>
+					<LN lnClass="XCBR" inst="1" lnType="P4_XCBR" templateUuid="f4000000-0000-4000-8000-00000000000a" uuid="d4000000-0000-4000-8000-00000000000a" dev:db-id="q1-p4-xcbr1"/>
+					<LN lnClass="LGOS" inst="1" lnType="P4_LGOS" templateUuid="f4000000-0000-4000-8000-00000000000b" uuid="d4000000-0000-4000-8000-00000000000b" dev:db-id="q1-p4-lgos1">
+						<DOI name="GoCBRef"><DAI name="setSrcRef"><Val dev:db-id="q1-p4-lgos1-val">SUB2LD1/LLN0.GCB1</Val></DAI></DOI>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<IEDSourceFiles>
+			<SclFileReference fileType="ICD" fileName="P4.icd" version="1" revision="A"/>
+		</IEDSourceFiles>
+	</IED>
+	<IED name="SUB2" manufacturer="ACME" type="S" engRight="fix" uuid="e4200000-0000-4000-8000-000000000001" dev:db-id="sub2">
+		<AccessPoint name="AP1" uuid="e4200000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" uuid="e4200000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="S_LLN0" uuid="e4200000-0000-4000-8000-000000000004">
+						<DataSet name="DS1" uuid="e4200000-0000-4000-8000-000000000005">
+							<FCDA ldInst="LD1" lnClass="LLN0" doName="Beh" daName="stVal" fc="ST" lnUuid="e4200000-0000-4000-8000-000000000004"/>
+						</DataSet>
+						<GSEControl name="GCB1" datSet="DS1" appID="SUB2GCB1" confRev="1" uuid="e4200000-0000-4000-8000-000000000006" dev:db-id="sub2-gcb1">
+							<IEDName dev:db-id="q1-p4-in-sub2-gcb1">Q1_P4</IEDName>
+						</GSEControl>
+					</LN0>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<IEDSourceFiles><SclFileReference fileType="ICD" fileName="S.icd" version="1" revision="A"/></IEDSourceFiles>
+	</IED>
+	<IED name="SUB1" manufacturer="ACME" type="S" uuid="e4100000-0000-4000-8000-000000000001" dev:db-id="sub1">
+		<AccessPoint name="AP1" uuid="e4100000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" uuid="e4100000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="S_LLN0" uuid="e4100000-0000-4000-8000-000000000004">
+						<Inputs>
+							<ExtRef intAddr="In1" iedName="Q1_P4" ldInst="LD1" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" srcLDInst="LD1" srcLNClass="LLN0" srcCBName="GCB1" lnUuid="d4000000-0000-4000-8000-00000000000a" srcCBUuid="d4000000-0000-4000-8000-000000000006" uuid="e4100000-0000-4000-8000-000000000006" dev:db-id="sub1-in1"/>
+						</Inputs>
+					</LN0>
+					<LN lnClass="LGOS" inst="1" lnType="S_LGOS" uuid="e4100000-0000-4000-8000-000000000005" dev:db-id="sub1-lgos1">
+						<DOI name="GoCBRef"><DAI name="setSrcRef"><Val dev:db-id="sub1-lgos1-val">Q1_P4LD1/LLN0.GCB1</Val></DAI></DOI>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<IEDSourceFiles><SclFileReference fileType="ICD" fileName="S.icd" version="1" revision="A"/></IEDSourceFiles>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="P4_LLN0" lnClass="LLN0"><DO name="Beh" type="P4_ENS"/></LNodeType>
+		<LNodeType id="P4_XCBR" lnClass="XCBR"><DO name="Pos" type="P4_DPC"/></LNodeType>
+		<LNodeType id="P4_LGOS" lnClass="LGOS"><DO name="Beh" type="P4_ENS"/><DO name="GoCBRef" type="P4_ORG"/></LNodeType>
+		<LNodeType id="S_LLN0" lnClass="LLN0"><DO name="Beh" type="S_ENS"/></LNodeType>
+		<LNodeType id="S_LGOS" lnClass="LGOS"><DO name="Beh" type="S_ENS"/><DO name="GoCBRef" type="S_ORG"/></LNodeType>
+		<DOType id="P4_ENS" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P4_DPC" cdc="DPC"><DA name="stVal" fc="ST" bType="INT32"/><DA name="q" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P4_ORG" cdc="ORG"><DA name="setSrcRef" fc="SP" bType="ObjRef"/></DOType>
+		<DOType id="S_ENS" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="S_ORG" cdc="ORG"><DA name="setSrcRef" fc="SP" bType="ObjRef"/></DOType>
+	</DataTypeTemplates>
+</SCL>

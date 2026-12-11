@@ -1,4 +1,6 @@
 import type { Scl } from '@/v2019C1/config'
+import type { KeptRegistrationReason } from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping.types'
+import type { SupervisionRefusal } from '@/v2019C1/extensions/lifecycle/engine/supervision-admission.types'
 
 /** Why what implements an LNode does not satisfy what it specifies. */
 export type SpecificationMismatch =
@@ -49,8 +51,87 @@ export type SpecificationConflict = {
 	groupIds?: readonly string[]
 }
 
-/** What an IED update leaves short of what the project specifies, binding kept: listed, nothing decided. */
+/**
+ * A registration on a control block that an ended subscription leaves unused, as the commit's bookkeeping treats it:
+ * removed (`deleted`) or cleared to its IED (`cleared`), or left as it is (`leftAsIs`, the reason the commit gives).
+ */
+export type RegistrationEnd =
+	| {
+			element: Scl.Ref<'IEDName' | 'ClientLN'>
+			/** The name of the IED holding the control block. */
+			ied: string
+			effect: 'deleted' | 'cleared'
+	  }
+	| {
+			element: Scl.Ref<'IEDName' | 'ClientLN'>
+			/** The name of the IED holding the control block. */
+			ied: string
+			/** Why the commit leaves it: the publisher holds the `fix` engineering right, or the client's position counts. */
+			leftAsIs: KeptRegistrationReason
+	  }
+
+/** A supervision value (`setSrcRef`) an ended subscription clears, its logical node staying. */
+export type SupervisionEnd = {
+	logicalNode: Scl.Ref<'LN'>
+	value: Scl.Ref<'Val'>
+}
+
+/**
+ * System engineering of the project an IED update loses once its groups are accepted. Each restates what the report
+ * already decides (a removal, a `names-deleted-data` group, a forced removal, an `otherIedImpacts` entry); the only new
+ * facts are the registrations and supervision values the commit's bookkeeping removes or clears, shown before it.
+ */
+export type LostEngineering =
+	/**
+	 * An input of the updated IED, bound to a source, that the newer file drops (itself, or an element holding it): its
+	 * binding and subscription go.
+	 */
+	| {
+			kind: 'input-dropped'
+			input: Scl.Ref<'ExtRef'>
+			groupIds: readonly string[]
+			registrations: readonly RegistrationEnd[]
+			supervisions: readonly SupervisionEnd[]
+	  }
+	/** An input of another IED whose subscription to the updated IED ends: its `otherIedImpacts` entries, restated. */
+	| {
+			kind: 'subscription-lost'
+			input: Scl.Ref<'ExtRef'>
+			/** The name of the IED holding the input. */
+			ied: string
+			effect: 'cleared' | 'deleted'
+			groupIds: readonly string[]
+			registrations: readonly RegistrationEnd[]
+			supervisions: readonly SupervisionEnd[]
+	  }
+	/** A data set entry of the updated IED the project holds that the update removes; the reason is the report's own. */
+	| {
+			kind: 'entry-removed'
+			entry: Scl.Ref<'FCDA'>
+			dataSet: Scl.Ref<'DataSet'>
+			reason: 'names-deleted-data' | 'data-set-fixed' | 'data-set-over-max'
+			groupIds: readonly string[]
+	  }
+	/** A supervision logical node the project made that the device's `SupSubscription` refuses. */
+	| {
+			kind: 'supervision-removed'
+			logicalNode: Scl.Ref<'LN'>
+			reason: SupervisionRefusal
+			/** The control block reference its `setSrcRef` holds, when it holds one: the supervision that goes. */
+			supervised?: string
+			groupIds: readonly string[]
+	  }
+
+/**
+ * What an IED update leaves short of what the project specifies, binding kept, and the system engineering it loses:
+ * listed, nothing decided.
+ */
 export type ImplementationConflicts = {
 	/** The LNodes whose implementation no longer satisfies their specification, in document order of the LNode. */
 	specifications: readonly SpecificationConflict[]
+	/**
+	 * The system engineering the update loses, by kind (dropped inputs, subscriptions lost, entries removed, supervisions
+	 * removed), each kind in document order. `groupIds`: the groups that make it hold once every one is accepted.
+	 */
+	lost: readonly LostEngineering[]
 }

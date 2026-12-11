@@ -2,6 +2,7 @@ import { LOGICAL_NODE_TAG_SET } from '@/v2019C1/constants/element-tags.constants
 import { createDataflowContext } from '@/v2019C1/extensions/dataflow/query/dataflow-context'
 import { readDataTypes } from '@/v2019C1/extensions/dataflow/query/read-data-types'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
+import { readEngineeringLost } from '@/v2019C1/extensions/lifecycle/layers/ied/engineering-lost'
 import { groupNodes } from '@/v2019C1/extensions/lifecycle/layers/ied/group-nodes'
 import { readSpecificationPairs } from '@/v2019C1/extensions/lifecycle/layers/ied/read-specification-pairs'
 import {
@@ -16,6 +17,7 @@ import type {
 } from './report-implementation-conflicts.types'
 import type { Config } from '@/v2019C1/config'
 import type { DataTypes } from '@/v2019C1/extensions/data-model/query/data-types.types'
+import type { DataflowContext } from '@/v2019C1/extensions/dataflow/query/dataflow-context.types'
 import type { DiffNode, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type {
 	ImplementationConflicts,
@@ -26,31 +28,47 @@ import type { ImplementingLogicalNode } from '@/v2019C1/extensions/lifecycle/lay
 import type * as Core from '@dialecte/core'
 
 /**
- * The LNodes an IED update leaves short of what they specify, once its groups are accepted, each with the groups
- * bringing it: the check run on the project as it stands and on the project as the update would leave it, and only the
- * mismatches present after and absent before listed. A logical node the update retypes or reclasses is read on the
- * newer file's side (its class from the class change, its type, in the newer file's data types, from the type change);
- * any other is the project's, and so is what an LNode specifies (an IED update never writes it). Each mismatch brings
- * the group of the logical node it reads; an LNode reaching no logical node the update retypes or reclasses is not
- * read. Nothing is read when the update retypes or reclasses none; otherwise the reads of the project's check, and the
- * newer file's data types once.
+ * What an IED update leaves short of what the project specifies, and the system engineering it loses, once its groups
+ * are accepted, each with the groups bringing it; absent when neither lists anything. One dataflow context of the
+ * project, read lazily, serves both: the process section, the logical nodes and the data types for the specification
+ * check, the IED section and the supervisions for what is lost.
  */
 export async function reportImplementationConflicts(
 	query: Core.Query<Config>,
 	params: ReportImplementationConflictsParams,
 ): Promise<ImplementationConflicts | undefined> {
 	const { report, sourceQuery } = params
+	const context = createDataflowContext(query)
+	const specifications = await reportSpecifications({ report, sourceQuery, context })
+	const lost = await readEngineeringLost({ context, report })
+	if (specifications.length === 0 && lost.length === 0) return undefined
+	return { specifications, lost }
+}
+
+/**
+ * The LNodes an IED update leaves short of what they specify: the check run on the project as it stands and on the
+ * project as the update would leave it, and only the mismatches present after and absent before listed. A logical node
+ * the update retypes or reclasses is read on the newer file's side (its class from the class change, its type, in the
+ * newer file's data types, from the type change); any other is the project's, and so is what an LNode specifies (an
+ * IED update never writes it). Each mismatch brings the group of the logical node it reads; an LNode reaching no
+ * logical node the update retypes or reclasses is not read. Nothing is read when the update retypes or reclasses none;
+ * otherwise the reads of the project's check, and the newer file's data types once.
+ */
+async function reportSpecifications(
+	params: ReportImplementationConflictsParams & { context: DataflowContext },
+): Promise<SpecificationConflict[]> {
+	const { report, sourceQuery, context } = params
 	const written = writtenLogicalNodesOf(report)
-	if (written.size === 0) return undefined
+	if (written.size === 0) return []
 	const { pairs, logicalNodes, types } = await readSpecificationPairs({
-		context: createDataflowContext(query),
+		context,
 		keep: (reached) => reached.some((logicalNode) => written.has(logicalNode.ln.id)),
 	})
-	if (!types) return undefined
+	if (!types) return []
 	const sourceTypes = await readDataTypes(sourceQuery)
 	const after = afterUpdate({ logicalNodes, written, types, sourceTypes })
 	const groupOrder = new Map(allGroups(report).map((group, position) => [group.id, position]))
-	const specifications = pairs.flatMap(function conflictOf(pair): SpecificationConflict[] {
+	return pairs.flatMap(function conflictOf(pair): SpecificationConflict[] {
 		const before = findSpecificationMismatches({ pair, logicalNodes, specifiedTypes: types })
 		const brought = findSpecificationMismatches({
 			pair,
@@ -69,7 +87,6 @@ export async function reportImplementationConflicts(
 		].sort((groupId, other) => (groupOrder.get(groupId) ?? 0) - (groupOrder.get(other) ?? 0))
 		return [specificationConflictOf({ pair, mismatches: brought, groupIds })]
 	})
-	return specifications.length > 0 ? { specifications } : undefined
 }
 
 /**

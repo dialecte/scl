@@ -25,8 +25,12 @@ export type {
 	ReportTargetField,
 	ReportWarning,
 	ImplementationConflicts,
+	LostEngineering,
+	RegistrationEnd,
 	SpecificationConflict,
 	SpecificationMismatch,
+	SupervisionEnd,
+	SupervisionRefusal,
 } from './engine/public'
 export type { InputProposal } from './engine/diff.types'
 

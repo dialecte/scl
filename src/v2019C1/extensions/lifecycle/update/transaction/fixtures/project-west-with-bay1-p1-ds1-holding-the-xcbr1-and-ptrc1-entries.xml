@@ -21,9 +21,9 @@
 				<Authentication/>
 				<LDevice inst="LD0" templateUuid="a1000000-0000-4000-8000-000000000003" uuid="b1000000-0000-4000-8000-000000000003">
 					<LN0 lnClass="LLN0" inst="" lnType="P1_LLN0" templateUuid="a1000000-0000-4000-8000-000000000004" uuid="b1000000-0000-4000-8000-000000000004">
-						<DataSet name="DS1" templateUuid="a1000000-0000-4000-8000-000000000005" uuid="b1000000-0000-4000-8000-000000000005">
+						<DataSet name="DS1" templateUuid="a1000000-0000-4000-8000-000000000005" uuid="b1000000-0000-4000-8000-000000000005" dev:db-id="bay1-p1-ds1">
 							<FCDA ldInst="LD0" prefix="Q0" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST" lnUuid="b1000000-0000-4000-8000-000000000007"/>
-							<FCDA ldInst="LD0" lnClass="PTRC" lnInst="1" doName="Beh" daName="stVal" fc="ST" lnUuid="b1000000-0000-4000-8000-000000000008"/>
+							<FCDA ldInst="LD0" lnClass="PTRC" lnInst="1" doName="Beh" daName="stVal" fc="ST" lnUuid="b1000000-0000-4000-8000-000000000008" dev:db-id="bay1-p1-fcda-ptrc1-beh"/>
 						</DataSet>
 						<GSEControl name="gcb1" appID="gcb1" confRev="1" datSet="DS1" templateUuid="a1000000-0000-4000-8000-000000000006" uuid="b1000000-0000-4000-8000-000000000006"/>
 					</LN0>
@@ -36,7 +36,7 @@
 					<LN lnClass="PTRC" inst="1" lnType="P1_PTRC" templateUuid="a1000000-0000-4000-8000-000000000008" uuid="b1000000-0000-4000-8000-000000000008"/>
 					<LN lnClass="LGOS" inst="1" lnType="P1_LGOS" templateUuid="a1000000-0000-4000-8000-000000000009" uuid="b1000000-0000-4000-8000-000000000009"/>
 					<!-- the project's own supervision: no templateUuid -->
-					<LN lnClass="LGOS" inst="2" lnType="P1_LGOS" uuid="b1000000-0000-4000-8000-00000000000a"/>
+					<LN lnClass="LGOS" inst="2" lnType="P1_LGOS" uuid="b1000000-0000-4000-8000-00000000000a" dev:db-id="bay1-p1-lgos2"/>
 				</LDevice>
 			</Server>
 		</AccessPoint>

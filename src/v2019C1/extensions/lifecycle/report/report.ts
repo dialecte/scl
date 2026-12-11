@@ -225,7 +225,8 @@ export async function report(
 			sourceQuery: target.sourceQuery,
 			fileType: reportTarget.fileType,
 		})
-		// the LNodes the update leaves short of what they specify, the binding kept: information only
+		// the LNodes the update leaves short of what they specify, the binding kept, and the system engineering it
+		// loses: information only
 		const implementationConflicts = await reportImplementationConflicts(query, {
 			report,
 			sourceQuery: target.sourceQuery,
