@@ -73,6 +73,13 @@ const variableToAdd = {
 	attributes: { name: 'VX', value: '1' },
 } as never
 
+/** The 6-100 element a variable needs below it to be a valid document. */
+const variableApplyToToAdd = {
+	tagName: 'VariableApplyTo',
+	namespace: SCL_NAMESPACES.v2019C1,
+	attributes: {},
+} as never
+
 /** The namespace of each level above a record, nearest first, every stored level kept. */
 async function storedChain(params: {
 	query: Core.Query<Config>
@@ -141,10 +148,11 @@ describe('the Private wrapper hook - a 6-100 element goes into an SCL Private, n
 	it('a variable added to a 6-100 SCL Private → added there', async () => {
 		const { source } = await createSclTestProject({ sourceXml: sixHundredPrivateXml })
 		await source.document.transaction(async function addVariable(tx) {
-			await tx.addChild(
+			const variable = await tx.addChild(
 				{ tagName: 'Private', id: 'scl-private' } as Scl.Ref<'Private'>,
 				variableToAdd,
 			)
+			await tx.addChild(variable, variableApplyToToAdd)
 		})
 		const query = source.document.query as Core.Query<Config>
 		const [variable] = await query.getRecordsByTagName('Variable')
