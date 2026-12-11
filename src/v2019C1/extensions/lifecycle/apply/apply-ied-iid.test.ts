@@ -1,5 +1,6 @@
 import iidBound from './fixtures/iid-p1-bound-to-q-of-the-project-and-to-x-of-another.xml?raw'
 import iidFixedOwnedElsewhere from './fixtures/iid-p1-fixed-and-owned-by-another-project.xml?raw'
+import iidWhoseOutputHoldsNothingElse from './fixtures/iid-p1-whose-output-to-x-holds-nothing-else.xml?raw'
 import iidWithSubstation from './fixtures/iid-p1-with-a-substation-of-one-lnode.xml?raw'
 import iidDataflowNoOwner from './fixtures/iid-p1-with-the-dataflow-right-and-no-owner.xml?raw'
 import iidFullOwnedByP from './fixtures/iid-p1-with-the-full-right-owned-by-the-project-p.xml?raw'
@@ -98,6 +99,31 @@ describe('tx.lifecycle.apply - the IED of an IID placed in a project', () => {
 				],
 			},
 		// iidFixedOwnedElsewhere: P1 engRight fix, owner Other
+		// iidWhoseOutputHoldsNothingElse: iidBound, its output to X holding nothing but its binding
+		'the IID of P1 whose output to X holds nothing but its binding into P holding Q → the output not written, its Outputs with it':
+			{
+				sourceXml: iidWhoseOutputHoldsNothingElse,
+				targetXml: projectOnW1WithQ,
+				expectedWarnings: [
+					'ied-reference-dangling X',
+					'ied-reference-left-out X',
+					'ied-reference-left-out X',
+					'input-bound-outside Q',
+					'input-incomplete desc',
+					'input-removed X',
+					'input-removed X',
+					'input-unbound Q',
+					'input-unbound X',
+					'input-unbound X',
+					'supervision-source-absent',
+				],
+				expectedNotReported: ['system input from x'],
+				expectedQueries: ['//default:IED[@name="P1"]//default:LN[@lnClass="PTOC"]'],
+				unexpectedQueries: [
+					'//default:ExtCtrl[@uuid="a0000000-0000-4000-8000-000000000051"]',
+					'//default:IED[@name="P1"]//default:LN[@lnClass="PTOC"]/default:Outputs',
+				],
+			},
 		'the IID of P1 with the fix right, owned by another project → placed with neither, both listed':
 			{
 				sourceXml: iidFixedOwnedElsewhere,

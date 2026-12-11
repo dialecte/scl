@@ -268,7 +268,9 @@ file](./instantiate#the-root-of-a-template-file)).
 ### Apply result
 
 `apply` returns an `ApplyResult`: the effective `report` plus `instances`, the instance roots the write
-produced or reconciled. A consumer acts on the roots **in the same transaction** (name, wire, select,
+produced or reconciled. For an IED copy the report is a new one whose `warnings` are those of the copy as decided (what
+the run wrote; none when the IED's group is skipped), the report given left as it was; every other verb returns the
+report given. A consumer acts on the roots **in the same transaction** (name, wire, select,
 chain) without re-deriving them. Flat arrays are scenario-honest — `instantiate` yields one root set;
 `template`/`fork` may reconcile several instances of one template; the not-decided-yet track yields empty arrays.
 

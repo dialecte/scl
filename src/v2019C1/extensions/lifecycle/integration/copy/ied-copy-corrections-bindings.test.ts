@@ -22,7 +22,7 @@ const LGOS_OF_P9 = '//default:LN[@lnClass="LGOS"][@inst="1"]'
 const LGOS_OF_P2 = '//default:LN[@lnClass="LGOS"][@inst="2"]'
 
 // A binding naming an IED the document lacks is reduced in a copy beside the IED, whatever the consumer decides: an input
-// to a placeholder keeping its internal address, an output cleared.
+// to a placeholder keeping its internal address, an output holding nothing but its binding not written.
 describe('ied copy corrections - a copy beside the IED, bindings to an IED the document lacks', () => {
 	const testCases: SclTest.TestCases<SclTest.BaseXmlTestCase> = {
 		// the input in1... "inG" names P9, which the document lacks
@@ -41,13 +41,10 @@ describe('ied copy corrections - a copy beside the IED, bindings to an IED the d
 			unexpectedQueries: [`${P1_COPY}//default:ExtRef[not(@intAddr)]`],
 		},
 		// the output naming P9
-		'P1 beside itself, nothing decided → the output naming P9 cleared': {
+		'P1 beside itself, nothing decided → the output naming P9, nothing of its own, not written': {
 			sourceXml,
-			expectedQueries: [
-				`${P1_COPY}//default:ExtCtrl[not(@iedName)]`,
-				`${P1_IN_TARGET}//default:ExtCtrl[@iedName="P9"]`,
-			],
-			unexpectedQueries: [`${P1_COPY}//default:ExtCtrl[@iedName="P9"]`],
+			expectedQueries: [`${P1_IN_TARGET}//default:ExtCtrl[@iedName="P9"]`],
+			unexpectedQueries: [`${P1_COPY}//default:ExtCtrl`, `${P1_COPY}//default:Outputs`],
 		},
 	}
 

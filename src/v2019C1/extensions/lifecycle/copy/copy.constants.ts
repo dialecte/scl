@@ -1,6 +1,8 @@
 import { PLACED_FUNCTION_TAGS } from '@/v2019C1/extensions/lifecycle/layers/function/placed-function-tag.constants'
+import { PLACEMENT_CUT_WARNING_CODES } from '@/v2019C1/extensions/lifecycle/layers/ied/placement-references.constants'
 
 import type { Scl } from '@/v2019C1/config'
+import type { ReportWarning } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { StructureLanding } from '@/v2019C1/extensions/lifecycle/layers/topology/landed-levels.types'
 
 /**
@@ -25,3 +27,15 @@ export const COPY_ROOT_TAGS: ReadonlySet<string> = new Set([
 
 /** The id of a group keeping a copy's references, before its family: `outside-references:source-signal`. */
 export const COPY_REFERENCE_GROUP_PREFIX = 'outside-references:'
+
+/**
+ * The warning codes an IED copy's description tells (`describeIedCopy`): its reference cut, the blocks that cannot register
+ * it, the addresses not carried, the ownership taken. The apply replaces these with the decided ones; the report's other
+ * warnings stay.
+ */
+export const IED_COPY_DESCRIPTION_WARNING_CODES: readonly ReportWarning['code'][] = [
+	...PLACEMENT_CUT_WARNING_CODES,
+	'input-not-registered',
+	'address-not-carried',
+	'ied-ownership-taken',
+]

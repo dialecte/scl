@@ -85,13 +85,13 @@ describe('ied copy - the links with other IEDs, reported', () => {
 
 	const testCases: SclTest.TestCases<LinksCase> = {
 		// P1 beside itself
-		'P1 beside itself → an input group (inputs with an internal address cleared, the one without deleted, naming P2’s blocks) and an output group, both skipped by default':
+		'P1 beside itself → an input group (inputs with an internal address cleared, the one without deleted, naming P2’s blocks) and an output group (the output, nothing of its own, deleted), both skipped by default':
 			{
 				sourceXml: iedsXml,
 				copy: iedCopyOf('p1'),
 				expected: [
 					'outside-references:input skip: ExtRef cleared -> GSEControl, ExtRef cleared -> ReportControl, ExtRef cleared -> ReportControl, ExtRef deleted -> GSEControl',
-					'outside-references:output skip: ExtCtrl cleared -> LN',
+					'outside-references:output skip: ExtCtrl deleted -> LN',
 				],
 			},
 		// P2 beside itself
@@ -143,7 +143,8 @@ describe('ied copy - the links cut, warned', () => {
 })
 
 // The copy of a subscriber with nothing decided is written with the drop shape: an input with an internal address kept
-// without its source, the other inputs not written, the output cleared, the supervision cleared; nobody lists the copy.
+// without its source, the other inputs not written, an output holding nothing but its binding not written, the
+// supervision cleared; nobody lists the copy.
 describe('ied copy - the links dropped, written', () => {
 	const testCases: SclTest.TestCases<SclTest.BaseXmlTestCase> = {
 		// P1 beside itself, nothing decided
@@ -161,18 +162,18 @@ describe('ied copy - the links dropped, written', () => {
 				],
 			},
 		// P1 beside itself, nothing decided
-		'P1 beside itself, nothing decided → the output cleared, the supervision cleared': {
-			sourceXml: iedsXml,
-			expectedQueries: [
-				`${P1_COPY}//default:ExtCtrl[not(@iedName)]`,
-				`${P1_COPY}//default:LN[@lnClass="LGOS"]`,
-			],
-			unexpectedQueries: [
-				`${P1_COPY}//default:Val[.="P2LD0/LLN0.gcb1"]`,
-				`//default:IEDName[.="P1_1"]`,
-				`//default:ClientLN[@iedName="P1_1"]`,
-			],
-		},
+		'P1 beside itself, nothing decided → the output, nothing of its own, not written, the supervision cleared':
+			{
+				sourceXml: iedsXml,
+				expectedQueries: [`${P1_COPY}//default:LN[@lnClass="LGOS"]`],
+				unexpectedQueries: [
+					`${P1_COPY}//default:ExtCtrl`,
+					`${P1_COPY}//default:Outputs`,
+					`${P1_COPY}//default:Val[.="P2LD0/LLN0.gcb1"]`,
+					`//default:IEDName[.="P1_1"]`,
+					`//default:ClientLN[@iedName="P1_1"]`,
+				],
+			},
 	}
 
 	async function act({
@@ -257,8 +258,9 @@ describe('ied copy - the links kept, registered on the publishers', () => {
 	runSclTestCases.withExport({ testCases, act })
 })
 
-// The report of a copy kept says on each input row what the copy takes on the publisher's block, and warns for the
-// blocks that cannot register it; the registrations are in the rows only, never in the other IEDs' impacts.
+// The report of a copy says on each input row what the copy takes on the publisher's block; the blocks that cannot
+// register it are warned of only once the inputs are kept (the apply's report); the registrations are in the rows only,
+// never in the other IEDs' impacts.
 describe('ied copy - the registrations, reported', () => {
 	type RegisteredCase = SclTest.BaseXmlTestCase & {
 		copy: CopyCase
@@ -267,18 +269,18 @@ describe('ied copy - the registrations, reported', () => {
 
 	const testCases: SclTest.TestCases<RegisteredCase> = {
 		// P1 subscribes gcb1 (twice), rcb1 (room for a client) and rcb2 (full)
-		'P1 beside itself → the input rows say client, full, iedname, iedname; the warning input-not-registered says full':
+		'P1 beside itself → the input rows say client, full, iedname, iedname; no input-not-registered before the inputs are kept':
 			{
 				sourceXml: iedsXml,
 				copy: iedCopyOf('p1'),
-				expected: { kinds: ['client', 'full', 'iedname', 'iedname'], reasons: ['full'] },
+				expected: { kinds: ['client', 'full', 'iedname', 'iedname'], reasons: [] },
 			},
 		// P2 subscribes gcb9 of P9 and gcb8 of P8, whose right is fixed
-		'P2 beside itself → the input rows say fixed, iedname; the warning input-not-registered says fixed':
+		'P2 beside itself → the input rows say fixed, iedname; no input-not-registered before the inputs are kept':
 			{
 				sourceXml: iedsXml,
 				copy: iedCopyOf('p2'),
-				expected: { kinds: ['fixed', 'iedname'], reasons: ['fixed'] },
+				expected: { kinds: ['fixed', 'iedname'], reasons: [] },
 			},
 	}
 

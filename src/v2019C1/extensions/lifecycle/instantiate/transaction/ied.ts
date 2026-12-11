@@ -54,7 +54,7 @@ import type * as Core from '@dialecte/core'
  *
  * The IED of an IID joins the project as a device configured elsewhere: its references to an IED the project does not
  * hold are cut (`planPlacementReferences`: an input without an internal address left out, one with it written without its
- * source, an output's binding cleared, a receiver or report client left out), those to an IED the project holds kept;
+ * source, an output's binding cleared and one holding nothing else left out, a receiver or report client left out), those to an IED the project holds kept;
  * a binding carrying a uuid is judged by it. The project takes it as its own: a `fix` or `dataflow` engineering right and
  * an `owner` other than the project's Header id are not written (`planIedOwnership`).
  *

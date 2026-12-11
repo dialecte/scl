@@ -43,7 +43,7 @@ export type ReferenceFamily = (typeof REFERENCE_FAMILIES)[number]
  * What is done with a reference: written as it is (`'keep'`), written and listed (`'keep-listed'`), an input or output
  * written with its source names and without their uuids, and listed (`'keep-names'`), reduced to the only form a
  * system tool may write (`'reduce'`: an input without internal address left out, any other input or output written without
- * its source, a supervision written with its reference cleared), or its holder left out (`'remove'`: never an input with an internal address, never an output).
+ * its source, an output holding nothing but its signal left out, a supervision written with its reference cleared), or its holder left out (`'remove'`: never an input with an internal address, never an output).
  */
 export type ReferenceAction = (typeof REFERENCE_ACTIONS)[number]
 
