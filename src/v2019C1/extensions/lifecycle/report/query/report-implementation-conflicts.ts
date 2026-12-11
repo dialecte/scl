@@ -1,3 +1,4 @@
+import { LOGICAL_NODE_TAG_SET } from '@/v2019C1/constants/element-tags.constants'
 import { createDataflowContext } from '@/v2019C1/extensions/dataflow/query/dataflow-context'
 import { readDataTypes } from '@/v2019C1/extensions/dataflow/query/read-data-types'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
@@ -59,7 +60,7 @@ export async function reportImplementationConflicts(
 		if (brought.length === 0) return []
 		const groupIds = [
 			...new Set(
-				brought.flatMap((mismatch) => {
+				brought.flatMap(function groupOf(mismatch): string[] {
 					const read = logicalNodeReadBy({ pair, mismatch })
 					const groupId = read ? after.get(read)?.groupId : undefined
 					return groupId ? [groupId] : []
@@ -100,7 +101,7 @@ function writtenLogicalNodesOf(report: DiffReport): ReadonlyMap<string, WrittenL
 
 /** A paired logical node whose class or type the newer file changes. */
 function isRetypedOrReclassed(node: DiffNode): boolean {
-	if ((node.tagName !== 'LN' && node.tagName !== 'LN0') || node.change !== 'modified') return false
+	if (!LOGICAL_NODE_TAG_SET.has(node.tagName) || node.change !== 'modified') return false
 	return (
 		Boolean(node.attributeChanges?.some((change) => change.name === 'lnClass')) ||
 		Boolean(node.typeChanges?.some((change) => change.name === 'lnType'))

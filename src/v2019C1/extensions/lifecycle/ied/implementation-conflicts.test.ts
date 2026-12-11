@@ -1,5 +1,6 @@
 import projectS1UnboundMapping from '../update/transaction/fixtures/project-north-with-q1-p3-from-version-1-and-s1-implementing-nothing-its-cilo1-lnode-mapping-a-do-into-s1.xml?raw'
 import projectS1BoundMapping from '../update/transaction/fixtures/project-north-with-q1-p3-from-version-1-and-s1-implementing-nothing-its-xcbr1-lnode-mapping-a-do-into-s1.xml?raw'
+import projectOwnTypesSpecifiedOnS1 from '../update/transaction/fixtures/project-north-with-q1-p3-from-version-1-and-s1-its-lnodes-of-an-own-type-specified-on-s1.xml?raw'
 import projectWithS1 from '../update/transaction/fixtures/project-north-with-q1-p3-from-version-1-and-s1-specifying-its-ptrc-lnodes.xml?raw'
 import projectCilo1OwnDas from '../update/transaction/fixtures/project-north-with-q1-p3-from-version-1-its-cilo1-lnode-mapping-a-do-to-ggio1-and-das-of-their-own-to-ggio2.xml?raw'
 import projectCilo1DasFollowingDo from '../update/transaction/fixtures/project-north-with-q1-p3-from-version-1-its-cilo1-lnode-mapping-a-do-whose-das-follow-it.xml?raw'
@@ -54,7 +55,7 @@ describe('query.lifecycle.implementationConflicts - the LNodes of the project sh
 				expected: { specifications: [] },
 			},
 		'RREC1 on no IED with no data mapped, the other LNodes satisfied → nothing listed': {
-			// RREC1 is implemented neither whole nor by its data: not checked
+			// RREC1 is implemented neither whole nor by its data (its DOS BlkRec resolves to no logical node): not checked
 			sourceXml: projectMappingData,
 			params: {},
 			expected: { specifications: [] },
@@ -134,6 +135,35 @@ describe('query.lifecycle.implementationConflicts - the LNodes of the project sh
 									data: { tagName: 'DAS', id: 'das-zz' },
 									logicalNode: { tagName: 'LN', id: 'ln-ggio2' },
 									dataPath: ['Ind1', 'zz'],
+								},
+							],
+						},
+					],
+				},
+			},
+		'XCBR1 of an own type the document holds and specified on S1 XCBR1, GGIO1 of an own type the document lacks and specified on S1 GGIO1 → the own type for XCBR1, the S1 type for GGIO1':
+			{
+				// the LNode's own type comes first; the specification IED's only when the document lacks the own one
+				sourceXml: projectOwnTypesSpecifiedOnS1,
+				params: {},
+				expected: {
+					specifications: [
+						{
+							lnode: { tagName: 'LNode', id: 'lnode-xcbr1' },
+							logicalNode: { tagName: 'LN', id: 'ln-xcbr1' },
+							ied: 'Q1_P3',
+							mismatches: [{ kind: 'type-data-missing', lnType: 'SPEC_XCBR', dataPath: ['Loc'] }],
+						},
+						{
+							lnode: { tagName: 'LNode', id: 'lnode-ggio1' },
+							logicalNode: { tagName: 'LN', id: 'ln-ggio1' },
+							ied: 'Q1_P3',
+							mismatches: [
+								{
+									kind: 'type-data-missing',
+									lnType: 'S1_GGIO',
+									specifiedOn: { tagName: 'LN', id: 's1-ggio1' },
+									dataPath: ['Ind9'],
 								},
 							],
 						},

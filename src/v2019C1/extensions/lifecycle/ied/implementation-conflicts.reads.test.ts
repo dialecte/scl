@@ -34,6 +34,12 @@ describe('query.lifecycle.implementationConflicts - its reads', () => {
 			sourceXml: projectTwentyLNodes,
 			expected: 11,
 		},
+		'the LNodes of the project mapping data, DOS, SDS and DAS → 11 query method calls, the mapping resolved in memory':
+			{
+				// five LNodes, three bound, two on no IED, their data mapped on their own and through their DOS
+				sourceXml: projectMappingData,
+				expected: 11,
+			},
 		'a document holding no LNode → 2 query method calls, the process section only': {
 			// an IED file: no substation
 			sourceXml: xcbrWithoutPos,

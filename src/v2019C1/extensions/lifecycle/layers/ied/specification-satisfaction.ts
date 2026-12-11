@@ -7,7 +7,8 @@ import type {
 	CheckedData,
 	FindSpecificationMismatchesParams,
 	ImplementingLogicalNode,
-	SpecificationPair,
+	LogicalNodeReadByParams,
+	SpecificationConflictOfParams,
 	SpecifiedType,
 } from './specification-satisfaction.types'
 import type {
@@ -36,11 +37,9 @@ export function findSpecificationMismatches(
 }
 
 /** The conflict of an LNode: its bound logical node and IED when it has one, its mismatches and the groups bringing them. */
-export function specificationConflictOf(params: {
-	pair: SpecificationPair
-	mismatches: readonly SpecificationMismatch[]
-	groupIds?: readonly string[]
-}): SpecificationConflict {
+export function specificationConflictOf(
+	params: SpecificationConflictOfParams,
+): SpecificationConflict {
 	const { pair, mismatches, groupIds } = params
 	return {
 		lnode: pair.lnode,
@@ -51,10 +50,7 @@ export function specificationConflictOf(params: {
 }
 
 /** The logical node a mismatch reads: the one the data resolves to, else the bound one. */
-export function logicalNodeReadBy(params: {
-	pair: SpecificationPair
-	mismatch: SpecificationMismatch
-}): string | undefined {
+export function logicalNodeReadBy(params: LogicalNodeReadByParams): string | undefined {
 	const { pair, mismatch } = params
 	return mismatch.kind === 'data-missing' ? mismatch.logicalNode.id : pair.bound?.logicalNode.id
 }

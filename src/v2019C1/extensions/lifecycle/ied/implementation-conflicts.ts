@@ -10,6 +10,7 @@ import type {
 	ProjectImplementationConflicts,
 } from './implementation-conflicts-query.types'
 import type { Config } from '@/v2019C1/config'
+import type { SpecificationConflict } from '@/v2019C1/extensions/lifecycle/layers/ied/implementation-conflicts.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -43,7 +44,7 @@ export async function implementationConflicts(
 			: undefined,
 	})
 	if (!types) return { specifications: [] }
-	const specifications = pairs.flatMap((pair) => {
+	const specifications = pairs.flatMap(function conflictOf(pair): SpecificationConflict[] {
 		const mismatches = findSpecificationMismatches({ pair, logicalNodes, specifiedTypes: types })
 		return mismatches.length > 0 ? [specificationConflictOf({ pair, mismatches })] : []
 	})

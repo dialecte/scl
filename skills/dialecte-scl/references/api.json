@@ -653,7 +653,7 @@
 				"specified class or data missing from the LN type",
 				"implementation conflicts of the project"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/ied/implementation-conflicts.ts:33"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/ied/implementation-conflicts.ts:34"
 		},
 		{
 			"path": "doc.query.lifecycle.report",
@@ -667,7 +667,7 @@
 				"decisions to review before a template update",
 				"what placing an IED from an ISD/ICD/IID would add"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/report/report.ts:79"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/report/report.ts:82"
 		},
 		{
 			"path": "doc.query.lifecycle.scenarioOf.fsd",

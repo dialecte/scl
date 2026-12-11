@@ -1,13 +1,14 @@
 import baseP1AfterAnotherIed from './fixtures/icd-p1-version-1-after-another-ied-with-its-own-ied-uuid.xml?raw'
+import baseP1AllConf from './fixtures/icd-p1-version-1-gse-settings-all-conf.xml?raw'
 import baseP1 from './fixtures/icd-p1-version-1-kept-with-the-uuids-bay1-p1-names.xml?raw'
 import baseP1UnboundInput from './fixtures/icd-p1-version-1-ptrc1-holding-an-unbound-input.xml?raw'
 import baseP1WithoutIdentity from './fixtures/icd-p1-version-1-without-manufacturer-and-type.xml?raw'
-import icdVersion2Ds1Fcda from './fixtures/icd-p1-version-2-ds1-gaining-an-fcda.xml?raw'
+import icdVersion2Ds1Fcda from './fixtures/icd-p1-version-2-ds1-gaining-an-fcda-gse-settings-all-conf.xml?raw'
 import icdVersion2 from './fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc.xml?raw'
 import icdVersion2UuidsAllowing3 from './fixtures/icd-p1-version-2-keeping-the-uuids-of-version-1-allowing-3-lgos.xml?raw'
-import icdVersion2Lgos1Beh from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value.xml?raw'
+import icdVersion2Lgos1BehAllConf from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value-gse-settings-all-conf.xml?raw'
 import icdVersion2WithoutIdentity from './fixtures/icd-p1-version-2-without-manufacturer-and-type.xml?raw'
-import projectWestDeletedDs1 from './fixtures/project-west-with-bay1-p1-having-deleted-ds1-and-gcb1.xml?raw'
+import projectWestDeletedDs1 from './fixtures/project-west-with-bay1-p1-having-deleted-ds1-and-gcb1-gse-settings-all-conf.xml?raw'
 import projectWestPtrc1BoundToLNode from './fixtures/project-west-with-bay1-p1-ptrc1-bound-to-an-lnode-without-lineage.xml?raw'
 import projectWestPtrc1BoundInput from './fixtures/project-west-with-bay1-p1-ptrc1-holding-a-bound-input.xml?raw'
 import projectWestPtrc1SystemInput from './fixtures/project-west-with-bay1-p1-ptrc1-subscribed-by-the-system-tool.xml?raw'
@@ -104,9 +105,9 @@ type UpdateCase = BranchCase & {
 describe('tx.lifecycle.update.ied - what the project deleted, given the base and no decisions', () => {
 	const testCases: SclTest.TestCases<UpdateCase> = {
 		'DS1 and gcb1 deleted by the project, version 2 leaving them unchanged → neither written': {
-			sourceXml: icdVersion2Lgos1Beh,
+			sourceXml: icdVersion2Lgos1BehAllConf,
 			targetXml: projectWestDeletedDs1,
-			baseXml: baseP1,
+			baseXml: baseP1AllConf,
 			unexpectedQueries: ['//default:IED[@name="BAY1_P1"]//default:DataSet'],
 		},
 		'PTRC1 made without a lineage, version 2 dropping it → PTRC1 removed': {
@@ -118,7 +119,7 @@ describe('tx.lifecycle.update.ied - what the project deleted, given the base and
 		'DS1 deleted by the project, version 2 gaining an FCDA in it → refused DECISION_REQUIRED': {
 			sourceXml: icdVersion2Ds1Fcda,
 			targetXml: projectWestDeletedDs1,
-			baseXml: baseP1,
+			baseXml: baseP1AllConf,
 			expectedKey: 'DECISION_REQUIRED',
 			unexpectedQueries: ['//default:IED[@name="BAY1_P1"]//default:DataSet'],
 		},

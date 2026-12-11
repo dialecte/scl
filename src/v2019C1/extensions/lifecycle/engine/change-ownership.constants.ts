@@ -1,3 +1,4 @@
+import { VALUE_TAGS } from '@/v2019C1/extensions/data-model/query/read-value-types.constants'
 import { CONF_REV_CONTROL_TAG_NAMES } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.constants'
 
 import type { ControlBlockSettings, IedCapabilities } from './change-ownership.types'
@@ -128,6 +129,7 @@ export const NO_CAPABILITIES: IedCapabilities = {
 	namesLogicalDevices: false,
 	confDataSet: new Map(),
 	supSubscription: new Map(),
+	fixedLnNames: new Map(),
 }
 
 /** The logical node classes supervising a subscription: GOOSE (`LGOS`) and sampled values (`LSVS`). */
@@ -141,3 +143,21 @@ export const CONF_DATA_SET_TAG = 'ConfDataSet'
 
 /** The Services element telling how many GOOSE and sampled value subscriptions the system tool may configure. */
 export const SUP_SUBSCRIPTION_TAG = 'SupSubscription'
+
+/** The Services element telling whether the system tool may rename the logical nodes (`fixPrefix`, `fixLnInst`). */
+export const CONF_LNS_TAG = 'ConfLNs'
+
+/** What `ConfLNs` fixes of a logical node's naming, by the attribute of the Services element and the logical node's. */
+export const FIXED_LN_NAMING: ReadonlyMap<string, 'prefix' | 'inst'> = new Map([
+	['fixPrefix', 'prefix'],
+	['fixLnInst', 'inst'],
+])
+
+/**
+ * The attribute of a data instance that addresses it on the device's side (the standard's `sAddr`): a data instance
+ * holding it is the device's. The others the definition declares (`valKind`, `valImport`, `ix`) qualify its value.
+ */
+export const DATA_INSTANCE_ADDRESS_ATTRIBUTE = 'sAddr'
+
+/** The children of a data instance that are data instances or values: any other child is the device's. */
+export const DATA_INSTANCE_CHILD_TAGS: ReadonlySet<string> = new Set(Object.values(VALUE_TAGS))

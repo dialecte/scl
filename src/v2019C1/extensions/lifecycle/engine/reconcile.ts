@@ -12,6 +12,7 @@ import { findDeletedDataReferrers, writeDeletedDataReferrers } from './deleted-d
 import { matchChild } from './match-child'
 import { collectUuids, indexByMatchKey } from './match-key'
 import { findMovedInAdded, movableSourceUuids, topmostBelow, writeMoves } from './moved'
+import { editedAttributesOf } from './not-permitted'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
 import { createPairingMemo } from './pairing-memo'
 import { walkedChildrenOf } from './private-wrapper-walk'
@@ -66,7 +67,12 @@ import type {
 	TypeFollower,
 } from '@/v2019C1/extensions/data-model/transaction'
 import type { FindIdentityCollisionParams } from '@/v2019C1/extensions/lifecycle/constraints/find-identity-collision.types'
-import type { SupervisionPolicy, TakeOvers } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type {
+	Keeps,
+	NotPermittedRule,
+	SupervisionPolicy,
+	TakeOvers,
+} from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { TemplateBlocks } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.types'
 import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
@@ -179,6 +185,10 @@ export async function reconcile(
 		beforeRemovals?: ReconcileBeforeRemovals
 		/** The values the project keeps that the consumer takes the template's for: see `Resolution.takeOver`. */
 		takeOver?: TakeOvers
+		/** What the update does with a project edit of a part only the device may change: see `Resolution.notPermitted`. */
+		notPermitted?: NotPermittedRule
+		/** The not-permitted edits the consumer keeps: see `Resolution.keep`. */
+		keep?: Keeps
 		/** What an update given no version does with the project's supervision: see `Resolution.supervision`. */
 		supervision?: SupervisionPolicy
 		/**
@@ -284,6 +294,9 @@ export async function reconcile(
 		instanceTree,
 		matchKey,
 		takeOver: params.takeOver,
+		notPermitted: params.notPermitted,
+		keep: params.keep,
+		basePairing,
 		namesFollow: params.namesFollow,
 		matches: byKey.matches,
 		keepsSupervision: keepsSupervision({
@@ -366,6 +379,7 @@ export async function reconcile(
 					...(notSelected ?? []),
 					...staysDeletedIn({
 						basePairing,
+						deviceOwned: valueOwnership.notPermitted.deletions,
 						fixedDataSets: valueOwnership.policy.fixedDataSets,
 					}),
 				])
@@ -1029,6 +1043,12 @@ async function updateMatchedAttributes(
 		bindingFollows: retargetUuids !== undefined,
 		projectNamesLogicalDevices: params.valueOwnership.projectNamesLogicalDevices,
 		systemSettings: params.valueOwnership.policy.configurable.get(sourceNode.id),
+		notPermittedKept: new Set(
+			editedAttributesOf({
+				edits: params.valueOwnership.notPermitted,
+				instanceId: instanceRecord.id,
+			}).kept.keys(),
+		),
 		takenOver:
 			params.valueOwnership.takeOver.all ||
 			params.valueOwnership.takeOver.ids.has(instanceRecord.id),

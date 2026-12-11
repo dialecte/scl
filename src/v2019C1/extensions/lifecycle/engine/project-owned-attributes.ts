@@ -23,6 +23,7 @@ import { isAssignedToIed } from '@/v2019C1/extensions/data-model/naming/lnode-na
 import { CONF_REV_CONTROL_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
+import type { KeptAttributeReason } from './diff.types'
 import type {
 	ProjectOwnedAttributes,
 	ProjectOwnedAttributesParams,
@@ -57,10 +58,15 @@ export function projectOwnedAttributes(
 ): ProjectOwnedAttributes {
 	const owned = ownedByTheProject(params)
 	const settings = systemSettingsOwned(params)
-	if (!settings) return owned
+	const kept = params.notPermittedKept
+	if (!settings && (!kept || kept.size === 0)) return owned
 	return {
-		attributes: new Set([...owned.attributes, ...settings.attributes]),
-		listedAsKept: new Map([...settings.listedAsKept, ...owned.listedAsKept]),
+		attributes: new Set([...owned.attributes, ...(settings?.attributes ?? []), ...(kept ?? [])]),
+		listedAsKept: new Map([
+			...[...(kept ?? [])].map((name): [string, KeptAttributeReason] => [name, 'not-permitted']),
+			...(settings?.listedAsKept ?? []),
+			...owned.listedAsKept,
+		]),
 	}
 }
 

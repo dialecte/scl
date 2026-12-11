@@ -32,7 +32,15 @@ import type { AnyRefOrRecord, AnyTreeRecord } from '@dialecte/core'
 // instantiation). It is preserved by default and only removed on explicit accept.
 export type DiffChange = 'added' | 'removed' | 'modified' | 'moved' | 'unchanged' | 'target-only'
 
-export type AttributeChange = { name: string; before?: string; after?: string }
+export type AttributeChange = {
+	name: string
+	before?: string
+	after?: string
+	/** The version of the device file the IED was placed from held this value (given the base, a not-permitted edit). */
+	base?: string
+	/** The change undoes the project's edit of a part only the device's tool may change (`Resolution.notPermitted`). */
+	notPermitted?: true
+}
 
 /** A field naming an IED's device, as the IED of the project holds it and as the file's IED does. */
 export type DeviceIdentityChange = { before?: string; after?: string }
@@ -56,12 +64,17 @@ export type KeptAttributeReason =
 	| 'revision-only-rises'
 	| 'revision-not-raised'
 	| 'supervision'
+	| 'not-permitted'
 
 /** A difference the update lists but does not apply: the project keeps `before`, the template says `after`. */
-export type KeptAttributeChange = AttributeChange & { reason: KeptAttributeReason }
+export type KeptAttributeChange = AttributeChange & {
+	reason: KeptAttributeReason
+	/** A not-permitted edit waiting for `takeOver` or `keep` (`notPermitted: 'decide'`). */
+	undecided?: true
+}
 
 /** A text the update lists but does not write: the project keeps `before`, the template says `after`. */
-export type KeptTextChange = TextChange & { reason: KeptAttributeReason }
+export type KeptTextChange = TextChange & { reason: KeptAttributeReason; undecided?: true }
 
 /**
  * Why a change cannot be written as it is suggested, so that its group waits for an explicit decision:
@@ -82,6 +95,8 @@ export type KeptTextChange = TextChange & { reason: KeptAttributeReason }
  *   element the project changed inside; accepted, it is removed (the newer version's), skipped, it stays (the project's);
  * - `deleted-but-changed`: the same update: the project deleted an element the newer version changed; accepted, it is
  *   added as the newer version has it, skipped, it stays deleted;
+ * - `not-permitted`: an IED update given its base, `notPermitted: 'decide'`: the project deleted a part only the device's
+ *   tool may delete; accepted, it is added as the device file has it, skipped, it stays deleted;
  * - `no-default`: the report's decision policy (`every-change`) leaves no change a default: accepted, it is written,
  *   skipped, it is not.
  */
@@ -94,6 +109,7 @@ export type DecisionRequiredReason =
 	| 'name-template'
 	| 'removed-but-changed'
 	| 'deleted-but-changed'
+	| 'not-permitted'
 	| 'no-default'
 
 /**
@@ -119,6 +135,8 @@ export type RetargetUnresolved = {
 export type DiffNode = {
 	change: DiffChange
 	tagName: string
+	/** An `added` node the project deleted, a part only the device's tool may delete: the update puts it back. */
+	notPermitted?: true
 	/** Source (template) element — present for `added` / `modified` / `unchanged`. */
 	sourceRef?: AnyRefOrRecord
 	/** Instance element — present for `removed` / `modified` / `unchanged`. */
@@ -298,7 +316,14 @@ export type RevisionNotRaised = {
 }
 
 /** An element's text, as the instance holds it (`before`) and as the template gives it (`after`). */
-export type TextChange = { before: string; after: string }
+export type TextChange = {
+	before: string
+	after: string
+	/** The version of the device file the IED was placed from held this text (see `AttributeChange.base`). */
+	base?: string
+	/** The change undoes the project's edit of a part only the device's tool may change. */
+	notPermitted?: true
+}
 
 export type DiffSummary = {
 	added: number
@@ -308,9 +333,12 @@ export type DiffSummary = {
 	moved: number
 	/**
 	 * The template's changes the update lists but does not apply (`keptAttributeChanges` across the tree). They open
-	 * no decision: an instance can be `upToDate` and still carry some.
+	 * no decision, but for the `undecided` ones (a not-permitted edit waiting for `takeOver` or `keep`): an instance can
+	 * be `upToDate` and still carry some.
 	 */
 	kept: number
+	/** Of the kept changes, the not-permitted edits waiting for `takeOver` or `keep` (`notPermitted: 'decide'`). */
+	undecided?: number
 }
 
 /**

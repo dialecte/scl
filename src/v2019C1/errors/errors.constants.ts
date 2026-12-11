@@ -188,7 +188,9 @@ export const SCL_ERRORS = defineErrors({
 	},
 	/**
 	 * Decisions given to `apply` that do not name a group the report says waits for one (`requiresDecision`): its
-	 * suggested action cannot be written as it is. Nothing is written. `meta: { groupIds }` — every such group left out.
+	 * suggested action cannot be written as it is. Nothing is written. `meta: { groupIds }` — every such group left out;
+	 * or, for what no group holds (an IED update given no decisions: a change both sides touched, a not-permitted edit
+	 * waiting for `takeOver` or `keep`), `meta: { elementIds }`.
 	 */
 	DECISION_REQUIRED: {
 		code: 'SCL2010',
@@ -200,7 +202,16 @@ export const SCL_ERRORS = defineErrors({
 	 */
 	TAKE_OVER_NOT_OFFERED: {
 		code: 'SCL2011',
-		message: 'The element named for a take-over keeps no value or setting that can be taken over',
+		message:
+			'The element named for a take-over keeps no value, setting or not-permitted edit that can be taken over',
+	},
+	/**
+	 * A keep (`Resolution.keep`) naming an element the report does not list as holding a not-permitted edit, itself or
+	 * below it. `meta: { element: { tagName, id } }` — the first one.
+	 */
+	KEEP_NOT_OFFERED: {
+		code: 'SCL2023',
+		message: 'The element named to keep holds no not-permitted edit',
 	},
 	/**
 	 * An update of an IED the project holds several instances of, `targetInstance` naming none of them: an update changes

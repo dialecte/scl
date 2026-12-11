@@ -1,6 +1,13 @@
-import { classifyText, readIedCapabilities, readOwnershipPolicy } from './change-ownership'
+import {
+	classifyText,
+	isDataInstance,
+	readIedCapabilities,
+	readOwnershipPolicy,
+} from './change-ownership'
 import { NO_CAPABILITIES } from './change-ownership.constants'
+import { DEFAULT_NOT_PERMITTED } from './diff-policy.constants'
 import { readLostDataInstances } from './lost-data-instances'
+import { editDecisionOf, readNotPermitted } from './not-permitted'
 import { isLowerRevision } from './project-owned-attributes'
 import { readRevisionRaises } from './revision-raises'
 import { readSupervisionAdmission } from './supervision-admission'
@@ -16,8 +23,8 @@ import { readValueTypes } from '@/v2019C1/extensions/data-model/query/read-value
 import { VALUE_TAGS } from '@/v2019C1/extensions/data-model/query/read-value-types.constants'
 import { readAttribute, readValueImport } from '@/v2019C1/helpers'
 
-import type { DiffNode, ReportInstance } from './diff.types'
-import type { TypeComparison } from './type-change.types'
+import type { DiffNode, ReportInstance, TextChange } from './diff.types'
+import type { NotPermittedEdit, NotPermittedEdits } from './not-permitted.types'
 import type {
 	HeldDefinition,
 	HeldValue,
@@ -25,6 +32,11 @@ import type {
 	TakenOver,
 	TextComparison,
 	TypeContext,
+	AssertKeepsOfferedParams,
+	OwnershipInputs,
+	ReadNotPermittedAtEntryParams,
+	ReadOwnershipInputsParams,
+	ReadValueOwnershipParams,
 	ValueOwnership,
 } from './value-ownership.types'
 import type { Config } from '@/v2019C1/config'
@@ -33,7 +45,6 @@ import type {
 	ValueTypes,
 } from '@/v2019C1/extensions/data-model/query/read-value-types.types'
 import type { TakeOvers } from '@/v2019C1/extensions/lifecycle/contract.types'
-import type { MatchKey, NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
 import type { AnyTreeRecord } from '@dialecte/core'
 
@@ -46,25 +57,35 @@ import type { AnyTreeRecord } from '@dialecte/core'
  */
 export async function readValueOwnership(
 	query: Core.Query<Config>,
-	params: {
-		sourceTree: AnyTreeRecord
-		instanceTree: AnyTreeRecord
-		matchKey: MatchKey
-		takeOver: TakeOvers | undefined
-		/** Whose names and values: `'source'` (a fork) keeps none of the project's values. */
-		namesFollow: NamesFollow
-		/** Every source element the walk lands on an instance element (`KeyPairings.matches`). */
-		matches: ReadonlyMap<string, string>
-		/** Whether the project's supervision stays its own (see `keepsSupervision`). */
-		keepsSupervision?: boolean
-		/** The project's query and the types read on each side: the type a supervision logical node references. */
-		targetQuery: Core.Query<Config>
-		typeComparison: TypeComparison
-	},
+	params: ReadValueOwnershipParams,
 ): Promise<ValueOwnership> {
-	const { sourceTree, instanceTree, matchKey } = params
-	const takeOver = resolveTakeOvers({ takeOver: params.takeOver, tree: instanceTree })
-	// a fork follows the other version's values and names: none is the project's to keep
+	const parts = await readOwnedValues(query, params)
+	return {
+		...parts,
+		notPermitted: readNotPermitted({
+			basePairing: params.basePairing,
+			policy: parts.policy,
+			settableValues: parts.settableValues,
+			rule: params.notPermitted ?? DEFAULT_NOT_PERMITTED,
+			namesFollow: params.namesFollow,
+			projectNamesLogicalDevices: parts.projectNamesLogicalDevices,
+			takeOver: params.takeOver,
+			keep: params.keep,
+			instanceTree: params.instanceTree,
+		}),
+	}
+}
+
+/**
+ * What the ownership of an update's values is read from, once the update reads it: the device file's capabilities and
+ * policy, and the values it holds with those the project may set. A fork follows the other version's values and names:
+ * none is the project's to keep.
+ */
+async function readOwnershipInputs(
+	query: Core.Query<Config>,
+	params: ReadOwnershipInputsParams,
+): Promise<OwnershipInputs> {
+	const { sourceTree, instanceTree } = params
 	const keepsValues = params.namesFollow === 'project'
 	const capabilities = keepsValues ? readIedCapabilities({ sourceTree }) : NO_CAPABILITIES
 	const policy = readOwnershipPolicy({
@@ -73,6 +94,60 @@ export async function readValueOwnership(
 		keepsSupervision: keepsValues && params.keepsSupervision === true,
 	})
 	const projectNamesLogicalDevices = keepsValues && capabilities.namesLogicalDevices
+	if (!holdsValue(sourceTree) && !holdsDataInstance(instanceTree)) {
+		return {
+			capabilities,
+			policy,
+			projectNamesLogicalDevices,
+			settableValues: new Map(),
+			held: [],
+			types: undefined,
+		}
+	}
+	const types = await readValueTypes(query)
+	const held = keepsValues ? heldValuesUnder({ node: sourceTree, context: undefined, types }) : []
+	const settableValues = new Map([
+		...held.flatMap(([id, value]): [string, SettableValue][] =>
+			value.settable ? [[id, value.settable]] : [],
+		),
+		// the project's supervision references: its own whatever their definition says
+		...[...policy.supervisionValues].map((id): [string, SettableValue] => [id, {}]),
+	])
+	return { capabilities, policy, projectNamesLogicalDevices, settableValues, held, types }
+}
+
+/**
+ * The project's edits of the device's parts, read once at the entry of an IED's update, before anything is written: the
+ * update refuses what waits for a decision there (`update.ied`), and the diff and the reconcile read the same from the
+ * same inputs.
+ */
+export async function readNotPermittedAtEntry(
+	query: Core.Query<Config>,
+	params: ReadNotPermittedAtEntryParams,
+): Promise<NotPermittedEdits> {
+	const inputs = await readOwnershipInputs(query, params)
+	return readNotPermitted({
+		basePairing: params.basePairing,
+		policy: inputs.policy,
+		settableValues: inputs.settableValues,
+		rule: params.notPermitted ?? DEFAULT_NOT_PERMITTED,
+		namesFollow: params.namesFollow,
+		projectNamesLogicalDevices: inputs.projectNamesLogicalDevices,
+		takeOver: params.takeOver,
+		keep: params.keep,
+		instanceTree: params.instanceTree,
+	})
+}
+
+async function readOwnedValues(
+	query: Core.Query<Config>,
+	params: ReadValueOwnershipParams,
+): Promise<Omit<ValueOwnership, 'notPermitted'>> {
+	const { sourceTree, instanceTree, matchKey } = params
+	const takeOver = resolveTakeOvers({ takeOver: params.takeOver, tree: instanceTree })
+	const { capabilities, policy, projectNamesLogicalDevices, settableValues, held, types } =
+		await readOwnershipInputs(query, params)
+	const keepsValues = params.namesFollow === 'project'
 	const supervision = await readSupervisionAdmission({
 		sourceTree,
 		instanceTree,
@@ -90,9 +165,9 @@ export async function readValueOwnership(
 				comparison: params.typeComparison,
 			}),
 	})
-	if (!holdsValue(sourceTree) && !holdsDataInstance(instanceTree)) {
+	if (!types) {
 		return {
-			settableValues: new Map(),
+			settableValues,
 			revisionRaises: new Map(),
 			policy,
 			lostData: new Set(),
@@ -101,15 +176,6 @@ export async function readValueOwnership(
 			supervision,
 		}
 	}
-	const types = await readValueTypes(query)
-	const held = keepsValues ? heldValuesUnder({ node: sourceTree, context: undefined, types }) : []
-	const settableValues = new Map([
-		...held.flatMap(([id, value]): [string, SettableValue][] =>
-			value.settable ? [[id, value.settable]] : [],
-		),
-		// the project's supervision references: its own whatever their definition says
-		...[...policy.supervisionValues].map((id): [string, SettableValue] => [id, {}]),
-	])
 	return {
 		projectNamesLogicalDevices,
 		policy,
@@ -180,6 +246,14 @@ function comparedText(params: {
 		isLowerRevision({ template: textChange.after, project: textChange.before })
 	)
 		return { keptTextChange: { ...textChange, reason: 'revision-only-rises' } }
+	const edit = ownership.notPermitted.values.get(instanceNode.id)
+	if (edit)
+		return notPermittedText({
+			textChange,
+			edit,
+			edits: ownership.notPermitted,
+			instanceId: instanceNode.id,
+		})
 	const settable = ownership.settableValues.get(sourceNode.id)
 	if (!settable) return { textChange }
 	if (ownership.takeOver.all || ownership.takeOver.ids.has(instanceNode.id))
@@ -192,6 +266,35 @@ function comparedText(params: {
 			reason: ownership.policy.supervisionValues.has(sourceNode.id)
 				? 'supervision'
 				: 'settable-value',
+		},
+	}
+}
+
+/**
+ * A text the project edited of a part only the device's tool may change: the device file's is written and said not
+ * permitted (`notPermitted: 'apply'`, or taken over), or the project's kept (`'decide'`), waiting for a decision unless
+ * the consumer kept it.
+ */
+function notPermittedText(params: {
+	textChange: TextChange
+	edit: NotPermittedEdit
+	edits: NotPermittedEdits
+	instanceId: string
+}): TextComparison {
+	const { textChange, edit, edits, instanceId } = params
+	const base = edit.base === undefined ? {} : { base: edit.base }
+	const decision = editDecisionOf({ edits, instanceId })
+	if (edits.rule === 'apply' || decision === 'take')
+		return {
+			textChange: { ...textChange, ...base, notPermitted: true },
+			...(decision === 'take' ? { takenOver: true as const } : {}),
+		}
+	return {
+		keptTextChange: {
+			...textChange,
+			...base,
+			reason: 'not-permitted',
+			...(decision === undefined ? { undecided: true as const } : {}),
 		},
 	}
 }
@@ -258,8 +361,46 @@ function takenOverKeys(params: { node: DiffNode; above: readonly string[] }): st
 	const { node, above } = params
 	const ref = node.instanceRef
 	const path = ref ? [...above, elementKey(ref)] : above
-	const own = node.takenOver ? path : []
+	const own = node.takenOver || holdsKeptNotPermitted(node) ? path : []
 	return [...own, ...node.children.flatMap((child) => takenOverKeys({ node: child, above: path }))]
+}
+
+/** Whether a node lists an edit of the project it keeps as not permitted: taking over or keeping it is offered. */
+function holdsKeptNotPermitted(node: DiffNode): boolean {
+	return (
+		node.keptTextChange?.reason === 'not-permitted' ||
+		Boolean(node.keptAttributeChanges?.some((change) => change.reason === 'not-permitted'))
+	)
+}
+
+/**
+ * Refuse a keep the report does not list as holding a not-permitted edit: one naming an element with none at or below it
+ * (`KEEP_NOT_OFFERED`, the first one).
+ */
+export function assertKeepsOffered(params: AssertKeepsOfferedParams): void {
+	const { instances, keep } = params
+	if (!keep || keep === 'all' || keep.length === 0) return
+	const offered = new Set(
+		instances.flatMap((instance) => keptNotPermittedKeys({ node: instance.tree, above: [] })),
+	)
+	const refused = keep.find((entry) => !entry.element.id || !offered.has(elementKey(entry.element)))
+	if (!refused) return
+	throwDialecteError(SCL_ERRORS.KEEP_NOT_OFFERED, {
+		meta: { element: { tagName: refused.element.tagName, id: refused.element.id } },
+		detail: `a keep names ${refused.element.tagName} "${String(refused.element.id)}", which holds no not-permitted edit`,
+	})
+}
+
+/** The project elements, as `<tag>:<id>`, a keep may name: each node listing a not-permitted edit, and every element above it. */
+function keptNotPermittedKeys(params: { node: DiffNode; above: readonly string[] }): string[] {
+	const { node, above } = params
+	const ref = node.instanceRef
+	const path = ref ? [...above, elementKey(ref)] : above
+	const own = holdsKeptNotPermitted(node) ? path : []
+	return [
+		...own,
+		...node.children.flatMap((child) => keptNotPermittedKeys({ node: child, above: path })),
+	]
 }
 
 /** Whether a subtree holds a data instance. */
@@ -318,15 +459,6 @@ function heldValuesUnder(params: {
 			: params.definition
 	return node.tree.flatMap((child) =>
 		heldValuesUnder({ node: child, context, types, definition, constraint }),
-	)
-}
-
-/** Whether a node is a data object, a sub-instance or a data attribute instance. */
-function isDataInstance(node: AnyTreeRecord): boolean {
-	return (
-		node.tagName === VALUE_TAGS.object ||
-		node.tagName === VALUE_TAGS.subInstance ||
-		node.tagName === VALUE_TAGS.attribute
 	)
 }
 

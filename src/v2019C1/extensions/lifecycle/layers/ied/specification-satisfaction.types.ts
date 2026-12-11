@@ -1,3 +1,4 @@
+import type { SpecificationMismatch } from './implementation-conflicts.types'
 import type { Scl } from '@/v2019C1/config'
 import type { DataTypes } from '@/v2019C1/extensions/data-model/query/data-types.types'
 
@@ -65,4 +66,18 @@ export type FindSpecificationMismatchesParams = {
 	logicalNodes: ReadonlyMap<string, ImplementingLogicalNode>
 	/** The data types the specified type is read in: the project's. */
 	specifiedTypes: DataTypes
+}
+
+/** What `specificationConflictOf` takes. */
+export type SpecificationConflictOfParams = {
+	pair: SpecificationPair
+	mismatches: readonly SpecificationMismatch[]
+	/** The groups bringing it: absent on the project as it stands. */
+	groupIds?: readonly string[]
+}
+
+/** What `logicalNodeReadBy` takes. */
+export type LogicalNodeReadByParams = {
+	pair: SpecificationPair
+	mismatch: SpecificationMismatch
 }

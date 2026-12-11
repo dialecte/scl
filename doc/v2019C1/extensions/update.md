@@ -43,7 +43,9 @@ The parameter types are exported as `LifecycleReportParams` (`LifecycleTarget & 
   - `referencesByName`: whether a reference of the project whose uuids disagree with the template's pairs with it by the names of what both name — `'never'` (default) or `'placeholders'` (`ReferencesByName`, see [Child matching](#child-matching-—-one-shared-matcher)). `report` and `apply` read it alike;
   - `sharedFunctions`: whether a first placement of an application stands on a function the level already holds for another application, with an identical template reference — `'clone'` (default) or `'merge'` (`SharedFunctions`, see [functions applications share](./instantiate#functions-applications-share)), for `verb: 'asd'`. `report` and `apply` read it alike;
   - `consumerManagedTags`: the element tags the consumer creates on instances and maintains itself, any tag of the schema (default none; `readonly Scl.ElementsOf[]`). An instance element of such a tag that the template does not know is not listed as the project's own (`target-only`), whatever the report says of it otherwise, and `apply` writes what the report lists, so nothing for it. Without the option, a `FunctionRole` or a `FunctionRoleContent` an instance holds without the template's lineage is the project's own like any other element: listed `target-only`, kept unless its removal is accepted. The option hides only what is known not to be the template's: an element the template holds, and one that may be the template's own the newer revision dropped, are listed as for any tag — an element carrying the template's lineage (a level of the unit), and, in a fork given no previous revision, any element carrying a uuid (nothing tells there an element the consumer added from one the newer revision dropped; given the previous revision, `baseQuery`, an element it did not hold is hidden). The tags are not inherited: naming `FunctionRole` leaves a `FunctionRoleContent` the project added inside a role of the template listed. The report reads the option once for every diff it makes;
-  - `takeOver`: the values of an IED the project keeps that the consumer takes the template's for: `'all'` (every one the update keeps), or a list of `{ element }` (type `TakeOver`), each the project's `Val` holding one, or an `IED` or an element inside it (every one below it) — type `TakeOvers`, see [values of an IED](#values-of-an-ied-the-project-may-set). `report` lists each as a change, in a group decided as any. Naming an element that keeps no such value, itself or below it, is refused with `TAKE_OVER_NOT_OFFERED`;
+  - `takeOver`: the values of an IED the project keeps that the consumer takes the template's for: `'all'` (every one the update keeps), or a list of `{ element }` (type `TakeOver`), each the project's `Val` holding one, or an `IED` or an element inside it (every one below it) — type `TakeOvers`, see [values of an IED](#values-of-an-ied-the-project-may-set). `report` lists each as a change, in a group decided as any. Naming an element that keeps no such value (nor a not-permitted edit waiting for it, see [not-permitted edits](#edits-of-the-device-s-parts-not-permitted)), itself or below it, is refused with `TAKE_OVER_NOT_OFFERED`;
+  - `notPermitted`: what an IED update given its base does with a project edit of a part only the device's tool may change (type `NotPermittedRule`): `'apply'` (default) writes the device file's value and lists the change `notPermitted: true`; `'decide'` keeps the project's and lists it undecided until `takeOver` or `keep` names it — see [not-permitted edits](#edits-of-the-device-s-parts-not-permitted);
+  - `keep`: the not-permitted edits the consumer keeps against the device file's, under `notPermitted: 'decide'`: `'all'`, or a list of `{ element }` (type `Keep`), each the project's `Val`, attribute owner or element holding one, or an `IED` or an element inside it. Naming an element holding no not-permitted edit, itself or below it, is refused with `KEEP_NOT_OFFERED`;
   - `afterApply`: the consumer's own step, run once after the apply — see [below](#the-consumer-s-step-after-the-apply-—-resolution-afterapply).
 
 **A report is applied to the target it was made for.** `report` writes what it was made for on `report.target`
@@ -609,6 +611,7 @@ type DecisionGroup = {
 // 'name-template': a first placement refusing a taken IED name, named TEMPLATE
 // 'removed-but-changed': an IED update given its base removes an element the project changed inside
 // 'deleted-but-changed': an IED update given its base adds an element the project deleted and the newer version changed
+// 'not-permitted': an IED update given its base, notPermitted 'decide': the project deleted an element only the device may delete
 // 'no-default': the report's decision policy (`every-change`) leaves no change a default
 type DecisionRequiredReason =
 	| 'value-outside-enumeration'
@@ -619,6 +622,7 @@ type DecisionRequiredReason =
 	| 'name-template'
 	| 'removed-but-changed'
 	| 'deleted-but-changed'
+	| 'not-permitted'
 	| 'no-default'
 
 type RemovalSideEffect = {
@@ -683,6 +687,28 @@ silently: its node is `modified` with the template's value as its `textChange`, 
 'value-outside-enumeration'`. It is a group of its own, never a companion, whose `requiresDecision` says it has no
 default: accepted, the template's value is written; skipped, the project's stays. `apply` given decisions that do not
 name it refuses with `DECISION_REQUIRED` (`meta: { groupIds }`), before anything is written.
+
+#### Edits of the device's parts: not permitted
+
+An IED update given its base (`baseQuery`) from a device tool's file (ICD, IID) tells what the project edited since the
+placement of a part only the device's tool may change, from the Services of the newer file: the project's edit is
+**not permitted**. A part is the system tool's to change when its Services say so (a control block whose settings are
+all `Conf` or `Dyn`, a data set or entry the device does not fix, a supervision logical node the access point admits, a
+data instance holding only values the project may set, a logical node's `prefix` / `inst` unless `ConfLNs` fixes them,
+any `desc`); any other part is the device's. A device part the newer version leaves as the base had it, and the project
+edited, is:
+
+- an attribute or a text changed: `notPermitted: 'apply'` (default) writes the newer file's value, listed as a change
+  with `notPermitted: true` and the value the base held (`base`); `'decide'` keeps the project's, listed in
+  `keptAttributeChanges` / `keptTextChange` with reason `not-permitted`, `base` and `undecided: true`, counted in
+  `summary.undecided`: `needsDecisions` is true and the instance is not `upToDate`. `resolution.takeOver` writes the
+  newer file's (a change, `takenOver`), `resolution.keep` keeps the project's (no longer undecided). `apply` and
+  `update.ied` refuse an undecided edit with `DECISION_REQUIRED` (`meta: { elementIds }`), before anything is written;
+- an element deleted: put back as the newer file has it (`added`, `notPermitted: true`); under `'decide'` its group
+  waits (`requiresDecision: 'not-permitted'`): accepted, it is added, skipped, it stays deleted.
+
+A part the system tool may change, an element the project added, a project equal to the newer version, and any
+update given no base are as before.
 
 #### Data set entries and supervision the device lets the system tool change
 

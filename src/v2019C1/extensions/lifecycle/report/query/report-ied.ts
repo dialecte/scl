@@ -213,6 +213,7 @@ async function reportIedUpdate(
 		sourceQuery,
 		sourceIedRef: params.iedRef,
 		instanceRef: toRef(instance) as Scl.Ref<'IED'>,
+		fileType: params.fileType,
 	})
 	// a fork on an open ISD: the Communication is the file's own, reported as an instance of its own
 	const fileCommunications = await readFileCommunications(query, {
