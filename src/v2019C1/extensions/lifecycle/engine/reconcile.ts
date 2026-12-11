@@ -12,6 +12,7 @@ import { findDeletedDataReferrers, writeDeletedDataReferrers } from './deleted-d
 import { matchChild } from './match-child'
 import { collectUuids, indexByMatchKey } from './match-key'
 import { findMovedInAdded, movableSourceUuids, topmostBelow, writeMoves } from './moved'
+import { editedAttributesOf, undecidedEditIds } from './not-permitted'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
 import { createPairingMemo } from './pairing-memo'
 import { walkedChildrenOf } from './private-wrapper-walk'
@@ -29,6 +30,7 @@ import { throwDialecteError } from '@dialecte/core'
 import { toRef } from '@dialecte/core/helpers'
 
 import { KEEP_ON_ORPHAN_REFS } from '@/v2019C1/constants/reference-pairs'
+import { SCL_ERRORS } from '@/v2019C1/errors'
 import { importTypes } from '@/v2019C1/extensions/data-model/transaction'
 import {
 	assertNoIdentityCollision,
@@ -66,7 +68,12 @@ import type {
 	TypeFollower,
 } from '@/v2019C1/extensions/data-model/transaction'
 import type { FindIdentityCollisionParams } from '@/v2019C1/extensions/lifecycle/constraints/find-identity-collision.types'
-import type { SupervisionPolicy, TakeOvers } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type {
+	Keeps,
+	NotPermittedRule,
+	SupervisionPolicy,
+	TakeOvers,
+} from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { TemplateBlocks } from '@/v2019C1/extensions/lifecycle/layers/ied/bump-data-set-conf-revs.types'
 import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
@@ -179,6 +186,10 @@ export async function reconcile(
 		beforeRemovals?: ReconcileBeforeRemovals
 		/** The values the project keeps that the consumer takes the template's for: see `Resolution.takeOver`. */
 		takeOver?: TakeOvers
+		/** What the update does with a project edit of a part only the device may change: see `Resolution.notPermitted`. */
+		notPermitted?: NotPermittedRule
+		/** The not-permitted edits the consumer keeps: see `Resolution.keep`. */
+		keep?: Keeps
 		/** What an update given no version does with the project's supervision: see `Resolution.supervision`. */
 		supervision?: SupervisionPolicy
 		/**
@@ -284,6 +295,9 @@ export async function reconcile(
 		instanceTree,
 		matchKey,
 		takeOver: params.takeOver,
+		notPermitted: params.notPermitted,
+		keep: params.keep,
+		basePairing,
 		namesFollow: params.namesFollow,
 		matches: byKey.matches,
 		keepsSupervision: keepsSupervision({
@@ -293,6 +307,13 @@ export async function reconcile(
 		targetQuery: tx,
 		typeComparison: typeFollowing.comparison,
 	})
+	// an edit of the device's parts that waits for `takeOver` or `keep` is the consumer's to decide before anything is written
+	const undecided = undecidedEditIds(valueOwnership.notPermitted)
+	if (undecided.length > 0)
+		throwDialecteError(SCL_ERRORS.DECISION_REQUIRED, {
+			meta: { elementIds: undecided },
+			detail: `the update names no take-over or keep for ${undecided.length} edit(s) of the device's parts`,
+		})
 	// a fork: the references the newer revision re-targets onto an element the document now holds
 	// a fork of the file itself: the re-target scope the update holds, read once at its entry, as the report read it
 	const retargetUuids = 'holds' in params.removalBase ? params.removalBase.holds : undefined
@@ -366,7 +387,7 @@ export async function reconcile(
 					...(notSelected ?? []),
 					...staysDeletedIn({
 						basePairing,
-						fixedDataSets: valueOwnership.policy.fixedDataSets,
+						deviceOwned: valueOwnership.notPermitted.deletions,
 					}),
 				])
 			: notSelected,
@@ -1029,6 +1050,12 @@ async function updateMatchedAttributes(
 		bindingFollows: retargetUuids !== undefined,
 		projectNamesLogicalDevices: params.valueOwnership.projectNamesLogicalDevices,
 		systemSettings: params.valueOwnership.policy.configurable.get(sourceNode.id),
+		notPermittedKept: new Set(
+			editedAttributesOf({
+				edits: params.valueOwnership.notPermitted,
+				instanceId: instanceRecord.id,
+			}).kept.keys(),
+		),
 		takenOver:
 			params.valueOwnership.takeOver.all ||
 			params.valueOwnership.takeOver.ids.has(instanceRecord.id),

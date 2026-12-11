@@ -1,0 +1,3 @@
+### Changed
+
+- An IED update given the version the IED was placed from, from a device tool's file, now tells what the project edited of a part only the device's tool may change (a value the device fixes, a control block or data set its Services leave fixed, a logical node, an input address) as not permitted: the newer file's value is written and the change says so, with the value the earlier version held. Set `notPermitted: 'decide'` to keep the project's edit instead, listed as waiting for a decision until `takeOver` or the new `keep` names it. An element the project deleted that only the device may delete is added again by default.

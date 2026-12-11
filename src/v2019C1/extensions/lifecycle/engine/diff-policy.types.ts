@@ -1,5 +1,7 @@
 import type {
 	BoundLogicalNodeTypes,
+	Keeps,
+	NotPermittedRule,
 	SupervisionPolicy,
 	TakeOvers,
 } from '@/v2019C1/extensions/lifecycle/contract.types'
@@ -17,6 +19,10 @@ export type DiffPolicy = {
 	consumerManagedTags: ReadonlySet<string>
 	/** The values the project keeps that the consumer takes the template's for (`Resolution.takeOver`). */
 	takeOver: TakeOvers
+	/** What the update does with a project edit of a part only the device may change (`Resolution.notPermitted`). */
+	notPermitted: NotPermittedRule
+	/** The not-permitted edits the consumer keeps (`Resolution.keep`). */
+	keep: Keeps
 	/** What the update does with the project's supervision logical nodes (`Resolution.supervision`); absent: follow the file. */
 	supervision?: SupervisionPolicy
 	/**

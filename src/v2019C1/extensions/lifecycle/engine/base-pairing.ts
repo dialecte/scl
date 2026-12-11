@@ -6,6 +6,7 @@ import { walkedChildrenOf } from './private-wrapper-walk'
 import { throwDialecteError } from '@dialecte/core'
 
 import { visibleAttributes } from '@/v2019C1/extensions/lifecycle/engine/visible-attributes'
+import { IED_TOOL_FILE_TYPES } from '@/v2019C1/extensions/lifecycle/layers/ied/change-ownership.constants'
 import { readAttribute, readAttributes } from '@/v2019C1/helpers'
 import { SOURCE_ATTRIBUTES_BY_TAG } from '@/v2019C1/hooks/shared/input-source.constants'
 
@@ -44,6 +45,7 @@ export async function withBasePairing(
 		sourceQuery: params.sourceQuery,
 		sourceIedRef: params.sourceIedRef,
 		instanceRef: params.instanceRef,
+		fileType: params.fileType,
 	})
 	return { ...removalBase, pairing }
 }
@@ -83,7 +85,7 @@ export async function readBasePairing(
 	await collectUuids(baseQuery, { node: baseTree, out: baseUuids })
 	const theirsUuids = new Set<string>()
 	await collectUuids(sourceQuery, { node: theirsTree, out: theirsUuids })
-	return pairWithBase({
+	const paired = pairWithBase({
 		projectTree,
 		baseTree,
 		theirsTree,
@@ -92,6 +94,7 @@ export async function readBasePairing(
 		baseUuids,
 		theirsUuids,
 	})
+	return { ...paired, fromDeviceTool: IED_TOOL_FILE_TYPES.has(params.fileType) }
 }
 
 /** The IED of the base the project's IED was placed from: by lineage, else by the newer version's name, else the file's only IED. */
@@ -198,6 +201,10 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 	return {
 		projectToBase,
 		baseById,
+		theirsRoot: theirsTree,
+		projectById,
+		theirsById,
+		fromDeviceTool: false,
 		theirsToBase,
 		pinned,
 		keyPairings: composeKeyPairings({
@@ -344,17 +351,15 @@ function invert(map: ReadonlyMap<string, string>): ReadonlyMap<string, string> {
 }
 
 /**
- * What the project deleted and the newer version left as the base had it: stays deleted. A data set entry stays deleted
- * unless its data set is fixed by the device (`fixedDataSets`, the ownership policy's): a fixed data set is the device's,
- * the entry is added again.
+ * What the project deleted and the newer version left as the base had it: stays deleted, but for what the device owns
+ * (`deviceOwned`: a fixed control block or data set, a logical node, an entry of a data set the device fixes): put back.
  */
 export function staysDeletedIn(params: {
 	basePairing: BasePairing
-	fixedDataSets: ReadonlySet<string>
+	/** What the device owns of them: put back, never left deleted (`NotPermittedEdits.deletions`). */
+	deviceOwned: ReadonlySet<string>
 }): ReadonlySet<string> {
-	const { basePairing, fixedDataSets } = params
-	const entries = [...basePairing.staysDeletedEntries]
-		.filter(([, dataSetId]) => !fixedDataSets.has(dataSetId))
-		.map(([entryId]) => entryId)
-	return new Set([...basePairing.staysDeleted, ...entries])
+	const { basePairing, deviceOwned } = params
+	const entries = [...basePairing.staysDeletedEntries.keys()]
+	return new Set([...basePairing.staysDeleted, ...entries].filter((id) => !deviceOwned.has(id)))
 }

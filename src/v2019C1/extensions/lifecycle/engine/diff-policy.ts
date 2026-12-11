@@ -1,4 +1,4 @@
-import { DEFAULT_BOUND_LOGICAL_NODE_TYPES } from './diff-policy.constants'
+import { DEFAULT_BOUND_LOGICAL_NODE_TYPES, DEFAULT_NOT_PERMITTED } from './diff-policy.constants'
 
 import type { DiffPolicy } from './diff-policy.types'
 import type { Resolution } from '@/v2019C1/extensions/lifecycle/contract.types'
@@ -15,6 +15,8 @@ export function readDiffPolicy(params: {
 		boundLogicalNodeTypes: resolution?.boundLogicalNodeTypes ?? DEFAULT_BOUND_LOGICAL_NODE_TYPES,
 		consumerManagedTags: new Set(resolution?.consumerManagedTags),
 		takeOver: resolution?.takeOver ?? [],
+		notPermitted: resolution?.notPermitted ?? DEFAULT_NOT_PERMITTED,
+		keep: resolution?.keep ?? [],
 		...(resolution?.supervision ? { supervision: resolution.supervision } : {}),
 		...(copySource ? { copySource } : {}),
 	}

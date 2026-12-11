@@ -3,6 +3,8 @@ import type { KeepNameTypesFrom } from '@/v2019C1/extensions/data-model/transact
 import type {
 	IedCollisions,
 	SupervisionPolicy,
+	Keeps,
+	NotPermittedRule,
 	TakeOvers,
 } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type {
@@ -47,6 +49,10 @@ export type UpdateIedParams = {
 	keepNameTypesFrom?: KeepNameTypesFrom
 	/** The values the project keeps that the consumer takes the template's for (`Resolution.takeOver`). */
 	takeOver?: TakeOvers
+	/** What the update does with a project edit of a part only the device may change (`Resolution.notPermitted`). */
+	notPermitted?: NotPermittedRule
+	/** The not-permitted edits the consumer keeps (`Resolution.keep`). */
+	keep?: Keeps
 	/** What an update given no version does with the project's supervision (`Resolution.supervision`). */
 	supervision?: SupervisionPolicy
 	/** The consumer's choices for the specification: where its levels land (`Resolution.mappings`). */

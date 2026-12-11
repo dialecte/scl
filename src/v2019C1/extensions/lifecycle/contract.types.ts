@@ -226,6 +226,10 @@ export type SharedFunctions = 'clone' | 'merge'
  *    by `report`: such a value is listed as a change, its group decided as any; the reconcile writes it given the same
  *    take-overs (`reconcile`'s `takeOver`): `apply` passes them to an IED update, and `tx.lifecycle.update.ied` takes
  *    them as its `takeOver`;
+ *  - `notPermitted` — what an IED update given the version it was placed from does with a project edit of a part only the
+ *    device's tool may change (see {@link NotPermittedRule}); default `'apply'`;
+ *  - `keep` — the not-permitted edits the project keeps against the device file's (see {@link Keeps}), the counterpart
+ *    of `takeOver` under `notPermitted: 'decide'`;
  *  - `supervision` — what an update given no version the IED was placed from does with the project's supervision
  *    (LGOS and LSVS logical nodes): `'follow-source'` (default) follows the newer file, `'keep-project'` keeps the
  *    project's (see {@link SupervisionPolicy}). Read by `report` and by `apply` alike; given a version it is ignored;
@@ -242,6 +246,8 @@ export type Resolution = {
 	sharedFunctions?: SharedFunctions
 	consumerManagedTags?: readonly Scl.ElementsOf[]
 	takeOver?: TakeOvers
+	notPermitted?: NotPermittedRule
+	keep?: Keeps
 	supervision?: SupervisionPolicy
 	inputProposals?: InputProposals
 	afterApply?: AfterApplyHook
@@ -274,6 +280,26 @@ export type TakeOver = { element: Core.AnyRefOrRecord }
  * naming no value the report keeps below it is refused (`TAKE_OVER_NOT_OFFERED`).
  */
 export type TakeOvers = 'all' | readonly TakeOver[]
+
+/**
+ * What an IED update given the version it was placed from does with a project edit of a part only the device's tool may
+ * change (a device-owned part): `'apply'` (default) writes the device file's value over it and lists the change as not
+ * permitted (`notPermitted: true`); `'decide'` keeps the project's edit and lists it, undecided, until the consumer names
+ * it in `takeOver` (the device file's is written) or `keep` (the project's stays).
+ */
+export type NotPermittedRule = 'apply' | 'decide'
+
+/**
+ * An edit of the project the consumer keeps against the device file's, under `notPermitted: 'decide'`: `element` is the
+ * project's `Val`, attribute owner or element, or an `IED` or an element inside it: every item below it.
+ */
+export type Keep = { element: Core.AnyRefOrRecord }
+
+/**
+ * The not-permitted edits a consumer keeps: every one (`'all'`), or those of the elements named. An element naming no
+ * undecided edit is refused (`KEEP_NOT_OFFERED`).
+ */
+export type Keeps = 'all' | readonly Keep[]
 
 /**
  * A consumer's own step after the whole apply, in the same transaction: what it writes is

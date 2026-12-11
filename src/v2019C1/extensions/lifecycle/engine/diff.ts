@@ -26,6 +26,7 @@ import {
 	withoutMovedOut,
 	withTreeParents,
 } from './moved'
+import { editedAttributesOf } from './not-permitted'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
 import { createPairingMemo } from './pairing-memo'
 import { opaqueWrappersOf, walkedChildrenOf } from './private-wrapper-walk'
@@ -77,6 +78,7 @@ import type {
 	WithStaysDeletedParams,
 } from './diff.types'
 import type { PinnedMatches } from './match-child.types'
+import type { NotPermittedEdit } from './not-permitted.types'
 import type { PlaceholderLineages } from './placeholder-lineages.types'
 import type { ProjectOwnedAttributes } from './project-owned-attributes.types'
 import type { RedirectedSourceUuids } from './reference-match.types'
@@ -277,6 +279,9 @@ export async function diff(params: {
 		instanceTree,
 		matchKey,
 		takeOver: diffPolicy.takeOver,
+		notPermitted: diffPolicy.notPermitted,
+		keep: diffPolicy.keep,
+		basePairing,
 		namesFollow,
 		matches: byKey.matches,
 		keepsSupervision: keepsSupervision({ supervision: diffPolicy.supervision, removalBase }),
@@ -566,10 +571,7 @@ async function diffMatched(params: {
 		} else if (!params.notSelected?.has(sourceChild.id)) {
 			let node = addedNode({ node: sourceChild, omit, notSelected: params.notSelected })
 			// the project deleted it and the newer version changed it: the project's deletion is not the user's to lose
-			if (params.removalBase.kind === 'template-base') {
-				const waits = params.removalBase.pairing?.deletedButChanged.has(sourceChild.id)
-				if (waits) node = { ...node, requiresDecision: 'deleted-but-changed' }
-			}
+			node = deletedNodeOf({ node, sourceId: sourceChild.id, params })
 			// what the added subtree holds that the instance holds elsewhere moves into it, never cloned a second time
 			for (const moved of findMovedInAdded({
 				node: sourceChild,
@@ -848,13 +850,39 @@ function removedDecisionOf(params: RemovedDecisionOfParams): DecisionRequiredRea
 		: undefined
 }
 
+/**
+ * An element the newer version adds that the project deleted (given the version the IED was placed from): one only the
+ * device's tool may delete is put back (`notPermitted`), waiting for a decision under `notPermitted: 'decide'`; any other
+ * waits for one when the newer version changed it (`deleted-but-changed`).
+ */
+function deletedNodeOf(params: {
+	node: DiffNode
+	sourceId: string
+	params: { removalBase: RemovalBase; valueOwnership: ValueOwnership }
+}): DiffNode {
+	const { node, sourceId } = params
+	const { removalBase, valueOwnership } = params.params
+	if (removalBase.kind !== 'template-base') return node
+	if (valueOwnership.notPermitted.deletions.has(sourceId))
+		return {
+			...node,
+			notPermitted: true,
+			...(valueOwnership.notPermitted.rule === 'decide'
+				? { requiresDecision: 'not-permitted' as const }
+				: {}),
+		}
+	return removalBase.pairing?.deletedButChanged.has(sourceId)
+		? { ...node, requiresDecision: 'deleted-but-changed' }
+		: node
+}
+
 /** The elements the diff leaves out, with what the project deleted and the newer version left as the base had it. */
 function withStaysDeleted(params: WithStaysDeletedParams): ReadonlySet<string> | undefined {
 	const { notSelected, basePairing, valueOwnership } = params
 	if (!basePairing) return notSelected
 	const staysDeleted = staysDeletedIn({
 		basePairing,
-		fixedDataSets: valueOwnership.policy.fixedDataSets,
+		deviceOwned: valueOwnership.notPermitted.deletions,
 	})
 	if (staysDeleted.size === 0) return notSelected
 	return new Set([...(notSelected ?? []), ...staysDeleted])
@@ -990,6 +1018,10 @@ async function computeAttributeChanges(params: {
 	const { valueOwnership } = params
 	const systemSettings = valueOwnership.policy.configurable.get(sourceNode.id)
 	const takenOver = valueOwnership.takeOver.all || valueOwnership.takeOver.ids.has(instanceNode.id)
+	const edited = editedAttributesOf({
+		edits: valueOwnership.notPermitted,
+		instanceId: instanceNode.id,
+	})
 	const owned = projectOwnedAttributes({
 		tagName: instanceNode.tagName,
 		instanceAttributes,
@@ -1001,6 +1033,7 @@ async function computeAttributeChanges(params: {
 		projectNamesLogicalDevices: valueOwnership.projectNamesLogicalDevices,
 		systemSettings,
 		takenOver,
+		notPermittedKept: new Set(edited.kept.keys()),
 	})
 
 	const comparison: AttributeComparison = { changes: [], typeChanges: [], kept: [] }
@@ -1015,6 +1048,28 @@ async function computeAttributeChanges(params: {
 			comparison,
 		})
 	}
+	// what the project edited of the device's parts, overwritten or kept: said in the item
+	comparison.changes = comparison.changes.map((change) =>
+		edited.listed.has(change.name)
+			? { ...change, notPermitted: true, ...baseOf(edited.listed.get(change.name)) }
+			: change,
+	)
+	comparison.kept = comparison.kept.map((change) =>
+		edited.kept.has(change.name)
+			? {
+					...change,
+					...baseOf(edited.kept.get(change.name)),
+					...undecidedOf(edited.kept.get(change.name)),
+				}
+			: change,
+	)
+	// an edit of the device's part the consumer took the device file's over: listed as a change, taken over
+	if (
+		valueOwnership.notPermitted.rule === 'decide' &&
+		edited.listed.size > 0 &&
+		comparison.changes.some((change) => edited.listed.has(change.name))
+	)
+		comparison.takenOver = true
 	// a setting the consumer took over is listed as a change, taken over
 	if (
 		takenOver &&
@@ -1045,6 +1100,16 @@ async function computeAttributeChanges(params: {
 		: []
 	if (unresolved.length > 0) comparison.unresolvedRetargets = unresolved
 	return comparison
+}
+
+/** The value the base held, as an item says it. */
+function baseOf(edit: NotPermittedEdit | undefined): { base?: string } {
+	return edit?.base === undefined ? {} : { base: edit.base }
+}
+
+/** Whether a kept edit waits for a decision, as an item says it. */
+function undecidedOf(edit: { undecided?: boolean } | undefined): { undecided?: true } {
+	return edit?.undecided ? { undecided: true } : {}
 }
 
 /** List a difference where it belongs: kept when the project owns it and says so, nowhere when it owns it silently. */
@@ -1080,6 +1145,9 @@ export function assembleReport(params: {
 				modified: acc.modified + instanceSummary.modified,
 				moved: acc.moved + instanceSummary.moved,
 				kept: acc.kept + instanceSummary.kept,
+				...(acc.undecided || instanceSummary.undecided
+					? { undecided: (acc.undecided ?? 0) + (instanceSummary.undecided ?? 0) }
+					: {}),
 			}
 		},
 		{ added: 0, removed: 0, modified: 0, moved: 0, kept: 0 },
@@ -1090,7 +1158,9 @@ export function assembleReport(params: {
 		// existing root (`rootRef` undefined) is headless-applied even though it carries
 		// an `added` group. Only an EXISTING instance with changes needs a decision.
 		needsDecisions: instances.some(
-			(instance) => instance.rootRef !== undefined && instance.groups.length > 0,
+			(instance) =>
+				instance.rootRef !== undefined &&
+				(instance.groups.length > 0 || (summarize(instance.tree).undecided ?? 0) > 0),
 		),
 		summary,
 		mappings: collectReportMappings(instances),
@@ -1161,6 +1231,10 @@ function summarize(...roots: readonly DiffNode[]): DiffSummary {
 		else if (node.change === 'modified') summary.modified++
 		else if (node.change === 'moved') summary.moved++
 		summary.kept += (node.keptAttributeChanges?.length ?? 0) + (node.keptTextChange ? 1 : 0)
+		const undecided =
+			(node.keptAttributeChanges?.filter((change) => change.undecided).length ?? 0) +
+			(node.keptTextChange?.undecided ? 1 : 0)
+		if (undecided > 0) summary.undecided = (summary.undecided ?? 0) + undecided
 		for (const child of node.children) visit(child)
 	}
 	for (const root of roots) visit(root)

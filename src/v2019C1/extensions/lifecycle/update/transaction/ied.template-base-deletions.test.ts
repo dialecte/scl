@@ -1,8 +1,9 @@
+import baseP1AllConf from './fixtures/icd-p1-version-1-gse-settings-all-conf.xml?raw'
 import baseP1 from './fixtures/icd-p1-version-1-kept-with-the-uuids-bay1-p1-names.xml?raw'
 import icdVersion2Addressed from './fixtures/icd-p1-version-2-addressed-10-0-0-9.xml?raw'
-import icdVersion2Ds1Fcda from './fixtures/icd-p1-version-2-ds1-gaining-an-fcda.xml?raw'
-import icdVersion2Lgos1Beh from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value.xml?raw'
-import projectWestDeletedDs1 from './fixtures/project-west-with-bay1-p1-having-deleted-ds1-and-gcb1.xml?raw'
+import icdVersion2Ds1Fcda from './fixtures/icd-p1-version-2-ds1-gaining-an-fcda-gse-settings-all-conf.xml?raw'
+import icdVersion2Lgos1Beh from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value-gse-settings-all-conf.xml?raw'
+import projectWestDeletedDs1 from './fixtures/project-west-with-bay1-p1-having-deleted-ds1-and-gcb1-gse-settings-all-conf.xml?raw'
 import projectWest from './fixtures/project-west-with-p1-placed-as-bay1-p1-and-bay2-p1-an-s-ied-and-a-copy.xml?raw'
 import {
 	decideRequired,
@@ -51,7 +52,7 @@ describe('tx.lifecycle.apply - an element the project deleted that a new version
 			project,
 			target,
 			sourceXml: testCase.sourceXml,
-			baseXml: baseP1,
+			baseXml: baseP1AllConf,
 			targetInstance: BAY1_P1,
 		})
 		const report = await reportOrFail(target.query.lifecycle.report(lifecycle))
@@ -108,7 +109,7 @@ describe('tx.lifecycle.apply - an element the project deleted that a new version
 			project,
 			target,
 			sourceXml: testCase.sourceXml,
-			baseXml: baseP1,
+			baseXml: baseP1AllConf,
 			targetInstance: BAY1_P1,
 		})
 		const report = await reportOrFail(target.query.lifecycle.report(lifecycle))

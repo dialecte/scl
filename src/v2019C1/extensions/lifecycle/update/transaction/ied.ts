@@ -8,6 +8,10 @@ import { assertReportCollisions } from '@/v2019C1/extensions/lifecycle/apply/ass
 import { finalizeClonedIdentity } from '@/v2019C1/extensions/lifecycle/cross-cutting/finalize-cloned-identity'
 import { withBasePairing } from '@/v2019C1/extensions/lifecycle/engine/base-pairing'
 import {
+	readIedCapabilities,
+	readOwnershipPolicy,
+} from '@/v2019C1/extensions/lifecycle/engine/change-ownership'
+import {
 	annotateInstance,
 	sourceToTargetMap,
 } from '@/v2019C1/extensions/lifecycle/engine/correlate'
@@ -22,6 +26,7 @@ import {
 	reportInstanceById,
 } from '@/v2019C1/extensions/lifecycle/engine/decide'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
+import { readDeviceOwnedDeletions } from '@/v2019C1/extensions/lifecycle/engine/not-permitted'
 import { reconcile } from '@/v2019C1/extensions/lifecycle/engine/reconcile'
 import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference-retargets'
 import {
@@ -67,6 +72,7 @@ import type {
 } from './ied.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { AppliedInstance } from '@/v2019C1/extensions/lifecycle/apply/apply.types'
+import type { NotPermittedRule } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DecisionGroup } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { ReconcileResult } from '@/v2019C1/extensions/lifecycle/engine/reconcile.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
@@ -255,10 +261,11 @@ export async function reconcileIed(
 		sourceQuery,
 		sourceIedRef: params.iedRef,
 		instanceRef,
+		fileType: params.fileType,
 	})
 	// no decision to read: what the project changed and the newer version drops, or the project deleted and it changed,
 	// is never settled for the user
-	if (!params.decisions) assertNoUndecidedConflicts(removalBase)
+	if (!params.decisions) assertNoUndecidedConflicts(removalBase, params.notPermitted)
 	// one set of the guard's reads for the IED's update: its reconcile and the subscriptions it loses share it, read
 	// again once the update writes
 	const guard = createGuardReads(tx)
@@ -356,6 +363,8 @@ async function reconcileIedTree(
 		namesFollow: policy.namesFollow,
 		placeholderLineages: params.placeholderLineages,
 		takeOver: params.takeOver,
+		notPermitted: params.notPermitted,
+		keep: params.keep,
 		supervision: params.supervision,
 		guard: params.guard,
 	})
@@ -436,10 +445,28 @@ function isIedGroup(group: DecisionGroup): boolean {
  * Refuse an update with no decisions that has an element both sides touched: one the newer version drops that the project
  * changed inside, one the project deleted that the newer version changed. Nothing is written.
  */
-function assertNoUndecidedConflicts(removalBase: RemovalBase): void {
+function assertNoUndecidedConflicts(
+	removalBase: RemovalBase,
+	notPermitted: NotPermittedRule | undefined,
+): void {
 	if (removalBase.kind !== 'template-base' || !removalBase.pairing) return
-	const { removedButChanged, deletedButChanged } = removalBase.pairing
-	const elementIds = [...removedButChanged, ...deletedButChanged]
+	const { pairing } = removalBase
+	const { removedButChanged, deletedButChanged } = pairing
+	// a device part the project deleted is put back when the update applies the rule; it waits for a decision otherwise
+	const deviceOwned = readDeviceOwnedDeletions({
+		basePairing: pairing,
+		policy: readOwnershipPolicy({
+			sourceTree: pairing.theirsRoot,
+			capabilities: readIedCapabilities({ sourceTree: pairing.theirsRoot }),
+		}),
+		settableValues: new Map(),
+	})
+	const elementIds = [
+		...removedButChanged,
+		...(notPermitted === 'decide'
+			? [...new Set([...deviceOwned, ...deletedButChanged])]
+			: [...deletedButChanged].filter((id) => !deviceOwned.has(id))),
+	]
 	if (elementIds.length === 0) return
 	throwDialecteError(SCL_ERRORS.DECISION_REQUIRED, {
 		meta: { elementIds },

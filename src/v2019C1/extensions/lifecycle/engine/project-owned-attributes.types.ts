@@ -30,4 +30,6 @@ export type ProjectOwnedAttributesParams = {
 	systemSettings?: ReadonlySet<string>
 	/** The consumer takes the template's over on this element: what its settings keep is written. */
 	takenOver?: boolean
+	/** The project's edits of device parts the update keeps against the device file's (`notPermitted: 'decide'`). */
+	notPermittedKept?: ReadonlySet<string>
 }

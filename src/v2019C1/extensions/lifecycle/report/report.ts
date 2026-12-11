@@ -20,7 +20,10 @@ import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { readDiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy'
 import { resolvePlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
-import { assertTakeOversOffered } from '@/v2019C1/extensions/lifecycle/engine/value-ownership'
+import {
+	assertKeepsOffered,
+	assertTakeOversOffered,
+} from '@/v2019C1/extensions/lifecycle/engine/value-ownership'
 import { compareFileIdentity } from '@/v2019C1/extensions/lifecycle/file-identity'
 import { resolveEntryScope, ssdScopeOf } from '@/v2019C1/extensions/lifecycle/instance'
 import { markChangeOwnership } from '@/v2019C1/extensions/lifecycle/layers/ied/change-ownership'
@@ -122,6 +125,8 @@ export async function report(
 	})
 	// a value the consumer takes over is one the report keeps: refuse a take-over naming anything else
 	assertTakeOversOffered({ instances: report.instances, takeOver: target.resolution?.takeOver })
+	// an edit the consumer keeps against the device file's is one the report lists: refuse a keep naming anything else
+	assertKeepsOffered({ instances: report.instances, keep: target.resolution?.keep })
 	// an input the consumer binds is one the report proposes, to an element it offers for it
 	assertInputProposalsOffered({
 		instances: report.instances,
