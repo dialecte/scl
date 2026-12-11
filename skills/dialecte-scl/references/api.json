@@ -642,6 +642,20 @@
 			"declaredAt": "src/v2019C1/extensions/lifecycle/extract/query/export-options.ts:20"
 		},
 		{
+			"path": "doc.query.lifecycle.implementationConflicts",
+			"root": "q",
+			"otherRoutes": [],
+			"signature": "(params?: ImplementationConflictsParams) => Promise<ProjectImplementationConflicts>",
+			"summary": "The LNodes of the project as it stands whose implementing logical node does not satisfy what they specify, the binding kept, in document order of the LNode. An LNode bound to a logical node of a real IED is checked against it: the class its specified naming keeps (`LNodeSpecNaming@sLnClass`), the data its `DOS` / `SDS` / `DAS` name in the type of the logical node each resolves to, the data objects its specified type requires (its own `lnType`, else the type of the specification IED's logical node its specified naming names). An LNode on no IED is checked for the data a mapping (its own, or the one of a DOS or SDS above it) implements in a real IED only; one bound to a specification IED's logical node is not checked, nor is data mapped into one. Given an IED, only the LNodes it implements wholly or by their data; one the document does not hold lists nothing. Information only, nothing decided; an IED update report lists the conflicts it brings, with their groups (`report.implementationConflicts`). A fixed number of reads, whatever the number of LNodes.",
+			"intents": [
+				"which LNodes no longer match their specification",
+				"LNode spec vs implementing LN check",
+				"specified class or data missing from the LN type",
+				"implementation conflicts of the project"
+			],
+			"declaredAt": "src/v2019C1/extensions/lifecycle/ied/implementation-conflicts.ts:34"
+		},
+		{
 			"path": "doc.query.lifecycle.report",
 			"root": "q",
 			"otherRoutes": [],
@@ -653,7 +667,7 @@
 				"decisions to review before a template update",
 				"what placing an IED from an ISD/ICD/IID would add"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/report/report.ts:75"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/report/report.ts:82"
 		},
 		{
 			"path": "doc.query.lifecycle.scenarioOf.fsd",

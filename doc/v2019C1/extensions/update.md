@@ -847,6 +847,86 @@ or a function while keeping what depends on it is refused before anything is wri
 leaves out a group leaves out what depends on it in the same move — the decisions it passes to
 `apply` are then the ones the preview shows.
 
+#### What an IED update leaves short of the specification
+
+An IED update keeps every binding of the project (a locked `LNode` stays where it is implemented), so a newer file
+changing the class or the type of a bound logical node may leave an `LNode` implemented by a logical node that no longer
+gives what the `LNode` specifies. The report lists each such `LNode` once its groups are accepted, as information: no
+group waits for it, nothing is decided on it, the binding is kept.
+
+```ts
+// DiffReport.implementationConflicts?: { specifications: SpecificationConflict[] }
+type SpecificationConflict = {
+	lnode: Scl.Ref<'LNode'>
+	logicalNode?: Scl.Ref<'LN' | 'LN0'> // the bound logical node; absent for an LNode on no IED
+	ied?: string // its IED's name
+	mismatches: SpecificationMismatch[]
+	groupIds?: string[] // the groups bringing it, in report order
+}
+type SpecificationMismatch =
+	| { kind: 'ln-class'; specified: string; implemented: string }
+	| {
+			kind: 'data-missing'
+			data: Scl.Ref<'DOS' | 'SDS' | 'DAS'>
+			logicalNode: Scl.Ref<'LN' | 'LN0'>
+			dataPath: string[]
+	  }
+	| {
+			kind: 'type-data-missing'
+			lnType: string
+			specifiedOn?: Scl.Ref<'LN' | 'LN0'>
+			dataPath: string[]
+	  }
+```
+
+Which `LNode`s are checked:
+
+- **one bound to a logical node of a real device's IED** (`classifyIeds`: `implemented`) is checked whole;
+- **one on no IED** is checked for the data a mapping names in a logical node of a real device's IED, and for nothing
+  else: a record's own mapping (`mappedLnUuid`), or the one of the `DOS` or `SDS` above it, a `DAS` with no mapping of
+  its own being named under the data its `DOS` maps (such an `LNode` has no logical node of its own to name it in);
+- **one bound to a logical node of a specification IED** is the specification itself and is not checked; neither is one
+  naming a logical node the document lacks.
+
+What is checked, in this order:
+
+- **`ln-class`** — the class the `LNode` specifies is the one its specified naming keeps (`LNodeSpecNaming@sLnClass`),
+  never its binding attributes; with no specified class nothing is compared. It is compared with the bound logical
+  node's `lnClass`.
+- **`data-missing`** — each `DOS` / `SDS` / `DAS` of the `LNode` is resolved to the logical node and the data path its
+  mapping names, and the path is looked up in that logical node's type. A missing path is listed once, at the topmost
+  record failing: a `DAS` below a `DOS` already listed is not, unless the `DAS` is mapped on its own (its own mapping
+  is then checked). Data mapped into a logical node of a specification IED is not checked, whatever the `LNode`: such
+  a logical node implements nothing. An array index (`ix`) is ignored.
+- **`type-data-missing`** — the type the `LNode` specifies is its own `lnType` when the document holds it, else the type
+  of the logical node of the specification IED its specified naming names (`sIedName`, `sLdInst`, `sPrefix`,
+  `sLnClass`, `sLnInst`; `specifiedOn` names that logical node). Each data object of that type, and each sub data object
+  below one the bound type holds, is looked up by name in the bound logical node's type.
+
+The report lists only what the update brings: the check runs on the project as it stands and on the project as the
+update would leave it (a retyped logical node read in the newer file's types, a reclassed one with its new class), and
+a mismatch present before is the project's, not listed. A record below one failing before is not looked at before,
+so when the update gives the data above it, a mismatch below is listed though the project lacked it too: the conflict
+is real once the update is applied. Each mismatch brings the group of the logical node it reads:
+the bound one for a class or a type, the one the data resolves to for data. A report retyping or reclassing no logical
+node reads nothing more; otherwise a fixed number of reads, whatever the number of `LNode`s. A group skipped leaves its
+logical node as it is, so the conflict it brings does not come. An `LNode` the update newly binds (it names a logical
+node the project lacks and the update adds) is not in the report, as only logical nodes the project holds are compared;
+once the update is applied, the query lists it if its implementation falls short.
+
+The project as it stands is read by `query.lifecycle.implementationConflicts`: every conflict of the document, without
+groups. Given an IED, only the `LNode`s it implements, wholly or by their data; an IED the document does not hold lists
+nothing.
+
+```ts
+const { specifications } = await doc.query.lifecycle.implementationConflicts({
+	iedRef: { tagName: 'IED', id: iedId },
+})
+```
+
+Types `ImplementationConflicts`, `SpecificationConflict`, `SpecificationMismatch`, `ImplementationConflictsParams` and
+`ProjectImplementationConflicts` are exported.
+
 #### Who owns a change of an IED update
 
 Each changed node of an IED update's report, and each of its groups, says which tool owns the change: `ownership`, `{ owners, iedToolMayNot? }`. `owners` is `'ied-tool'` (the IED's data model and its values, its internal addresses), `'system-tool'` (the communication section and its addresses, the data flow: the binding of an input to its source, the clients a control block allocates, the process specification) or both: a node changing both an input's binding and its internal address, and a group holding nodes of each, carry both. It is information only: no group is marked, suggested or made to wait for a decision by it. A group that changes no node of its own carries no `ownership`.

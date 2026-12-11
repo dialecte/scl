@@ -1,0 +1,50 @@
+<!-- Project North: Q1_P3 placed from version 1 of the ICD of device P3 (ACME), as in the project of its LNodes mapping data;
+     bay Q1 holds one LNode bound to Q1_P3's XCBR1, no specified naming, no data. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="North" fileType="SCD" uuid="f3000000-0000-4000-8000-000000000101" version="1" revision="A"/>
+	<Substation name="North">
+		<VoltageLevel name="E1">
+			<Bay name="Q1">
+				<LNode iedName="Q1_P3" ldInst="LD1" lnClass="XCBR" lnInst="1" lnUuid="d3000000-0000-4000-8000-000000000005" uuid="e3000000-0000-4000-8000-000000000101"/>
+			</Bay>
+		</VoltageLevel>
+	</Substation>
+	<IED name="Q1_P3" manufacturer="ACME" type="P3" configVersion="1" originalSclVersion="2007" originalSclRevision="B" originalSclRelease="4" templateUuid="c3000000-0000-4000-8000-000000000001" uuid="d3000000-0000-4000-8000-000000000001" dev:db-id="q1-p3">
+		<AccessPoint name="AP1" templateUuid="c3000000-0000-4000-8000-000000000002" uuid="d3000000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" templateUuid="c3000000-0000-4000-8000-000000000003" uuid="d3000000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="P3_LLN0" templateUuid="c3000000-0000-4000-8000-000000000004" uuid="d3000000-0000-4000-8000-000000000004"/>
+					<LN lnClass="XCBR" inst="1" lnType="P3_XCBR" templateUuid="c3000000-0000-4000-8000-000000000005" uuid="d3000000-0000-4000-8000-000000000005" dev:db-id="ln-xcbr1"/>
+					<LN lnClass="GGIO" inst="1" lnType="P3_GGIO1" templateUuid="c3000000-0000-4000-8000-000000000006" uuid="d3000000-0000-4000-8000-000000000006" dev:db-id="ln-ggio1"/>
+					<LN lnClass="GGIO" inst="2" lnType="P3_GGIO2" templateUuid="c3000000-0000-4000-8000-000000000007" uuid="d3000000-0000-4000-8000-000000000007" dev:db-id="ln-ggio2"/>
+					<LN lnClass="MHAI" inst="1" lnType="P3_MHAI" templateUuid="c3000000-0000-4000-8000-000000000008" uuid="d3000000-0000-4000-8000-000000000008" dev:db-id="ln-mhai1"/>
+					<LN lnClass="PTRC" inst="1" lnType="P3_PTRC" templateUuid="c3000000-0000-4000-8000-000000000009" uuid="d3000000-0000-4000-8000-000000000009" dev:db-id="ln-ptrc1"/>
+					<LN lnClass="PTRC" inst="2" lnType="P3_PTRC" templateUuid="c3000000-0000-4000-8000-00000000000a" uuid="d3000000-0000-4000-8000-00000000000a" dev:db-id="ln-ptrc2"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<IEDSourceFiles>
+			<SclFileReference fileType="ICD" fileName="P3.icd" version="1" revision="A"/>
+		</IEDSourceFiles>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="P3_LLN0" lnClass="LLN0"><DO name="Beh" type="P3_ENS"/></LNodeType>
+		<LNodeType id="P3_XCBR" lnClass="XCBR"><DO name="Pos" type="P3_DPC"/></LNodeType>
+		<LNodeType id="P3_GGIO1" lnClass="GGIO"><DO name="Alm1" type="P3_SPS"/></LNodeType>
+		<LNodeType id="P3_GGIO2" lnClass="GGIO"><DO name="Ind1" type="P3_SPS"/><DO name="Ind2" type="P3_SPS"/></LNodeType>
+		<LNodeType id="P3_MHAI" lnClass="MHAI"><DO name="HA" type="P3_HWYE"/></LNodeType>
+		<LNodeType id="P3_PTRC" lnClass="PTRC"><DO name="Str" type="P3_ACD"/><DO name="Op" type="P3_ACT"/><DO name="TrMod" type="P3_ENS"/></LNodeType>
+		<DOType id="P3_ENS" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P3_SPS" cdc="SPS"><DA name="stVal" fc="ST" bType="INT32"/><DA name="q" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P3_DPC" cdc="DPC">
+			<DA name="stVal" fc="ST" bType="INT32"/><DA name="ctlModel" fc="CF" bType="INT32"/>
+		</DOType>
+		<DOType id="P3_HWYE" cdc="HWYE">
+			<SDO name="phsAHar" type="P3_CMV" count="16"/>
+		</DOType>
+		<DOType id="P3_CMV" cdc="CMV"><DA name="q" fc="MX" bType="INT32"/></DOType>
+		<DOType id="P3_ACD" cdc="ACD"><DA name="general" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P3_ACT" cdc="ACT"><DA name="general" fc="ST" bType="INT32"/></DOType>
+	</DataTypeTemplates>
+</SCL>

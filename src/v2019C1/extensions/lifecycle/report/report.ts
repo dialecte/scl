@@ -1,4 +1,11 @@
-import { listRemovalSideEffects, reportAsd, reportFsd, reportIed, reportSsd } from './query'
+import {
+	listRemovalSideEffects,
+	reportAsd,
+	reportFsd,
+	reportIed,
+	reportImplementationConflicts,
+	reportSsd,
+} from './query'
 import { linkRetargets } from './query/reference-retargets'
 import { reportTargetOf } from './report-target'
 import { collectReportWarnings } from './report-warnings'
@@ -218,6 +225,12 @@ export async function report(
 			sourceQuery: target.sourceQuery,
 			fileType: reportTarget.fileType,
 		})
+		// the LNodes the update leaves short of what they specify, the binding kept: information only
+		const implementationConflicts = await reportImplementationConflicts(query, {
+			report,
+			sourceQuery: target.sourceQuery,
+		})
+		if (implementationConflicts) report.implementationConflicts = implementationConflicts
 	}
 
 	// a mapping nothing is decided for is the consumer's to choose before anything is written

@@ -7,3 +7,8 @@ export type {
 	BoundLNodes,
 } from './bound-ieds.types'
 export { classifyIeds } from './classify-ieds'
+export { implementationConflicts } from './implementation-conflicts'
+export type {
+	ImplementationConflictsParams,
+	ProjectImplementationConflicts,
+} from './implementation-conflicts-query.types'

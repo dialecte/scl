@@ -14,6 +14,7 @@ import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
 import type { IedOwnershipTaken } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership.types'
+import type { ImplementationConflicts } from '@/v2019C1/extensions/lifecycle/layers/ied/implementation-conflicts.types'
 import type { PlacementCutWarning } from '@/v2019C1/extensions/lifecycle/layers/ied/placement-references.types'
 import type {
 	IedChangesNotApplied,
@@ -634,6 +635,12 @@ export type DiffReport = {
 	 * {@link OtherIedImpact}), for a consumer to show before the decision. Absent when none.
 	 */
 	otherIedImpacts?: OtherIedImpact[]
+	/**
+	 * An IED update only: the LNodes whose implementation the update leaves short of their specification (the binding
+	 * kept), each with the groups bringing it (see {@link ImplementationConflicts}). Information: no group waits for it.
+	 * Absent when none.
+	 */
+	implementationConflicts?: ImplementationConflicts
 	/**
 	 * A copy (`scenario: 'copy'`): the copied LNodes released from the IED that does not travel with it, each with what
 	 * the apply writes on its copy. Absent for another scenario.

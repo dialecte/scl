@@ -1,0 +1,39 @@
+<!-- Version 2 of the ICD of device P3 (ACME), no uuid anywhere, configVersion 2: XCBR1 replaced by the logical node XSWI1, of the type P3_XSWI holding Pos of P3_DPC; everything else as version 1. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="B" release="4">
+	<Header id="P3_ICD" version="2" revision="A"/>
+	<IED name="TEMPLATE" manufacturer="ACME" type="P3" configVersion="2">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1">
+					<LN0 lnClass="LLN0" inst="" lnType="P3_LLN0"/>
+					<LN lnClass="XSWI" inst="1" lnType="P3_XSWI"/>
+					<LN lnClass="GGIO" inst="1" lnType="P3_GGIO1"/>
+					<LN lnClass="GGIO" inst="2" lnType="P3_GGIO2"/>
+					<LN lnClass="MHAI" inst="1" lnType="P3_MHAI"/>
+					<LN lnClass="PTRC" inst="1" lnType="P3_PTRC"/>
+					<LN lnClass="PTRC" inst="2" lnType="P3_PTRC"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="P3_LLN0" lnClass="LLN0"><DO name="Beh" type="P3_ENS"/></LNodeType>
+		<LNodeType id="P3_XSWI" lnClass="XSWI"><DO name="Pos" type="P3_DPC"/></LNodeType>
+		<LNodeType id="P3_GGIO1" lnClass="GGIO"><DO name="Alm1" type="P3_SPS"/></LNodeType>
+		<LNodeType id="P3_GGIO2" lnClass="GGIO"><DO name="Ind1" type="P3_SPS"/><DO name="Ind2" type="P3_SPS"/></LNodeType>
+		<LNodeType id="P3_MHAI" lnClass="MHAI"><DO name="HA" type="P3_HWYE"/></LNodeType>
+		<LNodeType id="P3_PTRC" lnClass="PTRC"><DO name="Str" type="P3_ACD"/><DO name="Op" type="P3_ACT"/><DO name="TrMod" type="P3_ENS"/></LNodeType>
+		<DOType id="P3_ENS" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P3_SPS" cdc="SPS"><DA name="stVal" fc="ST" bType="INT32"/><DA name="q" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P3_DPC" cdc="DPC">
+			<DA name="stVal" fc="ST" bType="INT32"/><DA name="ctlModel" fc="CF" bType="INT32"/>
+		</DOType>
+		<DOType id="P3_HWYE" cdc="HWYE">
+			<SDO name="phsAHar" type="P3_CMV" count="16"/>
+		</DOType>
+		<DOType id="P3_CMV" cdc="CMV"><DA name="q" fc="MX" bType="INT32"/></DOType>
+		<DOType id="P3_ACD" cdc="ACD"><DA name="general" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P3_ACT" cdc="ACT"><DA name="general" fc="ST" bType="INT32"/></DOType>
+	</DataTypeTemplates>
+</SCL>
