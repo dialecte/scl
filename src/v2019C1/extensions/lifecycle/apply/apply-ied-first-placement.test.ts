@@ -263,12 +263,15 @@ describe('tx.lifecycle.update.ied - the subnetwork a fork placement joins', () =
 // the project holds, whose settings stay the project's both times, each recording the file by its name.
 describe('tx.lifecycle.apply - the same ICD placed twice', () => {
 	const testCases: SclTest.TestCases<PlacementCase> = {
-		// vendorIcd: 2007 B 4, no uuid, IED TEMPLATE on W1 with the vendor's bit rate 10, text and private data
+		// vendorIcd: 2007 B 4, no uuid, IED TEMPLATE on W1 with the vendor's bit rate 10, text and private data. Placed as a
+		// new IED each time: the same bytes imported again hold the same uuids, so under `template` the second import finds
+		// the IED the first placed
 		'the vendor ICD placed twice on the project W1, which has its own bit rate and text → TEMPLATE and TEMPLATE_1, both connected, the bit rate 100 and the project text kept, each recording P1.icd':
 			{
 				sourceXml: vendorIcd,
 				targetXml: projectOnW1WithSettings,
 				sourceFileName: 'P1.icd',
+				scenario: 'instantiate',
 				expectedQueries: [
 					'/default:SCL[count(default:IED[@name="TEMPLATE"])=1][count(default:IED[@name="TEMPLATE_1"])=1]',
 					'/default:SCL/default:Communication/default:SubNetwork[@name="W1"][count(default:ConnectedAP)=3][count(default:Text)=1][count(default:BitRate)=1]/default:BitRate[.="100"]',

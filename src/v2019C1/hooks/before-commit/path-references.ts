@@ -238,9 +238,12 @@ async function resolveAsImported(params: {
 	})
 	for (const record of document.records) {
 		const candidate = candidates.get(record.id)
-		session.beforeImportRecord?.({
-			record: candidate ? withoutWithheld({ candidate }) : record,
+		const handed = candidate ? withoutWithheld({ candidate }) : record
+		// no file read here: the stored record's own attributes are what it was given
+		session.beforeImportRecord({
+			record: handed,
 			ancestry: document.ancestryOf(record.id),
+			parsedAttributes: handed.attributes,
 		})
 	}
 	const { updates = [], diagnostics = [] } = await session.afterImport()

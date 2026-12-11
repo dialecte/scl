@@ -69,7 +69,7 @@ buildMappedLNodePath ↔ resolveMappedLNode     (mapped LNode ↔ implementing L
 
 ## Phase 1 — beforeImportRecord (one call per element, in document order)
 
-The SAX parser streams elements one by one. For each element the hook receives the element as `record` and the current ancestor stack as `ancestry`.
+The SAX parser streams elements one by one. For each element the hook receives the element as `record`, the current ancestor stack as `ancestry`, and the attributes the file gave it as `parsedAttributes`.
 
 **When `<Function name="Protection">` arrives:**
 

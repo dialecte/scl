@@ -1,5 +1,6 @@
 import { createImportPathIndexBuilder } from './import-path-index'
 import { createImportStepProgress } from './import-step-progress'
+import { createImportUuids } from './import-uuids'
 import { LOCAL_NAME_RESOLUTIONS } from './io-hooks.constants'
 
 import {
@@ -53,6 +54,7 @@ import type {
 	ImportPathIndex,
 	PendingPathFill,
 	PendingResolution,
+	SclBeforeImportRecordParams,
 	SclImportSession,
 	SclImportSessionOptions,
 	ExclusiveGroupsHeld,
@@ -76,12 +78,16 @@ import type {
 	AfterImportContext,
 	AfterImportResult,
 	AnyRawRecord,
+	ImportSessionParams,
 	RecordPatch,
 } from '@dialecte/core'
 
-/** The import session of one SCL file (see `createSclImportSessionWith`), told nothing beside its records. */
-export function createSclImportSession(): SclImportSession {
-	return createSclImportSessionWith({})
+/**
+ * The import session of one SCL file (see `createSclImportSessionWith`): told the file's content hash, it derives the
+ * uuids the file leaves out.
+ */
+export function createSclImportSession(params?: ImportSessionParams): SclImportSession {
+	return createSclImportSessionWith({ contentHash: params?.contentHash })
 }
 
 /**
@@ -92,8 +98,9 @@ export function createSclImportSession(): SclImportSession {
  * **Pass 1 — `beforeImportRecord`** (called once per record, in document order):
  *
  * Records arrive already standardized, so any `uuid` enforced by
- * `afterStandardizedRecord` is already present — no need to ensure it here.
- * For each record:
+ * `afterStandardizedRecord` is already present. For each record:
+ * 0. Given the file's content hash (`contentHash`), a uuid the file left out is replaced first by one derived from the
+ *    hash and the record's place (`createImportUuids`): what follows reads, and core stores, that record.
  * 1. If it is a *target* element (e.g. `Function`), keep it with its ancestry.
  * 2. If it is a *reference* element (e.g. `FunctionRef`) written with a path, keep it as a
  *    pending resolution. Nothing is parsed yet: a path names an LNode by its `LNodeSpecNaming`,
@@ -139,7 +146,19 @@ export function createSclImportSessionWith(options: SclImportSessionOptions): Sc
 	const tupleReferenceImport = createTupleReferenceImport()
 	const dataTypeIndex = createDataTypeIndex()
 
-	function beforeImportRecord(params: {
+	const importUuids =
+		options.contentHash === undefined
+			? undefined
+			: createImportUuids({ contentHash: options.contentHash })
+
+	// the uuid is derived first: every collector reads the record that is stored
+	function beforeImportRecord(params: SclBeforeImportRecordParams): AnyRawRecord | void {
+		const stored = importUuids?.recordAtClose(params) ?? params.record
+		collectRecord({ record: stored, ancestry: params.ancestry })
+		if (stored !== params.record) return stored
+	}
+
+	function collectRecord(params: {
 		record: AnyRawRecord
 		ancestry: readonly AnyRawRecord[]
 	}): void {
