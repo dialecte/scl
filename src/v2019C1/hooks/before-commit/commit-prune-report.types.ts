@@ -68,15 +68,15 @@ export type CommitPrune = {
 	 */
 	fixedKept: FixedKeptWrite[]
 	/**
-	 * Each reference naming a renamed element by its names alone that the rename left on the former name, because the
-	 * names cannot tell it from another: a reference naming a renamed IED (by its IED attribute, its text: `attribute` is
-	 * then `value`, or the `sIedName` of an `LNodeSpecNaming` naming a specification IED), access point (`apName`, `apRef`), control block (`cbName`) or logical device (`ldInst`), with the
-	 * reason: another element of the renamed element's scope (another IED for `ied-name-shared`, which also judges the
-	 * IED a reference names beside the renamed element) holds the old value at the rename or held it earlier in the
-	 * transaction, or holds the new value at the rename. In the registry order of the referrer tags (an IED's `LNodeSpecNaming` first), then in document
-	 * order; an element once per attribute it was left on; empty when the commit follows them all. Limits: only a record's
-	 * first rename in the transaction is replayed (a later rename of the same record is not listed), and a logical device
-	 * or control block moved to another IED after its rename is judged in its new place.
+	 * Each reference naming a renamed element by its names alone that the transaction's renames left naming another
+	 * element at the end than before the transaction (or its creation, or the caller's last write of it): a reference
+	 * naming a renamed IED (by its IED attribute, its text: `attribute` is then `value`, or the `sIedName` of an
+	 * `LNodeSpecNaming` naming a specification IED), access point (`apName`, `apRef`), control block (`cbName`) or logical
+	 * device (`ldInst`), its value at the end, and the end state of the first part of its names that names another
+	 * element: held by one other element (`-held-by-another`), by none (`-held-by-none`), by several (`-shared`). In the
+	 * order of each record's first rename, then the registry order of the referrer tags (an IED's `LNodeSpecNaming` first),
+	 * then the lookup's order; an element once per attribute a rename touched; empty when the commit follows them all. A
+	 * reference whose follow the commit's guard would hold back is in `fixedKept` instead.
 	 */
 	notFollowed?: NotFollowedReference[]
 	/**

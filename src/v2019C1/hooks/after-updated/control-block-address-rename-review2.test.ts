@@ -51,7 +51,7 @@ describe('the commit preview of a control block rename agrees with the hook on t
 						await tx.update({ tagName: 'IED', id: 'p2' }, { attributes: { name: 'P2' } })
 					},
 				],
-				notFollowed: ['GSE cbName gcb3 control-block-name-shared'],
+				notFollowed: ['GSE cbName gcb3 control-block-name-held-by-another'],
 				expectedQueries: [
 					'//default:ConnectedAP[@apName="AP2"]/default:GSE[@ldInst="LD0"][@cbName="gcb3"]',
 				],

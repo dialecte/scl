@@ -45,7 +45,7 @@ async function act(params: SclTest.ActParams<TestCase>): Promise<SclTest.ActResu
 // name, and the preview says so.
 describe('an IED renamed while another IED holds or held its name leaves the references naming it by names alone and lists them', () => {
 	const testCases: SclTest.TestCases<TestCase> = {
-		'C7: P1 renamed P2, renamed P1 back, then P2 renamed P9 -> the ExtRef naming P2 by names stays on P2 and is listed ied-name-shared':
+		'C7: P1 renamed P2, renamed P1 back, then P2 renamed P9 -> the ExtRef naming P2 by names stays on P2 and is listed ied-name-held-by-none':
 			{
 				sourceXml: oneSubscriptionByUuidAndByNames,
 				allowIncoherentReferences:
@@ -59,14 +59,14 @@ describe('an IED renamed while another IED holds or held its name leaves the ref
 					},
 				],
 				notFollowed: [
-					'LNodeSpecNaming sIedName P2 ied-name-shared',
-					'ExtRef iedName P2 ied-name-shared',
+					'LNodeSpecNaming sIedName P2 ied-name-held-by-none',
+					'ExtRef iedName P2 ied-name-held-by-none',
 				],
 				notFollowedIds: () => [expect.any(String), 'p1-names-only'],
 				expectedQueries: ['//default:ExtRef[@intAddr="BlkOpn"][@iedName="P2"]'],
 				unexpectedQueries: ['//default:ExtRef[@intAddr="BlkOpn"][@iedName="P9"]'],
 			},
-		'C8: p2 renamed P1 while p1 holds P1, then p1 renamed P5 -> the ExtRef naming P2 by names stays and is listed ied-name-shared':
+		'C8: p2 renamed P1 while p1 holds P1, then p1 renamed P5 -> the ExtRef naming P2 by names stays and is listed ied-name-held-by-none':
 			{
 				sourceXml: oneSubscriptionByUuidAndByNames,
 				allowIncoherentReferences:
@@ -79,8 +79,8 @@ describe('an IED renamed while another IED holds or held its name leaves the ref
 					},
 				],
 				notFollowed: [
-					'LNodeSpecNaming sIedName P2 ied-name-shared',
-					'ExtRef iedName P2 ied-name-shared',
+					'LNodeSpecNaming sIedName P2 ied-name-held-by-none',
+					'ExtRef iedName P2 ied-name-held-by-none',
 				],
 				notFollowedIds: () => [expect.any(String), 'p1-names-only'],
 				expectedQueries: ['//default:ExtRef[@intAddr="BlkOpn"][@iedName="P2"]'],
@@ -114,8 +114,8 @@ describe('an IED renamed while another IED holds or held its name leaves the ref
 					},
 				],
 				notFollowed: [
-					'LNodeSpecNaming sIedName P2 ied-name-shared',
-					'ExtRef iedName P2 ied-name-shared',
+					'LNodeSpecNaming sIedName P2 ied-name-held-by-none',
+					'ExtRef iedName P2 ied-name-held-by-none',
 				],
 				notFollowedIds: () => [expect.any(String), 'p1-names-only'],
 				expectedQueries: [
@@ -159,7 +159,7 @@ describe('a control block or logical device renamed onto a name its scope holds 
 	}
 
 	const testCases: SclTest.TestCases<TestCase> = {
-		'C9a: gcb3 renamed gcb1 while LD0 holds another gcb1, then that gcb1 renamed gcb7 -> the GSE stays gcb3 and is listed control-block-name-shared':
+		'C9a: gcb3 renamed gcb1 while LD0 holds another gcb1, then that gcb1 renamed gcb7 -> the GSE stays gcb3 and is listed control-block-name-held-by-none':
 			{
 				sourceXml: controlBlocksAndTheirAddresses,
 				allowIncoherentReferences:
@@ -177,11 +177,11 @@ describe('a control block or logical device renamed onto a name its scope holds 
 						)
 					},
 				],
-				notFollowed: ['GSE cbName gcb3 control-block-name-shared'],
+				notFollowed: ['GSE cbName gcb3 control-block-name-held-by-none'],
 				expectedQueries: ['//default:GSE[@ldInst="LD0"][@cbName="gcb3"][not(@cbUuid)]'],
 				unexpectedQueries: ['//default:GSE[@ldInst="LD0"][@cbName="gcb1"]'],
 			},
-		'C9c: LD0 renamed LD1 while P1 holds another LD1, then that LD1 renamed LD5 -> the GSE stays LD0 and is listed logical-device-inst-shared':
+		'C9c: LD0 renamed LD1 while P1 holds another LD1, then that LD1 renamed LD5 -> the GSE stays LD0 and is listed logical-device-inst-held-by-none':
 			{
 				sourceXml: controlBlocksAndTheirAddresses,
 				allowIncoherentReferences: 'the GSE names LD0, which P1 holds no more at the end',
@@ -192,12 +192,12 @@ describe('a control block or logical device renamed onto a name its scope holds 
 						await tx.update({ tagName: 'LDevice', id: 'p1-ld1' }, { attributes: { inst: 'LD5' } })
 					},
 				],
-				notFollowed: ['GSE ldInst LD0 logical-device-inst-shared'],
+				notFollowed: ['GSE ldInst LD0 logical-device-inst-held-by-none'],
 				expectedQueries: ['//default:GSE[@ldInst="LD0"][@cbName="gcb3"][not(@cbUuid)]'],
 				unexpectedQueries: ['//default:GSE[@ldInst="LD1"][@cbName="gcb3"]'],
 			},
 		// followed to gcb1 at the first rename, the GSE would name the other block once the renamed one leaves the name
-		'C9d: gcb3 renamed gcb1 while LD0 holds another gcb1, then the renamed block renamed gcb9 -> the GSE stays gcb3 and is listed control-block-name-shared':
+		'C9d: gcb3 renamed gcb1 while LD0 holds another gcb1, then the renamed block renamed gcb9 -> the GSE stays gcb3 and is listed control-block-name-held-by-none':
 			{
 				sourceXml: controlBlocksAndTheirAddresses,
 				allowIncoherentReferences:
@@ -215,7 +215,7 @@ describe('a control block or logical device renamed onto a name its scope holds 
 						)
 					},
 				],
-				notFollowed: ['GSE cbName gcb3 control-block-name-shared'],
+				notFollowed: ['GSE cbName gcb3 control-block-name-held-by-none'],
 				expectedQueries: ['//default:GSE[@ldInst="LD0"][@cbName="gcb3"][not(@cbUuid)]'],
 				unexpectedQueries: ['//default:GSE[@ldInst="LD0"][@cbName="gcb1"][not(@cbUuid)]'],
 			},
@@ -291,7 +291,7 @@ describe('the references an access point rename left are the ones that were ther
 				unexpectedQueries: ['//default:ConnectedAP[@apName="AP7"]'],
 			},
 		// the IED name another IED takes after the rename is none the hook saw: the access point name is what stopped it
-		'C11b: AP2 renamed AP7, AP1 renamed AP7, AP2 renamed back, then another IED takes the name P1 -> the ConnectedAP is listed access-point-name-shared':
+		'C11b: AP2 renamed AP7, AP1 renamed AP7, AP2 renamed back, then another IED takes the name P1 -> the ConnectedAP is listed access-point-name-held-by-none':
 			{
 				sourceXml: accessPointNamesOnlyConnectedAp,
 				allowIncoherentReferences: 'the ConnectedAP names AP1, which P1 holds no more',
@@ -319,7 +319,7 @@ describe('the references an access point rename left are the ones that were ther
 						await tx.update({ tagName: 'IED', id: 'f' }, { attributes: { name: 'F' } })
 					},
 				],
-				notFollowed: ['ConnectedAP apName AP1 access-point-name-shared'],
+				notFollowed: ['ConnectedAP apName AP1 access-point-name-held-by-none'],
 				expectedQueries: ['//default:ConnectedAP[@iedName="P1"][@apName="AP1"]'],
 				unexpectedQueries: ['//default:ConnectedAP[@apName="AP7"]'],
 			},
@@ -360,9 +360,9 @@ describe('the references an access point rename left are the ones that were ther
 					},
 				],
 				notFollowed: [
-					'ConnectedAP apName AP1 access-point-name-shared',
-					'ExtCtrl apRef AP1 access-point-name-shared',
-					'ExtCtrl apRef AP1 access-point-name-shared',
+					'ConnectedAP apName AP1 access-point-name-held-by-none',
+					'ExtCtrl apRef AP1 access-point-name-held-by-none',
+					'ExtCtrl apRef AP1 access-point-name-held-by-none',
 				],
 				notFollowedIds: () => [
 					created.first?.id ?? 'the first was not created',

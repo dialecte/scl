@@ -28,9 +28,9 @@ describe('tx.cleanUp.commitPrune - the references an access point rename left on
 					{ tagName: 'IED', id: 'p5', attributes: { name: 'P5' } },
 				],
 				notFollowed: [
-					'p2-association ied-name-shared',
-					'p2-client-of-p1 ied-name-shared',
-					'p2-names-device ied-name-shared',
+					'p2-association access-point-name-held-by-none',
+					'p2-client-of-p1 access-point-name-held-by-none',
+					'p2-names-device access-point-name-held-by-none',
 				],
 			},
 		'AP1 of P1 renamed AP7 while AP2 of P1 holds AP7 -> the same references listed for the access point name':
@@ -42,9 +42,9 @@ describe('tx.cleanUp.commitPrune - the references an access point rename left on
 					{ tagName: 'AccessPoint', id: 'p1-ap2', attributes: { name: 'AP2' } },
 				],
 				notFollowed: [
-					'p2-association access-point-name-shared',
-					'p2-client-of-p1 access-point-name-shared',
-					'p2-names-device access-point-name-shared',
+					'p2-association access-point-name-held-by-none',
+					'p2-client-of-p1 access-point-name-held-by-none',
+					'p2-names-device access-point-name-held-by-none',
 				],
 			},
 		'AP1 of P1 renamed AP7 -> every reference follows, none listed': {

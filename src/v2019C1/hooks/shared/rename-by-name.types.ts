@@ -34,8 +34,21 @@ export type NamingKindDescriptor = {
 		| 'logical-device-inst-shared'
 }
 
-/** Why a reference naming a renamed element by its names alone was left on the former name. */
-export type NotFollowedReason = NamingKindDescriptor['sharedReason']
+/** The hook's verdict on a rename: the name of the kind is shared, so a reference naming it by names alone stays. */
+export type SharedReason = NamingKindDescriptor['sharedReason']
+
+/** The name a part of an address is read by: an IED's name, an access point's, a logical device's inst, a control block's. */
+export type NamingPrefix =
+	| 'ied-name'
+	| 'access-point-name'
+	| 'control-block-name'
+	| 'logical-device-inst'
+
+/**
+ * Why the commit preview lists a reference a rename touched: the end state of the first part of its chain that names
+ * another element than before the transaction, held by one other element, by none, or by several.
+ */
+export type NotFollowedReason = `${NamingPrefix}-${'held-by-another' | 'held-by-none' | 'shared'}`
 
 type TuplePairs = typeof TUPLE_REFERENCE_PAIRS
 type TupleReferrerTag = keyof TuplePairs
@@ -86,18 +99,12 @@ export type RenamedTag = {
 	referrers: readonly ByNameReferrer[]
 }
 
-/** An update that may rename an element followed by name, read by the hook or replayed by the commit's preview. */
+/** An update that may rename an element followed by name, read by its hook. */
 export type RenameByNameParams = {
 	oldRecord: Scl.RawRecord<Scl.ElementsOf>
 	newRecord: Scl.RawRecord<Scl.ElementsOf>
-	/** The operations of the transaction: the hook's up to the update, the preview's whole. */
+	/** The operations of the transaction up to the update. */
 	transaction: readonly Scl.Operation[]
-	/**
-	 * The reader is the commit's preview, which reads the rename again on the staged state after the whole transaction:
-	 * the rename is the record's first update changing its name, and what the transaction wrote after it is none the
-	 * rename left. False for the hook, which runs at the rename.
-	 */
-	replay?: boolean
 }
 
 /** A rename followed by name: the renamed element, its value before and after, with its kind, scope and referrers. */
@@ -105,8 +112,6 @@ export type RenameByName = RenamedTag & {
 	renamed: Scl.RawRecord<Scl.ElementsOf>
 	oldValue: string
 	newValue: string
-	/** Replayed, the index in the transaction of the update that renamed it (its first changing the name); none in the hook. */
-	at: number | undefined
 }
 
 /** What the rename's chain gives the ambiguity rule: read by the follower before the verdict, or by the verdict itself. */
@@ -123,13 +128,13 @@ export type RenamedChain = {
 }
 
 /** `iedLink`: the IED name is shared (judged for the referrers naming the IED); `renamed`: the renamed name is (all). */
-export type RenameVerdict = { iedLink?: NotFollowedReason; renamed?: NotFollowedReason }
+export type RenameVerdict = { iedLink?: SharedReason; renamed?: SharedReason }
 
 /** A referrer record naming the renamed element by names alone, and why it is left, if it is. */
 export type ByNameReferrerRecord = {
 	referrer: ByNameReferrer
 	record: Scl.RawRecord<Scl.ElementsOf>
-	reason?: NotFollowedReason
+	reason?: SharedReason
 }
 
 /** What a rename leaves to its referrers: the records naming it by names alone, each with its reason, if any. */
@@ -139,9 +144,9 @@ export type RenameByNameRead = {
 }
 
 /**
- * A reference naming an element by its names alone that the element's rename left on the former name: the element, the
- * attribute naming it (`value` for an `IEDName` naming its IED by its text), the former value and why no name could tell
- * the element from another.
+ * A reference naming an element by its names alone that the transaction's renames left naming another element than
+ * before: the element, the attribute a rename touched (`value` for an `IEDName` naming its IED by its text), the value it
+ * holds and why: the end state of the first part of its chain that changed.
  */
 export type NotFollowedReference = {
 	element: Scl.Ref<NotFollowedReferrerTag>
@@ -165,5 +170,49 @@ export type AddressChain = RenamedChain & {
 	controlBlocks: readonly AnyRawRecord[]
 }
 
-/** What a reader of a rename wants: the references the rename writes (the hook) or those it leaves (the preview). */
-export type Wanted = 'followed' | 'left'
+/** One rename of a record in the transaction: where the log holds it, the name it left and the one it took. */
+export type RenameStep = { at: number; oldValue: string; newValue: string }
+
+/**
+ * A record the transaction renamed, as the commit's preview reads it: its naming, its renames in order, every name it
+ * held over the log (its last one included), its last staged state and where the log deleted it, if it did.
+ */
+export type RenamedInTransaction = {
+	naming: RenamedTag
+	record: Scl.RawRecord<Scl.ElementsOf>
+	steps: readonly RenameStep[]
+	names: readonly string[]
+	deletedAt: number | undefined
+}
+
+/** The reads the commit's preview shares over its renamed records: the staged state, kept, and the log. */
+export type PreviewReads = {
+	operations: readonly Scl.Operation[]
+	/** Every record the log holds, by id, as last staged. */
+	logged: ReadonlyMap<string, AnyRawRecord>
+	/** The records of a tag holding one of the values in an attribute, in the staged state. */
+	byValue: (params: {
+		tagName: Scl.ElementsOf
+		attribute: string
+		values: readonly string[]
+	}) => Promise<AnyRawRecord[]>
+	/** A record of the staged state, or the log's last state of one the transaction deleted. */
+	record: (params: { ref: AnyRawRecord['parent'] }) => Promise<AnyRawRecord | undefined>
+	/** The IED a record sits in, climbed through the log first, then up the staged state. */
+	iedOf: (params: { record: AnyRawRecord }) => Promise<AnyRawRecord | undefined>
+	/** A record's state just after the operation at `at` (`-1`: before the transaction); none when it did not exist then. */
+	stateAt: (params: { at: number; record: AnyRawRecord }) => AnyRawRecord | undefined
+	/** The log's records of a tag, as last staged. */
+	loggedOf: (params: { tagName: string }) => readonly AnyRawRecord[]
+}
+
+/** An attribute a referrer names its target by (`null`: its text), with the tags whose rename it follows. */
+export type NamingAttribute = { attribute: string | null; tags: readonly string[] }
+
+/** A reference the preview lists, with the record it is: the commit's preview splits them into kept and not followed. */
+export type RenameLeftReference = {
+	reference: NotFollowedReference
+	record: Scl.RawRecord<Scl.ElementsOf>
+	/** The name a follow would have written: the renamed element's name at the end. */
+	follow: string
+}

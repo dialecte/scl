@@ -41,11 +41,6 @@ export async function followTupleTargetRename(
 		newRecord: Scl.RawRecord<Scl.ElementsOf>
 		/** The guard's reads, shared by the renames followed over one reader. */
 		guard?: GuardReads
-		/**
-		 * The reader is the commit's preview, which replays the rename on the staged state after the whole transaction:
-		 * the by-name follower judges it as its hook did (see `RenameByNameParams.replay`).
-		 */
-		replay?: boolean
 	},
 ): Promise<SplitFixedIedWrites> {
 	const { oldRecord, newRecord } = params
@@ -55,7 +50,6 @@ export async function followTupleTargetRename(
 		oldRecord,
 		newRecord,
 		transaction: guard.transaction(),
-		replay: params.replay === true,
 	})
 	const cause: Scl.Operation = { status: 'updated', oldRecord, newRecord }
 	return await splitFixedIedWrites(query, { operations, causes: [cause], guard })
@@ -68,10 +62,9 @@ async function tupleRenameOperations(
 		oldRecord: Scl.RawRecord<Scl.ElementsOf>
 		newRecord: Scl.RawRecord<Scl.ElementsOf>
 		transaction: readonly Scl.Operation[]
-		replay: boolean
 	},
 ): Promise<Scl.Operation[]> {
-	const { oldRecord, newRecord, transaction, replay } = params
+	const { oldRecord, newRecord, transaction } = params
 	if (newRecord.tagName !== 'IED' && !TUPLE_TARGET_KINDS.has(newRecord.tagName)) return []
 	const names = [...getIdentityFields(newRecord.tagName)]
 	if (!hasAttributeChange({ oldRecord, newRecord, names })) return []
@@ -79,7 +72,7 @@ async function tupleRenameOperations(
 	const ref = toRef(newRecord) as Scl.Ref<Scl.ElementsOf>
 	const { partsByUuid, targetTagByUuid } = await readTargetParts(query, { root: ref })
 	const targetTags = new Set(targetTagByUuid.values())
-	const operations = await followRenameByName(query, { oldRecord, newRecord, transaction, replay })
+	const operations = await followRenameByName(query, { oldRecord, newRecord, transaction })
 	if (partsByUuid.size === 0) return operations
 
 	const named = Object.entries(TUPLE_REFERENCE_PAIRS).flatMap(([tagName, tagPairs]) => {

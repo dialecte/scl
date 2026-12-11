@@ -1,5 +1,5 @@
 import { COMMIT_PRUNE_REPORT, DATA_TYPE_TAGS } from './commit-prune-report.constants'
-import { readRenameKept, readRenameNotFollowed, readStampKept } from './fixed-ieds'
+import { readRenamePreview, readStampKept } from './fixed-ieds'
 
 import { throwDialecteError } from '@dialecte/core'
 import { toRef } from '@dialecte/core/helpers'
@@ -35,9 +35,8 @@ export async function describeCommitPrune(params: {
 }): Promise<CommitPrune> {
 	const { query, operations, planned } = params
 	// the plan's guard reads, read again here: one set for the commit and its preview
-	const renameKept = await readRenameKept(query, { operations, guard: planned.guard })
+	const renames = await readRenamePreview(query, { operations, guard: planned.guard })
 	const stampKept = await readStampKept(query, { operations, guard: planned.guard })
-	const notFollowed = await readRenameNotFollowed(query, { operations })
 	const containers = await describeContainers(query, { containers: planned.containers })
 	return {
 		stagedCount: operations.length,
@@ -47,8 +46,8 @@ export async function describeCommitPrune(params: {
 		released: planned.released,
 		refusals: planned.refusals,
 		normalised: planned.normalised,
-		fixedKept: [...planned.fixedKept, ...renameKept, ...stampKept],
-		notFollowed,
+		fixedKept: [...planned.fixedKept, ...renames.kept, ...stampKept],
+		notFollowed: renames.notFollowed,
 		...(planned.paramRevsNotRaised.length > 0
 			? { paramRevsNotRaised: planned.paramRevsNotRaised }
 			: {}),

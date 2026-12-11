@@ -16,10 +16,10 @@ import type {
 	NamedPart,
 	NamingKind,
 	NamingKindDescriptor,
+	NamingPrefix,
 	NamingScope,
 	NotFollowedReferrerTag,
 	RenamedTag,
-	SpecifiedNamingTag,
 } from './rename-by-name.types'
 import type { Scl } from '@/v2019C1/config'
 import type { IedRole, TupleReferencePair } from '@/v2019C1/constants/reference-pairs.types'
@@ -74,12 +74,9 @@ const ELEMENT_DEFINITIONS: Readonly<
 	Record<string, Pick<Core.ElementDefinition, 'attributes' | 'constraints'> | undefined>
 > = DEFINITION
 
-/** The tag of the specified naming of an LNode. */
-const SPECIFIED_NAMING_TAG: SpecifiedNamingTag = 'LNodeSpecNaming'
-
 /** The specified naming of an LNode names its specification IED (`sIedName`): it follows that IED's rename, written in place. */
 const SPECIFIED_NAMING_REFERRER: ByNameReferrer = {
-	tagName: SPECIFIED_NAMING_TAG,
+	tagName: 'LNodeSpecNaming',
 	carrier: { attribute: SPECIFIED_IED_NAME_ATTRIBUTE },
 	iedRole: { attribute: SPECIFIED_IED_NAME_ATTRIBUTE },
 	relative: false,
@@ -87,6 +84,14 @@ const SPECIFIED_NAMING_REFERRER: ByNameReferrer = {
 	contextAttributes: {},
 	write: 'in-place',
 	onlyFor: 'specification-ied',
+}
+
+/** The name each part of an address is read by, which a listed reason names. */
+export const NAMING_PREFIXES: Readonly<Record<NamedPart, NamingPrefix>> = {
+	ied: 'ied-name',
+	accessPoint: 'access-point-name',
+	lDevice: 'logical-device-inst',
+	controlBlock: 'control-block-name',
 }
 
 /** The tags that may name each kind by names alone, in registry order, derived from the registry. */

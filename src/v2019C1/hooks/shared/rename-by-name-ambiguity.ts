@@ -1,8 +1,7 @@
 import {
-	holdersAtRename,
+	attributeValueOf,
 	holdersInTransaction,
 	recordsInTransaction,
-	renameWindow,
 } from './name-holders-in-transaction'
 import { IED_NAMING } from './rename-by-name.constants'
 
@@ -12,10 +11,10 @@ import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 
 import type {
 	ByNameReferrer,
-	NotFollowedReason,
 	RenameByName,
 	RenamedChain,
 	RenameVerdict,
+	SharedReason,
 } from './rename-by-name.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
@@ -33,8 +32,7 @@ import type { AnyRawRecord } from '@dialecte/core'
  * earlier (`iedLink`). It judges only the references naming their IED; a kind all of whose referrers name it stops
  * there. (b) The renamed link, among the elements of the scope the definition's key gives (`renamed`).
  *
- * "Earlier" is the whole log in the hook, the log before the rename's update in the preview (`rename.at`); "at
- * the rename" is the state now in the hook, the state at that update in the preview (`holdersAtRename`).
+ * "Earlier" is the whole log up to the hook's update; "at the rename" is the state now, the hook running at the rename.
  * Reads what `chain` does not hold already: the IEDs holding the IED name (one lookup), the scope's holders (one lookup,
  * filtered by the holder's children when the selector is deeper than one step, a deleted chain climbed once).
  */
@@ -51,7 +49,6 @@ export async function readVerdict(
 	if (iedLink && rename.referrers.every((referrer) => alwaysNamesItsIed({ referrer }))) {
 		return { iedLink }
 	}
-	const window = renameWindow({ operations: transaction, at: rename.at })
 	const holders =
 		chain.holders ??
 		(await readByValue(query, {
@@ -60,7 +57,7 @@ export async function readVerdict(
 			values: [rename.oldValue, rename.newValue],
 		}))
 	const others = heldByAnother({
-		window,
+		transaction,
 		current: holders,
 		tagName: rename.renamed.tagName,
 		attribute: rename.attribute,
@@ -70,20 +67,16 @@ export async function readVerdict(
 	})
 	const shared =
 		others.length > 0 && (await isAnyInScope(query, { rename, chain, others, transaction }))
-	const renamed: NotFollowedReason | undefined = shared ? rename.kind.sharedReason : undefined
+	const renamed: SharedReason | undefined = shared ? rename.kind.sharedReason : undefined
 	return { ...(iedLink ? { iedLink } : {}), ...(renamed ? { renamed } : {}) }
 }
 
 /** `ied-name-shared` when another IED holds the chain's IED name at the rename or held it earlier. */
 async function readIedLink(
 	query: Core.Query<Config>,
-	params: {
-		rename: RenameByName
-		chain: RenamedChain
-		transaction: readonly Scl.Operation[]
-	},
-): Promise<NotFollowedReason | undefined> {
-	const { rename, chain, transaction } = params
+	params: { chain: RenamedChain; transaction: readonly Scl.Operation[] },
+): Promise<SharedReason | undefined> {
+	const { chain, transaction } = params
 	const { ied, iedName } = chain
 	if (!ied || !iedName) return undefined
 	const current =
@@ -94,7 +87,7 @@ async function readIedLink(
 			values: [iedName],
 		}))
 	const others = heldByAnother({
-		window: renameWindow({ operations: transaction, at: rename.at }),
+		transaction,
 		current,
 		tagName: IED_TAG,
 		attribute: IED_NAMING.attribute,
@@ -106,10 +99,10 @@ async function readIedLink(
 
 /**
  * The other records holding the old value at the rename or earlier, or the new value at the rename (in no scope yet):
- * the rename's window of the log read on `current`, the state now.
+ * the log up to the hook's update read on `current`, the state now.
  */
 function heldByAnother(params: {
-	window: { before: readonly Scl.Operation[]; after: readonly Scl.Operation[] }
+	transaction: readonly Scl.Operation[]
 	current: readonly AnyRawRecord[]
 	tagName: string
 	attribute: string
@@ -117,11 +110,14 @@ function heldByAnother(params: {
 	oldValue: string
 	newValue?: string
 }): AnyRawRecord[] {
-	const { window, current, tagName, attribute, selfId, oldValue } = params
+	const { transaction, current, tagName, attribute, selfId, oldValue } = params
 	const names = params.newValue === undefined ? [oldValue] : [oldValue, params.newValue]
-	const atRename = holdersAtRename({ after: window.after, tagName, attribute, names, current })
+	const atRename = current.filter((record) => {
+		const value = record.tagName === tagName ? attributeValueOf({ record, attribute }) : undefined
+		return value !== undefined && names.includes(value)
+	})
 	const earlier = holdersInTransaction({
-		operations: window.before,
+		operations: transaction,
 		tagName,
 		attribute,
 		names: [oldValue],

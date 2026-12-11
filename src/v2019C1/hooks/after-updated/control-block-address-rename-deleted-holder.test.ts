@@ -56,7 +56,7 @@ describe('a GSE naming its logical device by names alone follows a rename that a
 						await tx.update({ tagName: 'LDevice', id: 'p1-ld1' }, { attributes: { inst: 'LD0' } })
 					},
 				],
-				notFollowed: ['GSE ldInst LD0 logical-device-inst-shared'],
+				notFollowed: ['GSE ldInst LD0 logical-device-inst-held-by-another'],
 				expectedQueries: ['//default:GSE[@ldInst="LD0"][@cbName="gcb3"]'],
 				unexpectedQueries: ['//default:GSE[@ldInst="LD7"][not(@cbUuid)]'],
 			},

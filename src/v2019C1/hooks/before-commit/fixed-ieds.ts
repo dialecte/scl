@@ -18,7 +18,7 @@ import { readAttribute } from '@/v2019C1/helpers'
 import { iedsStampedOnCreate } from '@/v2019C1/hooks/after-created/min-requested-scd-file'
 import { iedsStampedOnUpdate } from '@/v2019C1/hooks/after-updated/min-requested-scd-file'
 import { iedsStampedOnDelete } from '@/v2019C1/hooks/before-delete/min-requested-scd-file'
-import { fixedIedOf } from '@/v2019C1/hooks/shared/fixed-ied-writes'
+import { fixedIedOf, splitFixedIedWrites } from '@/v2019C1/hooks/shared/fixed-ied-writes'
 import { createGuardReads } from '@/v2019C1/hooks/shared/guard-reads'
 import {
 	isChildFollower,
@@ -27,7 +27,7 @@ import {
 import { planMinRequestedScdFiles } from '@/v2019C1/hooks/shared/min-requested-scd-file/sync-min-requested-scd-files'
 import { recordOfOperation } from '@/v2019C1/hooks/shared/operation-record'
 import { isReceivedDataflowIed } from '@/v2019C1/hooks/shared/received-dataflow-ieds'
-import { listRenameNotFollowed } from '@/v2019C1/hooks/shared/rename-by-name'
+import { createRenamePreviewReads, readRenamesLeft } from '@/v2019C1/hooks/shared/rename-by-name'
 import { followTupleTargetRename } from '@/v2019C1/hooks/shared/tuple-reference-rename'
 
 import type {
@@ -38,9 +38,16 @@ import type {
 } from './commit-plan.types'
 import type { FixedKeptWrite, WrittenInGuarded } from './fixed-ieds.types'
 import type { Scl, Config } from '@/v2019C1/config'
-import type { FixedIeds, GuardedIedRights } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
+import type {
+	FixedIed,
+	FixedIeds,
+	GuardedIedRights,
+} from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
-import type { NotFollowedReference } from '@/v2019C1/hooks/shared/rename-by-name.types'
+import type {
+	NotFollowedReference,
+	RenameLeftReference,
+} from '@/v2019C1/hooks/shared/rename-by-name.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord } from '@dialecte/core'
 
@@ -253,56 +260,99 @@ export async function readGuardedIeds(params: {
 }
 
 /**
- * The references a rename of the transaction left as they are inside an IED with the `fix` engineering right, or
- * received with the `dataflow` right where following is none of the project's dataflow actions (the rename hook drops
- * its list): each renamed record's rename followed again on the staged state, `step: 'renames'`,
- * each reference once. Read by the commit's preview only.
+ * What the commit's preview lists of the references the transaction's renames left, in one pass over one set of reads
+ * (`createRenamePreviewReads`, made for this preview):
+ * - `kept`: the references left as they are where the commit's guard would hold their follow back (inside an IED with
+ *   the `fix` engineering right, inside an IED received with the `dataflow` right where following is none of the
+ *   project's dataflow actions, in a received IED's LN link or addresses), `step: 'renames'`, once per record: the
+ *   writes the guard held back when each renamed record's rename is followed again on the staged state (its uuid part
+ *   among them), and every by-name reference naming another element at the end than before the transaction there
+ *   (`readRenamesLeft`, every renamed record read: there the guard held the follow back). With no guarded IED, the
+ *   rights read alone.
+ * - `notFollowed`: the references left naming another element at the end than before the transaction
+ *   (`readRenamesLeft`, its gate keeping a rename no other element's names cross at the cost of the lookups of those
+ *   names), but those kept: a reference is in one list or the other, never both. In the order of the first rename of
+ *   each renamed record, then the registry order of the referrer tags, then the lookup's order; each reference once per
+ *   attribute a rename touched (a `ConnectedAP` left on its `iedName` and its `apName` is two).
  */
-export async function readRenameKept(
+export async function readRenamePreview(
 	query: Core.Query<Config>,
 	params: { operations: ReadonlyArray<Scl.Operation>; guard: GuardReads },
-): Promise<FixedKeptWrite[]> {
-	// no guarded IED, no reference left in one; the renames followed share the commit's reads and judge
-	const { guard } = params
-	const guarded = await guard.rights()
-	if (guarded.fix.size === 0 && guarded.dataflow.size === 0) return []
+): Promise<{ kept: FixedKeptWrite[]; notFollowed: NotFollowedReference[] }> {
+	const { operations, guard } = params
+	const reads = createRenamePreviewReads(query, { operations })
 	const kept = new Map<string, FixedKeptWrite>()
-	for (const pair of renamesOf({ operations: params.operations })) {
-		// replayed: each rename judged as its hook judged it, at the update that renamed it
-		const followed = await followTupleTargetRename(query, { ...pair, guard, replay: true })
-		for (const write of followed.kept) {
-			if (!kept.has(write.record.id)) kept.set(write.record.id, { ...write, step: 'renames' })
+	const { fix, dataflow } = await guard.rights()
+	if (fix.size > 0 || dataflow.size > 0) {
+		for (const pair of renamesOf({ operations })) {
+			const followed = await followTupleTargetRename(query, { ...pair, guard })
+			for (const write of followed.kept) {
+				if (!kept.has(write.record.id)) kept.set(write.record.id, { ...write, step: 'renames' })
+			}
+		}
+		const everyLeft = await readRenamesLeft(query, { reads, gated: false })
+		const guardedOf = await readGuardedIedOf(query, { left: everyLeft, guard, operations })
+		for (const { record } of everyLeft) {
+			const ied = guardedOf.get(record.id)
+			if (!ied || kept.has(record.id)) continue
+			kept.set(record.id, {
+				ied,
+				record: { tagName: record.tagName, id: record.id },
+				status: 'updated',
+				step: 'renames',
+			})
 		}
 	}
-	return [...kept.values()]
+	const left = await readRenamesLeft(query, { reads, gated: true })
+	const notFollowed = left.flatMap(({ record, reference }) =>
+		kept.has(record.id) ? [] : [reference],
+	)
+	return { kept: [...kept.values()], notFollowed }
 }
 
+// dialecte-allow duplicate-read: readGuardedIedReasons gives the right that keeps a write; this needs the IED the kept list names
 /**
- * The references a rename of the transaction left on its former name because its names could not tell the element from
- * another (the rename hook drops its list): each updated record's rename (an IED's, an access point's, a control
- * block's, a logical device's) read again on the staged state as its hook judged it (`listRenameNotFollowed`), each
- * reference once per attribute it was left on (a `ConnectedAP` left on its `iedName` and its `apName` is two). Limit:
- * only a record's first rename in the transaction is replayed, a later rename of it is not listed. Read by
- * the commit's preview only. Cost: per renamed record of the transaction, a few lookups of the elements holding the
- * names and, when a name is shared, one search per referrer tag and the chain they name (an IED or an access point);
- * for a control block or a logical device, one search per address tag first, then its chain when an address names the
- * old value; a transaction that renames few records, which is what the preview is for, reads little.
+ * The guarded IED each reference left sits in, by record id, where the guard would hold back the follow the rename left
+ * undone: each reference's write of the renamed element's name at the end split as the guard splits a cascade's writes
+ * ({@link splitFixedIedWrites}, the transaction its causes): inside a `fix` IED; inside an IED received with the
+ * `dataflow` right where it is none of the importing project's dataflow actions; in the LN link or the addresses of a
+ * received IED (a record the transaction created, and an IED it deletes whole, aside). No read past the rights without a
+ * guarded IED.
  */
-export async function readRenameNotFollowed(
+async function readGuardedIedOf(
 	query: Core.Query<Config>,
-	params: { operations: ReadonlyArray<Scl.Operation> },
-): Promise<NotFollowedReference[]> {
-	// the ambiguity of each rename is judged over the transaction, as the hook judged it
-	const transaction = params.operations
-	const listed = new Map<string, NotFollowedReference>()
-	for (const pair of renamesOf({ operations: transaction })) {
-		const references = await listRenameNotFollowed(query, { ...pair, transaction, replay: true })
-		for (const reference of references) {
-			const key = `${reference.element.id} ${reference.attribute}`
-			if (!listed.has(key)) listed.set(key, reference)
-		}
-	}
-	return [...listed.values()]
+	params: {
+		left: readonly RenameLeftReference[]
+		guard: GuardReads
+		operations: ReadonlyArray<Scl.Operation>
+	},
+): Promise<Map<string, FixedIed>> {
+	const { left, guard, operations } = params
+	const { fix, dataflow } = await guard.rights()
+	if (left.length === 0 || (fix.size === 0 && dataflow.size === 0)) return new Map()
+	const follows = left.map((entry) => followOf({ entry }))
+	const { kept } = await splitFixedIedWrites(query, {
+		operations: follows,
+		causes: operations,
+		guard,
+	})
+	return new Map(kept.map(({ record, ied }) => [record.id, ied]))
+}
+
+/** The write that would have followed a reference left: its carrier given the renamed element's name at the end. */
+function followOf(params: { entry: RenameLeftReference }): Scl.Operation {
+	const { record, reference, follow } = params.entry
+	const { attribute } = reference
+	const newRecord =
+		attribute === 'value'
+			? { ...record, value: follow }
+			: {
+					...record,
+					attributes: record.attributes.map((held) =>
+						held.name === attribute ? { ...held, value: follow } : held,
+					),
+				}
+	return { status: 'updated', oldRecord: record, newRecord }
 }
 
 /** Each record the operations update, from its state before the first update to its state after the last. */
