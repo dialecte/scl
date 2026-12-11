@@ -47,7 +47,10 @@ export async function cloneCarriedIedPlacement(
 	const descriptions = await readIedCommunications(sourceQuery, {
 		ieds: ieds.map(({ iedRef, sourceName }) => ({ iedRef, iedName: sourceName })),
 	})
-	for (const [at, { iedRef: ied, sourceName, name, leaveOut }] of ieds.entries()) {
+	for (const [
+		at,
+		{ iedRef: ied, sourceName, name, leaveOut, connectionLandings, leftOut },
+	] of ieds.entries()) {
 		// written under the name it takes: no rename of it is staged, nothing follows a name it never had
 		const { record, cloneMappings } = await deep(tx, {
 			sourceQuery,
@@ -65,6 +68,8 @@ export async function cloneCarriedIedPlacement(
 			placeholderLineages: params.placeholderLineages,
 			iedName: name,
 			description: descriptions[at],
+			connectionLandings,
+			leftOut,
 		})
 		redirectMappings.push(...communication.redirectMappings)
 		placed.push({

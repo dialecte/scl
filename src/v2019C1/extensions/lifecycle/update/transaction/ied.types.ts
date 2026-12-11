@@ -17,6 +17,7 @@ import type { KeyPairings } from '@/v2019C1/extensions/lifecycle/engine/pair-by-
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type { PlacedIedFileType } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
+import type { ConnectionLandings } from '@/v2019C1/extensions/lifecycle/layers/ied/connection-landings.types'
 import type { FileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { MatchKey, ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
@@ -62,6 +63,10 @@ export type UpdateIedParams = {
 	 * refuses it by default, `number` numbers it; a name given in the decisions is placed (`values.name`).
 	 */
 	collisions?: IedCollisions
+	/** Where the IED's connections land, by the source `ConnectedAP`'s record id (see `ConnectionLandings`); the connections the project already holds for the IED ignore it. */
+	connectionLandings?: ConnectionLandings
+	/** The source `ConnectedAP`s (record ids) not placed. */
+	leftOut?: ReadonlySet<string>
 }
 
 export type ReconcileIedParams = Omit<UpdateIedParams, 'fileType' | 'targetInstance'> & {

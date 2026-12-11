@@ -1,0 +1,20 @@
+<!-- Project West holding the subnetwork W1 (8-MMS, with its own description and a bit rate of 100) with the IED X, and the
+     subnetwork Default_Subnet (8-MMS) with the IED Y. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="West" fileType="SCD" uuid="f0000000-0000-4000-8000-000000000301" version="1" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS" desc="project station bus" uuid="e0000000-0000-4000-8000-000000000001">
+			<BitRate unit="b/s" multiplier="M">100</BitRate>
+			<ConnectedAP iedName="X" apName="S1" apUuid="e0000000-0000-4000-8000-000000000003"/>
+		</SubNetwork>
+		<SubNetwork name="Default_Subnet" type="8-MMS" uuid="e0000000-0000-4000-8000-000000000011">
+			<ConnectedAP iedName="Y" apName="S1" apUuid="e0000000-0000-4000-8000-000000000013"/>
+		</SubNetwork>
+	</Communication>
+	<IED name="X" manufacturer="M" uuid="e0000000-0000-4000-8000-000000000002">
+		<AccessPoint name="S1" uuid="e0000000-0000-4000-8000-000000000003"/>
+	</IED>
+	<IED name="Y" manufacturer="M" uuid="e0000000-0000-4000-8000-000000000012">
+		<AccessPoint name="S1" uuid="e0000000-0000-4000-8000-000000000013"/>
+	</IED>
+</SCL>

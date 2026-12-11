@@ -33,6 +33,11 @@ export type ContributionParams = {
 	contributedChildren?: ReadonlyMap<string, ReadonlySet<string>>
 	/** Per source record id, the attributes an added element is written with over the source's: the names a copy takes. */
 	writtenAttributes?: WrittenAttributes
+	/**
+	 * Whether the source element stands for the target: a redirect from its uuid to the target is returned (default
+	 * `true`). `false` when only some of the source's children land in the target and the source itself is placed elsewhere.
+	 */
+	landsRoot?: boolean
 	/** A copy, whatever document it reads: a reference naming an element the copy is made from is a new one. */
 	sourceIsProject?: boolean
 	/**

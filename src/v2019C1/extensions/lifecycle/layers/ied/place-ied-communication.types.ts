@@ -1,7 +1,14 @@
+import type {
+	ConnectionLandings,
+	CreatedLanding,
+	PlannedLandings,
+} from './connection-landings.types'
 import type { IedCommunicationDescription } from './read-ied-communication.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { CopySource } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
+import type { ContributionParams } from '@/v2019C1/extensions/lifecycle/engine/contribute.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
+import type { InstanceDiff } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
@@ -26,6 +33,10 @@ export type IedCommunicationParams = {
 	 * Absent: the IED is placed from a file.
 	 */
 	copySource?: CopySource
+	/** Where the source connections of the IED land: see `ConnectionLandings`. Absent: the default. */
+	connectionLandings?: ConnectionLandings
+	/** Source ids not placed: the IED's own connections among them are left out (other ids are not read here). */
+	leftOut?: ReadonlySet<string>
 }
 
 export type ReadCommunicationOfParams = {
@@ -34,3 +45,33 @@ export type ReadCommunicationOfParams = {
 }
 
 export type DescribeIedCommunicationParams = IedCommunicationParams & { diffPolicy: DiffPolicy }
+
+export type PlaceCreatedSubNetworkParams = {
+	created: CreatedLanding
+	/** The project's Communication the subnetwork is added to. */
+	communication: Scl.Ref<'Communication'>
+	description: IedCommunicationDescription
+	/** What every contribution of the placement shares. */
+	contribution: Omit<ContributionParams, 'source' | 'target' | 'leftOut' | 'landsRoot'>
+}
+
+export type AssertConnectionLandingsParams = Pick<
+	IedCommunicationParams,
+	'sourceQuery' | 'iedRef' | 'anchor' | 'matchKey' | 'connectionLandings' | 'leftOut'
+> & {
+	/** The verb refusing, named in the error detail. */
+	operation: string
+	/** An update: the IED of the project, whose own connections count as where its access points already end. */
+	instanceRef?: Scl.Ref<'IED'>
+}
+
+export type DescribeLandingsParams = {
+	/** What the report is asked for. */
+	params: DescribeIedCommunicationParams
+	planned: PlannedLandings
+	description: IedCommunicationDescription
+	/** The default part of the report: what the placement writes where no landing says otherwise. */
+	byDefault: InstanceDiff
+	/** What every contribution of the report shares. */
+	contribution: Omit<ContributionParams, 'source' | 'target' | 'leftOut' | 'landsRoot'>
+}

@@ -5,18 +5,22 @@ import type {
 } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type {
+	DecisionGroup,
+	DiffNode,
 	DiffReport,
 	InstanceCorrelation,
+	InstanceDiff,
 	ReportInstance,
 	ReportWarning,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { KeyPairings } from '@/v2019C1/extensions/lifecycle/engine/pair-by-key.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
+import type { ConnectionLandings } from '@/v2019C1/extensions/lifecycle/layers/ied/connection-landings.types'
 import type { FileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication.types'
 import type { IedSpecification } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-specification.types'
 import type { DecisionMappings, ReportPass } from '@/v2019C1/extensions/lifecycle/mapping'
-import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
+import type { MatchKey, ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
@@ -45,6 +49,9 @@ export type ReportIedParams = {
 	removalBase: RemovalBase
 	/** What a first placement does with a name the project holds: see `IedCollisions`. */
 	collisions?: IedCollisions
+	/** Where the IED's connections land, and which are not placed. */
+	connectionLandings?: ConnectionLandings
+	leftOut?: ReadonlySet<string>
 }
 
 /** An IED update's parameters, its policy, and the Communication of both versions of the file. */
@@ -87,6 +94,8 @@ export type ReportIedInstanceParams = ReportIedUpdateParams & {
 /** The report instance of the IED an update changes, and the pairings its walk's key pass made. */
 export type ReportedIedInstance = {
 	reportInstance: ReportInstance
+	/** What the update tells of the connections it ignores or lists apart. */
+	warnings?: ReportWarning[]
 	keyPairings: KeyPairings | undefined
 }
 
@@ -101,4 +110,38 @@ export type ReportCommunicationInstancesParams = ReportIedUpdateParams & {
 export type WithWarningsParams = {
 	report: DiffReport
 	warnings: readonly ReportWarning[]
+}
+
+export type ReportUpdateConnectionsParams = Pick<
+	ReportIedUpdateParams,
+	| 'sourceQuery'
+	| 'iedRef'
+	| 'instance'
+	| 'anchor'
+	| 'connectionLandings'
+	| 'leftOut'
+	| 'diffPolicy'
+	| 'placeholderLineages'
+> & {
+	matchKey: MatchKey
+	/** Where a connection of the new version lands: on the IED's access points as it holds them. */
+	redirectMappings: readonly RedirectMapping[]
+}
+
+/** The connections an update reports: the companion of the IED's group, the groups of their own, the warnings. */
+export type ReportedUpdateConnections = {
+	companion: InstanceDiff | undefined
+	ownGroups: DecisionGroup[]
+	/** The connections of an access point the update adds: each rides the group that adds that access point. */
+	added: ReportedAddedConnection[]
+	/** What the new version adds in the connections the project already holds, as `Communication` trees riding the IED's group. */
+	contributions: DiffNode[]
+	warnings: ReportWarning[]
+}
+
+/** The connection of an access point the update adds, as it is listed. */
+export type ReportedAddedConnection = {
+	/** The record id of the source access point it connects. */
+	accessPoint: string
+	diff: InstanceDiff
 }

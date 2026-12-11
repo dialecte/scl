@@ -7,7 +7,10 @@ import {
 } from '@/v2019C1/extensions/lifecycle/report/report-target'
 import { REPORT_TARGET_FIELDS } from '@/v2019C1/extensions/lifecycle/report/report-target.constants'
 
-import type { AssertReportCollisionsParams } from './assert-report-fits.types'
+import type {
+	AssertReportCollisionsParams,
+	AssertReportLandingsParams,
+} from './assert-report-fits.types'
 import type { Config } from '@/v2019C1/config'
 import type { LifecycleTarget } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type {
@@ -63,6 +66,21 @@ export function assertReportCollisions(params: AssertReportCollisionsParams): vo
 	if (made && made !== params.collisions) refuseTarget({ field: 'collisions' })
 }
 
+/**
+ * Refuse, before anything is written, a first placement asked with other connection landings or left-out than the
+ * report given was made with (`REPORT_TARGET_MISMATCH`, `meta: { field: 'connectionLandings' | 'leftOut' }`).
+ */
+export function assertReportLandings(params: AssertReportLandingsParams): void {
+	const { report, asked } = params
+	const made = report?.target
+	if (!made) return
+	if (JSON.stringify(made.connectionLandings) !== JSON.stringify(asked.connectionLandings)) {
+		refuseTarget({ field: 'connectionLandings' })
+	}
+	if (JSON.stringify(made.leftOut) !== JSON.stringify(asked.leftOut))
+		refuseTarget({ field: 'leftOut' })
+}
+
 /** Whether a field of the target a report was made for is the one asked for: elements by tag and record id. */
 function sameTargetField(params: {
 	made: ReportTarget
@@ -72,6 +90,10 @@ function sameTargetField(params: {
 	const { made, asked, name } = params
 	const madeValue = made[name]
 	const askedValue = asked[name]
+	// the landings and the left-out are recorded sorted: the same ones compare equal
+	if (Array.isArray(madeValue) || Array.isArray(askedValue)) {
+		return JSON.stringify(madeValue) === JSON.stringify(askedValue)
+	}
 	if (typeof madeValue === 'object' && typeof askedValue === 'object') {
 		return madeValue.tagName === askedValue.tagName && madeValue.id === askedValue.id
 	}
