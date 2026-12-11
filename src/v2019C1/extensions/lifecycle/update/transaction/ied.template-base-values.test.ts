@@ -1,10 +1,13 @@
 import baseP1 from './fixtures/icd-p1-version-1-kept-with-the-uuids-bay1-p1-names.xml?raw'
+import baseEnumeration from './fixtures/icd-p1-version-1-setting-an-enumeration.xml?raw'
 import baseGroups from './fixtures/icd-p1-version-1-setting-groups.xml?raw'
+import icdVersion2Outside from './fixtures/icd-p1-version-2-setting-an-enumeration-outside.xml?raw'
 import icdVersion2Group2 from './fixtures/icd-p1-version-2-setting-groups-group-2-changed.xml?raw'
 import icdVersion2Setting2 from './fixtures/icd-p1-version-2-xcbr1-setting-2.xml?raw'
 import projectWestSetting1 from './fixtures/project-west-with-bay1-p1-xcbr1-setting-1-without-lgos2.xml?raw'
 import projectWestSetting2 from './fixtures/project-west-with-bay1-p1-xcbr1-setting-2-without-lgos2.xml?raw'
 import projectWestSetting7 from './fixtures/project-west-with-bay1-p1-xcbr1-setting-7-without-lgos2.xml?raw'
+import projectWestEnumerationOn from './fixtures/project-west-with-bay1-p1-xcbr1-setting-an-enumeration-on-without-lgos2.xml?raw'
 import projectWestGroups from './fixtures/project-west-with-bay1-p1-xcbr1-setting-groups-without-lgos2.xml?raw'
 import { textItems } from './ied-not-permitted-test-steps'
 import { atSuggestedAction, reportOrFail, templateBaseUpdate } from './ied-template-base-test-steps'
@@ -144,6 +147,16 @@ describe('tx.lifecycle.apply - a settable value compared three ways', () => {
 				expectedQueries: [
 					`${SETTING_OF_BAY1_P1}[default:Val[@sGroup="2"]="2"][default:Val[@sGroup="1"]="1"]`,
 				],
+			},
+		'enumeration setting left at on by the project, version 2 giving it off outside its new enumeration → off written, no decision':
+			{
+				sourceXml: icdVersion2Outside,
+				targetXml: projectWestEnumerationOn,
+				baseXml: baseEnumeration,
+				resolution: {},
+				expectedFlags: { needsDecisions: true, upToDate: false },
+				expectedTexts: [{ list: 'written', before: 'on', after: 'off', base: 'on' }],
+				expectedQueries: [`${SETTING_OF_BAY1_P1}[default:Val="off"]`],
 			},
 		'setting set to 7 by the project, version 2 setting 2, no base given → 7 kept as a settable value':
 			{
