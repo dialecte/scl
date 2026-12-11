@@ -4,7 +4,10 @@ import { throwDialecteError } from '@dialecte/core'
 import { toRef } from '@dialecte/core/helpers'
 
 import { SCL_ERRORS } from '@/v2019C1/errors'
-import { assertReportCollisions } from '@/v2019C1/extensions/lifecycle/apply/assert-report-fits'
+import {
+	assertReportBase,
+	assertReportCollisions,
+} from '@/v2019C1/extensions/lifecycle/apply/assert-report-fits'
 import { finalizeClonedIdentity } from '@/v2019C1/extensions/lifecycle/cross-cutting/finalize-cloned-identity'
 import { withBasePairing } from '@/v2019C1/extensions/lifecycle/engine/base-pairing'
 import {
@@ -30,7 +33,7 @@ import {
 	specificationRemovalBase,
 } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references'
-import { readNotPermittedAtEntry } from '@/v2019C1/extensions/lifecycle/engine/value-ownership'
+import { readEditViews } from '@/v2019C1/extensions/lifecycle/engine/value-ownership'
 import { ied as instantiateIed } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
 import { bindConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/bind-connections'
 import {
@@ -72,6 +75,7 @@ import type { Config, Scl } from '@/v2019C1/config'
 import type { AppliedInstance } from '@/v2019C1/extensions/lifecycle/apply/apply.types'
 import type { DecisionGroup } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { ReconcileResult } from '@/v2019C1/extensions/lifecycle/engine/reconcile.types'
+import type { EditViews } from '@/v2019C1/extensions/lifecycle/engine/value-ownership.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -161,6 +165,7 @@ export async function ied(
 	const { sourceQuery, iedRef, anchor, fileType, scenario = 'template' } = params
 	const policy = scenarioPolicy({ scenario })
 	assertRevisionBaseFits({ verb: 'ied', scenario, baseQuery: params.baseQuery })
+	await assertReportBase({ report: params.report, baseQuery: params.baseQuery })
 	// the decision `query.lifecycle.scenarioOf` reads too: the IED updated, or a placement offered
 	const { instance, correlation } = await resolveIedScenario(tx, {
 		sourceQuery,
@@ -259,10 +264,12 @@ export async function reconcileIed(
 		instanceRef,
 		fileType: params.fileType,
 	})
+	// given the version the IED was placed from, and it paired: one value, every later step reads it
+	const checkedBase = removalBase.kind === 'template-base' && removalBase.pairing !== undefined
 	const before = await tx.any.getTree(instanceRef)
 	// what the project changed and the newer version drops, or the project deleted and it changed, is never settled for
 	// the user; nor is an edit of the device's parts that waits for a take-over or a keep: refused before any write
-	await assertNoUndecidedConflicts(tx, {
+	const editViews = await assertNoUndecidedConflicts(tx, {
 		removalBase,
 		instanceTree: before ?? undefined,
 		reconcileParams: params,
@@ -280,6 +287,8 @@ export async function reconcileIed(
 		removalBase,
 		groups,
 		guard,
+		editViews,
+		checkedBase,
 	})
 	const connections = await reconcileConnections(tx, {
 		...params,
@@ -314,7 +323,8 @@ export async function reconcileIed(
 	}
 
 	// when anything of the file is written (its specification included)
-	if (followsSource({ groups: report ? allGroups(report) : groups, decisions }))
+	// (given the version the IED was placed from, it holds the newer one whatever its groups decided)
+	if (checkedBase || followsSource({ groups: report ? allGroups(report) : groups, decisions }))
 		await settleRevision(tx, { ...params, instanceRef, added })
 	return [{ ref: instanceRef, placement: 'reconciled' }]
 }
@@ -365,6 +375,8 @@ async function reconcileIedTree(
 		takeOver: params.takeOver,
 		notPermitted: params.notPermitted,
 		keep: params.keep,
+		editViews: params.editViews,
+		checkedBase: params.checkedBase,
 		supervision: params.supervision,
 		guard: params.guard,
 	})
@@ -445,17 +457,17 @@ function isIedGroup(group: DecisionGroup): boolean {
  * Refuse, before anything is written, what the consumer has not decided: an edit of the device's parts that waits for
  * `takeOver` or `keep` (`notPermitted: 'decide'`), and, given no decisions, an element both sides touched (one the newer
  * version drops that the project changed inside, one the project deleted that the newer version changed). The edits are
- * read as the diff and the reconcile read them: from the same inputs.
+ * read once, here: the views are handed to the reconcile, which does not read them again.
  */
 async function assertNoUndecidedConflicts(
 	tx: Core.Transaction<Config>,
 	params: AssertNoUndecidedParams,
-): Promise<void> {
+): Promise<EditViews | undefined> {
 	const { removalBase, instanceTree, reconcileParams } = params
-	if (removalBase.kind !== 'template-base' || !removalBase.pairing) return
+	if (removalBase.kind !== 'template-base' || !removalBase.pairing) return undefined
 	const { pairing } = removalBase
-	const edits = instanceTree
-		? await readNotPermittedAtEntry(reconcileParams.sourceQuery, {
+	const views = instanceTree
+		? await readEditViews(reconcileParams.sourceQuery, {
 				sourceTree: pairing.theirsRoot,
 				instanceTree,
 				namesFollow: reconcileParams.policy.namesFollow,
@@ -465,7 +477,11 @@ async function assertNoUndecidedConflicts(
 				basePairing: pairing,
 			})
 		: undefined
-	const undecided = edits ? undecidedEditIds(edits) : []
+	const edits = views?.notPermitted
+	const undecided = [
+		...(edits ? undecidedEditIds(edits) : []),
+		...(views?.threeWay.undecided ?? []),
+	]
 	// a device part the project deleted is put back when the update applies the rule; it waits for a decision otherwise
 	const deviceOwned = edits?.deletions ?? new Set<string>()
 	const conflicts = reconcileParams.decisions
@@ -477,7 +493,7 @@ async function assertNoUndecidedConflicts(
 					: [...pairing.deletedButChanged].filter((id) => !deviceOwned.has(id))),
 			]
 	const elementIds = [...conflicts, ...undecided]
-	if (elementIds.length === 0) return
+	if (elementIds.length === 0) return views
 	throwDialecteError(SCL_ERRORS.DECISION_REQUIRED, {
 		meta: { elementIds },
 		detail: `the update names no decision for ${elementIds.length} element(s) the project and the newer version both changed`,

@@ -42,7 +42,8 @@ import type { AnyRawRecord, AnyTrackedRecord, AnyTreeRecord } from '@dialecte/co
  * two earlier files of one name, version and revision read as one. `version` / `revision` fall back to empty
  * strings when the (optional) Header attributes are absent. Returns whether
  * it changed what is recorded (`changed`): an element that records that file version already, as its only reference
- * to that file, is left as it is. An IED or document already listing that file version is also left unchanged.
+ * to that file, is left as it is. A document already listing that file version is also left unchanged; an IED listing it
+ * before a later version moves its reference to the end (the history of imports, latest last), children kept.
  *
  * @intent record which template file an instance came from, add an SclFileReference to a Function/Application/IED/Header, write source file provenance
  */
@@ -61,10 +62,14 @@ export async function writeProvenance(
 	if (target.anchor === 'ied') {
 		const sourceFiles = await tx.ensureChild(target.root, { tagName: 'IEDSourceFiles' })
 		const listed = await tx.getChildren(sourceFiles, 'SclFileReference')
-		if (listed.some((reference) => namesSameVersion({ reference, sourceFile }))) {
-			return { changed: false }
+		const recorded = listed.find((reference) => namesSameVersion({ reference, sourceFile }))
+		if (!recorded) {
+			await tx.addChild(sourceFiles, { tagName: 'SclFileReference', attributes })
+			return { changed: true }
 		}
-		await tx.addChild(sourceFiles, { tagName: 'SclFileReference', attributes })
+		// the list is the history of imports, latest last: a version imported again goes to the end, kept with its children
+		if (listed.at(-1)?.id === recorded.id) return { changed: false }
+		await tx.any.move(recorded, { parent: sourceFiles })
 		return { changed: true }
 	}
 

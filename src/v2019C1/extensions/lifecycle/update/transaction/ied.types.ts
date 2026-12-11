@@ -16,6 +16,7 @@ import type {
 import type { KeyPairings } from '@/v2019C1/extensions/lifecycle/engine/pair-by-key.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
+import type { EditViews } from '@/v2019C1/extensions/lifecycle/engine/value-ownership.types'
 import type { PlacedIedFileType } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
 import type { FileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
@@ -97,6 +98,10 @@ export type ReconcileIedTreeParams = ReconcileIedParams & {
 	groups: DecisionGroup[]
 	/** The guard's reads of the IED's update, shared with the subscriptions it loses. */
 	guard: GuardReads
+	/** The project's edits read at the entry (`readEditViews`), given a base: the reconcile reads no more. */
+	editViews?: EditViews | undefined
+	/** Whether the update is given the version the IED was placed from, and it paired: resolved once, by the update. */
+	checkedBase: boolean
 }
 
 /** An IED update that wrote something of the file: the IED, and what the update added. */

@@ -1,3 +1,4 @@
+import type { ThreeWayView } from './three-way.types'
 import type { RevisionDecision, SettableValues, TakenOver } from './value-ownership.types'
 import type { AnyTreeRecord } from '@dialecte/core'
 
@@ -12,6 +13,8 @@ export type ReadRevisionRaisesParams = {
 	constraints: ReadonlyMap<string, string>
 	settableValues: SettableValues
 	takeOver: TakenOver
+	/** The settable values compared with the version the IED was placed from: what the update writes follows it. */
+	threeWay: ThreeWayView
 }
 
 /** A logical node of the template and the one of the project it landed on. */

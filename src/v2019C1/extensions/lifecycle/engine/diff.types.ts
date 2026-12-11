@@ -52,6 +52,10 @@ export type DeviceIdentityChange = { before?: string; after?: string }
  *   what the LNode was specified with.
  * - `instance-configuration`: the instance configures it where it sits (a behaviour description's file, a variable's
  *   value); a template update does not overwrite it.
+ * - `project-change`: given the version the IED was placed from, only the project changed it: the newer version left it
+ *   as that version had it.
+ * - `changed-on-both-sides`: given that version, the project and the newer version changed it differently: it waits for
+ *   `takeOver` or `keep` (`undecided`).
  */
 export type KeptAttributeReason =
 	| 'bound-logical-node'
@@ -65,11 +69,13 @@ export type KeptAttributeReason =
 	| 'revision-not-raised'
 	| 'supervision'
 	| 'not-permitted'
+	| 'project-change'
+	| 'changed-on-both-sides'
 
 /** A difference the update lists but does not apply: the project keeps `before`, the template says `after`. */
 export type KeptAttributeChange = AttributeChange & {
 	reason: KeptAttributeReason
-	/** A not-permitted edit waiting for `takeOver` or `keep` (`notPermitted: 'decide'`). */
+	/** A not-permitted edit or a conflict waiting for `takeOver` or `keep`. */
 	undecided?: true
 }
 
@@ -571,6 +577,8 @@ export type ReportedElement = { tagName: string; id?: string }
 export type ReportTarget = {
 	document: string
 	source: string
+	/** The document id of the base the report compared with (`baseQuery`), any verb taking one: `apply` refuses another. */
+	base?: string
 	verb: LifecycleVerb
 	ref: ReportedElement
 	anchor: ReportedElement

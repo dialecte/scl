@@ -7,7 +7,10 @@ import {
 } from '@/v2019C1/extensions/lifecycle/report/report-target'
 import { REPORT_TARGET_FIELDS } from '@/v2019C1/extensions/lifecycle/report/report-target.constants'
 
-import type { AssertReportCollisionsParams } from './assert-report-fits.types'
+import type {
+	AssertReportBaseParams,
+	AssertReportCollisionsParams,
+} from './assert-report-fits.types'
 import type { Config } from '@/v2019C1/config'
 import type { LifecycleTarget } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type {
@@ -61,6 +64,18 @@ export async function assertReportFits(
 export function assertReportCollisions(params: AssertReportCollisionsParams): void {
 	const made = params.report?.target?.collisions
 	if (made && made !== params.collisions) refuseTarget({ field: 'collisions' })
+}
+
+/**
+ * Refuse, before anything is written, a report applied with another base than the one it was made with
+ * (`REPORT_TARGET_MISMATCH`, `meta: { field: 'base' }`): the base document, or none on one side only. For the update that
+ * does not go through `assertReportFits`.
+ */
+export async function assertReportBase(params: AssertReportBaseParams): Promise<void> {
+	const made = params.report?.target
+	if (!made) return
+	const base = params.baseQuery ? (await params.baseQuery.getDocumentInfo()).id : undefined
+	if (made.base !== base) refuseTarget({ field: 'base' })
 }
 
 /** Whether a field of the target a report was made for is the one asked for: elements by tag and record id. */

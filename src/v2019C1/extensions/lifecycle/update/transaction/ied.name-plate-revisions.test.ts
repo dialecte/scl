@@ -2,6 +2,7 @@ import baseNamePlate from './fixtures/icd-p1-version-1-name-plate-limit-3.xml?ra
 import icdNamePlateAddedValue from './fixtures/icd-p1-version-2-name-plate-added-value.xml?raw'
 import icdNamePlateConfigurationValueDiffers from './fixtures/icd-p1-version-2-name-plate-configuration-value-differs.xml?raw'
 import icdNamePlateDeviceParameterSet from './fixtures/icd-p1-version-2-name-plate-device-parameter-set.xml?raw'
+import icdNamePlateLimit3Ceiling1 from './fixtures/icd-p1-version-2-name-plate-limit-3-ceiling-1.xml?raw'
 import icdNamePlateParametersUnchanged from './fixtures/icd-p1-version-2-name-plate-parameters-unchanged.xml?raw'
 import icdNamePlateProjectRevisionAbove from './fixtures/icd-p1-version-2-name-plate-project-revision-above.xml?raw'
 import icdNamePlateSettingDiffers from './fixtures/icd-p1-version-2-name-plate-setting-differs.xml?raw'
@@ -14,6 +15,7 @@ import icdNamePlateXcbrWithoutValRev from './fixtures/icd-p1-version-2-name-plat
 import projectNamePlateAddedValue from './fixtures/project-west-with-bay1-p1-name-plate-added-value.xml?raw'
 import projectNamePlateConfigurationValueDiffers from './fixtures/project-west-with-bay1-p1-name-plate-configuration-value-differs.xml?raw'
 import projectNamePlateDeviceParameterSet from './fixtures/project-west-with-bay1-p1-name-plate-device-parameter-set.xml?raw'
+import projectNamePlateLimit3 from './fixtures/project-west-with-bay1-p1-name-plate-limit-3.xml?raw'
 import projectNamePlateParametersUnchanged from './fixtures/project-west-with-bay1-p1-name-plate-parameters-unchanged.xml?raw'
 import projectNamePlateProjectRevisionAbove from './fixtures/project-west-with-bay1-p1-name-plate-project-revision-above.xml?raw'
 import projectNamePlateSettingDiffers from './fixtures/project-west-with-bay1-p1-name-plate-setting-differs.xml?raw'
@@ -40,6 +42,16 @@ async function actRevisions(params: SclTest.ActParams<RevisionCase>): Promise<Sc
 	return { assertOn: 'target' }
 }
 
+async function actKeepingLimit(
+	params: SclTest.ActParams<RevisionCase>,
+): Promise<SclTest.ActResult> {
+	const { kept, takenOver, textChanges } = await updateAndRead({ ...params, keeps: 'limit' })
+	expect(kept).toEqual(params.testCase.expectedKept)
+	expect(textChanges).toEqual(params.testCase.expectedTextChanges)
+	expect(takenOver).toEqual([])
+	return { assertOn: 'target' }
+}
+
 async function actTakingOverLimit(
 	params: SclTest.ActParams<RevisionCase>,
 ): Promise<SclTest.ActResult> {
@@ -60,18 +72,6 @@ describe('tx.lifecycle.apply - a name plate revision raised by a value the proje
 			{
 				sourceXml: icdNamePlateSettingDiffers,
 				targetXml: projectNamePlateSettingDiffers,
-				expectedKept: ['Val text settable-value'],
-				expectedTextChanges: ['Val 1→10003', 'Val 1→10003', 'Val 1→2', 'Val 1→3', 'Val 1→3'],
-				expectedQueries: [
-					'//default:IED[@name="BAY1_P1"]//default:LN0[default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="10003"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
-					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="10003"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
-				],
-			},
-		'the project changed limit 3 of the version the IED was placed from to 5 → the same revisions raised':
-			{
-				sourceXml: icdNamePlateSettingDiffers,
-				targetXml: projectNamePlateSettingDiffers,
-				baseXml: baseNamePlate,
 				expectedKept: ['Val text settable-value'],
 				expectedTextChanges: ['Val 1→10003', 'Val 1→10003', 'Val 1→2', 'Val 1→3', 'Val 1→3'],
 				expectedQueries: [
@@ -228,4 +228,61 @@ describe('tx.lifecycle.apply - a name plate revision and a value taken over', ()
 	}
 
 	runSclTestCases.withExport({ testCases, act: actTakingOverLimit })
+})
+
+// Given the version the IED was placed from, a limit both the project and the newer version changed is a conflict the
+// consumer keeps the project's value of: the revisions count it as kept.
+describe('tx.lifecycle.apply - a name plate revision raised by a limit the project kept against the newer version', () => {
+	const testCases: SclTest.TestCases<RevisionCase> = {
+		'the project changed limit 3 of the version the IED was placed from to 5 and kept it, the newer version 7 → the same revisions raised':
+			{
+				sourceXml: icdNamePlateSettingDiffers,
+				targetXml: projectNamePlateSettingDiffers,
+				baseXml: baseNamePlate,
+				expectedKept: ['Val text changed-on-both-sides'],
+				expectedTextChanges: ['Val 1→10003', 'Val 1→10003', 'Val 1→2', 'Val 1→3', 'Val 1→3'],
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:LN0[default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="10003"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
+					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="10003"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
+				],
+			},
+	}
+
+	runSclTestCases.withExport({ testCases, act: actKeepingLimit })
+})
+
+// Given the version the IED was placed from, the revisions follow what the update writes of the settable values: a limit
+// only the newer version changed is written, so the name plate's revision is the file's; a limit only the project changed
+// is kept and, with nothing written the revision counts, so is the project's revision.
+describe('tx.lifecycle.apply - a name plate revision, given the version the IED was placed from', () => {
+	const testCases: SclTest.TestCases<RevisionCase> = {
+		'limit (SP) left at 3 by the project, version 2 limit 7 → the limit written, paramRev as the file gives it (3)':
+			{
+				sourceXml: icdNamePlateSettingDiffers,
+				targetXml: projectNamePlateLimit3,
+				baseXml: baseNamePlate,
+				expectedKept: [],
+				expectedTextChanges: ['Val 1→2', 'Val 1→3', 'Val 1→3', 'Val 1→3', 'Val 1→3', 'Val 3→7'],
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="3"]][default:DOI[@name="NamPlt"]/default:DAI[@name="valRev"][default:Val="3"]]',
+				],
+			},
+		'limit (SP) set to 5 by the project, version 2 leaving the limit at 3 and the rest → the limit kept, the revisions as the project has them':
+			{
+				sourceXml: icdNamePlateLimit3Ceiling1,
+				targetXml: projectNamePlateSettingDiffers,
+				baseXml: baseNamePlate,
+				expectedKept: [
+					'Val text parameters-unchanged',
+					'Val text parameters-unchanged',
+					'Val text project-change',
+				],
+				expectedTextChanges: ['Val 1→3', 'Val 1→3'],
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][default:DOI[@name="NamPlt"]/default:DAI[@name="paramRev"][default:Val="1"]]',
+				],
+			},
+	}
+
+	runSclTestCases.withExport({ testCases, act: actRevisions })
 })

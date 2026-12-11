@@ -32,4 +32,6 @@ export type ProjectOwnedAttributesParams = {
 	takenOver?: boolean
 	/** The project's edits of device parts the update keeps against the device file's (`notPermitted: 'decide'`). */
 	notPermittedKept?: ReadonlySet<string>
+	/** The attributes compared three ways (`readThreeWay`): the update lists and writes them itself, neither owned nor listed as kept here. */
+	threeWayNames?: ReadonlySet<string>
 }
