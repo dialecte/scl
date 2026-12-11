@@ -139,6 +139,18 @@ export function readOwnershipPolicy(params: ReadOwnershipPolicyParams): Ownershi
 	}
 }
 
+/** The ids of the data sets of the device file whose structure the device fixes (see `fixedDataSetsOf`). */
+export function readFixedDataSets(params: { sourceTree: AnyTreeRecord }): ReadonlySet<string> {
+	const { sourceTree } = params
+	return new Set(
+		fixedDataSetsOf({
+			node: sourceTree,
+			accessPoint: '',
+			capabilities: readIedCapabilities({ sourceTree }),
+		}),
+	)
+}
+
 /**
  * The ids of the data sets under a node whose structure the device fixes: a block naming it whose settings do not let the
  * system tool configure `datSet` (a missing settings element is fixed), `ConfDataSet` forbidding `modify`, or more

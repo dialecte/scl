@@ -1,3 +1,4 @@
+import { readFixedDataSets } from './change-ownership'
 import { indexByMatchKey, collectUuids } from './match-key'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
 import { walkedChildrenOf } from './private-wrapper-walk'
@@ -124,6 +125,7 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 		sourceUuids: params.baseUuids,
 		matchKey: 'templateUuid',
 		systemElementsPair: true,
+		pairsReferencesByTarget: true,
 	})
 	const theirsLeg = pairByKeyOnLineageMiss({
 		sourceTree: theirsTree,
@@ -132,6 +134,7 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 		sourceUuids: params.theirsUuids,
 		matchKey: 'uuid',
 		systemElementsPair: true,
+		pairsReferencesByTarget: true,
 	})
 	const baseToProject = new Map([[baseTree.id, projectTree.id], ...projectLeg.matches])
 	const theirsToBase = new Map([[theirsTree.id, baseTree.id], ...theirsLeg.matches])
@@ -143,6 +146,8 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 
 	const pinned = new Map<string, string | undefined>()
 	const staysDeleted = new Set<string>()
+	// the entries of a data set the device fixes are the device's: one the project deleted is added again
+	const fixedDataSets = readFixedDataSets({ sourceTree: theirsTree })
 	const deletedButChanged = new Set<string>()
 	const pendingTheirs = [theirsTree]
 	for (let node = pendingTheirs.pop(); node; node = pendingTheirs.pop()) {
@@ -160,7 +165,7 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 			if (!baseNode) continue
 			const changed = subtreeChanged({ from: baseNode, to: child, pairs: baseToTheirs })
 			if (changed) deletedButChanged.add(child.id)
-			else staysDeleted.add(child.id)
+			else if (!fixedDataSets.has(node.id)) staysDeleted.add(child.id)
 		}
 	}
 

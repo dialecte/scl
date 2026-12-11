@@ -45,6 +45,12 @@ export type PairByKeyParams = {
 	 * between two versions of one file meets no such element.
 	 */
 	systemElementsPair: boolean
+	/**
+	 * Whether a reference with no uuid of its own (a data set entry) pairs with the instance reference naming the same data
+	 * (the target brought across by this pass's own pairing, then the path it names), never with the one in the same
+	 * position. Set for the two legs that pair a version of the device file with the one before it.
+	 */
+	pairsReferencesByTarget?: boolean
 }
 
 /**

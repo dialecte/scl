@@ -1,9 +1,16 @@
+import baseDs1LgosXcbr from './fixtures/icd-p1-version-1-ds1-holding-the-lgos1-and-xcbr1-entries.xml?raw'
+import baseDs1XcbrPtrc from './fixtures/icd-p1-version-1-ds1-holding-the-xcbr1-and-ptrc1-entries.xml?raw'
 import baseP1 from './fixtures/icd-p1-version-1-kept-with-the-uuids-bay1-p1-names.xml?raw'
+import icdVersion2Ds1PtrcFirst from './fixtures/icd-p1-version-2-ds1-listing-the-ptrc1-entry-first-data-set-conf.xml?raw'
+import icdVersion2Ds1XcbrBeforeLgos from './fixtures/icd-p1-version-2-ds1-listing-the-xcbr1-entry-before-the-lgos1-entry-data-set-conf.xml?raw'
 import icdVersion2Allowing3 from './fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc-allowing-3-lgos.xml?raw'
 import icdVersion2 from './fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc.xml?raw'
 import icdVersion2Lgos1BehAllowing2 from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value-allowing-2-lgos.xml?raw'
+import icdVersion2Lgos1BehConfDataSet from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value-gse-settings-conf-dat-set.xml?raw'
 import icdVersion2Lgos1Beh from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value.xml?raw'
+import projectWestDs1PtrcAndXcbr from './fixtures/project-west-with-bay1-p1-ds1-holding-the-xcbr1-and-ptrc1-entries.xml?raw'
 import projectWestDs1ReCreated from './fixtures/project-west-with-bay1-p1-ds1-re-created.xml?raw'
+import projectWestSupDs1Lgos from './fixtures/project-west-with-bay1-p1-lgos1-prefixed-sup-ds1-naming-lgos1-before-xcbr1.xml?raw'
 import projectWestLgos1Sup from './fixtures/project-west-with-bay1-p1-lgos1-prefixed-sup.xml?raw'
 import projectWest from './fixtures/project-west-with-p1-placed-as-bay1-p1-and-bay2-p1-an-s-ied-and-a-copy.xml?raw'
 import { atSuggestedAction, reportOrFail, templateBaseUpdate } from './ied-template-base-test-steps'
@@ -18,28 +25,32 @@ import type { SclTest } from '@/v2019C1/test'
 const BAY1_P1: Scl.Ref<'IED'> = { tagName: 'IED', id: 'bay1-p1' }
 
 // Every group at its suggested action, the update of BAY1_P1 from the case's version of the file, given version 1 as its base.
-async function actWithBase(
-	params: SclTest.ActParams<SclTest.BaseXmlTestCase>,
-): Promise<SclTest.ActResult> {
-	const { project, target, testCase } = params
-	if (!target) throw new Error('target required')
-	const lifecycle = await templateBaseUpdate({
-		project,
-		target,
-		sourceXml: testCase.sourceXml,
-		baseXml: baseP1,
-		targetInstance: BAY1_P1,
-	})
-	const report = await reportOrFail(target.query.lifecycle.report(lifecycle))
-	await target.transaction(async function applyTheUpdate(tx) {
-		await tx.lifecycle.apply({
-			...lifecycle,
-			report,
-			resolution: { decisions: atSuggestedAction(report) },
+function actWithBaseOf(baseXml: string) {
+	return async function actWithBase(
+		params: SclTest.ActParams<SclTest.BaseXmlTestCase>,
+	): Promise<SclTest.ActResult> {
+		const { project, target, testCase } = params
+		if (!target) throw new Error('target required')
+		const lifecycle = await templateBaseUpdate({
+			project,
+			target,
+			sourceXml: testCase.sourceXml,
+			baseXml,
+			targetInstance: BAY1_P1,
 		})
-	})
-	return { assertOn: 'target' }
+		const report = await reportOrFail(target.query.lifecycle.report(lifecycle))
+		await target.transaction(async function applyTheUpdate(tx) {
+			await tx.lifecycle.apply({
+				...lifecycle,
+				report,
+				resolution: { decisions: atSuggestedAction(report) },
+			})
+		})
+		return { assertOn: 'target' }
+	}
 }
+
+const actWithBase = actWithBaseOf(baseP1)
 
 // Version 2 holds no uuid, BAY1_P1 was placed from version 1: the base is the version the project's lineage names, the
 // key pass pairs it with version 2. The project's own LGOS2 gives way to the LGOS2 version 2 gains, as without a base.
@@ -93,16 +104,78 @@ describe('tx.lifecycle.apply - a logical node the project renamed, a new version
 	runSclTestCases.withExport({ testCases, act: actWithBase })
 })
 
-// The Implementation Manager re-created DS1: no lineage, a list of its own. Version 1's DS1 is its counterpart by key.
+// The Implementation Manager re-created DS1: no lineage, a list of its own. Version 1's DS1 is its counterpart by key;
+// the data set is modifiable (GSESettings datSet Conf), so the project's list stays, naming data that exists.
 describe('tx.lifecycle.apply - a data set the project re-created, a new version leaving it unchanged', () => {
 	const testCases: SclTest.TestCases = {
-		'DS1 re-created with an FCDA list of its own, version 2 leaving DS1 as in version 1, version 1 as its base → one DS1, the project s list kept':
+		'DS1 re-created with an FCDA list of its own, a modifiable DS1 in version 2 leaving it as in version 1, version 1 as its base → one DS1, the project s list kept, naming LGOS1 Beh':
 			{
 				// the project's DS1 (b1000000-...-000b) lists LGOS1's Beh only; version 1 and 2 list Q0XCBR1's Pos
+				sourceXml: icdVersion2Lgos1BehConfDataSet,
+				targetXml: projectWestDs1ReCreated,
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:LN0[count(default:DataSet)=1]/default:DataSet[@name="DS1"][@uuid="b1000000-0000-4000-8000-00000000000b"][count(default:FCDA)=1]/default:FCDA[@lnClass="LGOS"][@doName="Beh"]',
+				],
+				unexpectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:FCDA[@lnClass="LGOS"][@doName="Pos"]',
+				],
+			},
+	}
+
+	runSclTestCases.withExport({ testCases, act: actWithBase })
+})
+
+// Two entries of DS1 the new version lists in the other order, the project unchanged: each entry pairs with the base entry
+// naming the same data, never by position, so no entry is crossed or rewritten.
+describe('tx.lifecycle.apply - the entries of a data set listed in another order, the project unchanged', () => {
+	const testCases: SclTest.TestCases = {
+		'DS1 with the XCBR1 and PTRC1 entries, version 2 listing PTRC1 first, version 1 as its base → both entries kept with their own logical node':
+			{
+				// version 1 lists XCBR1 then PTRC1; the project holds both, each naming its own logical node by uuid
+				sourceXml: icdVersion2Ds1PtrcFirst,
+				targetXml: projectWestDs1PtrcAndXcbr,
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:DataSet[@name="DS1"][count(default:FCDA)=2]/default:FCDA[@lnClass="PTRC"][@lnUuid="b1000000-0000-4000-8000-000000000008"]',
+					'//default:IED[@name="BAY1_P1"]//default:DataSet[@name="DS1"]/default:FCDA[@lnClass="XCBR"][@lnUuid="b1000000-0000-4000-8000-000000000007"]',
+				],
+			},
+	}
+
+	runSclTestCases.withExport({ testCases, act: actWithBaseOf(baseDs1XcbrPtrc) })
+})
+
+// The project renamed LGOS1 (prefix SUP); the entry naming it pairs through the renamed node, whatever the order.
+describe('tx.lifecycle.apply - the entries of a data set listed in another order, a logical node of one renamed', () => {
+	const testCases: SclTest.TestCases = {
+		'DS1 with the LGOS1 and XCBR1 entries, LGOS1 prefixed SUP by the project, version 2 listing XCBR1 first, version 1 as its base → both entries kept, each naming its own logical node':
+			{
+				// the project's LGOS1 entry names its node by the prefix SUP and its lnUuid; version 1 names it without a prefix
+				sourceXml: icdVersion2Ds1XcbrBeforeLgos,
+				targetXml: projectWestSupDs1Lgos,
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:DataSet[@name="DS1"][count(default:FCDA)=2]/default:FCDA[@lnClass="XCBR"][@lnUuid="b1000000-0000-4000-8000-000000000007"]',
+					'//default:IED[@name="BAY1_P1"]//default:DataSet[@name="DS1"]/default:FCDA[@lnClass="LGOS"][@lnUuid="b1000000-0000-4000-8000-000000000009"]',
+				],
+			},
+	}
+
+	runSclTestCases.withExport({ testCases, act: actWithBaseOf(baseDs1LgosXcbr) })
+})
+
+// A data set the device file fixes (no service lets the system tool configure it) is the device's: whatever the project
+// listed in a copy it re-created is removed as fixed, and the data set never ends empty.
+describe('tx.lifecycle.apply - a fixed data set the project re-created, a new version leaving it unchanged', () => {
+	const testCases: SclTest.TestCases = {
+		'DS1 re-created with an FCDA list of its own, a fixed DS1 in version 2 leaving it as in version 1, version 1 as its base → one DS1, version 2 s entry added, the project s entry removed':
+			{
+				// the project's DS1 lists LGOS1's Beh; version 1 and 2 list Q0XCBR1's Pos and carry no Services
 				sourceXml: icdVersion2Lgos1Beh,
 				targetXml: projectWestDs1ReCreated,
 				expectedQueries: [
-					'//default:IED[@name="BAY1_P1"]//default:LN0[count(default:DataSet)=1]/default:DataSet[@name="DS1"][@uuid="b1000000-0000-4000-8000-00000000000b"][count(default:FCDA)=1]/default:FCDA[@lnClass="LGOS"]',
+					'//default:IED[@name="BAY1_P1"]//default:LN0[count(default:DataSet)=1]/default:DataSet[@name="DS1"][count(default:FCDA)=1]/default:FCDA[@lnClass="XCBR"][@doName="Pos"]',
+				],
+				unexpectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:FCDA[@lnClass="LGOS"][@doName="Beh"]',
 				],
 			},
 	}

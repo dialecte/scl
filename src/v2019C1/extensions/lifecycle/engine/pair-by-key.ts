@@ -1,11 +1,14 @@
 import { instanceTagOf } from './instance-tag'
 import { KEY_ALTERNATIVES_ON_LINEAGE_MISS, KEY_PAIRING_ROOT_TAGS } from './pair-by-key.constants'
+import { pairReferenceByTarget, readTargetIndex } from './pair-by-target'
 
 import { keyFieldsOf } from '@/v2019C1/extensions/identity/query/key-fields'
 import { isSingletonChild } from '@/v2019C1/extensions/identity/query/singleton-child'
+import { UUIDLESS_TUPLE_REFERRER_TAGS } from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type { KeyCounterpart, KeyPassResult, PairByKeyParams } from './pair-by-key.types'
+import type { TargetIndex } from './pair-by-target.types'
 import type { AnyTreeRecord } from '@dialecte/core'
 
 /**
@@ -31,6 +34,12 @@ export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPassResult {
 	const pairings = { pinnedMatches, redirectedSourceUuids, keys, twins, displaced, matches }
 	if (!KEY_PAIRING_ROOT_TAGS.has(params.sourceTree.tagName)) return pairings
 
+	const targets = params.pairsReferencesByTarget
+		? {
+				source: readTargetIndex({ tree: params.sourceTree }),
+				instance: readTargetIndex({ tree: params.instanceTree }),
+			}
+		: undefined
 	const pending: [AnyTreeRecord, AnyTreeRecord][] = [[params.sourceTree, params.instanceTree]]
 	while (pending.length > 0) {
 		const pair = pending.pop()
@@ -38,7 +47,15 @@ export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPassResult {
 		const [sourceNode, instanceNode] = pair
 		const taken = new Set<string>()
 		for (const sourceChild of sourceNode.tree) {
-			const counterpart = counterpartOf({ ...params, sourceNode, sourceChild, instanceNode, taken })
+			const counterpart = counterpartOf({
+				...params,
+				sourceNode,
+				sourceChild,
+				instanceNode,
+				taken,
+				targets,
+				matches,
+			})
 			if (counterpart?.displaced) displaced.set(sourceChild.id, counterpart.displaced.id)
 			if (!counterpart?.record) continue
 			taken.add(counterpart.record.id)
@@ -72,6 +89,9 @@ function counterpartOf(
 		sourceChild: AnyTreeRecord
 		instanceNode: AnyTreeRecord
 		taken: ReadonlySet<string>
+		/** Where each side's references find their targets, when the leg pairs references by what they name. */
+		targets: { source: TargetIndex; instance: TargetIndex } | undefined
+		matches: ReadonlyMap<string, string>
 	},
 ): KeyCounterpart | undefined {
 	const { sourceChild, instanceNode, taken, index, sourceUuids, matchKey, systemElementsPair } =
@@ -82,6 +102,16 @@ function counterpartOf(
 	)
 	const sourceUuid = readAttribute({ record: sourceChild, name: 'uuid', defaults: 'none' })
 	if (!sourceUuid) {
+		if (params.targets && UUIDLESS_TUPLE_REFERRER_TAGS.has(tagName)) {
+			const record = pairReferenceByTarget({
+				sourceChild,
+				candidates: sameTag,
+				sourceTargets: params.targets.source,
+				instanceTargets: params.targets.instance,
+				matches: params.matches,
+			})
+			return record && { record }
+		}
 		const fields = keyFieldsOf(tagName)
 		const record =
 			fields.length === 0
