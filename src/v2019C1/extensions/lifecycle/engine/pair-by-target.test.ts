@@ -55,6 +55,7 @@ describe('pairing a reference with no uuid of its own by what it names', () => {
 			{
 				sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="src">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-s" ${id}="ied-s"><AccessPoint name="AP1" ${id}="ap-s"><Server ${id}="srv-s"><Authentication ${id}="auth-s"/>
 								<LDevice inst="LD0" ${id}="ld0-s">
 									<LN0 lnClass="LLN0" inst="" lnType="T" ${id}="ln0-s">
@@ -67,6 +68,7 @@ describe('pairing a reference with no uuid of its own by what it names', () => {
 			`,
 				targetXml: /* xml */ `
 				<SCL ${ns} ${id}="ins">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-t" templateUuid="ied-s" ${id}="ied-t"><AccessPoint name="AP1" ${id}="ap-t"><Server ${id}="srv-t"><Authentication ${id}="auth-t"/>
 								<LDevice inst="LD0" ${id}="ld0-t">
 									<LN0 lnClass="LLN0" inst="" lnType="T" ${id}="ln0-t">
@@ -83,6 +85,7 @@ describe('pairing a reference with no uuid of its own by what it names', () => {
 			{
 				sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="src">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-s" ${id}="ied-s"><AccessPoint name="AP1" ${id}="ap-s"><Server ${id}="srv-s"><Authentication ${id}="auth-s"/>
 								<LDevice inst="LD0" ${id}="ld0-s">
 									<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="T" uuid="xcbr-src" ${id}="xcbr-s"/>
@@ -97,6 +100,7 @@ describe('pairing a reference with no uuid of its own by what it names', () => {
 			`,
 				targetXml: /* xml */ `
 				<SCL ${ns} ${id}="ins">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-t" templateUuid="ied-s" ${id}="ied-t"><AccessPoint name="AP1" ${id}="ap-t"><Server ${id}="srv-t"><Authentication ${id}="auth-t"/>
 								<LDevice inst="LD0" ${id}="ld0-t">
 									<LN prefix="SUP" lnClass="XCBR" inst="1" lnType="T" uuid="xcbr-ins" templateUuid="xcbr-src" ${id}="xcbr-t"/>
@@ -114,6 +118,7 @@ describe('pairing a reference with no uuid of its own by what it names', () => {
 		'two entries naming the same data → paired in order': {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="src">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-s" ${id}="ied-s"><AccessPoint name="AP1" ${id}="ap-s"><Server ${id}="srv-s"><Authentication ${id}="auth-s"/>
 								<LDevice inst="LD0" ${id}="ld0-s">
 									<LN0 lnClass="LLN0" inst="" lnType="T" ${id}="ln0-s">
@@ -126,6 +131,7 @@ describe('pairing a reference with no uuid of its own by what it names', () => {
 			`,
 			targetXml: /* xml */ `
 				<SCL ${ns} ${id}="ins">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-t" templateUuid="ied-s" ${id}="ied-t"><AccessPoint name="AP1" ${id}="ap-t"><Server ${id}="srv-t"><Authentication ${id}="auth-t"/>
 								<LDevice inst="LD0" ${id}="ld0-t">
 									<LN0 lnClass="LLN0" inst="" lnType="T" ${id}="ln0-t">
@@ -138,36 +144,40 @@ describe('pairing a reference with no uuid of its own by what it names', () => {
 			`,
 			expected: ['x1s > x1t', 'x2s > x2t'],
 		},
-		'an entry naming a logical node neither file holds → paired by the names it gives': {
-			sourceXml: /* xml */ `
+		'two entries naming logical nodes neither file holds, listed in the other order → each paired by the names it gives':
+			{
+				sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="src">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-s" ${id}="ied-s"><AccessPoint name="AP1" ${id}="ap-s"><Server ${id}="srv-s"><Authentication ${id}="auth-s"/>
 								<LDevice inst="LD0" ${id}="ld0-s">
 									<LN0 lnClass="LLN0" inst="" lnType="T" ${id}="ln0-s">
-										<DataSet name="DS1" ${id}="ds-s"><FCDA ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Ind" fc="ST" ${id}="gs"/></DataSet>
+										<DataSet name="DS1" ${id}="ds-s"><FCDA ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Ind" fc="ST" ${id}="g1s"/><FCDA ldInst="LD0" lnClass="GGIO" lnInst="2" doName="Ind" fc="ST" ${id}="g2s"/></DataSet>
 									</LN0>
 									<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="T" ${id}="xcbr-s"/>
 									<LN lnClass="PTRC" inst="1" lnType="T" ${id}="ptrc-s"/>
 								</LDevice></Server></AccessPoint></IED><DataTypeTemplates ${id}="dtt-s"><LNodeType id="T" lnClass="LLN0" ${id}="lnt-s"/></DataTypeTemplates>
 				</SCL>
 			`,
-			targetXml: /* xml */ `
+				targetXml: /* xml */ `
 				<SCL ${ns} ${id}="ins">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-t" templateUuid="ied-s" ${id}="ied-t"><AccessPoint name="AP1" ${id}="ap-t"><Server ${id}="srv-t"><Authentication ${id}="auth-t"/>
 								<LDevice inst="LD0" ${id}="ld0-t">
 									<LN0 lnClass="LLN0" inst="" lnType="T" ${id}="ln0-t">
-										<DataSet name="DS1" ${id}="ds-t"><FCDA ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Ind" fc="ST" ${id}="gt"/></DataSet>
+										<DataSet name="DS1" ${id}="ds-t"><FCDA ldInst="LD0" lnClass="GGIO" lnInst="2" doName="Ind" fc="ST" ${id}="g2t"/><FCDA ldInst="LD0" lnClass="GGIO" lnInst="1" doName="Ind" fc="ST" ${id}="g1t"/></DataSet>
 									</LN0>
 									<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="T" ${id}="xcbr-t"/>
 									<LN lnClass="PTRC" inst="1" lnType="T" ${id}="ptrc-t"/>
 								</LDevice></Server></AccessPoint></IED><DataTypeTemplates ${id}="dtt-t"><LNodeType id="T" lnClass="LLN0" ${id}="lnt-t"/></DataTypeTemplates>
 				</SCL>
 			`,
-			expected: ['gs > gt'],
-		},
+				expected: ['g1s > g1t', 'g2s > g2t'],
+			},
 		'an entry naming data of a logical node the project does not hold → not paired': {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="src">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-s" ${id}="ied-s"><AccessPoint name="AP1" ${id}="ap-s"><Server ${id}="srv-s"><Authentication ${id}="auth-s"/>
 								<LDevice inst="LD0" ${id}="ld0-s">
 									<LN0 lnClass="LLN0" inst="" lnType="T" ${id}="ln0-s">
@@ -180,6 +190,7 @@ describe('pairing a reference with no uuid of its own by what it names', () => {
 			`,
 			targetXml: /* xml */ `
 				<SCL ${ns} ${id}="ins">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-t" templateUuid="ied-s" ${id}="ied-t"><AccessPoint name="AP1" ${id}="ap-t"><Server ${id}="srv-t"><Authentication ${id}="auth-t"/>
 								<LDevice inst="LD0" ${id}="ld0-t">
 									<LN0 lnClass="LLN0" inst="" lnType="T" ${id}="ln0-t">
@@ -196,6 +207,7 @@ describe('pairing a reference with no uuid of its own by what it names', () => {
 			{
 				sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="src">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-s" ${id}="ied-s"><AccessPoint name="AP1" ${id}="ap-s"><Server ${id}="srv-s"><Authentication ${id}="auth-s"/>
 								<LDevice inst="LD0" ${id}="ld0-s">
 									<LN0 lnClass="LLN0" inst="" lnType="T" ${id}="ln0-s">
@@ -208,6 +220,7 @@ describe('pairing a reference with no uuid of its own by what it names', () => {
 			`,
 				targetXml: /* xml */ `
 				<SCL ${ns} ${id}="ins">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-t" templateUuid="ied-s" ${id}="ied-t"><AccessPoint name="AP1" ${id}="ap-t"><Server ${id}="srv-t"><Authentication ${id}="auth-t"/>
 								<LDevice inst="LD0" ${id}="ld0-t">
 									<LN0 lnClass="LLN0" inst="" lnType="T" ${id}="ln0-t">
@@ -223,20 +236,22 @@ describe('pairing a reference with no uuid of its own by what it names', () => {
 			{
 				sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="src">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-s" ${id}="ied-s"><AccessPoint name="AP1" ${id}="ap-s"><Server ${id}="srv-s"><Authentication ${id}="auth-s"/>
 								<LDevice inst="LD0" ${id}="ld0-s">
 									<LN0 lnClass="LLN0" inst="" lnType="T" ${id}="ln0-s">
-										<GSEControl name="gcb1" ${id}="gcb-s"><IEDName ${id}="bs">IED_B</IEDName><IEDName ${id}="cs">IED_C</IEDName></GSEControl>
+										<GSEControl name="gcb1" appID="gcb1" ${id}="gcb-s"><IEDName ${id}="bs">IED_B</IEDName><IEDName ${id}="cs">IED_C</IEDName></GSEControl>
 									</LN0>
 								</LDevice></Server></AccessPoint></IED><DataTypeTemplates ${id}="dtt-s"><LNodeType id="T" lnClass="LLN0" ${id}="lnt-s"/></DataTypeTemplates>
 				</SCL>
 			`,
 				targetXml: /* xml */ `
 				<SCL ${ns} ${id}="ins">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-t" templateUuid="ied-s" ${id}="ied-t"><AccessPoint name="AP1" ${id}="ap-t"><Server ${id}="srv-t"><Authentication ${id}="auth-t"/>
 								<LDevice inst="LD0" ${id}="ld0-t">
 									<LN0 lnClass="LLN0" inst="" lnType="T" ${id}="ln0-t">
-										<GSEControl name="gcb1" ${id}="gcb-t"><IEDName ${id}="ct">IED_C</IEDName><IEDName ${id}="bt">IED_B</IEDName></GSEControl>
+										<GSEControl name="gcb1" appID="gcb1" ${id}="gcb-t"><IEDName ${id}="ct">IED_C</IEDName><IEDName ${id}="bt">IED_B</IEDName></GSEControl>
 									</LN0>
 								</LDevice></Server></AccessPoint></IED><DataTypeTemplates ${id}="dtt-t"><LNodeType id="T" lnClass="LLN0" ${id}="lnt-t"/></DataTypeTemplates>
 				</SCL>
@@ -259,6 +274,7 @@ describe('pairing a reference with no uuid of its own in a leg without target in
 			{
 				sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="src">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-s" ${id}="ied-s"><AccessPoint name="AP1" ${id}="ap-s"><Server ${id}="srv-s"><Authentication ${id}="auth-s"/>
 								<LDevice inst="LD0" ${id}="ld0-s">
 									<LN0 lnClass="LLN0" inst="" lnType="T" ${id}="ln0-s">
@@ -271,6 +287,7 @@ describe('pairing a reference with no uuid of its own in a leg without target in
 			`,
 				targetXml: /* xml */ `
 				<SCL ${ns} ${id}="ins">
+					<Header id="H" ${id}="hdr"/>
 					<IED name="IED1" uuid="ied-t" templateUuid="ied-s" ${id}="ied-t"><AccessPoint name="AP1" ${id}="ap-t"><Server ${id}="srv-t"><Authentication ${id}="auth-t"/>
 								<LDevice inst="LD0" ${id}="ld0-t">
 									<LN0 lnClass="LLN0" inst="" lnType="T" ${id}="ln0-t">
