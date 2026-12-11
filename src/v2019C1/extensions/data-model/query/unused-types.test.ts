@@ -58,7 +58,7 @@ function bay(): Scl.RawRecord<Scl.ElementsOf> {
 }
 
 function dataAttribute(params: {
-	bType: string
+	bType: Scl.AttributesValueObjectOf<'DA'>['bType']
 	type?: string
 	name?: string
 }): Scl.RawRecord<Scl.ElementsOf> {

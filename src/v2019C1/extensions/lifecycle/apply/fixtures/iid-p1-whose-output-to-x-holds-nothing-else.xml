@@ -1,0 +1,89 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<!-- The IID of P1 from its IED tool, its output to X holding nothing but its binding: P1 on W1 with an address and its GOOSE; inputs and outputs bound to Q (an IED the project P holds, by names and uuids), to X (an IED of no file here) and to itself, one bound to a Q of another project (names of Q, uuids of nothing in P); receivers and report clients naming X and Q; a KDC naming X; an LGOS supervising X's GOOSE; a GGIO without uuid -->
+	<Header id="P1-IID" fileType="IID" uuid="a0000000-0000-4000-8000-000000000001" version="3" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS" uuid="a0000000-0000-4000-8000-000000000002">
+			<BitRate unit="b/s" multiplier="M">10</BitRate>
+			<ConnectedAP iedName="P1" apName="AP1" apUuid="a0000000-0000-4000-8000-000000000011">
+				<Address>
+					<P type="IP">10.0.0.5</P>
+				</Address>
+				<GSE ldInst="LD1" cbName="GooseOut" cbUuid="a0000000-0000-4000-8000-000000000031">
+					<Address>
+						<P type="MAC-Address">01-0C-CD-01-00-05</P>
+						<P type="APPID">0005</P>
+					</Address>
+				</GSE>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="P1" manufacturer="ACME" type="Relay" uuid="a0000000-0000-4000-8000-000000000010">
+		<AccessPoint name="AP1" uuid="a0000000-0000-4000-8000-000000000011">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" uuid="a0000000-0000-4000-8000-000000000020">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type" uuid="a0000000-0000-4000-8000-000000000021">
+						<DataSet name="OutSet">
+							<FCDA ldInst="LD1" prefix="" lnClass="PTOC" lnInst="1" doName="Op" fc="ST"/>
+						</DataSet>
+						<ReportControl name="Rpt" datSet="OutSet" confRev="1" uuid="a0000000-0000-4000-8000-000000000032">
+							<RptEnabled max="2">
+								<ClientLN iedName="X" apRef="AP1" ldInst="XLD" prefix="" lnClass="IHMI" lnInst="1" desc="client x"/>
+								<ClientLN iedName="Q" apRef="AP1" ldInst="QLD" prefix="" lnClass="IHMI" lnInst="1" lnUuid="b0000000-0000-4000-8000-000000000025" desc="client q"/>
+							</RptEnabled>
+						</ReportControl>
+						<GSEControl name="GooseOut" datSet="OutSet" appID="P1App" confRev="1" uuid="a0000000-0000-4000-8000-000000000031">
+							<IEDName apRef="AP1">X</IEDName>
+							<IEDName apRef="AP1" apUuid="b0000000-0000-4000-8000-000000000011">Q</IEDName>
+						</GSEControl>
+						<Inputs>
+							<ExtRef desc="system input from x" iedName="X" ldInst="XLD" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" serviceType="GOOSE" srcLDInst="XLD" srcPrefix="" srcLNClass="LLN0" srcCBName="XGoose"/>
+						</Inputs>
+					</LN0>
+					<LN lnClass="PTOC" inst="1" lnType="PTOC_Type" uuid="a0000000-0000-4000-8000-000000000022">
+						<Inputs>
+							<ExtRef desc="device input from x" intAddr="FromX" pLN="GGIO" pDO="Ind" pDA="stVal" pServT="GOOSE" iedName="X" ldInst="XLD" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" serviceType="GOOSE" srcLDInst="XLD" srcPrefix="" srcLNClass="LLN0" srcCBName="XGoose" lnUuid="c0000000-0000-4000-8000-000000000024" srcCBUuid="c0000000-0000-4000-8000-000000000031" uuid="a0000000-0000-4000-8000-000000000041"/>
+							<ExtRef intAddr="FromXNoDesc" pDO="Ind" iedName="X" ldInst="XLD" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" uuid="a0000000-0000-4000-8000-000000000042"/>
+							<ExtRef desc="device input from q" intAddr="FromQ" pDO="Ind" iedName="Q" ldInst="QLD" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" serviceType="GOOSE" srcLDInst="QLD" srcPrefix="" srcLNClass="LLN0" srcCBName="QGoose" lnUuid="b0000000-0000-4000-8000-000000000024" srcCBUuid="b0000000-0000-4000-8000-000000000031" uuid="a0000000-0000-4000-8000-000000000043"/>
+							<ExtRef desc="device input from a q of another project" intAddr="FromOtherQ" pDO="Ind" iedName="Q" ldInst="QLD" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" serviceType="GOOSE" srcLDInst="QLD" srcPrefix="" srcLNClass="LLN0" srcCBName="QGoose" lnUuid="d0000000-0000-4000-8000-000000000024" srcCBUuid="d0000000-0000-4000-8000-000000000031" uuid="a0000000-0000-4000-8000-000000000044"/>
+							<ExtRef desc="device input from itself" intAddr="SelfIn" pDO="Op" iedName="P1" ldInst="LD1" prefix="" lnClass="PTOC" lnInst="1" doName="Op" uuid="a0000000-0000-4000-8000-000000000045"/>
+						</Inputs>
+						<Outputs>
+							<ExtCtrl iedName="X" ldInst="XLD" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" lnUuid="c0000000-0000-4000-8000-000000000024" uuid="a0000000-0000-4000-8000-000000000051"/>
+						</Outputs>
+					</LN>
+					<LN lnClass="LGOS" inst="1" lnType="LGOS_Type" uuid="a0000000-0000-4000-8000-000000000023">
+						<DOI name="GoCBRef">
+							<DAI name="setSrcRef">
+								<Val>XXLD/LLN0.XGoose</Val>
+							</DAI>
+						</DOI>
+					</LN>
+					<LN lnClass="GGIO" inst="2" lnType="GGIO_Type"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<KDC iedName="X" apName="AP1"/>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_Type" lnClass="LLN0">
+			<DO name="Beh" type="Status_Type"/>
+		</LNodeType>
+		<LNodeType id="PTOC_Type" lnClass="PTOC">
+			<DO name="Op" type="Status_Type"/>
+		</LNodeType>
+		<LNodeType id="GGIO_Type" lnClass="GGIO">
+			<DO name="Ind" type="Status_Type"/>
+		</LNodeType>
+		<LNodeType id="LGOS_Type" lnClass="LGOS">
+			<DO name="GoCBRef" type="Ref_Type"/>
+		</LNodeType>
+		<DOType id="Status_Type" cdc="SPS">
+			<DA name="stVal" bType="BOOLEAN" fc="ST"/>
+			<DA name="q" bType="Quality" fc="ST"/>
+		</DOType>
+		<DOType id="Ref_Type" cdc="ORG">
+			<DA name="setSrcRef" bType="ObjRef" fc="SP"/>
+		</DOType>
+	</DataTypeTemplates>
+</SCL>

@@ -1,3 +1,4 @@
+import { outputHoldsNothingOfItsOwn } from './output-holds-nothing-of-its-own'
 import { planProcessReferences } from './process-references'
 import {
 	INPUT_LATER_BINDING_NEEDS,
@@ -22,6 +23,7 @@ import { resolveControlBlockInSection } from '@/v2019C1/extensions/dataflow/quer
 import { isNativeRecord } from '@/v2019C1/extensions/reference/query/find/is-native-record'
 import { referrerTupleAddress } from '@/v2019C1/extensions/reference/query/ied-tuple/referrer-tuple-address'
 import { readAttribute, readAttributes } from '@/v2019C1/helpers'
+import { holdsNothingBut } from '@/v2019C1/helpers/pruned-when-empty'
 
 import type {
 	ClassifiedReference,
@@ -50,7 +52,9 @@ import type * as Core from '@dialecte/core'
  * blocks, associations and key distribution entries, supervisions of a control block — as `inside` (it names what the closure
  * holds), `present` (it names an IED of the destination outside the closure) or `absent`, then act on each as the policy says
  * for its family and class. Whatever the policy, the standard's limits hold: an input with an internal address is never left
- * out, an output never (one naming nothing and holding no internal address is left out only when the policy's `input.unbound` says so); a reduction removes the names and uuids of the source together, so no half reference is written.
+ * out, an output only when its reduction leaves it nothing of its own (an input naming nothing and holding no internal
+ * address is left out only when the policy's `input.unbound` says so); a reduction removes the names and uuids of the source
+ * together, so no half reference is written.
  * An input reduced keeps its internal address, expected data and description; one left without what a later binding needs
  * is listed. An `Inputs` or `Outputs` whose every child is left out goes with them. Reads each root's records by tag once and
  * the destination's IEDs once; the source is not written.
@@ -317,7 +321,10 @@ function decideUnbound(params: {
 	]
 }
 
-/** The standard's limits on inputs and outputs: an input with an internal address is never left out, an output never. */
+/**
+ * The standard's limits on inputs and outputs: an input with an internal address is never left out, an output is never
+ * removed by the policy (its reduction leaves it out only when it holds nothing of its own).
+ */
 function assertBindingAction(params: {
 	record: Core.AnyRawRecord
 	family: 'input' | 'output'
@@ -329,7 +336,7 @@ function assertBindingAction(params: {
 	)
 	invariant(action !== 'remove' || (family === 'input' && !hasInternalAddress), {
 		key: 'ASSERTION_FAILED',
-		detail: `planReferences: an ${family === 'input' ? 'input with an internal address' : 'output'} is never left out`,
+		detail: `planReferences: an ${family === 'input' ? 'input with an internal address' : 'output'} is never removed by the policy`,
 	})
 }
 
@@ -654,8 +661,8 @@ function contributionOf(decision: Decision & { reference?: string }): PlanContri
 }
 
 /**
- * An input or output naming what the file does not hold: left out (an input without internal address reduced, or
- * removed), written with its signal names only (`keep-names`), written as it is and listed (`keep-listed`), or written
+ * An input or output naming what the file does not hold: left out (an input without internal address or an output holding
+ * nothing but its signal reduced, or removed), written with its signal names only (`keep-names`), written as it is and listed (`keep-listed`), or written
  * without its source (`reduce`).
  */
 function bindingContribution(params: {
@@ -670,11 +677,15 @@ function bindingContribution(params: {
 	const hasInternalAddress = Boolean(
 		readAttribute({ record, name: INTERNAL_ADDRESS_ATTRIBUTE, defaults: 'none' }),
 	)
-	if (action === 'remove' || (action === 'reduce' && family === 'input' && !hasInternalAddress)) {
+	// a reduction leaving nothing of its own: an input without internal address, an output naming its signal only
+	const reducedToNothing =
+		action === 'reduce' &&
+		(family === 'input' ? !hasInternalAddress : outputHoldsNothingOfItsOwn({ record }))
+	if (action === 'remove' || reducedToNothing) {
 		return {
 			leaveOut: [record.id],
 			edits: [],
-			warnings: [{ code: 'input-removed', source: ref as Scl.Ref<'ExtRef'>, ...named }],
+			warnings: [{ code: 'input-removed', source: ref, ...named }],
 		}
 	}
 	if (action === 'keep-names') {
@@ -774,7 +785,10 @@ function reduceBinding(params: { record: Core.AnyRawRecord; family: 'input' | 'o
 	return { cleared, missing }
 }
 
-/** The `Inputs` and `Outputs` whose every child the cut leaves out: left out with them (each holds at least one). */
+/**
+ * The `Inputs` and `Outputs` whose every input or output the cut leaves out and that hold nothing else (no other child,
+ * no text, `holdsNothingBut`): left out with them (each holds at least one). One holding a `Private` beside stays.
+ */
 function emptiedWrappers(params: {
 	records: HolderRecords
 	leaveOut: ReadonlySet<string>
@@ -784,7 +798,10 @@ function emptiedWrappers(params: {
 	return [...records.Inputs, ...records.Outputs]
 		.filter(function isEmptied(wrapper) {
 			const held = children.get(wrapper.id) ?? []
-			return held.length > 0 && held.every((child) => leaveOut.has(child.id))
+			return (
+				held.length > 0 &&
+				holdsNothingBut({ record: wrapper as Scl.RawRecord<Scl.ElementsOf>, gone: leaveOut })
+			)
 		})
 		.map((wrapper) => wrapper.id)
 }

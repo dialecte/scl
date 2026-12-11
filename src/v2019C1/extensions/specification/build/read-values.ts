@@ -1,3 +1,5 @@
+import { specifiedValueKind } from './value-kind'
+
 import { readDataTypeRecords } from '@/v2019C1/extensions/data-model/query/read-data-type-records'
 import { readAttributes } from '@/v2019C1/helpers'
 
@@ -41,7 +43,7 @@ export function specifiedValuesOf(params: {
 			das: { tagName: 'DAS', id: node.record.id },
 			path,
 			vals,
-			...(attributes.valKind && { valKind: attributes.valKind }),
+			...specifiedValueKind({ raw: attributes.valKind }),
 			...(attributes.valImport && { valImport: attributes.valImport }),
 		}
 		const ofLNode = specified.get(lnode.id)

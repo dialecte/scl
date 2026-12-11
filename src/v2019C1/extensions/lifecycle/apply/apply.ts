@@ -31,7 +31,13 @@ import { asd as updateAsd } from '@/v2019C1/extensions/lifecycle/update/transact
 import { fsd as updateFsd } from '@/v2019C1/extensions/lifecycle/update/transaction/fsd'
 import { ssd as updateSsd } from '@/v2019C1/extensions/lifecycle/update/transaction/ssd'
 
-import type { AppliedInstances, ApplyResult, ApplySsdParams, RunVerbParams } from './apply.types'
+import type {
+	AppliedInstances,
+	ApplyResult,
+	ApplySsdParams,
+	RunVerbParams,
+	VerbOutcome,
+} from './apply.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type {
 	AfterApplyHook,
@@ -42,7 +48,11 @@ import type {
 	ApplyProgressPhaseKey,
 	EnterPhase,
 } from '@/v2019C1/extensions/lifecycle/cross-cutting/progress-phases.types'
-import type { DecisionMap } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type {
+	DecisionMap,
+	DiffReport,
+	ReportWarning,
+} from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -79,7 +89,8 @@ import type * as Core from '@dialecte/core'
  * whose IED, of an ICD, the project already holds, is refused with `OPTION_NOT_AVAILABLE`, nothing written.
  *
  * Returns `{ report, instances }` — the effective report plus the instance roots
- * the write produced/reconciled. Run inside `doc.prepare(tx => tx.lifecycle.apply(...))`
+ * the write produced/reconciled (for an IED copy, a new report whose warnings are the
+ * copy's as decided; see `ApplyResult`). Run inside `doc.prepare(tx => tx.lifecycle.apply(...))`
  * for a previewable, reversible dry-run.
  *
  * It reports one progress plan of phases (checking the report, writing, releasing implementation links, the consumer's
@@ -150,8 +161,8 @@ async function applyReport(
 	assertNoAcceptedCollision({ groups, decisions })
 
 	try {
-		const instances = await writeReport(tx, { params, decisions, enter })
-		return { report, instances }
+		const { instances, warnings } = await writeReport(tx, { params, decisions, enter })
+		return { report: warnings ? withWarnings({ report, warnings }) : report, instances }
 	} catch (error) {
 		// the store is rolled back with the transaction: the report points at nothing it wrote
 		clearAnnotations({ report })
@@ -167,7 +178,7 @@ async function writeReport(
 		decisions: DecisionMap
 		enter: EnterPhase<ApplyProgressPhaseKey>
 	},
-): Promise<AppliedInstances> {
+): Promise<VerbOutcome> {
 	const { params, decisions, enter } = context
 	const { report } = params
 	// what the update holds, read once at its entry, as the report read it; an IED's records it itself
@@ -183,7 +194,7 @@ async function writeReport(
 	})
 	enter('write')
 	const writtenFrom = tx.getStagedOperations().length
-	const instances = await runVerb(tx, {
+	const outcome = await runVerb(tx, {
 		target: params,
 		report,
 		decisions,
@@ -200,10 +211,23 @@ async function writeReport(
 	const afterApply = params.resolution?.afterApply
 	if (afterApply) {
 		enter('consumer')
-		await runAfterApply(tx, { afterApply, instances })
+		await runAfterApply(tx, { afterApply, instances: outcome.instances })
 	}
 
-	return instances
+	return outcome
+}
+
+/**
+ * The effective report of a run that tells its own warnings (an IED copy): a new report, the given one's instances and
+ * groups with the warnings of what was written, the key absent when none; the given report is left as it was.
+ */
+function withWarnings(params: {
+	report: DiffReport
+	warnings: readonly ReportWarning[]
+}): DiffReport {
+	const { report, warnings } = params
+	const { warnings: _given, ...rest } = report
+	return warnings.length > 0 ? { ...rest, warnings: [...warnings] } : rest
 }
 
 /**
@@ -277,10 +301,7 @@ function emptyInstances(verb: LifecycleTarget['verb']): AppliedInstances {
  * Delegate to the per-layer update, which owns the multi-instance loop: it receives the `report` + `decisions`,
  * partitions the gate per instance, and says of each root it wrote whether it placed or reconciled it.
  */
-async function runVerb(
-	tx: Core.Transaction<Config>,
-	params: RunVerbParams,
-): Promise<AppliedInstances> {
+async function runVerb(tx: Core.Transaction<Config>, params: RunVerbParams): Promise<VerbOutcome> {
 	const { target, report, decisions, removalBase, placeholderLineages } = params
 	// as the report places it: on the levels its template says, or under the anchor itself (a copy)
 	const resolvePlacement =
@@ -311,10 +332,10 @@ async function runVerb(
 				decisionMappings: target.resolution?.mappings,
 				resolvePlacement,
 			})
-			return { verb: 'fsd', functions }
+			return { instances: { verb: 'fsd', functions } }
 		}
 		case 'ssd':
-			return applySsd(tx, { ...params, target })
+			return { instances: await applySsd(tx, { ...params, target }) }
 		case 'asd': {
 			// resolved, and refused, before anything is staged
 			const entry = await resolveEntryScope(tx, {
@@ -341,17 +362,17 @@ async function runVerb(
 				resolvePlacement,
 				sharedFunctions: target.resolution?.sharedFunctions,
 			})
-			return { verb: 'asd', applications, functions }
+			return { instances: { verb: 'asd', applications, functions } }
 		}
 		case 'ied': {
-			const ieds = await applyIed(tx, {
+			const { ieds, warnings } = await applyIed(tx, {
 				target,
 				report,
 				decisions,
 				placeholderLineages,
 				removalBase,
 			})
-			return { verb: 'ied', ieds }
+			return { instances: { verb: 'ied', ieds }, ...(warnings ? { warnings } : {}) }
 		}
 	}
 }

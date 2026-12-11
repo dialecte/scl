@@ -1,68 +1,68 @@
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" dev:db-id="root" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
-	<Header id="our-project"/>
-	<IED name="P-gse" dev:db-id="ied-gse">
+	<Header id="our-project" uuid="5e1f0000-0000-4000-8000-000000000001"/>
+	<IED name="PGse" dev:db-id="ied-gse">
 		<Services><ConfDataSet max="2"/><GSESettings cbName="Conf" datSet="Conf" appID="Conf"/></Services>
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
-			<DataSet name="DS-goose" dev:db-id="ds-goose"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-goose"/></DataSet>
-			<DataSet name="DS-gsse" dev:db-id="ds-gsse"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-gsse"/></DataSet>
-			<GSEControl name="g-goose" appID="goose" confRev="1" datSet="DS-goose" dev:db-id="cb-goose"/>
-			<GSEControl name="g-gsse" type="GSSE" appID="gsse" confRev="1" datSet="DS-gsse" dev:db-id="cb-gsse"/>
+			<DataSet name="DSGoose" dev:db-id="ds-goose"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-goose"/></DataSet>
+			<DataSet name="DSGsse" dev:db-id="ds-gsse"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-gsse"/></DataSet>
+			<GSEControl name="gGoose" appID="goose" confRev="1" datSet="DSGoose" dev:db-id="cb-goose"/>
+			<GSEControl name="gGsse" type="GSSE" appID="gsse" confRev="1" datSet="DSGsse" dev:db-id="cb-gsse"/>
 		</LN0><LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/></LDevice></Server></AccessPoint>
 	</IED>
-	<IED name="P-gse-explicit" dev:db-id="ied-gse-explicit">
+	<IED name="PGseExplicit" dev:db-id="ied-gse-explicit">
 		<Services><ConfDataSet max="1"/><GSESettings cbName="Conf" datSet="Conf" appID="Conf" dataLabel="Fix"/></Services>
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
-			<DataSet name="DS-goose-explicit" dev:db-id="ds-goose-explicit"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-goose-explicit"/></DataSet>
-			<GSEControl name="g-goose-explicit" appID="goose" confRev="1" datSet="DS-goose-explicit" dev:db-id="cb-goose-explicit"/>
+			<DataSet name="DSGooseExplicit" dev:db-id="ds-goose-explicit"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-goose-explicit"/></DataSet>
+			<GSEControl name="gGooseExplicit" appID="goose" confRev="1" datSet="DSGooseExplicit" dev:db-id="cb-goose-explicit"/>
 		</LN0><LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/></LDevice></Server></AccessPoint>
 	</IED>
-	<IED name="P-report" dev:db-id="ied-report">
+	<IED name="PReport" dev:db-id="ied-report">
 		<Services><ConfDataSet max="2"/><ConfReportControl max="2" bufMode="buffered"/><ReportSettings cbName="Conf" datSet="Conf" rptID="Conf" optFields="Conf" bufTime="Conf" trgOps="Conf" intgPd="Conf"/></Services>
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
-			<DataSet name="DS-report-other" dev:db-id="ds-report-other"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-report-other"/></DataSet>
-			<DataSet name="DS-report-matching" dev:db-id="ds-report-matching"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-report-matching"/></DataSet>
-			<ReportControl name="report-other" confRev="1" datSet="DS-report-other" dev:db-id="cb-report-other"><OptFields/></ReportControl>
-			<ReportControl name="report-matching" confRev="1" datSet="DS-report-matching" buffered="true" dev:db-id="cb-report-matching"><OptFields/></ReportControl>
+			<DataSet name="DSReportOther" dev:db-id="ds-report-other"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-report-other"/></DataSet>
+			<DataSet name="DSReportMatching" dev:db-id="ds-report-matching"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-report-matching"/></DataSet>
+			<ReportControl name="reportOther" confRev="1" datSet="DSReportOther" dev:db-id="cb-report-other"><OptFields/></ReportControl>
+			<ReportControl name="reportMatching" confRev="1" datSet="DSReportMatching" buffered="true" dev:db-id="cb-report-matching"><OptFields/></ReportControl>
 		</LN0><LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/></LDevice></Server></AccessPoint>
 	</IED>
-	<IED name="P-sv" dev:db-id="ied-sv">
-		<Services><ConfDataSet max="2"/><SMVSettings cbName="Conf" datSet="Conf" svID="Conf" optFields="Conf" smpRate="Conf" nofASDU="Conf"/><SMVsc max="2" delivery="unicast"/></Services>
+	<IED name="PSv" dev:db-id="ied-sv">
+		<Services><ConfDataSet max="2"/><SMVSettings cbName="Conf" datSet="Conf" svID="Conf" optFields="Conf" smpRate="Conf" nofASDU="Conf"><SmpRate>10</SmpRate></SMVSettings><SMVsc max="2" delivery="unicast"/></Services>
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
-			<DataSet name="DS-sv-other" dev:db-id="ds-sv-other"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-sv-other"/></DataSet>
-			<DataSet name="DS-sv-matching" dev:db-id="ds-sv-matching"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-sv-matching"/></DataSet>
-			<SampledValueControl name="sv-other" smvID="other" smpRate="10" nofASDU="1" confRev="1" datSet="DS-sv-other" dev:db-id="cb-sv-other"><SmvOpts/></SampledValueControl>
-			<SampledValueControl name="sv-matching" smvID="matching" smpRate="10" nofASDU="1" confRev="1" datSet="DS-sv-matching" multicast="false" dev:db-id="cb-sv-matching"><SmvOpts/></SampledValueControl>
+			<DataSet name="DSSvOther" dev:db-id="ds-sv-other"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-sv-other"/></DataSet>
+			<DataSet name="DSSvMatching" dev:db-id="ds-sv-matching"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-sv-matching"/></DataSet>
+			<SampledValueControl name="svOther" smvID="other" smpRate="10" nofASDU="1" confRev="1" datSet="DSSvOther" dev:db-id="cb-sv-other"><SmvOpts/></SampledValueControl>
+			<SampledValueControl name="svMatching" smvID="matching" smpRate="10" nofASDU="1" confRev="1" datSet="DSSvMatching" multicast="false" dev:db-id="cb-sv-matching"><SmvOpts/></SampledValueControl>
 		</LN0><LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/></LDevice></Server></AccessPoint>
 	</IED>
-	<IED name="P-configurable" dev:db-id="ied-configurable">
-		<Services><ConfDataSet max="2"/><ConfReportControl max="1" bufMode="buffered" bufConf="1"/><ReportSettings cbName="Conf" datSet="Conf" rptID="Conf" optFields="Conf" bufTime="Conf" trgOps="Conf" intgPd="Conf"/><SMVSettings cbName="Conf" datSet="Conf" svID="Conf" optFields="Conf" smpRate="Conf" nofASDU="Conf"/><SMVsc max="1" delivery="unicast" deliveryConf="1"/></Services>
+	<IED name="PConfigurable" dev:db-id="ied-configurable">
+		<Services><ConfDataSet max="2"/><ConfReportControl max="1" bufMode="buffered" bufConf="1"/><ReportSettings cbName="Conf" datSet="Conf" rptID="Conf" optFields="Conf" bufTime="Conf" trgOps="Conf" intgPd="Conf"/><SMVSettings cbName="Conf" datSet="Conf" svID="Conf" optFields="Conf" smpRate="Conf" nofASDU="Conf"><SmpRate>10</SmpRate></SMVSettings><SMVsc max="1" delivery="unicast" deliveryConf="1"/></Services>
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
-			<DataSet name="DS-report-configurable" dev:db-id="ds-report-configurable"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-report-configurable"/></DataSet>
-			<DataSet name="DS-sv-configurable" dev:db-id="ds-sv-configurable"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-sv-configurable"/></DataSet>
-			<ReportControl name="report-configurable" confRev="1" datSet="DS-report-configurable" dev:db-id="cb-report-configurable"><OptFields/></ReportControl>
-			<SampledValueControl name="sv-configurable" smvID="configurable" smpRate="10" nofASDU="1" confRev="1" datSet="DS-sv-configurable" dev:db-id="cb-sv-configurable"><SmvOpts/></SampledValueControl>
+			<DataSet name="DSReportConfigurable" dev:db-id="ds-report-configurable"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-report-configurable"/></DataSet>
+			<DataSet name="DSSvConfigurable" dev:db-id="ds-sv-configurable"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-sv-configurable"/></DataSet>
+			<ReportControl name="reportConfigurable" confRev="1" datSet="DSReportConfigurable" dev:db-id="cb-report-configurable"><OptFields/></ReportControl>
+			<SampledValueControl name="svConfigurable" smvID="configurable" smpRate="10" nofASDU="1" confRev="1" datSet="DSSvConfigurable" dev:db-id="cb-sv-configurable"><SmvOpts/></SampledValueControl>
 		</LN0><LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/></LDevice></Server></AccessPoint>
 	</IED>
-	<IED name="P-report-both" dev:db-id="ied-report-both">
+	<IED name="PReportBoth" dev:db-id="ied-report-both">
 		<Services><ConfDataSet max="1"/><ConfReportControl max="1"/><ReportSettings cbName="Conf" datSet="Conf" rptID="Conf" optFields="Conf" bufTime="Conf" trgOps="Conf" intgPd="Conf"/></Services>
 		<AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0"><LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
-			<DataSet name="DS-report-both" dev:db-id="ds-report-both"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-report-both"/></DataSet>
-			<ReportControl name="report-both" confRev="1" datSet="DS-report-both" buffered="true" dev:db-id="cb-report-both"><OptFields/></ReportControl>
+			<DataSet name="DSReportBoth" dev:db-id="ds-report-both"><FCDA ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="fcda-report-both"/></DataSet>
+			<ReportControl name="reportBoth" confRev="1" datSet="DSReportBoth" buffered="true" dev:db-id="cb-report-both"><OptFields/></ReportControl>
 		</LN0><LN lnClass="PTOC" inst="1" prefix="" lnType="PTOC_T"/></LDevice></Server></AccessPoint>
 	</IED>
 	<IED name="S" dev:db-id="ied-s"><AccessPoint name="AP1"><Server><Authentication/><LDevice inst="LD0">
 		<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
 		<LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T"><Inputs>
-			<ExtRef intAddr="goose" iedName="P-gse" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-goose" dev:db-id="ext-goose"/>
-			<ExtRef intAddr="gsse" iedName="P-gse" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-gsse" dev:db-id="ext-gsse"/>
-			<ExtRef intAddr="goose-explicit" iedName="P-gse-explicit" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="g-goose-explicit" dev:db-id="ext-goose-explicit"/>
-			<ExtRef intAddr="report-other" iedName="P-report" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="Report" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="report-other" dev:db-id="ext-report-other"/>
-			<ExtRef intAddr="report-matching" iedName="P-report" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="Report" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="report-matching" dev:db-id="ext-report-matching"/>
-			<ExtRef intAddr="sv-other" iedName="P-sv" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="SMV" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="sv-other" dev:db-id="ext-sv-other"/>
-			<ExtRef intAddr="sv-matching" iedName="P-sv" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="SMV" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="sv-matching" dev:db-id="ext-sv-matching"/>
-			<ExtRef intAddr="report-configurable" iedName="P-configurable" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="Report" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="report-configurable" dev:db-id="ext-report-configurable"/>
-			<ExtRef intAddr="sv-configurable" iedName="P-configurable" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="SMV" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="sv-configurable" dev:db-id="ext-sv-configurable"/>
-			<ExtRef intAddr="report-both" iedName="P-report-both" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="Report" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="report-both" dev:db-id="ext-report-both"/>
+			<ExtRef intAddr="goose" iedName="PGse" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gGoose" dev:db-id="ext-goose"/>
+			<ExtRef intAddr="gsse" iedName="PGse" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gGsse" dev:db-id="ext-gsse"/>
+			<ExtRef intAddr="goose-explicit" iedName="PGseExplicit" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gGooseExplicit" dev:db-id="ext-goose-explicit"/>
+			<ExtRef intAddr="report-other" iedName="PReport" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="Report" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="reportOther" dev:db-id="ext-report-other"/>
+			<ExtRef intAddr="report-matching" iedName="PReport" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="Report" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="reportMatching" dev:db-id="ext-report-matching"/>
+			<ExtRef intAddr="sv-other" iedName="PSv" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="SMV" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="svOther" dev:db-id="ext-sv-other"/>
+			<ExtRef intAddr="sv-matching" iedName="PSv" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="SMV" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="svMatching" dev:db-id="ext-sv-matching"/>
+			<ExtRef intAddr="report-configurable" iedName="PConfigurable" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="Report" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="reportConfigurable" dev:db-id="ext-report-configurable"/>
+			<ExtRef intAddr="sv-configurable" iedName="PConfigurable" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="SMV" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="svConfigurable" dev:db-id="ext-sv-configurable"/>
+			<ExtRef intAddr="report-both" iedName="PReportBoth" ldInst="LD0" prefix="" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="Report" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="reportBoth" dev:db-id="ext-report-both"/>
 		</Inputs></LN>
 	</LDevice></Server></AccessPoint></IED>
 	<DataTypeTemplates>

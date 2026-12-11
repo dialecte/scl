@@ -388,7 +388,8 @@ export type DecisionGroup = {
 	keyTaken?: KeyTaken
 	/**
 	 * `'references'`: the group keeps the references a copy carries out of what it copies, of one family (`references`):
-	 * skipped, each is dropped as its `effect` says; its holders are written whatever the decision.
+	 * skipped, each is dropped as its `effect` says (a `deleted` holder is not written, a `cleared` one is written without
+	 * its source); kept, each is written as the source holds it.
 	 */
 	kind?: 'references'
 	/** The references a `kind: 'references'` group decides: each holder, what it names, and what a skip does to it. */

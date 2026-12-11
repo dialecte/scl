@@ -105,7 +105,7 @@ describe('unsubscribe - a cleanup with no dataflow owner in reach reads no Heade
 			sourceXml: unsubscribeReads2,
 			extRef: 'ext-0-0',
 		},
-		// unsubscribe-cleanup-owner.xml: S's input on P-no-owner, which has the dataflow right and names no owner
+		// unsubscribe-cleanup-owner.xml: S's input on PNoOwner, which has the dataflow right and names no owner
 		'one input on a dataflow IED naming no owner ended with cleanup → no Header read': {
 			sourceXml: unsubscribeCleanupOwner,
 			extRef: 'ext-no-owner',

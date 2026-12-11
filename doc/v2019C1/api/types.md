@@ -12,7 +12,7 @@ import type { Scl } from '@dialecte/scl/v2019C1'
 function processFunction(record: Scl.TrackedRecord<'Function'>) { ... }
 ```
 
-`@dialecte/scl` 0.8 is built on `@dialecte/core` 0.6.1 and on the definition `@dialecte/create` 0.1 writes.
+`@dialecte/scl` is built on `@dialecte/core` 0.21 and on the definition `@dialecte/create` 0.3 writes.
 
 ## Type table
 

@@ -1,6 +1,10 @@
 import type { Scl } from '@/v2019C1/config'
 import type { LifecycleApplyParams } from '@/v2019C1/extensions/lifecycle/contract.types'
-import type { DecisionMap, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type {
+	DecisionMap,
+	DiffReport,
+	ReportWarning,
+} from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 
@@ -45,6 +49,9 @@ export type AppliedInstances =
  * The result of `tx.lifecycle.apply`: the effective `report` plus the instance
  * roots the write produced/reconciled (`instances`). Consumers act on the roots
  * in the SAME transaction (name, wire, select, chain) without re-deriving them.
+ * For an IED copy, `report` is a new object whose copy warnings are those of the copy as
+ * decided (what this run wrote), its other warnings kept; none when the IED's group is
+ * skipped; the report given left as it was. Every other verb returns the report given.
  */
 export type ApplyResult = {
 	report: DiffReport
@@ -63,4 +70,10 @@ export type RunVerbParams = {
 /** The ssd arm of the apply: a target naming a substation template. */
 export type ApplySsdParams = RunVerbParams & {
 	target: Extract<LifecycleApplyParams, { verb: 'ssd' }>
+}
+
+/** What the verb an apply delegates to wrote: its instance roots and, for an IED copy, the warnings of the copy as decided. */
+export type VerbOutcome = {
+	instances: AppliedInstances
+	warnings?: readonly ReportWarning[]
 }

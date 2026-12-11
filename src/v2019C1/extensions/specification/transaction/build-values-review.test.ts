@@ -1,6 +1,7 @@
 import { runBuildValuesCases } from './__tests__/build-values-cases'
 import valuesArrayWithoutIx from './fixtures/build-values/values-array-without-ix.xml?raw'
 import valuesAttributesDropped from './fixtures/build-values/values-attributes-dropped.xml?raw'
+import valuesPaddedValKind from './fixtures/build-values/values-padded-valkind.xml?raw'
 import valuesStructLeaf from './fixtures/build-values/values-struct-leaf.xml?raw'
 
 import { describe } from 'vitest'
@@ -26,6 +27,16 @@ describe('buildIed - values left as specified', () => {
 				unexpectedQueries: [
 					`${PTOC}/default:DOI[@name="Op"]/default:DAI[@name="general"][@valKind]`,
 					`${PTOC}/default:DOI[@name="Op"]/default:DAI[@name="general"][@valImport]`,
+				],
+			},
+		'DAS general with a padded valKind " RO" (valid: the schema collapses it) → planned, the DAI holds the canonical RO':
+			{
+				sourceXml: valuesPaddedValKind,
+				lnodes: ['ptoc1'],
+				values: [{ das: 'das-op-general' }],
+				valuesLeftOut: [],
+				expectedQueries: [
+					`${PTOC}/default:DOI[@name="Op"]/default:DAI[@name="general"][@valKind="RO"][@valImport="true"][default:Val="true"]`,
 				],
 			},
 		'SDS pts without ix on array data, the LN holding element 1 → path-not-in-type, element 1 untouched':

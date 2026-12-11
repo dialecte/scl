@@ -74,9 +74,12 @@ export type ExtractWarning =
 			missing: string[]
 	  }
 	| {
-			/** An input bound to an IED the file does not hold, with no internal address (made by a system tool): not written. */
+			/**
+			 * An input bound to an IED the file does not hold with no internal address (made by a system tool), or an output
+			 * bound to one holding nothing but that binding: not written.
+			 */
 			code: 'input-removed'
-			source: Scl.Ref<'ExtRef'>
+			source: Scl.Ref<'ExtRef' | 'ExtCtrl'>
 			/** The IED it names, when it names one by name rather than by uuid only. */
 			iedName?: string
 	  }

@@ -18,7 +18,7 @@ import { resolveIedScenario } from '@/v2019C1/extensions/lifecycle/layers/ied/re
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 import { reconcileIed } from '@/v2019C1/extensions/lifecycle/update/transaction/ied'
 
-import type { ApplyIedParams } from './apply-ied.types'
+import type { ApplyIedParams, AppliedIed } from './apply-ied.types'
 import type { AppliedInstance } from './apply.types'
 import type { Config } from '@/v2019C1/config'
 import type { PlacedIedFileType } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
@@ -38,7 +38,7 @@ import type * as Core from '@dialecte/core'
 export async function applyIed(
 	tx: Core.Transaction<Config>,
 	params: ApplyIedParams,
-): Promise<AppliedInstance<'IED'>[]> {
+): Promise<AppliedIed> {
 	const { target, report, decisions } = params
 	// a copy is its own pass: no file it is placed from, no instance of a template to update
 	if (target.scenario === 'copy') return applyIedCopy(tx, params)
@@ -46,13 +46,13 @@ export async function applyIed(
 	const fileType = report.target?.fileType
 	// an IED the project holds from this template is updated, never placed a second time
 	const updated = await applyIedUpdate(tx, params)
-	if (updated) return updated
+	if (updated) return { ieds: updated }
 	const placedType = placedFileType(fileType)
 
 	// the first placement is one group: skipped, nothing is written
 	const groups = firstTimeGroups(report, {})
 	const gate = acceptedRefIds({ groups, decisions })
-	if (!gate.sourceIds.has(iedRef.id)) return []
+	if (!gate.sourceIds.has(iedRef.id)) return { ieds: [] }
 
 	const placed = await instantiateIed(tx, {
 		sourceQuery,
@@ -74,7 +74,7 @@ export async function applyIed(
 	for (const reportInstance of report.instances) {
 		if (!reportInstance.rootRef) annotateInstance({ reportInstance, added })
 	}
-	return [{ ref: placed.iedRef, placement: 'placed' }]
+	return { ieds: [{ ref: placed.iedRef, placement: 'placed' }] }
 }
 
 /**
