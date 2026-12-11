@@ -48,7 +48,7 @@ describe('the commit preview of an access point renamed twice in the transaction
 						await renameAccessPoint({ id: 'p1-ap1', name: 'AP8' })(tx)
 					},
 				],
-				notFollowed: ['ConnectedAP apName AP1 access-point-name-shared'],
+				notFollowed: ['ConnectedAP apName AP1 access-point-name-held-by-none'],
 				expectedQueries: ['//default:ConnectedAP[@iedName="P1"][@apName="AP1"]'],
 				unexpectedQueries: [
 					'//default:ConnectedAP[@apName="AP7"]',
@@ -83,7 +83,7 @@ describe('the commit preview of an access point renamed twice in the transaction
 						await renameAccessPoint({ id: 'p1-ap1', name: 'AP8' })(tx)
 					},
 				],
-				notFollowed: ['ConnectedAP apName AP1 access-point-name-shared'],
+				notFollowed: ['ConnectedAP apName AP1 access-point-name-held-by-another'],
 				expectedQueries: [
 					'//default:SubNetwork[@name="W1"]/default:ConnectedAP[@iedName="P1"][@apName="AP1"]',
 					'//default:SubNetwork[@name="W2"]/default:ConnectedAP[@iedName="P1"][@apName="AP1"]',

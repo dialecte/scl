@@ -8,7 +8,7 @@ import { DEVICE_INST_ATTRIBUTE } from '@/v2019C1/hooks/before-commit/moves.const
 import { VALUE_TAG } from '@/v2019C1/hooks/before-commit/object-reference-values.constants'
 import { readAncestries } from '@/v2019C1/hooks/before-commit/tuple-names'
 import { objectReferenceValueUpdates, rewriteObjectReference } from '@/v2019C1/hooks/shared'
-import { namesOnlyIedWrite } from '@/v2019C1/hooks/shared/names-only-ied-rename'
+import { byNameReferrerOf, byNameWrite } from '@/v2019C1/hooks/shared/rename-by-name'
 
 import type {
 	CarriedRename,
@@ -19,7 +19,6 @@ import type {
 	NamesOnlyUpdateParams,
 } from './follow-carried-names.types'
 import type { Config, Scl } from '@/v2019C1/config'
-import type { TupleReferencePair } from '@/v2019C1/constants'
 import type { ObjectReferenceRename } from '@/v2019C1/hooks/shared/object-reference-rewrite.types'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord } from '@dialecte/core'
@@ -79,12 +78,10 @@ function namesOnlyUpdate(params: NamesOnlyUpdateParams): NamesOnlyUpdate | undef
 		const rename = renames.find(({ from }) => from === specified)
 		return rename ? { attributes: { [SPECIFIED_IED_NAME_ATTRIBUTE]: rename.to } } : undefined
 	}
-	const pairs = TUPLE_REFERENCE_PAIRS[record.tagName as keyof typeof TUPLE_REFERENCE_PAIRS] as
-		| readonly TupleReferencePair[]
-		| undefined
-	if (!pairs) return undefined
+	const referrer = byNameReferrerOf({ kind: 'ied', tagName: record.tagName })
+	if (!referrer) return undefined
 	for (const { from, to } of renames) {
-		const write = namesOnlyIedWrite({ record, pairs, oldName: from, newName: to })
+		const write = byNameWrite({ referrer, record, oldValue: from, newValue: to })
 		if (!write) continue
 		return write.value === undefined
 			? { attributes: write.attributes as Record<string, string> }

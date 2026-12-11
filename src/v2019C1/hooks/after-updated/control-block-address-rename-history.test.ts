@@ -63,7 +63,7 @@ describe('the ambiguity of a rename is judged over the transaction, by the hook 
 						)
 					},
 				],
-				notFollowed: ['GSE cbName gcb3 control-block-name-shared'],
+				notFollowed: ['GSE cbName gcb3 control-block-name-held-by-none'],
 				expectedQueries: [
 					'//default:ConnectedAP[@apName="AP1"][@iedName="P1"]/default:GSE[@ldInst="LD0"][@cbName="gcb3"]',
 					'//default:GSE[@ldInst="LD0"][@cbName="gcb1"][@cbUuid="p1-ld0-gcb1-uuid"]',
@@ -93,7 +93,7 @@ describe('the ambiguity of a rename is judged over the transaction, by the hook 
 						)
 					},
 				],
-				notFollowed: ['ConnectedAP apName AP1 access-point-name-shared'],
+				notFollowed: ['ConnectedAP apName AP1 access-point-name-held-by-none'],
 				expectedQueries: ['//default:ConnectedAP[@iedName="P1"][@apName="AP1"]'],
 				unexpectedQueries: ['//default:ConnectedAP[@apName="AP2"]'],
 			},
@@ -113,7 +113,7 @@ describe('the ambiguity of a rename is judged over the transaction, by the hook 
 						await tx.delete(added)
 					},
 				],
-				notFollowed: ['GSE cbName gcb3 control-block-name-shared'],
+				notFollowed: ['GSE cbName gcb3 control-block-name-held-by-none'],
 				expectedQueries: [
 					'//default:ConnectedAP[@apName="AP1"][@iedName="P1"]/default:GSE[@ldInst="LD0"][@cbName="gcb3"]',
 				],

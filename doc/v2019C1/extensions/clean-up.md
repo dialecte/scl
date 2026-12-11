@@ -116,19 +116,31 @@ with `{ collect: true }` (below), which the report never does: a transaction the
   a `ConnectedAP` naming it, and what each holds), each `{ ied: { tagName, id, name }, record: { tagName, id }, status,
   step }`: a write a step of the commit would make there, taken back (`step` is that step: `objectReferenceValues`,
   `tupleNames`, `releasedLNodes`, ...; an `LNode` release taken back is not listed in `released`), then each reference a
-  rename of the transaction left there (`step: 'renames'`), then each such IED an edit of the transaction would have
+  rename of the transaction left there, the guard holding its follow back or the names naming another element at the end
+  than before the transaction (`step: 'renames'`, once per record), then each such IED an edit of the transaction would have
   stamped with the current SCD (`MinRequestedSCDFiles`), once per IED (`step: 'minRequestedScdFiles'`): its owner is not
   told this project needs a newer file. A write of the transaction itself inside such an IED is
   refused (`IED_FIXED_WRITTEN`, or `IED_DATAFLOW_WRITTEN` with its `reason`), and one in such an LN link or address
   (`LNODE_BINDING_FIXED`, `RECEIVED_IED_ADDRESS_WRITTEN`), listed in `refusals` with `{ collect: true }`.
-- `notFollowed`: each reference naming its target by names alone that the rename left on the former name,
-  `{ element: { tagName, id }, attribute, value, reason }`: an `IEDName`, `ClientLN`, `Association` or `ConnectedAP` naming a
-  renamed access point (`attribute` `apRef`, `apName` for a `ConnectedAP`), a `GSE` or `SMV` naming a renamed control block or
-  logical device (`attribute` `cbName` or `ldInst`). `reason` is `ied-name-shared` (two IEDs hold the name of the IED),
-  `access-point-name-shared` (another access point of the IED holds the old or the new name), `control-block-name-shared`
-  (another control block of the same kind in the logical node holds the old name) or `logical-device-inst-shared`
-  (another logical device of the IED holds the old `inst`); empty when every such reference follows. Absent in a report read
-  before this field existed.
+- `notFollowed`: each reference naming its target by names alone that the transaction's renames left naming another
+  element at the end than before the transaction, `{ element: { tagName, id }, attribute, value, reason }`: a reference
+  naming a renamed IED (`iedName`, an `IEDName` by its text: `attribute` is then `value`, the `sIedName` of an
+  `LNodeSpecNaming` naming a specification IED), access point (`apName` of a `ConnectedAP`, `KDC` or `ServerAt`, `apRef`
+  of an `IEDName`, `ClientLN`, `Association` or `ExtCtrl`), control block or logical device (`cbName` or `ldInst` of a
+  `GSE` or `SMV`); `value` is what it carries at the end. For each reference a rename touched (the rename of the element
+  it named, finding it on the old name with the rest of its names naming that element's IED, device or logical node; or,
+  for a reference the transaction created or the caller wrote, a later rename leaving or taking the name it carried),
+  the element its names named before the transaction (or at its creation, or at the caller's last write of it) is
+  compared with the element they name at the end: the same element is quiet, whatever the renames between; a reference
+  the hook followed and a later rename left naming another element is listed. A followed reference whose element the
+  transaction then deleted, carrying its last name while nothing else holds it, is quiet. `reason` gives the end state of
+  the first part of its names that names another element (`ied-name`, `access-point-name`, `logical-device-inst`,
+  `control-block-name`): `-held-by-another` when one other element holds that name at the end, `-held-by-none` when none
+  does, `-shared` when several do. In the order of each record's first rename, then the registry order of the referrer
+  tags (`Association`, `ClientLN`, `ConnectedAP`, `ExtCtrl`, `IEDName`, ...; an IED rename's list starts with its
+  `LNodeSpecNaming`), then the lookup's order; an element once per attribute a rename touched; empty when every such
+  reference follows. A reference whose follow the commit's guard would hold back (inside a `fix` IED, inside an IED received with the `dataflow` right where following is none of this project's dataflow actions, or in a received IED's LN link or addresses) is in `fixedKept` instead. Absent in a
+  report read before this field existed.
 - `paramRevsNotRaised`: each `paramRev` of a supervising logical node or `LN0` that the commit's supervision bookkeeping
   could not raise, `{ logicalNode, val?, value, refusal }` with `refusal` `invalid` (no `INT32`) or `overflow` (10000
   past `2147483647`); left as it is. Present only when there is one, in this preview (`commitPrune()` and the report of a

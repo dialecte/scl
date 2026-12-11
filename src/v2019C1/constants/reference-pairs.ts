@@ -369,6 +369,7 @@ export const TUPLE_REFERENCE_PAIRS = {
 				lnClass: 'lnClass',
 				lnInst: 'lnInst',
 			},
+			via: { accessPoint: 'apRef' },
 		},
 	],
 	ClientLN: [
@@ -382,6 +383,7 @@ export const TUPLE_REFERENCE_PAIRS = {
 				lnClass: 'lnClass',
 				lnInst: 'lnInst',
 			},
+			via: { accessPoint: 'apRef' },
 		},
 	],
 	ConnectedAP: [
@@ -402,6 +404,7 @@ export const TUPLE_REFERENCE_PAIRS = {
 				lnClass: 'lnClass',
 				lnInst: 'lnInst',
 			},
+			via: { accessPoint: 'apRef' },
 		},
 	],
 	ExtRef: [

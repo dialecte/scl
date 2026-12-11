@@ -1,11 +1,9 @@
-import { followAccessPointRenameByName } from './access-point-name-rename'
-import { followControlBlockAddressRenameByName } from './control-block-address-rename'
 import { splitFixedIedWrites } from './fixed-ied-writes'
 import { createGuardReads } from './guard-reads'
 import { inTagReadOrder } from './in-tag-read-order'
 import { namedTargetUuids, partsOf } from './named-target-uuids'
-import { followNamesOnlyIedRename } from './names-only-ied-rename'
 import { hasAttributeChange } from './record-ops'
+import { followRenameByName } from './rename-by-name'
 import { tupleNamesOperation } from './tuple-names-operation'
 
 import { toRawRecord, toRef } from '@dialecte/core/helpers'
@@ -29,10 +27,9 @@ import type { AnyRawRecord } from '@dialecte/core'
  * When an element naming a part of a tuple address is renamed (an IED, an access point, a logical
  * device, a logical node, a control block), the tuple references pointing by uuid at it or at an
  * element below it write the new names (see `tupleReferenceWrite`). A reference that names its target
- * without the uuid is not found this way, except by the IED it names (see `followNamesOnlyIedRename`), by the access
- * point a reference names by its names alone (`IEDName`, `ClientLN`, `Association`, a `ConnectedAP` without `apUuid`:
- * see `followAccessPointRenameByName`), and by the control block or logical device a `GSE` or `SMV` names by `cbName` /
- * `ldInst` without `cbUuid` (see `followControlBlockAddressRenameByName`).
+ * without the uuid of the renamed part follows by names alone the rename of the IED, the access point, the control block
+ * or the logical device it names, unless the names cannot tell that element from another (see `followRenameByName`):
+ * those writes come first, the uuid follow after them.
  *
  * A reference inside an IED with the `fix` engineering right is never written: its write is left out and listed in
  * `kept` (`splitFixedIedWrites`).
@@ -48,7 +45,7 @@ export async function followTupleTargetRename(
 ): Promise<SplitFixedIedWrites> {
 	const { oldRecord, newRecord } = params
 	const guard = params.guard ?? createGuardReads(query)
-	// the names-only followers judge their ambiguity over the transaction, as the commit's preview does
+	// the by-name follower judges its ambiguity over the transaction, as the commit's preview does
 	const operations = await tupleRenameOperations(query, {
 		oldRecord,
 		newRecord,
@@ -58,7 +55,7 @@ export async function followTupleTargetRename(
 	return await splitFixedIedWrites(query, { operations, causes: [cause], guard })
 }
 
-/** The names the rename brings to every reference naming the renamed element or one below it, by uuid or IED name. */
+/** The names the rename brings to every reference naming the renamed element or one below it, by names alone or by uuid. */
 async function tupleRenameOperations(
 	query: Core.Query<Config>,
 	params: {
@@ -75,11 +72,7 @@ async function tupleRenameOperations(
 	const ref = toRef(newRecord) as Scl.Ref<Scl.ElementsOf>
 	const { partsByUuid, targetTagByUuid } = await readTargetParts(query, { root: ref })
 	const targetTags = new Set(targetTagByUuid.values())
-	const operations = [
-		...(await followNamesOnlyIedRename(query, { oldRecord, newRecord })),
-		...(await followAccessPointRenameByName(query, { oldRecord, newRecord, transaction })),
-		...(await followControlBlockAddressRenameByName(query, { oldRecord, newRecord, transaction })),
-	]
+	const operations = await followRenameByName(query, { oldRecord, newRecord, transaction })
 	if (partsByUuid.size === 0) return operations
 
 	const named = Object.entries(TUPLE_REFERENCE_PAIRS).flatMap(([tagName, tagPairs]) => {

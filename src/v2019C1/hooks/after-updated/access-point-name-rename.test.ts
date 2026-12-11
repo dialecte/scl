@@ -176,7 +176,7 @@ describe('an access point renamed carries its name to the ConnectedAP naming it 
 						await tx.update({ tagName: 'IED', id: 'f' }, { attributes: { name: 'F' } })
 					},
 				],
-				notFollowed: ['ConnectedAP apName AP1 ied-name-shared'],
+				notFollowed: ['ConnectedAP apName AP1 access-point-name-held-by-none'],
 				expectedQueries: ['//default:ConnectedAP[@iedName="P1"][@apName="AP1"]'],
 				unexpectedQueries: ['//default:ConnectedAP[@apName="AP7"]'],
 			},
@@ -206,7 +206,7 @@ describe('an access point renamed carries its name to the ConnectedAP naming it 
 						)
 					},
 				],
-				notFollowed: ['ConnectedAP apName AP1 access-point-name-shared'],
+				notFollowed: ['ConnectedAP apName AP1 access-point-name-held-by-none'],
 				expectedQueries: ['//default:ConnectedAP[@iedName="P1"][@apName="AP1"]'],
 				unexpectedQueries: ['//default:ConnectedAP[@apName="AP7"]'],
 			},
@@ -232,7 +232,7 @@ describe('an access point renamed carries its name to the ConnectedAP naming it 
 						)
 					},
 				],
-				notFollowed: ['ConnectedAP apName AP1 access-point-name-shared'],
+				notFollowed: ['ConnectedAP apName AP1 access-point-name-held-by-another'],
 				expectedQueries: ['//default:ConnectedAP[@iedName="P1"][@apName="AP1"]'],
 				unexpectedQueries: ['//default:ConnectedAP[@apName="AP7"]'],
 			},

@@ -5,8 +5,8 @@ import type { PrunedEffect, PruneReason } from './prune-emptied-containers.types
 import type { ReleasedLNodeBinding } from './release-deleted-logical-nodes.types'
 import type { Scl } from '@/v2019C1/config'
 import type { ParamRevNotRaised } from '@/v2019C1/extensions/dataflow/transaction/param-rev.types'
-import type { NotFollowedReference } from '@/v2019C1/hooks/shared/access-point-name-rename.types'
 import type { NamedIdentity } from '@/v2019C1/hooks/shared/element-identity.types'
+import type { NotFollowedReference } from '@/v2019C1/hooks/shared/rename-by-name.types'
 import type { NormalisedReferenceGroups } from '@/v2019C1/hooks/shared/stray-lnode-uuid.types'
 
 /** An element by its tag and record id. */
@@ -68,12 +68,15 @@ export type CommitPrune = {
 	 */
 	fixedKept: FixedKeptWrite[]
 	/**
-	 * Each reference naming a renamed element by its names alone that the rename left on the former name, because the
-	 * names cannot tell it from another: an `IEDName`, `ClientLN`, `Association` or `ConnectedAP` naming a renamed access
-	 * point (the name of the IED is shared, or another access point of the IED holds the old or the new name), a `GSE` or
-	 * `SMV` naming a renamed control block (`cbName`) or logical device (`ldInst`) (the name of the IED is shared, another
-	 * control block of the LN0 held the old name, or another logical device of the IED held the old `inst`); empty when the
-	 * commit follows them all.
+	 * Each reference naming a renamed element by its names alone that the transaction's renames left naming another
+	 * element at the end than before the transaction (or its creation, or the caller's last write of it): a reference
+	 * naming a renamed IED (by its IED attribute, its text: `attribute` is then `value`, or the `sIedName` of an
+	 * `LNodeSpecNaming` naming a specification IED), access point (`apName`, `apRef`), control block (`cbName`) or logical
+	 * device (`ldInst`), its value at the end, and the end state of the first part of its names that names another
+	 * element: held by one other element (`-held-by-another`), by none (`-held-by-none`), by several (`-shared`). In the
+	 * order of each record's first rename, then the registry order of the referrer tags (an IED's `LNodeSpecNaming` first),
+	 * then the lookup's order; an element once per attribute a rename touched; empty when the commit follows them all. A
+	 * reference whose follow the commit's guard would hold back is in `fixedKept` instead.
 	 */
 	notFollowed?: NotFollowedReference[]
 	/**

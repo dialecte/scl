@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- This project is "OWN". P1 has three access points: AP1 (the server, holding LD0 with the logical nodes GGIO1 and GGIO2), AP2 and AP3 (no server). P2 holds an AP1 serving LD0 with a GGIO1. Two ExtCtrl name P1's AP1 and P1's GGIO1 by apRef and its names, with its lnUuid, no pair binding apRef: the one of P2 (a GGIO1 output) names P1 by iedName, the one of P1's GGIO1 names its own IED by "@" and P1's GGIO2. SubNetworks W1 and W2 hold no ConnectedAP: one ConnectedAP names an access point once per subnetwork, and a test creates the ones it needs by names, as the import would bind an apUuid. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="OWN" dev:db-id="header"/>
+	<Communication dev:db-id="communication">
+		<SubNetwork name="W1" type="8-MMS" dev:db-id="w1"/>
+		<SubNetwork name="W2" type="8-MMS" dev:db-id="w2"/>
+	</Communication>
+	<IED name="P1" dev:db-id="p1">
+		<AccessPoint name="AP1" uuid="p1-ap1-uuid" dev:db-id="p1-ap1">
+			<Server dev:db-id="p1-server">
+				<Authentication/>
+				<LDevice inst="LD0" uuid="p1-ld0-uuid" dev:db-id="p1-ld0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="p1-ln0"/>
+					<LN lnClass="GGIO" inst="1" lnType="GGIO_T" uuid="p1-ggio1-uuid" dev:db-id="p1-ggio1">
+						<Outputs dev:db-id="p1-outputs">
+							<ExtCtrl iedName="@" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="2" doName="Ind" lnUuid="p1-ggio2-uuid" apRef="AP1" dev:db-id="p1-extctrl-relative"/>
+						</Outputs>
+					</LN>
+					<LN lnClass="GGIO" inst="2" lnType="GGIO_T" uuid="p1-ggio2-uuid" dev:db-id="p1-ggio2"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<AccessPoint name="AP2" uuid="p1-ap2-uuid" dev:db-id="p1-ap2"/>
+		<AccessPoint name="AP3" uuid="p1-ap3-uuid" dev:db-id="p1-ap3"/>
+	</IED>
+	<IED name="P2" dev:db-id="p2">
+		<AccessPoint name="AP1" uuid="p2-ap1-uuid" dev:db-id="p2-ap1">
+			<Server dev:db-id="p2-server">
+				<Authentication/>
+				<LDevice inst="LD0" uuid="p2-ld0-uuid" dev:db-id="p2-ld0">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="p2-ln0"/>
+					<LN lnClass="GGIO" inst="1" lnType="GGIO_T" dev:db-id="p2-ggio1">
+						<Outputs dev:db-id="p2-outputs">
+							<ExtCtrl iedName="P1" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" lnUuid="p1-ggio1-uuid" apRef="AP1" dev:db-id="p2-extctrl-of-p1"/>
+						</Outputs>
+					</LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lln0-type">
+			<DO name="Beh" type="ENS_T" dev:db-id="lln0-beh"/>
+		</LNodeType>
+		<LNodeType id="GGIO_T" lnClass="GGIO" dev:db-id="ggio-type">
+			<DO name="Ind" type="SPS_T" dev:db-id="ggio-ind"/>
+		</LNodeType>
+		<DOType id="ENS_T" cdc="ENS" dev:db-id="ens-type">
+			<DA name="stVal" bType="INT32" fc="ST" dev:db-id="ens-stval"/>
+		</DOType>
+		<DOType id="SPS_T" cdc="SPS" dev:db-id="sps-type">
+			<DA name="stVal" bType="BOOLEAN" fc="ST" dev:db-id="sps-stval"/>
+		</DOType>
+	</DataTypeTemplates>
+</SCL>

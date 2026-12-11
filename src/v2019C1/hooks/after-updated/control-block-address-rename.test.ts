@@ -201,7 +201,7 @@ describe('a GSE or SMV naming its control block by names alone follows its renam
 						await tx.update({ tagName: 'IED', id: 'p2' }, { attributes: { name: 'P2' } })
 					},
 				],
-				notFollowed: ['GSE cbName gcb3 ied-name-shared'],
+				notFollowed: ['GSE cbName gcb3 control-block-name-held-by-none'],
 				expectedQueries: [
 					'//default:ConnectedAP[@apName="AP1"]/default:GSE[@ldInst="LD0"][@cbName="gcb3"]',
 				],
@@ -262,7 +262,7 @@ describe('a GSE or SMV naming its control block by names alone follows its renam
 						)
 					},
 				],
-				notFollowed: ['GSE cbName gcb3 control-block-name-shared'],
+				notFollowed: ['GSE cbName gcb3 control-block-name-held-by-none'],
 				expectedQueries: ['//default:GSE[@ldInst="LD0"][@cbName="gcb3"]'],
 				unexpectedQueries: ['//default:GSE[@cbName="gcb9"]'],
 			},
@@ -285,7 +285,7 @@ describe('a GSE or SMV naming its control block by names alone follows its renam
 						await tx.update({ tagName: 'LDevice', id: 'p1-ld0' }, { attributes: { inst: 'LD7' } })
 					},
 				],
-				notFollowed: ['GSE ldInst LD0 logical-device-inst-shared'],
+				notFollowed: ['GSE ldInst LD0 logical-device-inst-held-by-another'],
 				expectedQueries: ['//default:GSE[@ldInst="LD0"][@cbName="gcb3"]'],
 				unexpectedQueries: ['//default:GSE[@cbName="gcb9"]'],
 			},

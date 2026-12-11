@@ -130,7 +130,7 @@ describe('the commit preview lists an address a rename left when the other name 
 						await renameDevice({ id: 'p1-ld0', inst: 'LD7' })(tx)
 					},
 				],
-				notFollowed: ['GSE cbName gcb3 control-block-name-shared'],
+				notFollowed: ['GSE cbName gcb3 logical-device-inst-held-by-none'],
 				expectedQueries: [
 					'//default:ConnectedAP[@apName="AP2"]/default:GSE[@ldInst="LD0"][@cbName="gcb3"]',
 				],
@@ -147,7 +147,7 @@ describe('the commit preview lists an address a rename left when the other name 
 						renameControlBlock({ id: 'p1-ld0-gcb3', name: 'gcb9' }),
 					),
 				],
-				notFollowed: ['GSE ldInst LD0 logical-device-inst-shared'],
+				notFollowed: ['GSE ldInst LD0 logical-device-inst-held-by-another'],
 				expectedQueries: [
 					'//default:ConnectedAP[@apName="AP2"]/default:GSE[@ldInst="LD0"][@cbName="gcb3"]',
 				],
@@ -187,7 +187,7 @@ describe('the commit preview takes the first update of a renamed record as the m
 						await renameControlBlock({ id: 'p1-ld0-gcb3', name: 'gcb8' })(tx)
 					},
 				],
-				notFollowed: ['GSE cbName gcb3 control-block-name-shared'],
+				notFollowed: ['GSE cbName gcb3 control-block-name-held-by-another'],
 				expectedQueries: [
 					'//default:ConnectedAP[@apName="AP2"]/default:GSE[@ldInst="LD0"][@cbName="gcb3"]',
 					'//default:ConnectedAP[@apName="AP3"]/default:GSE[@ldInst="LD0"][@cbName="gcb3"]',
