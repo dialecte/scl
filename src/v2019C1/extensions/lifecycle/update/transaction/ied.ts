@@ -455,7 +455,7 @@ async function assertNoUndecidedConflicts(
 	if (removalBase.kind !== 'template-base' || !removalBase.pairing) return
 	const { pairing } = removalBase
 	const edits = instanceTree
-		? await readNotPermittedAtEntry(tx, {
+		? await readNotPermittedAtEntry(reconcileParams.sourceQuery, {
 				sourceTree: pairing.theirsRoot,
 				instanceTree,
 				namesFollow: reconcileParams.policy.namesFollow,

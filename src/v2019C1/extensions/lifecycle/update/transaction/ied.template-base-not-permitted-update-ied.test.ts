@@ -1,9 +1,12 @@
 import baseP1 from './fixtures/icd-p1-version-1-kept-with-the-uuids-bay1-p1-names.xml?raw'
 import icdVersion2Ds1Fcda from './fixtures/icd-p1-version-2-ds1-gaining-an-fcda.xml?raw'
+import icdVersion2SettingFixed from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value-setting-turned-fixed.xml?raw'
 import icdVersion2Lgos1Beh from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value.xml?raw'
 import projectWestDeletedDs1 from './fixtures/project-west-with-bay1-p1-having-deleted-ds1-and-gcb1.xml?raw'
 import projectWestFixedAndSettingSet from './fixtures/project-west-with-bay1-p1-xcbr1-fixed-and-setting-values-set-by-the-project.xml?raw'
+import projectWestDeletedSettingDaiRenamed from './fixtures/project-west-with-bay1-p1-xcbr1-setting-dai-deleted-by-the-project-types-renamed.xml?raw'
 import projectWestDeletedSettingDai from './fixtures/project-west-with-bay1-p1-xcbr1-setting-dai-deleted-by-the-project.xml?raw'
+import projectWestSettingSet from './fixtures/project-west-with-bay1-p1-xcbr1-setting-value-set-by-the-project.xml?raw'
 import { templateBaseUpdate } from './ied-template-base-test-steps'
 
 import { toDialecteError } from '@dialecte/core'
@@ -38,6 +41,10 @@ describe('tx.lifecycle.update.ied - the project edits of the device parts, given
 					'//default:IED[@name="BAY1_P1"]//default:DAI[@name="fixed"][default:Val="7"]',
 					'//default:IED[@name="BAY1_P1"]//default:DAI[@name="setting"][default:Val="7"]',
 				],
+				// what version 2 brings (the Beh value of LGOS1) is not written: the refusal comes before the walk
+				unexpectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="LGOS"]/default:DOI[@name="Beh"]',
+				],
 			},
 		'fixed set to 7 by the project, notPermitted decide, the IED kept → made, 7 kept': {
 			sourceXml: icdVersion2Lgos1Beh,
@@ -71,6 +78,29 @@ describe('tx.lifecycle.update.ied - the project edits of the device parts, given
 				resolution: { notPermitted: 'decide' },
 				expectedKey: 'DECISION_REQUIRED',
 				unexpectedQueries: ['//default:IED[@name="BAY1_P1"]//default:DataSet'],
+			},
+		// the types the settable values are read from are the device file's: version 2 turns the setting fixed, so the
+		// project's edit is not its to keep
+		'setting set to 7 by the project, version 2 turning the setting fixed, notPermitted decide → refused DECISION_REQUIRED, nothing of version 2 written':
+			{
+				sourceXml: icdVersion2SettingFixed,
+				targetXml: projectWestSettingSet,
+				resolution: { notPermitted: 'decide' },
+				expectedKey: 'DECISION_REQUIRED',
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:DAI[@name="setting"][default:Val="7"]',
+				],
+				unexpectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="LGOS"]/default:DOI[@name="Beh"]',
+				],
+			},
+		// the project renamed the device's data types on placement: the device file's types still decide what is settable
+		'the setting data attribute of XCBR1 deleted by the project, its data types renamed, notPermitted decide → made, stays deleted':
+			{
+				sourceXml: icdVersion2Lgos1Beh,
+				targetXml: projectWestDeletedSettingDaiRenamed,
+				resolution: { notPermitted: 'decide' },
+				unexpectedQueries: ['//default:IED[@name="BAY1_P1"]//default:DAI[@name="setting"]'],
 			},
 		'the setting data attribute of XCBR1 deleted by the project, version 2 leaving it, notPermitted decide → made, stays deleted':
 			{

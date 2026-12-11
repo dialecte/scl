@@ -163,6 +163,20 @@ describe('classifyElement - an element of the device file, by what its Services 
 				probe: 'LN:lsvs',
 				expected: 'device-owned',
 			},
+		'a sampled values supervision logical node of a device admitting sampled values subscriptions → shared':
+			{
+				sourceXml: /* xml */ `
+				<SCL ${ns} ${id}="r"><Header id="H" ${id}="h"/>
+					<IED name="D" ${id}="ied"><Services><SupSubscription maxGo="0" maxSv="2"/></Services>
+						<AccessPoint name="AP1" ${id}="ap"><Server ${id}="srv"><Authentication ${id}="au"/>
+							<LDevice inst="LD0" ${id}="ld"><LN lnClass="LSVS" inst="1" lnType="T" ${id}="lsvs"/>
+							</LDevice></Server></AccessPoint></IED>
+					<DataTypeTemplates ${id}="dtt"><LNodeType id="T" lnClass="LSVS" ${id}="lt"/></DataTypeTemplates>
+				</SCL>`,
+				settable: [],
+				probe: 'LN:lsvs',
+				expected: 'shared',
+			},
 		'an input holding an internal address (ExtRef) → device-owned': {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="r"><Header id="H" ${id}="h"/>
