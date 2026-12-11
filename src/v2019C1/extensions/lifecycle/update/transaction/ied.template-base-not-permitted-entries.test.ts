@@ -77,7 +77,7 @@ describe('tx.lifecycle.apply - a fixed data set the project deleted an entry of,
 				sourceXml: isdPositionsRevision2,
 				targetXml: projectNorthBcu1,
 				expectedQueries: [
-					'//default:IED[@name="BCU1"]//default:DataSet[@name="Positions"][count(default:FCDA)=2]/default:FCDA[@lnClass="LPHD"][@doName="Proxy"]',
+					'//default:IED[@name="BCU1"]//default:DataSet[@name="Positions"][count(default:FCDA)=2][default:FCDA[@lnClass="CSWI"][@doName="Pos"]]/default:FCDA[@lnClass="LPHD"][@doName="Proxy"]',
 				],
 			},
 	}

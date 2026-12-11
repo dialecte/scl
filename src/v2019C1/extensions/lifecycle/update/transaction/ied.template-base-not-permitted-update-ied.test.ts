@@ -100,6 +100,10 @@ describe('tx.lifecycle.update.ied - the project edits of the device parts, given
 				sourceXml: icdVersion2Lgos1Beh,
 				targetXml: projectWestDeletedSettingDaiRenamed,
 				resolution: { notPermitted: 'decide' },
+				// version 2's own change is written: the update ran
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="LGOS"]/default:DOI[@name="Beh"]',
+				],
 				unexpectedQueries: ['//default:IED[@name="BAY1_P1"]//default:DAI[@name="setting"]'],
 			},
 		'the setting data attribute of XCBR1 deleted by the project, version 2 leaving it, notPermitted decide → made, stays deleted':
