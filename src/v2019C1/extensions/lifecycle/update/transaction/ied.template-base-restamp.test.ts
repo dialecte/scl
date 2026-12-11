@@ -13,30 +13,42 @@ import type { SclTest } from '@/v2019C1/test'
 const BAY1_P1: Scl.Ref<'IED'> = { tagName: 'IED', id: 'bay1-p1' }
 const XCBR1_OF_BAY1_P1 = '//default:IED[@name="BAY1_P1"]//default:LN[@lnClass="XCBR"][@inst="1"]'
 
+type RestampCase = SclTest.BaseXmlTestCase & {
+	/** The version the IED was placed from, none: no base. */
+	baseXml?: string | undefined
+}
+
 // Given the version the IED was placed from, every pair follows the newer version's uuids, even where the update
 // writes nothing of the pair.
 describe('tx.lifecycle.apply - the lineage of an IED update given its base', () => {
-	const testCases: SclTest.TestCases<SclTest.BaseXmlTestCase> = {
+	const testCases: SclTest.TestCases<RestampCase> = {
 		'version 2 giving XCBR1 a new uuid, nothing else changed → the project XCBR1 names the new uuid':
 			{
 				sourceXml: icdVersion2NewUuid,
 				targetXml: projectWestSetting1,
+				baseXml: baseP1,
 				expectedQueries: [
 					`${XCBR1_OF_BAY1_P1}[@templateUuid="a2000000-0000-4000-8000-000000000007"]`,
 				],
 			},
+		'the same, given no base → the project XCBR1 keeps the uuid it named (no re-stamp without a base)':
+			{
+				sourceXml: icdVersion2NewUuid,
+				targetXml: projectWestSetting1,
+				expectedQueries: [
+					`${XCBR1_OF_BAY1_P1}[@templateUuid="a1000000-0000-4000-8000-000000000007"]`,
+				],
+			},
 	}
 
-	async function act(
-		params: SclTest.ActParams<SclTest.BaseXmlTestCase>,
-	): Promise<SclTest.ActResult> {
+	async function act(params: SclTest.ActParams<RestampCase>): Promise<SclTest.ActResult> {
 		const { project, target, testCase } = params
 		if (!target) throw new Error('target required')
 		const lifecycle = await templateBaseUpdate({
 			project,
 			target,
 			sourceXml: testCase.sourceXml,
-			baseXml: baseP1,
+			baseXml: testCase.baseXml,
 			targetInstance: BAY1_P1,
 		})
 		const report = await reportOrFail(target.query.lifecycle.report(lifecycle))

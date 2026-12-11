@@ -22,7 +22,7 @@ describe('tx.lifecycle.apply - the revision an IED update records', () => {
 				sourceXml: icdVersion2Header2,
 				targetXml: projectWestSetting1,
 				expectedQueries: [
-					`${SOURCE_FILES}[count(default:SclFileReference)=2]/default:SclFileReference[last()][@version="2"]`,
+					`${SOURCE_FILES}[count(default:SclFileReference)=2]/default:SclFileReference[last()][@fileType="ICD"][@fileName="P1.icd"][@version="2"][@revision="A"]`,
 					'//default:IED[@name="BAY1_P1"]//default:DAI[@name="setting"][default:Val="1"]',
 				],
 			},
