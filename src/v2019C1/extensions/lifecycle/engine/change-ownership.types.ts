@@ -51,7 +51,12 @@ export type IedCapabilities = {
 	confDataSet: ReadonlyMap<string, ConfDataSet>
 	/** Per access point name (`''`: the IED's own Services): the supervision LNs the system tool may configure. */
 	supSubscription: ReadonlyMap<string, SupSubscription>
+	/** Per access point name (`''`: the IED's own Services): what `ConfLNs` says the system tool may not rename. */
+	fixedLnNames: ReadonlyMap<string, ReadonlySet<LogicalNodeNaming>>
 }
+
+/** What `ConfLNs` may fix of a logical node: its `prefix` and its `inst` (`fixPrefix`, `fixLnInst`). */
+export type LogicalNodeNaming = 'prefix' | 'inst'
 
 /** `ConfDataSet`: whether the system tool may modify an existing data set (default yes), and up to how many entries. */
 export type ConfDataSet = { modify: boolean; maxAttributes?: number }
@@ -77,11 +82,24 @@ export type OwnershipPolicy = {
 	supervisionValues: ReadonlySet<string>
 	/** Whether the project's supervision stays its own: `Resolution.supervision` `keep-project`, given no version. */
 	keepsSupervision: boolean
+	/**
+	 * The elements of the device file whose presence the system tool may change, by record id: a control block whose
+	 * Services settings are all configurable, a supervision logical node its access point's `SupSubscription` admits.
+	 */
+	sharedElements: ReadonlySet<string>
+	/** Per logical node of the device file (by record id), what its `ConfLNs` fixes of its naming. */
+	fixedLnNames: ReadonlyMap<string, ReadonlySet<LogicalNodeNaming>>
 }
 
 export type ClassifyElementParams = {
 	tagName: string
 	section: 'ied' | 'communication' | 'process'
+	/** The device file's element, its parent and the policy: given, the element is classified by what it holds. */
+	record?: AnyTreeRecord
+	parent?: AnyTreeRecord
+	policy?: OwnershipPolicy
+	/** The values of the device file the project may set (`ValueOwnership.settableValues`). */
+	settableValues?: ReadonlyMap<string, unknown>
 }
 
 export type ClassifyAttributeParams = {
@@ -96,6 +114,8 @@ export type ClassifyTextParams = {
 	/** The record id of the device file's `Val`. */
 	valId: string
 	policy: OwnershipPolicy
+	/** The values of the device file the project may set (`ValueOwnership.settableValues`). */
+	settableValues?: ReadonlyMap<string, unknown>
 }
 
 export type ReadOwnershipPolicyParams = {
@@ -108,4 +128,6 @@ export type ReadOwnershipPolicyParams = {
 export type PolicyParts = {
 	configurable: [string, ReadonlySet<string>][]
 	revisionValues: string[]
+	sharedElements: string[]
+	fixedLnNames: [string, ReadonlySet<LogicalNodeNaming>][]
 }
