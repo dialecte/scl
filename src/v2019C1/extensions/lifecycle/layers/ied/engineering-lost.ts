@@ -17,6 +17,8 @@ import { SOURCE_ATTRIBUTES_BY_TAG } from '@/v2019C1/hooks/shared/input-source.co
 import type {
 	EndingInput,
 	HeldElement,
+	PlacedNode,
+	PlanIndex,
 	ReadEngineeringLostParams,
 	ReportReading,
 } from './engineering-lost.types'
@@ -88,7 +90,7 @@ function readReport(params: { report: DiffReport; tree: DiffNode }): ReportReadi
 	const sideEffects = groups.flatMap((group) =>
 		(group.sideEffects ?? []).filter((sideEffect) => !sideEffect.kept),
 	)
-	const placed = placedNodesOf({ node: tree, parent: undefined })
+	const placed = placedNodesOf(tree)
 	const removed = placed.filter(({ node }) => node.change === 'removed')
 	const holders = new Set<string>(['ExtRef', ...ANCESTORS.ExtRef, ...CONTROL_BLOCK_TAGS])
 	return {
@@ -128,16 +130,19 @@ function readReport(params: { report: DiffReport; tree: DiffNode }): ReportReadi
 }
 
 /** The nodes of a report's tree naming a project element, in document order, each with the node holding it. */
-function placedNodesOf(params: {
-	node: DiffNode
-	parent: DiffNode | undefined
-}): { node: DiffNode; parent: DiffNode | undefined; id: string }[] {
-	const { node, parent } = params
-	const id = node.instanceRef?.id
-	return [
-		...(id ? [{ node, parent, id }] : []),
-		...node.children.flatMap((child) => placedNodesOf({ node: child, parent: node })),
+function placedNodesOf(tree: DiffNode): PlacedNode[] {
+	const placed: PlacedNode[] = []
+	const pending: { node: DiffNode; parent: DiffNode | undefined }[] = [
+		{ node: tree, parent: undefined },
 	]
+	// depth first, children in order: each node is read once, nothing copied per level
+	for (let next = pending.pop(); next; next = pending.pop()) {
+		const { node, parent } = next
+		const id = node.instanceRef?.id
+		if (id) placed.push({ node, parent, id })
+		for (const child of node.children.toReversed()) pending.push({ node: child, parent: node })
+	}
+	return placed
 }
 
 /** Whether the apply writes the node's own content: an attribute, its text, a type it names, its content or order. */
@@ -222,6 +227,8 @@ async function readEndingInputs(params: {
 }): Promise<LostEngineering[]> {
 	const { context, reading, impacted, report } = params
 	const section = await context.iedSection()
+	// what the update removes: an element a side effect deletes (an own input or control block) is not looked at, as
+	// such a deletion is the clearing of an input the update does not drop (a known limit)
 	function removedHere(node: IedNode): boolean {
 		return [node.record, ...node.ancestry].some((record) => reading.removed.has(record.id))
 	}
@@ -231,16 +238,17 @@ async function readEndingInputs(params: {
 		if (!removedHere(node) || !isBound(node.record)) return []
 		// the nearest removed element: the input itself, else the element holding it the update removes
 		const groupId = [node.record, ...node.ancestry.toReversed()]
-			.map((record) =>
-				reading.removed.has(record.id) ? reading.groupOf.get(record.id) : undefined,
-			)
+			.map(function removingGroupOf(record) {
+				return reading.removed.has(record.id) ? reading.groupOf.get(record.id) : undefined
+			})
 			.find((found) => found !== undefined)
 		return [{ node, listed: { kind: 'input-dropped', groupIds: groupId ? [groupId] : [] } }]
 	})
 	const blocks = [...section.controlBlocks.values()].filter(removedHere)
 	if (inputs.length === 0 && blocks.length === 0) return []
 	const ending = [...inputs.map((input) => input.node), ...blocks]
-	const plan = await planSubscriptionBookkeeping({ context, ending })
+	const planned = await planSubscriptionBookkeeping({ context, ending })
+	const plan = indexPlan({ plan: planned, section })
 	const byControlBlock = await context.extRefsByControlBlock()
 	const supervisionIndex = await context.supervisionIndex()
 	const blockOf = new Map(
@@ -267,13 +275,26 @@ async function readEndingInputs(params: {
 			(groupId, other) => (groupOrder.get(groupId) ?? 0) - (groupOrder.get(other) ?? 0),
 		)
 		const bookkeeping = controlBlock
-			? bookkeepingOf({ controlBlock, input: input.node, plan, supervisionIndex, section, reading })
+			? bookkeepingOf({ controlBlock, input: input.node, plan, supervisionIndex, reading })
 			: { registrations: [], supervisions: [] }
 		const extRef: Scl.Ref<'ExtRef'> = { tagName: 'ExtRef', id: input.node.record.id }
 		return input.listed.kind === 'input-dropped'
 			? { kind: 'input-dropped', input: extRef, groupIds, ...bookkeeping }
 			: { ...input.listed, input: extRef, groupIds, ...bookkeeping }
 	})
+}
+
+/** The plan, by element id: each planned registration's effect, each kept one's reason, the values cleared. */
+function indexPlan(params: { plan: SubscriptionBookkeeping; section: IedSection }): PlanIndex {
+	const { plan, section } = params
+	return {
+		effects: new Map(
+			plan.registrations.map((operation) => [operation.element.id, operation.effect]),
+		),
+		kept: new Map(plan.kept.map((left) => [left.element.id, left.why])),
+		values: new Set(plan.supervisions.map(({ val }) => val.id)),
+		logicalNodes: new Map(section.logicalNodes.map((node) => [node.record.id, node])),
+	}
 }
 
 /** Whether an input names a source: one of its source attributes holds a value. */
@@ -291,12 +312,11 @@ function isBound(record: AnyRawRecord): boolean {
 function bookkeepingOf(params: {
 	controlBlock: ControlBlockNode
 	input: IedNode<'ExtRef'>
-	plan: SubscriptionBookkeeping
+	plan: PlanIndex
 	supervisionIndex: SupervisionIndex
-	section: IedSection
 	reading: ReportReading
 }): { registrations: RegistrationEnd[]; supervisions: SupervisionEnd[] } {
-	const { controlBlock, input, plan, supervisionIndex, section, reading } = params
+	const { controlBlock, input, plan, supervisionIndex, reading } = params
 	const subscriber = ownIedName({ ancestry: input.ancestry })
 	const publisher = ownIedName({ ancestry: controlBlock.ancestry }) ?? ''
 	const registrations = controlBlock.registrations.flatMap(
@@ -311,20 +331,15 @@ function bookkeepingOf(params: {
 				registration.record.tagName === CLIENT_LN_TAG
 					? { tagName: 'ClientLN', id: registration.record.id }
 					: { tagName: 'IEDName', id: registration.record.id }
-			const planned = plan.registrations.find((operation) => operation.element.id === element.id)
-			if (planned) return [{ element, ied: publisher, effect: planned.effect }]
-			const kept = plan.kept.find((left) => left.element.id === element.id)
-			return kept ? [{ element, ied: publisher, leftAsIs: kept.why }] : []
+			const effect = plan.effects.get(element.id)
+			if (effect) return [{ element, ied: publisher, effect }]
+			const why = plan.kept.get(element.id)
+			return why ? [{ element, ied: publisher, leftAsIs: why }] : []
 		},
 	)
 	const supervision = supervisionIndex.supervisionOf({ controlBlock, subscriber: input.ied })
-	const planned =
-		supervision && plan.supervisions.some(({ val }) => val.id === supervision.val.id)
-			? supervision
-			: undefined
-	const logicalNode = planned
-		? section.logicalNodes.find((node) => node.record.id === planned.ln.id)
-		: undefined
+	const planned = supervision && plan.values.has(supervision.val.id) ? supervision : undefined
+	const logicalNode = planned ? plan.logicalNodes.get(planned.ln.id) : undefined
 	const held: HeldElement | undefined = planned
 		? {
 				id: planned.val.id,
@@ -384,21 +399,23 @@ async function readSupervised(params: {
 			const held = below[position]
 			const doiIds = new Set(
 				(held?.DOI ?? [])
-					.filter(
-						(doi) =>
+					.filter(function isSupervising(doi) {
+						return (
 							doi.parent?.id === logicalNode.id &&
-							dataObjects.has(readAttribute({ record: doi, name: 'name', defaults: 'none' })),
-					)
+							dataObjects.has(readAttribute({ record: doi, name: 'name', defaults: 'none' }))
+						)
+					})
 					.map((doi) => doi.id),
 			)
 			const daiIds = new Set(
 				(held?.DAI ?? [])
-					.filter(
-						(dai) =>
+					.filter(function isReference(dai) {
+						return (
 							doiIds.has(dai.parent?.id ?? '') &&
 							readAttribute({ record: dai, name: 'name', defaults: 'none' }) ===
-								SUPERVISION_REFERENCE_ATTRIBUTE,
-					)
+								SUPERVISION_REFERENCE_ATTRIBUTE
+						)
+					})
 					.map((dai) => dai.id),
 			)
 			const value = (held?.Val ?? []).find((val) => daiIds.has(val.parent?.id ?? '') && val.value)

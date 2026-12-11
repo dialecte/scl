@@ -5,6 +5,7 @@ import version1 from '../../update/transaction/fixtures/icd-p4-version-1-holding
 import droppingGcb1 from '../../update/transaction/fixtures/icd-p4-version-2-dropping-gcb1.xml?raw'
 import droppingTrip1AndTrip2 from '../../update/transaction/fixtures/icd-p4-version-2-dropping-the-trip1-and-trip2-inputs.xml?raw'
 import droppingTrip1Lgos1BehValue from '../../update/transaction/fixtures/icd-p4-version-2-dropping-the-trip1-input-lgos1-gaining-a-beh-value.xml?raw'
+import droppingTrip1Lgos1SourceAddress from '../../update/transaction/fixtures/icd-p4-version-2-dropping-the-trip1-input-lgos1-giving-its-supervision-source-an-address.xml?raw'
 import droppingTrip1Lgos1OwnSource from '../../update/transaction/fixtures/icd-p4-version-2-dropping-the-trip1-input-lgos1-setting-its-own-source.xml?raw'
 import droppingTrip1Lgos1ReadOnlySource from '../../update/transaction/fixtures/icd-p4-version-2-dropping-the-trip1-input-lgos1-writing-a-read-only-source.xml?raw'
 import droppingTrip1 from '../../update/transaction/fixtures/icd-p4-version-2-dropping-the-trip1-input.xml?raw'
@@ -154,6 +155,14 @@ describe('query.lifecycle.report - the bound inputs an IED update drops', () => 
 			{
 				// the Beh value is an element of its own the apply adds: the setSrcRef value is not written
 				sourceXml: droppingTrip1Lgos1BehValue,
+				targetXml: projectNorth,
+				ied: Q1_P4,
+				expected: { specifications: [], lost: [TRIP1_DROPPED] },
+			},
+		'Trip1 dropped while the newer file gives the setSrcRef of LGOS1 a short address and no value → the registration and the LGOS1 supervision value listed, that value not written':
+			{
+				// the apply writes the setSrcRef holding the value (its sAddr), not the value itself
+				sourceXml: droppingTrip1Lgos1SourceAddress,
 				targetXml: projectNorth,
 				ied: Q1_P4,
 				expected: { specifications: [], lost: [TRIP1_DROPPED] },

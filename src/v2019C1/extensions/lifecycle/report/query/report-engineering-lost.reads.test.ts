@@ -65,11 +65,11 @@ describe('query.lifecycle.report - the reads the listing of what an IED update l
 			expected: { own: 103, document: 173 },
 		},
 		'the project s own LGOS2 refused, nothing ending → the counts on main plus 3, own and in all': {
-			// 81 and 207 on main: the IED section for the removed logical node, then its supervision value
+			// 84 and 216 on main: the IED section for the removed logical node, then its supervision value
 			sourceXml: lgos1BehValueAllowing1LgosTypeWithGoCBRef,
 			targetXml: projectWestLgos2SupervisingGcb1,
 			ied: BAY1_P1,
-			expected: { own: 84, document: 210 },
+			expected: { own: 87, document: 219 },
 		},
 	}
 

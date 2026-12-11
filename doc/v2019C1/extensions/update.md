@@ -914,8 +914,9 @@ update would leave it (a retyped logical node read in the newer file's types, a 
 a mismatch present before is the project's, not listed. A record below one failing before is not looked at before,
 so when the update gives the data above it, a mismatch below is listed though the project lacked it too: the conflict
 is real once the update is applied. Each mismatch brings the group of the logical node it reads:
-the bound one for a class or a type, the one the data resolves to for data. A report retyping or reclassing no logical
-node reads nothing more; otherwise a fixed number of reads, whatever the number of `LNode`s. A group skipped leaves its
+the bound one for a class or a type, the one the data resolves to for data. For a report retyping or reclassing no logical
+node the specification check reads nothing more; otherwise it makes a fixed number of reads, whatever the number of
+`LNode`s (what the update loses has its own reads, below). A group skipped leaves its
 logical node as it is, so the conflict it brings does not come. An `LNode` the update newly binds (it names a logical
 node the project lacks and the update adds) is not in the report, as only logical nodes the project holds are compared;
 once the update is applied, the query lists it if its implementation falls short.
@@ -992,7 +993,8 @@ commit's own planner is run once over every input and control block the update e
 it plans is listed with the inputs of its control block and subscriber IED (`ied` names the IED holding the block).
 Two inputs of one subscriber on one block carry the same registrations and values, and each names the groups of both:
 the bookkeeping comes only once both go. The groups are merged per control block and subscriber IED even when the plan
-lists nothing for that pair, so an entry may name groups that each hold on their own. A registration the commit keeps is listed with `leftAsIs`, the reason
+lists nothing for that pair: `groupIds` is a sufficient condition (once every group listed is accepted the entry
+holds), not a minimal one, so an entry may name groups that each hold it on their own. A registration the commit keeps is listed with `leftAsIs`, the reason
 the commit gives (`'eng-right-fix'`: the publisher holds the `fix` engineering right; `'buffered-preconfigured'`,
 `'indexed-position'`: a client whose position counts); `leftAsIs` is the listing's word for what the commit keeps. A
 control block the update removes takes its registrations with it: none is listed for it.
@@ -1022,8 +1024,8 @@ Known limits:
 - The update's own writes the listing leaves alone are the report's groups and their side effects; the reference
   values the commit rewrites when an access point, a logical device or an IED is renamed are not among them. Since that
   rule reads every group, declining a group may change what is listed under another.
-- An input of the updated IED that the update clears rather than drops (one subscribed to its own data or block that
-  the update removes) is not listed with its bookkeeping.
+- An input or a control block of the updated IED that the update clears, or deletes as a side effect, rather than
+  drops (an input subscribed to its own data or block that the update removes) is not listed with its bookkeeping.
 
 Types `ImplementationConflicts`, `SpecificationConflict`, `SpecificationMismatch`, `LostEngineering`,
 `RegistrationEnd`, `SupervisionEnd`, `SupervisionRefusal`, `ImplementationConflictsParams` and `ProjectImplementationConflicts` are exported.

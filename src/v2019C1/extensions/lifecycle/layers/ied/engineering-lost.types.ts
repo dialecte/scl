@@ -1,6 +1,14 @@
 import type { DataflowContext } from '@/v2019C1/extensions/dataflow/query/dataflow-context.types'
 import type { IedNode } from '@/v2019C1/extensions/dataflow/query/ied-section.types'
-import type { DiffReport, OtherIedImpact } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type {
+	KeptRegistrationReason,
+	RegistrationOperation,
+} from '@/v2019C1/extensions/dataflow/query/plan-subscription-bookkeeping.types'
+import type {
+	DiffNode,
+	DiffReport,
+	OtherIedImpact,
+} from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { LostEngineering } from '@/v2019C1/extensions/lifecycle/layers/ied/implementation-conflicts.types'
 
 export type ReadEngineeringLostParams = {
@@ -45,3 +53,17 @@ export type EndingInput = {
 
 /** An element the bookkeeping would write, and the ids of the elements holding it. */
 export type HeldElement = { id: string; holderIds: readonly string[] }
+
+/** The commit's plan by element id, and the logical nodes of the IED section by id. */
+export type PlanIndex = {
+	/** The effect of each registration the plan deletes or clears. */
+	effects: ReadonlyMap<string, RegistrationOperation['effect']>
+	/** The reason of each registration the plan leaves as it is. */
+	kept: ReadonlyMap<string, KeptRegistrationReason>
+	/** The supervision values the plan clears. */
+	values: ReadonlySet<string>
+	logicalNodes: ReadonlyMap<string, IedNode<'LN' | 'LN0'>>
+}
+
+/** A node of a report's tree naming a project element, its id, and the node holding it. */
+export type PlacedNode = { node: DiffNode; parent: DiffNode | undefined; id: string }

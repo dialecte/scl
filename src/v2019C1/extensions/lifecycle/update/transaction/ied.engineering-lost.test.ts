@@ -1,10 +1,12 @@
 import droppingGcb1 from './fixtures/icd-p4-version-2-dropping-gcb1.xml?raw'
 import droppingTrip1AndTrip2 from './fixtures/icd-p4-version-2-dropping-the-trip1-and-trip2-inputs.xml?raw'
 import droppingTrip1Lgos1BehValue from './fixtures/icd-p4-version-2-dropping-the-trip1-input-lgos1-gaining-a-beh-value.xml?raw'
+import droppingTrip1Lgos1SourceAddress from './fixtures/icd-p4-version-2-dropping-the-trip1-input-lgos1-giving-its-supervision-source-an-address.xml?raw'
 import droppingTrip1Lgos1OwnSource from './fixtures/icd-p4-version-2-dropping-the-trip1-input-lgos1-setting-its-own-source.xml?raw'
 import droppingTrip1Lgos1ReadOnlySource from './fixtures/icd-p4-version-2-dropping-the-trip1-input-lgos1-writing-a-read-only-source.xml?raw'
 import droppingTrip1 from './fixtures/icd-p4-version-2-dropping-the-trip1-input.xml?raw'
 import ds1DroppingPosEntryFixed from './fixtures/icd-p4-version-2-ds1-dropping-the-xcbr1-pos-entry-data-set-fixed.xml?raw'
+import projectNorthSub2Fixed from './fixtures/project-north-with-q1-p4-subscribing-to-sub2-gcb1-and-sub1-subscribing-to-it-sub2-fixed.xml?raw'
 import projectNorthTwoInputs from './fixtures/project-north-with-q1-p4-subscribing-to-sub2-gcb1-and-sub1-subscribing-to-it-two-inputs-on-sub2-gcb1.xml?raw'
 import projectNorth from './fixtures/project-north-with-q1-p4-subscribing-to-sub2-gcb1-and-sub1-subscribing-to-it.xml?raw'
 import { reportOrFail, templateBaseUpdate } from './ied-template-base-test-steps'
@@ -124,6 +126,34 @@ describe('tx.lifecycle.apply - the bookkeeping an IED update s report lists, eve
 				},
 				expectedQueries: [
 					'//default:IED[@name="Q1_P4"]//default:LN[@lnClass="LGOS"]/default:DOI[@name="Beh"]/default:DAI[@name="stVal"]/default:Val[text()="1"]',
+				],
+			},
+		'Trip1 dropped while the newer file gives the setSrcRef of LGOS1 a short address and no value → the LGOS1 value listed and gone, the address written':
+			{
+				// the newer file drops Trip1 and gives the setSrcRef of LGOS1 an sAddr, no value
+				sourceXml: droppingTrip1Lgos1SourceAddress,
+				targetXml: projectNorth,
+				expected: {
+					inputs: ['trip1'],
+					listed: ['q1-p4-in-sub2-gcb1', 'q1-p4-lgos1-val'],
+					gone: ['q1-p4-in-sub2-gcb1', 'q1-p4-lgos1-val'],
+				},
+				expectedQueries: [
+					'//default:IED[@name="Q1_P4"]//default:LN[@lnClass="LGOS"]/default:DOI[@name="GoCBRef"]/default:DAI[@name="setSrcRef"][@sAddr="GOOSE.SRC"]',
+				],
+			},
+		'SUB2 holding the fix engineering right → the registration left as it is and staying, the LGOS1 value listed and gone':
+			{
+				// the newer file's Inputs hold Trip2 and Spare1, no longer Trip1
+				sourceXml: droppingTrip1,
+				targetXml: projectNorthSub2Fixed,
+				expected: {
+					inputs: ['trip1'],
+					listed: ['q1-p4-lgos1-val'],
+					gone: ['q1-p4-lgos1-val'],
+				},
+				expectedQueries: [
+					'//default:IED[@name="SUB2"]//default:GSEControl[@name="GCB1"]/default:IEDName[text()="Q1_P4"]',
 				],
 			},
 		'a fixed data set losing the XCBR1 Pos entry SUB1 subscribes to → the registration of SUB1 in GCB1 and SUB1 s value listed, and both gone':
