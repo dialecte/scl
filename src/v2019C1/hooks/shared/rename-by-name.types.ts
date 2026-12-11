@@ -198,7 +198,18 @@ export type PreviewReads = {
 	}) => Promise<AnyRawRecord[]>
 	/** A record of the staged state, or the log's last state of one the transaction deleted. */
 	record: (params: { ref: AnyRawRecord['parent'] }) => Promise<AnyRawRecord | undefined>
-	/** The IED a record sits in, climbed through the log first, then up the staged state. */
+	/** The records of the refs, in their order: one read for those not read yet. */
+	records: (params: {
+		refs: readonly AnyRawRecord['parent'][]
+	}) => Promise<(AnyRawRecord | undefined)[]>
+	/**
+	 * The ancestors of each record by its id, bottom-up to its IED: through the log first while it holds the parent, then
+	 * one read up the staged state for every record not climbed yet.
+	 */
+	ancestorsOf: (params: {
+		records: readonly AnyRawRecord[]
+	}) => Promise<ReadonlyMap<string, readonly AnyRawRecord[]>>
+	/** The IED a record sits in (itself for an IED), from its ancestors. */
 	iedOf: (params: { record: AnyRawRecord }) => Promise<AnyRawRecord | undefined>
 	/** A record's state just after the operation at `at` (`-1`: before the transaction); none when it did not exist then. */
 	stateAt: (params: { at: number; record: AnyRawRecord }) => AnyRawRecord | undefined
@@ -208,6 +219,9 @@ export type PreviewReads = {
 
 /** An attribute a referrer names its target by (`null`: its text), with the tags whose rename it follows. */
 export type NamingAttribute = { attribute: string | null; tags: readonly string[] }
+
+/** The references the renames left: of the renamed records whose gate is open, and of every renamed record read. */
+export type RenamesLeft = { open: RenameLeftReference[]; every: RenameLeftReference[] }
 
 /** A reference the preview lists, with the record it is: the commit's preview splits them into kept and not followed. */
 export type RenameLeftReference = {

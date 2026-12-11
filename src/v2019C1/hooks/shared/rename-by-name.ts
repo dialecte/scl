@@ -18,7 +18,7 @@ import { tupleWriteOperation } from './tuple-names-operation'
 
 import { toRawRecord } from '@dialecte/core/helpers'
 
-import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
+import { IED_TAG, LOGICAL_DEVICE_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { RELATIVE_IED_NAME } from '@/v2019C1/constants/naming'
 import { classifyIed, iedKindOf } from '@/v2019C1/extensions/lifecycle/ied/classify-ieds'
 import { REAL_DEVICE_FILE_EXTENSION } from '@/v2019C1/extensions/lifecycle/ied/classify-ieds.constants'
@@ -43,6 +43,7 @@ import type {
 	RenamedChain,
 	RenamedInTransaction,
 	RenameLeftReference,
+	RenamesLeft,
 	RenameVerdict,
 	ReferrerRecords,
 } from './rename-by-name.types'
@@ -597,32 +598,35 @@ function tagsOfKind(params: { kind: NamingKind }): Set<string> {
  * transaction created or the caller wrote, a rename leaving or taking the name it then carried. A followed reference
  * whose element the transaction then deleted, carrying that element's last name, is quiet while nothing else holds it.
  *
- * `gated`: a renamed record is read only when another element of its scope held one of its names (before, during or
- * at the end), another IED held its IED's name, the log created or the caller wrote a reference carrying one of its
- * names, or the record was deleted; otherwise every reference that named it was followed and names it still, and the
- * read costs the lookups of those holders alone. Ungated (the kept list of a guarded IED, where the guard held the
- * follow back), every renamed record is read. Records in the order of their first rename, then the referrers in
- * registry order, then the order of the lookup; each reference once per attribute. `reads`: the preview's reads of the
- * log ({@link createRenamePreviewReads}), made for one preview and shared by its passes.
+ * The gate of each renamed record is read once: it is open when another element of its scope held one of its names
+ * (before, during or at the end), another IED held its IED's name, the log created or the caller wrote a reference
+ * carrying one of its names, or the record was deleted; closed, every reference that named it was followed and names
+ * it still, and the gate costs the lookups of those holders alone. `open`: the references of the records whose gate is
+ * open. `every`: with `gated`, the same (a record whose gate is closed is not read); ungated (the kept list of a guarded
+ * IED, where the guard held the follow back), the references of every renamed record, each read once for both lists.
+ * Records in the order of their first rename, then the referrers in registry order, then the order of the lookup; each
+ * reference once per attribute in each list. `reads`: the preview's reads of the log ({@link createRenamePreviewReads}),
+ * made for one preview.
  */
 export async function readRenamesLeft(
 	query: Core.Query<Config>,
 	params: { reads: PreviewReads; gated: boolean },
-): Promise<RenameLeftReference[]> {
+): Promise<RenamesLeft> {
 	const { reads, gated } = params
 	const renamed = renamedInTransaction({ operations: reads.operations })
-	if (renamed.length === 0) return []
-	const listed = new Map<string, RenameLeftReference>()
+	const open = new Map<string, RenameLeftReference>()
+	const every = new Map<string, RenameLeftReference>()
 	for (const subject of renamed) {
-		const open = !gated || (await isGateOpen({ reads, subject }))
-		if (!open) continue
+		const isOpen = await isGateOpen({ reads, subject })
+		if (!isOpen && gated) continue
 		const left = await readLeftBy(query, { reads, subject })
 		for (const entry of left) {
 			const key = `${entry.record.id} ${entry.reference.attribute}`
-			if (!listed.has(key)) listed.set(key, entry)
+			if (!every.has(key)) every.set(key, entry)
+			if (isOpen && !open.has(key)) open.set(key, entry)
 		}
 	}
-	return [...listed.values()]
+	return { open: [...open.values()], every: [...every.values()] }
 }
 
 /** Each record an update of the log renamed, with its renames, its names and its deletion, in the order of its first rename. */
@@ -658,9 +662,10 @@ function renamedInTransaction(params: {
 
 /**
  * The reads of the preview over the staged state, kept for every renamed record: the holders of a value (one lookup for
- * the values not read yet), a record (the log's last state for one the transaction deleted), the IED a record sits in
- * (through the log's records first, then one ancestors read), a record's state at a point of the log and the log's
- * records of a tag (each indexed once). Made for one preview of one staged state: a later write of the transaction asks
+ * the values not read yet), records (one read for those not read yet; the log's last state for one the transaction
+ * deleted), the ancestors of records up to their IED (through the log's records first, then one ancestors read for
+ * those not climbed yet) and the IED a record sits in, a record's state at a point of the log and the log's records of
+ * a tag (each indexed once). Made for one preview of one staged state: a later write of the transaction asks
  * for new reads.
  */
 export function createRenamePreviewReads(
@@ -673,72 +678,147 @@ export function createRenamePreviewReads(
 	for (const record of logged.values()) {
 		loggedByTag.set(record.tagName, [...(loggedByTag.get(record.tagName) ?? []), record])
 	}
-	const stateAt = createStateTimeline({ operations })
 	function loggedOf(read: { tagName: string }): readonly AnyRawRecord[] {
 		return loggedByTag.get(read.tagName) ?? []
 	}
+	return {
+		operations,
+		logged,
+		byValue: createByValueReads(query),
+		...createRecordReads(query, { logged }),
+		...createAncestorReads(query, { logged }),
+		stateAt: createStateTimeline({ operations }),
+		loggedOf,
+	}
+}
+
+/** The holders of values in the staged state, kept per tag, attribute and value: one lookup for those not read yet. */
+function createByValueReads(query: Core.Query<Config>): PreviewReads['byValue'] {
 	const holders = new Map<string, Promise<AnyRawRecord[]>>()
-	const records = new Map<string, Promise<AnyRawRecord | undefined>>()
-	const ieds = new Map<string, Promise<AnyRawRecord | undefined>>()
-	async function byValue(read: {
-		tagName: Scl.ElementsOf
-		attribute: string
-		values: readonly string[]
-	}): Promise<AnyRawRecord[]> {
+	return async function byValue(read) {
 		const { tagName, attribute, values } = read
-		function keyOf(value: string): string {
-			return `${tagName} ${attribute} ${value}`
+		function keyOf(params: { value: string }): string {
+			return `${tagName} ${attribute} ${params.value}`
 		}
-		const missing = [...new Set(values)].filter((value) => !holders.has(keyOf(value)))
+		const missing = [...new Set(values)].filter((value) => !holders.has(keyOf({ value })))
 		if (missing.length > 0) {
 			const found = readByValue(query, { tagName, attribute, values: missing })
 			for (const value of missing) {
 				holders.set(
-					keyOf(value),
+					keyOf({ value }),
 					found.then((all) =>
 						all.filter((record) => attributeValueOf({ record, attribute }) === value),
 					),
 				)
 			}
 		}
-		const lists = await Promise.all(values.map((value) => holders.get(keyOf(value)) ?? []))
+		const lists = await Promise.all(values.map((value) => holders.get(keyOf({ value })) ?? []))
 		return [...new Map(lists.flat().map((record) => [record.id, record])).values()]
 	}
-	function record(read: { ref: AnyRawRecord['parent'] }): Promise<AnyRawRecord | undefined> {
-		const { ref } = read
-		if (!ref) return Promise.resolve(undefined)
-		const known = records.get(ref.id)
-		if (known) return known
-		const reading = query.any
-			.getRecord(ref)
-			.then((found): AnyRawRecord | undefined => found ?? logged.get(ref.id))
-		records.set(ref.id, reading)
-		return reading
-	}
-	function iedOf(read: { record: AnyRawRecord }): Promise<AnyRawRecord | undefined> {
-		const { record: start } = read
-		const known = ieds.get(start.id)
-		if (known) return known
-		const reading = climbToIed(query, { start, logged })
-		ieds.set(start.id, reading)
-		return reading
-	}
-	return { operations, logged, byValue, record, iedOf, stateAt, loggedOf }
 }
 
-/** The IED a record sits in: up through the log's records while it holds the parent, then up the staged state. */
-async function climbToIed(
+/** Records of the staged state, kept by id: one read for those not read yet, the log's last state for a deleted one. */
+function createRecordReads(
 	query: Core.Query<Config>,
-	params: { start: AnyRawRecord; logged: ReadonlyMap<string, AnyRawRecord> },
-): Promise<AnyRawRecord | undefined> {
-	const { start, logged } = params
-	let top = start
-	while (top.tagName !== IED_TAG && top.parent && logged.has(top.parent.id)) {
-		top = logged.get(top.parent.id) ?? top
+	params: { logged: ReadonlyMap<string, AnyRawRecord> },
+): Pick<PreviewReads, 'record' | 'records'> {
+	const { logged } = params
+	const known = new Map<string, Promise<AnyRawRecord | undefined>>()
+	function records(read: {
+		refs: readonly AnyRawRecord['parent'][]
+	}): Promise<(AnyRawRecord | undefined)[]> {
+		const missing = [
+			...new Map(
+				read.refs.flatMap((ref) => (ref && !known.has(ref.id) ? [[ref.id, ref] as const] : [])),
+			).values(),
+		]
+		if (missing.length > 0) {
+			const reading = query.any.getRecords(missing)
+			missing.forEach(function keep(ref, index) {
+				known.set(
+					ref.id,
+					reading.then((found): AnyRawRecord | undefined => found[index] ?? logged.get(ref.id)),
+				)
+			})
+		}
+		return Promise.all(
+			read.refs.map((ref) => (ref && known.get(ref.id)) || Promise.resolve(undefined)),
+		)
 	}
-	if (top.tagName === IED_TAG) return top
-	const [ancestors] = await query.any.findAncestorsOfEach([top])
-	return (ancestors ?? []).find((ancestor) => ancestor.tagName === IED_TAG)
+	async function record(read: { ref: AnyRawRecord['parent'] }): Promise<AnyRawRecord | undefined> {
+		const [found] = await records({ refs: [read.ref] })
+		return found
+	}
+	return { record, records }
+}
+
+/**
+ * The ancestors of records up to their IED, kept by id, from where each sits now: through the log's records while it
+ * holds the parent, then one read up the staged state for every record not climbed yet; and the IED a record sits in.
+ */
+function createAncestorReads(
+	query: Core.Query<Config>,
+	params: { logged: ReadonlyMap<string, AnyRawRecord> },
+): Pick<PreviewReads, 'ancestorsOf' | 'iedOf'> {
+	const { logged } = params
+	const known = new Map<string, Promise<readonly AnyRawRecord[]>>()
+	async function ancestorsOf(read: {
+		records: readonly AnyRawRecord[]
+	}): Promise<ReadonlyMap<string, readonly AnyRawRecord[]>> {
+		const missing = [
+			...new Map(
+				read.records.flatMap((start) => (known.has(start.id) ? [] : [[start.id, start] as const])),
+			).values(),
+		]
+		const climbs = missing.map((start) =>
+			climbLogged({ start: logged.get(start.id) ?? start, logged }),
+		)
+		const stored = climbs.filter((climb) => climb.top.tagName !== IED_TAG)
+		const reading =
+			stored.length > 0
+				? query.any.findAncestorsOfEach(stored.map((climb) => climb.top))
+				: Promise.resolve([])
+		climbs.forEach(function keep(climb, index) {
+			const at = stored.indexOf(climb)
+			const start = missing[index]
+			if (!start) return
+			known.set(
+				start.id,
+				reading.then((found) => [...climb.above, ...(at < 0 ? [] : (found[at] ?? []))]),
+			)
+		})
+		const entries = await Promise.all(
+			read.records.map(async (start) => [start.id, (await known.get(start.id)) ?? []] as const),
+		)
+		return new Map(entries)
+	}
+	async function iedOf(read: { record: AnyRawRecord }): Promise<AnyRawRecord | undefined> {
+		const { record: start } = read
+		if (start.tagName === IED_TAG) return start
+		const ancestors = await ancestorsOf({ records: [start] })
+		return ancestors.get(start.id)?.find((ancestor) => ancestor.tagName === IED_TAG)
+	}
+	return { ancestorsOf, iedOf }
+}
+
+/**
+ * The log's records above a record, up to its IED, while the log holds the parent, and the highest record reached: the
+ * staged state is read from there.
+ */
+function climbLogged(params: { start: AnyRawRecord; logged: ReadonlyMap<string, AnyRawRecord> }): {
+	above: AnyRawRecord[]
+	top: AnyRawRecord
+} {
+	const { start, logged } = params
+	const above: AnyRawRecord[] = []
+	let top = start
+	while (top.tagName !== IED_TAG && top.parent) {
+		const parent = logged.get(top.parent.id)
+		if (!parent) break
+		above.push(parent)
+		top = parent
+	}
+	return { above, top }
 }
 
 /**
@@ -772,8 +852,9 @@ async function isGateOpen(params: {
 }
 
 /**
- * The records of the parts of a renamed record's chain above it: its IED (all but the IED kind), and the logical
- * device whose LN0 holds a control block (the control block kind).
+ * The records of the parts of a renamed record's chain above it, from one read of its ancestors: its IED (all but the
+ * IED kind), and the logical device whose LN0 holds a control block (the control block kind: another device of the IED
+ * once holding its inst makes the block's device address read another device).
  */
 async function partsAbove(params: {
 	reads: PreviewReads
@@ -782,13 +863,10 @@ async function partsAbove(params: {
 	const { reads, subject } = params
 	const { naming, record } = subject
 	if (naming.kind.kind === 'ied') return []
-	const ied = await reads.iedOf({ record })
-	if (naming.kind.part !== 'controlBlock') {
-		return ied ? [ied] : []
-	}
-	const holderOfBlocks = await reads.record({ ref: record.parent })
-	const device = holderOfBlocks && (await reads.record({ ref: holderOfBlocks.parent }))
-	return [...(ied ? [ied] : []), ...(device ? [device] : [])]
+	const ancestries = await reads.ancestorsOf({ records: [record] })
+	const ancestors = ancestries.get(record.id) ?? []
+	const tags = naming.kind.part === 'controlBlock' ? [IED_TAG, LOGICAL_DEVICE_TAG] : [IED_TAG]
+	return tags.flatMap((tagName) => ancestors.find((ancestor) => ancestor.tagName === tagName) ?? [])
 }
 
 /** Every name a record of a renamed tag held over the log and holds now. */
@@ -836,21 +914,34 @@ async function isHeldByAnother(params: {
 	const logged = holdersInTransaction({ operations: reads.operations, tagName, attribute, names })
 	const others = [...now, ...logged].filter((other) => other.id !== record.id)
 	if (others.length === 0) return false
-	const scope = await scopeKeyOf({ reads, record })
-	const keys = await Promise.all(others.map((other) => scopeKeyOf({ reads, record: other })))
+	const [scope, ...keys] = await scopeKeysOf({ reads, records: [record, ...others] })
 	return keys.some((key) => key === scope)
 }
 
 /**
- * What a record's scope is told by: the document for an IED, the IED for an access point (its parent) and a logical
- * device (climbed), the LN0 for a control block (its parent).
+ * What each record's scope is told by, in their order: the document for an IED, the IED for an access point (its parent)
+ * and a logical device (climbed, every device in one read of ancestors), the LN0 for a control block (its parent).
  */
-async function scopeKeyOf(params: { reads: PreviewReads; record: AnyRawRecord }): Promise<string> {
-	const { reads, record } = params
-	const naming = RENAMED_TAGS.get(record.tagName)
-	if (!naming || naming.scope.selector.length === 0 || naming.kind.kind === 'ied') return ''
-	if (naming.scope.selector.length === 1) return record.parent?.id ?? ''
-	return (await reads.iedOf({ record }))?.id ?? ''
+async function scopeKeysOf(params: {
+	reads: PreviewReads
+	records: readonly AnyRawRecord[]
+}): Promise<string[]> {
+	const { reads, records } = params
+	function scopeOf(record: AnyRawRecord): 'document' | 'parent' | 'ied' {
+		const naming = RENAMED_TAGS.get(record.tagName)
+		if (!naming || naming.scope.selector.length === 0 || naming.kind.kind === 'ied')
+			return 'document'
+		return naming.scope.selector.length === 1 ? 'parent' : 'ied'
+	}
+	const climbed = records.filter((record) => scopeOf(record) === 'ied')
+	const ancestries = await reads.ancestorsOf({ records: climbed })
+	return records.map(function keyOf(record) {
+		const scope = scopeOf(record)
+		if (scope === 'document') return ''
+		if (scope === 'parent') return record.parent?.id ?? ''
+		const ancestors = ancestries.get(record.id) ?? []
+		return ancestors.find((ancestor) => ancestor.tagName === IED_TAG)?.id ?? ''
+	})
 }
 
 /**
@@ -878,13 +969,20 @@ async function writesNaming(params: {
 			if (operation.status === 'created' || isCallerWrite({ operations, at, attributes }))
 				return true
 		}
-		for (const referrer of naming.referrers) {
+		const children = naming.referrers.flatMap(function childrenOf(referrer) {
 			const { parent } = referrerNamingOf({ referrer, kind: naming.kind })
-			if (parent.length === 0 || !isCallerWrite({ operations, at, attributes: parent })) continue
-			const children = record.children.filter((child) => child.tagName === referrer.tagName)
-			const states = await Promise.all(children.map((child) => reads.record({ ref: child })))
-			if (states.some((child) => child && carriesAName({ referrer, record: child }))) return true
-		}
+			if (parent.length === 0 || !isCallerWrite({ operations, at, attributes: parent })) return []
+			return record.children
+				.filter((child) => child.tagName === referrer.tagName)
+				.map((child) => ({ referrer, child }))
+		})
+		if (children.length === 0) continue
+		const states = await reads.records({ refs: children.map(({ child }) => child) })
+		const named = children.some(function carries({ referrer }, index) {
+			const state = states[index]
+			return state !== undefined && carriesAName({ referrer, record: state })
+		})
+		if (named) return true
 	}
 	return false
 }
@@ -1124,7 +1222,9 @@ async function judgeCandidate(params: {
  * The point of the log a reference is judged from: its creation, or the caller's last write of what it names its target
  * by (its carrier, the IED it names, its context, or the IED name its parent gives an address), a follow excepted; else
  * before the transaction (`-1`). A move is no write: the IED a reference names by where it sits is read where it sits
- * now on both sides, so a move alone never makes the two differ.
+ * now on both sides, so a move alone never makes the two differ. A change that a move to another IED would mask is
+ * never committed: the commit refuses such a move of a tuple target (`MOVE_NOT_FOLLOWED`), so it is read only in the
+ * preview of a transaction the commit refuses.
  */
 function judgedFrom(params: {
 	operations: readonly Scl.Operation[]
@@ -1319,40 +1419,43 @@ async function namedBelow(params: {
 		return naming?.kind.part === part ? [{ tagName, attribute: naming.attribute }] : []
 	})
 	const targets = new Set(referrer.uuidPairs.flatMap((pair) => pair.target))
-	const named = await Promise.all(
+	const holders = await Promise.all(
 		tags
 			.filter(({ tagName }) => part !== 'controlBlock' || targets.has(tagName))
-			.map(async function holdersOfTag({ tagName, attribute }) {
-				const holders = await holdersAt({ reads, tagName, attribute, value, at })
-				const kept = await Promise.all(
-					holders.map(async function under(holder) {
-						const parentId = await aboveOf({ reads, part, holder })
-						return parentId !== undefined && above.has(parentId) ? [holder.id] : []
-					}),
-				)
-				return kept.flat()
-			}),
+			.map(({ tagName, attribute }) => holdersAt({ reads, tagName, attribute, value, at })),
 	)
-	return new Set(named.flat())
+	const every = holders.flat()
+	const parts = await abovesOf({ reads, part, holders: every })
+	return new Set(
+		every.flatMap((holder, index) => {
+			const parentId = parts[index]
+			return parentId !== undefined && above.has(parentId) ? [holder.id] : []
+		}),
+	)
 }
 
 /**
- * The element of the part above a holder sits in, read where the holder sits now: an access point's IED, a logical
- * device's IED, a control block's device.
+ * The element of the part above each holder sits in, in their order, read where the holder sits now: an access point's
+ * IED (its parent), a logical device's IED, a control block's device (every holder in one read of ancestors). Where it
+ * sits now, as the IED a reference names by where it sits: a move alone changes neither side. Only a move the commit
+ * refuses (`MOVE_NOT_FOLLOWED`: a holder of a tuple target moved to another IED) can mask a change there, in the preview
+ * of a transaction that never commits.
  */
-async function aboveOf(params: {
+async function abovesOf(params: {
 	reads: PreviewReads
 	part: NamedPart
-	holder: AnyRawRecord
-}): Promise<string | undefined> {
-	const { reads, part, holder } = params
-	// where the holder sits now, as the IED a reference names by where it sits: a move alone changes neither side
-	const current =
-		(await reads.record({ ref: { tagName: holder.tagName, id: holder.id } })) ?? holder
-	if (part === 'accessPoint') return current.parent?.id
-	if (part === 'lDevice') return (await reads.iedOf({ record: current }))?.id
-	const holderOfBlocks = await reads.record({ ref: current.parent })
-	return holderOfBlocks?.parent?.id
+	holders: readonly AnyRawRecord[]
+}): Promise<(string | undefined)[]> {
+	const { reads, part, holders } = params
+	// the log's last state of a holder it holds (its parent now, or its last one when deleted), else the staged holder
+	const current = holders.map((holder) => reads.logged.get(holder.id) ?? holder)
+	if (part === 'accessPoint') return current.map((holder) => holder.parent?.id)
+	const tagName = part === 'lDevice' ? IED_TAG : LOGICAL_DEVICE_TAG
+	const ancestries = await reads.ancestorsOf({ records: current })
+	return current.map(function partOf(holder) {
+		const ancestors = ancestries.get(holder.id) ?? []
+		return ancestors.find((ancestor) => ancestor.tagName === tagName)?.id
+	})
 }
 
 /** Whether a device address's control block name is held, just before the rename, by a control block of the device's LN0. */

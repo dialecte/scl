@@ -267,11 +267,11 @@ export async function readGuardedIeds(params: {
  *   project's dataflow actions, in a received IED's LN link or addresses), `step: 'renames'`, once per record: the
  *   writes the guard held back when each renamed record's rename is followed again on the staged state (its uuid part
  *   among them), and every by-name reference naming another element at the end than before the transaction there
- *   (`readRenamesLeft`, every renamed record read: there the guard held the follow back). With no guarded IED, the
- *   rights read alone.
- * - `notFollowed`: the references left naming another element at the end than before the transaction
- *   (`readRenamesLeft`, its gate keeping a rename no other element's names cross at the cost of the lookups of those
- *   names), but those kept: a reference is in one list or the other, never both. In the order of the first rename of
+ *   (`readRenamesLeft` ungated, every renamed record read: there the guard held the follow back). With no guarded IED,
+ *   the rights read alone.
+ * - `notFollowed`: the references left naming another element at the end than before the transaction, of the renamed
+ *   records whose gate is open (the same pass: its gate keeping a rename no other element's names cross at the cost of
+ *   the lookups of those names), but those kept: a reference is in one list or the other, never both. In the order of the first rename of
  *   each renamed record, then the registry order of the referrer tags, then the lookup's order; each reference once per
  *   attribute a rename touched (a `ConnectedAP` left on its `iedName` and its `apName` is two).
  */
@@ -283,16 +283,17 @@ export async function readRenamePreview(
 	const reads = createRenamePreviewReads(query, { operations })
 	const kept = new Map<string, FixedKeptWrite>()
 	const { fix, dataflow } = await guard.rights()
-	if (fix.size > 0 || dataflow.size > 0) {
+	const guarded = fix.size > 0 || dataflow.size > 0
+	const read = await readRenamesLeft(query, { reads, gated: !guarded })
+	if (guarded) {
 		for (const pair of renamesOf({ operations })) {
 			const followed = await followTupleTargetRename(query, { ...pair, guard })
 			for (const write of followed.kept) {
 				if (!kept.has(write.record.id)) kept.set(write.record.id, { ...write, step: 'renames' })
 			}
 		}
-		const everyLeft = await readRenamesLeft(query, { reads, gated: false })
-		const guardedOf = await readGuardedIedOf(query, { left: everyLeft, guard, operations })
-		for (const { record } of everyLeft) {
+		const guardedOf = await readGuardedIedOf(query, { left: read.every, guard, operations })
+		for (const { record } of read.every) {
 			const ied = guardedOf.get(record.id)
 			if (!ied || kept.has(record.id)) continue
 			kept.set(record.id, {
@@ -303,8 +304,7 @@ export async function readRenamePreview(
 			})
 		}
 	}
-	const left = await readRenamesLeft(query, { reads, gated: true })
-	const notFollowed = left.flatMap(({ record, reference }) =>
+	const notFollowed = read.open.flatMap(({ record, reference }) =>
 		kept.has(record.id) ? [] : [reference],
 	)
 	return { kept: [...kept.values()], notFollowed }
