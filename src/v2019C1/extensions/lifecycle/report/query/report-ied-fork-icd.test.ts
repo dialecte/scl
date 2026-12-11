@@ -69,14 +69,15 @@ describe('query.lifecycle.report - a fork of another version of the open ICD', (
 					warnings: ['keys-paired', 'version-not-proven'],
 				},
 			},
-		// the same 2007 B 4 file twice: no change, the version still unproven
+		// the same 2007 B 4 file twice: no change, the version still unproven; the same bytes hold the same uuids, so the
+		// IED is found by its uuid, its elements paired by uuid, no key read
 		'no uuid, the identical file → no group, version not proven': {
 			sourceXml: oldVersion1,
 			otherXml: oldVersion1,
 			scenario: 'fork',
 			expected: {
-				instances: [{ groups: [], correlation: 'started-from' }, { groups: [] }],
-				warnings: ['keys-paired', 'version-not-proven'],
+				instances: [{ groups: [] }, { groups: [] }],
+				warnings: ['version-not-proven'],
 			},
 		},
 		// the device of the other file is made by OTHER

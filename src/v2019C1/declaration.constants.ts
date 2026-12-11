@@ -25,6 +25,6 @@ export const SCL_DIALECTE: DialecteDeclaration<Config, typeof SCL_EXTENSION_MODU
 		defaultConfigKey: 'scl',
 		extensions: SCL_EXTENSION_MODULES,
 		createHooks: function createSclHooks() {
-			return { createImportSession: createSclImportSession, ...HOOKS }
+			return { createImportSession: createSclImportSession, hashImportedFile: true, ...HOOKS }
 		},
 	})

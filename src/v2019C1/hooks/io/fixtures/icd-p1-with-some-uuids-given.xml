@@ -1,0 +1,36 @@
+<!-- Device P1 (ACME), edition 2007 C 5: LD0, its LN0 and LPHD1 carry a uuid; the IED, LPHD2, the access point, the
+     Header and the SubNetwork none -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5">
+	<Header id="P1_ICD" version="1" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS">
+			<ConnectedAP iedName="TEMPLATE" apName="AP1"/>
+		</SubNetwork>
+	</Communication>
+	<IED name="TEMPLATE" manufacturer="ACME" type="P1">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD0" uuid="b0000000-0000-4000-8000-000000000003" dev:db-id="ld0">
+					<LN0 lnClass="LLN0" inst="" lnType="A_LLN0" uuid="b0000000-0000-4000-8000-000000000004"/>
+					<LN lnClass="LPHD" inst="1" lnType="A_LPHD" uuid="b0000000-0000-4000-8000-000000000005"/>
+					<LN lnClass="LPHD" inst="2" lnType="A_LPHD"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="A_LLN0" lnClass="LLN0">
+			<DO name="Beh" type="A_ENS"/>
+		</LNodeType>
+		<LNodeType id="A_LPHD" lnClass="LPHD">
+			<DO name="Beh" type="A_ENS"/>
+		</LNodeType>
+		<DOType id="A_ENS" cdc="ENS">
+			<DA name="stVal" bType="Enum" type="A_Beh" fc="ST"/>
+		</DOType>
+		<EnumType id="A_Beh">
+			<EnumVal ord="1">on</EnumVal>
+		</EnumType>
+	</DataTypeTemplates>
+</SCL>
