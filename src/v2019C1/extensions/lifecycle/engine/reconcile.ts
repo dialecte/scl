@@ -1,3 +1,4 @@
+import { staysDeletedIn } from './base-pairing'
 import {
 	countKeptEntries,
 	entryOfDataSet,
@@ -361,7 +362,13 @@ export async function reconcile(
 		foreignInstanceIds: params.foreignInstanceIds,
 		// what the project deleted and the newer version left as the base had it is neither written nor listed
 		notSelected: basePairing
-			? new Set([...(notSelected ?? []), ...basePairing.staysDeleted])
+			? new Set([
+					...(notSelected ?? []),
+					...staysDeletedIn({
+						basePairing,
+						fixedDataSets: valueOwnership.policy.fixedDataSets,
+					}),
+				])
 			: notSelected,
 		typeFollowing,
 		valueOwnership,

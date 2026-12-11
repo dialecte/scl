@@ -1,3 +1,4 @@
+import { staysDeletedIn } from './base-pairing'
 import {
 	countKeptEntries,
 	entryOfDataSet,
@@ -318,7 +319,7 @@ export async function diff(params: {
 		keyTwins: byKey.twins,
 		foreignInstanceIds: params.foreignInstanceIds,
 		// what the project deleted and the newer version left as the base had it is neither listed nor written
-		notSelected: withStaysDeleted({ notSelected, basePairing }),
+		notSelected: withStaysDeleted({ notSelected, basePairing, valueOwnership }),
 		typeComparison,
 		diffPolicy,
 		valueOwnership,
@@ -849,9 +850,14 @@ function removedDecisionOf(params: RemovedDecisionOfParams): DecisionRequiredRea
 
 /** The elements the diff leaves out, with what the project deleted and the newer version left as the base had it. */
 function withStaysDeleted(params: WithStaysDeletedParams): ReadonlySet<string> | undefined {
-	const { notSelected, basePairing } = params
-	if (!basePairing || basePairing.staysDeleted.size === 0) return notSelected
-	return new Set([...(notSelected ?? []), ...basePairing.staysDeleted])
+	const { notSelected, basePairing, valueOwnership } = params
+	if (!basePairing) return notSelected
+	const staysDeleted = staysDeletedIn({
+		basePairing,
+		fixedDataSets: valueOwnership.policy.fixedDataSets,
+	})
+	if (staysDeleted.size === 0) return notSelected
+	return new Set([...(notSelected ?? []), ...staysDeleted])
 }
 
 /** A kept, unchanged instance reference (a multi-instance sibling link — see {@link diffMatched}). */

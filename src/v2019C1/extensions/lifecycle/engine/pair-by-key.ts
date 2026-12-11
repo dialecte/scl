@@ -1,11 +1,14 @@
 import { instanceTagOf } from './instance-tag'
 import { KEY_ALTERNATIVES_ON_LINEAGE_MISS, KEY_PAIRING_ROOT_TAGS } from './pair-by-key.constants'
+import { createReferenceReader, pairReferenceByTarget } from './pair-by-target'
 
 import { keyFieldsOf } from '@/v2019C1/extensions/identity/query/key-fields'
 import { isSingletonChild } from '@/v2019C1/extensions/identity/query/singleton-child'
+import { UUIDLESS_TUPLE_REFERRER_TAGS } from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type { KeyCounterpart, KeyPassResult, PairByKeyParams } from './pair-by-key.types'
+import type { ReferenceReader } from './pair-by-target.types'
 import type { AnyTreeRecord } from '@dialecte/core'
 
 /**
@@ -31,17 +34,41 @@ export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPassResult {
 	const pairings = { pinnedMatches, redirectedSourceUuids, keys, twins, displaced, matches }
 	if (!KEY_PAIRING_ROOT_TAGS.has(params.sourceTree.tagName)) return pairings
 
+	const { targetIndexes } = params
+	const readers = targetIndexes && {
+		source: createReferenceReader({ targets: targetIndexes.source }),
+		instance: createReferenceReader({ targets: targetIndexes.instance }),
+	}
+	// the instance children paired so far, by the id of their parent
+	const takenById = new Map<string, Set<string>>()
+	function takenOf(instanceNode: AnyTreeRecord): Set<string> {
+		const held = takenById.get(instanceNode.id) ?? new Set<string>()
+		takenById.set(instanceNode.id, held)
+		return held
+	}
+	// the parents holding references that pair by what they name, read once the walk has paired every other element: a
+	// reference may name a logical node of a device or an access point the walk reaches after its own
+	const deferred: ParentPair[] = []
 	const pending: [AnyTreeRecord, AnyTreeRecord][] = [[params.sourceTree, params.instanceTree]]
-	while (pending.length > 0) {
-		const pair = pending.pop()
-		if (!pair) break
-		const [sourceNode, instanceNode] = pair
-		const taken = new Set<string>()
-		for (const sourceChild of sourceNode.tree) {
-			const counterpart = counterpartOf({ ...params, sourceNode, sourceChild, instanceNode, taken })
+
+	function pairChildren(parent: ParentPair, referencesOnly: boolean): void {
+		for (const sourceChild of parent.sourceNode.tree) {
+			if (
+				pairsByTarget({ record: sourceChild, enabled: targetIndexes !== undefined }) !==
+				referencesOnly
+			)
+				continue
+			const counterpart = counterpartOf({
+				...params,
+				...parent,
+				taken: takenOf(parent.instanceNode),
+				sourceChild,
+				readers,
+				matches,
+			})
 			if (counterpart?.displaced) displaced.set(sourceChild.id, counterpart.displaced.id)
 			if (!counterpart?.record) continue
-			taken.add(counterpart.record.id)
+			takenOf(parent.instanceNode).add(counterpart.record.id)
 			matches.set(sourceChild.id, counterpart.record.id)
 			if (counterpart.key !== undefined) {
 				pinnedMatches.set(sourceChild.id, counterpart.record.id)
@@ -58,7 +85,38 @@ export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPassResult {
 			pending.push([sourceChild, counterpart.record])
 		}
 	}
+
+	function walk(): void {
+		for (let pair = pending.pop(); pair; pair = pending.pop()) {
+			const [sourceNode, instanceNode] = pair
+			const parent = { sourceNode, instanceNode }
+			pairChildren(parent, false)
+			if (
+				sourceNode.tree.some((child) =>
+					pairsByTarget({ record: child, enabled: targetIndexes !== undefined }),
+				)
+			)
+				deferred.push(parent)
+		}
+	}
+
+	walk()
+	for (const parent of deferred) {
+		pairChildren(parent, true)
+		walk()
+	}
 	return pairings
+}
+
+/** The two sides of a pair of elements the walk reads the children of. */
+type ParentPair = {
+	sourceNode: AnyTreeRecord
+	instanceNode: AnyTreeRecord
+}
+
+/** Whether an element is a reference with no uuid of its own, paired by what it names when the leg lets it. */
+function pairsByTarget(params: { record: AnyTreeRecord; enabled: boolean }): boolean {
+	return params.enabled && UUIDLESS_TUPLE_REFERRER_TAGS.has(instanceTagOf(params.record.tagName))
 }
 
 /**
@@ -72,6 +130,8 @@ function counterpartOf(
 		sourceChild: AnyTreeRecord
 		instanceNode: AnyTreeRecord
 		taken: ReadonlySet<string>
+		matches: ReadonlyMap<string, string>
+		readers: { source: ReferenceReader; instance: ReferenceReader } | undefined
 	},
 ): KeyCounterpart | undefined {
 	const { sourceChild, instanceNode, taken, index, sourceUuids, matchKey, systemElementsPair } =
@@ -82,6 +142,15 @@ function counterpartOf(
 	)
 	const sourceUuid = readAttribute({ record: sourceChild, name: 'uuid', defaults: 'none' })
 	if (!sourceUuid) {
+		if (params.readers && pairsByTarget({ record: sourceChild, enabled: true })) {
+			const record = pairReferenceByTarget({
+				sourceChild,
+				candidates: sameTag,
+				readers: params.readers,
+				matches: params.matches,
+			})
+			return record && { record }
+		}
 		const fields = keyFieldsOf(tagName)
 		const record =
 			fields.length === 0
