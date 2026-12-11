@@ -21,6 +21,8 @@ Existing SCL files usually only contain path attributes. The IO hooks resolve ea
 
 The `uuid` is enforced by the **`afterStandardizedRecord`** record hook, which runs during standardization — for every UUID-capable element that lacks one, on **every** entry point (import, create, clone, update). It is fill-only: an existing `uuid` is never regenerated. During import, standardization runs **before** `beforeImportRecord`, so by the time the IO pass sees a record its `uuid` is already present.
 
+On an import, a `uuid` the file leaves out (absent or empty) is not random: the import session replaces the one `afterStandardizedRecord` filled with one derived from the file's bytes (their SHA-256, which the dialecte asks core for with `hashImportedFile`) and the element's place in the file (each ancestor and the element, by namespace, tag and position among its same-tag siblings). The same file imported twice holds the same uuids; two different files share none. A `uuid` the file gives is never touched. On a create, a clone or a paste, uuids are still minted at random.
+
 ## Two-pass pipeline
 
 ### Pass 1 — `beforeImportRecord`

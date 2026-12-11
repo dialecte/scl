@@ -1,0 +1,29 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<!-- The IID of P1 with a Substation S1 whose bay holds one LNode P1 implements; no uuid anywhere -->
+	<Header id="P1-IID" fileType="IID" version="3" revision="A"/>
+	<Substation name="S1">
+		<VoltageLevel name="V1">
+			<Bay name="B1">
+				<LNode iedName="P1" ldInst="LD1" lnClass="LLN0" lnInst=""/>
+			</Bay>
+		</VoltageLevel>
+	</Substation>
+	<IED name="P1" manufacturer="ACME">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_Type" lnClass="LLN0">
+			<DO name="Beh" type="Status_Type"/>
+		</LNodeType>
+		<DOType id="Status_Type" cdc="SPS">
+			<DA name="stVal" bType="BOOLEAN" fc="ST"/>
+		</DOType>
+	</DataTypeTemplates>
+</SCL>
