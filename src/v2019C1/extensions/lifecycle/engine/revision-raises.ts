@@ -5,6 +5,7 @@ import {
 	REVISION_VALUE_TYPE,
 } from './revision-raises.constants'
 import { textChangeOf } from './text-change'
+import { threeWayDecisionOf } from './three-way'
 
 import { VALUE_TAGS } from '@/v2019C1/extensions/data-model/query/read-value-types.constants'
 import { raiseRevision } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev'
@@ -16,6 +17,7 @@ import type {
 	ReadRevisionRaisesParams,
 	RevisionDecisions,
 } from './revision-raises.types'
+import type { ThreeWayOutcome, ThreeWayView } from './three-way.types'
 import type { RevisionDecision } from './value-ownership.types'
 import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
 import type { AnyTreeRecord } from '@dialecte/core'
@@ -125,11 +127,17 @@ function parameterFacts(
 		const settable = params.settableValues.get(source.id)
 		if (!textChangeOf({ sourceNode: source, instanceNode: instance }))
 			return { kept: new Set(), written: new Set() }
-		const writes =
-			!settable ||
-			params.takeOver.all ||
-			params.takeOver.ids.has(instance.id) ||
-			(settable.allowed !== undefined && !settable.allowed.has(instance.value.trim()))
+		const compared = params.threeWay.values.get(source.id)
+		const writes = compared
+			? comparedWrites({
+					outcome: compared.outcome,
+					view: params.threeWay,
+					instanceId: instance.id,
+				})
+			: !settable ||
+				params.takeOver.all ||
+				params.takeOver.ids.has(instance.id) ||
+				(settable.allowed !== undefined && !settable.allowed.has(instance.value.trim()))
 		return writes
 			? { kept: new Set(), written: new Set([constraint]) }
 			: { kept: new Set([constraint]), written: new Set() }
@@ -147,6 +155,19 @@ function parameterFacts(
 		kept: new Set(facts.flatMap((fact) => [...fact.kept])),
 		written: new Set(facts.flatMap((fact) => [...fact.written])),
 	}
+}
+
+/**
+ * Whether the update writes a settable value compared with the version the IED was placed from: when the newer version
+ * changed it alone, or the consumer took its value over; otherwise the project's stays (kept, or a conflict not decided).
+ */
+function comparedWrites(params: {
+	outcome: ThreeWayOutcome
+	view: ThreeWayView
+	instanceId: string
+}): boolean {
+	if (params.outcome === 'theirs') return true
+	return threeWayDecisionOf({ view: params.view, instanceId: params.instanceId }) === 'take'
 }
 
 /** The revisions counting the values of a subtree the update adds. */

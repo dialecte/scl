@@ -30,7 +30,7 @@ import {
 	specificationRemovalBase,
 } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references'
-import { readNotPermittedAtEntry } from '@/v2019C1/extensions/lifecycle/engine/value-ownership'
+import { readEditViews } from '@/v2019C1/extensions/lifecycle/engine/value-ownership'
 import { ied as instantiateIed } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
 import { bindConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/bind-connections'
 import {
@@ -454,8 +454,8 @@ async function assertNoUndecidedConflicts(
 	const { removalBase, instanceTree, reconcileParams } = params
 	if (removalBase.kind !== 'template-base' || !removalBase.pairing) return
 	const { pairing } = removalBase
-	const edits = instanceTree
-		? await readNotPermittedAtEntry(reconcileParams.sourceQuery, {
+	const views = instanceTree
+		? await readEditViews(reconcileParams.sourceQuery, {
 				sourceTree: pairing.theirsRoot,
 				instanceTree,
 				namesFollow: reconcileParams.policy.namesFollow,
@@ -465,7 +465,11 @@ async function assertNoUndecidedConflicts(
 				basePairing: pairing,
 			})
 		: undefined
-	const undecided = edits ? undecidedEditIds(edits) : []
+	const edits = views?.notPermitted
+	const undecided = [
+		...(edits ? undecidedEditIds(edits) : []),
+		...(views?.threeWay.undecided ?? []),
+	]
 	// a device part the project deleted is put back when the update applies the rule; it waits for a decision otherwise
 	const deviceOwned = edits?.deletions ?? new Set<string>()
 	const conflicts = reconcileParams.decisions

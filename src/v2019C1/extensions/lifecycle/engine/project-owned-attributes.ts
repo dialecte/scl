@@ -59,6 +59,21 @@ export function projectOwnedAttributes(
 	const owned = ownedByTheProject(params)
 	const settings = systemSettingsOwned(params)
 	const kept = params.notPermittedKept
+	const handled = params.threeWayNames
+	const merged = withSettingsAndEdits({ owned, settings, kept })
+	if (!handled || handled.size === 0) return merged
+	return {
+		attributes: new Set([...merged.attributes, ...handled]),
+		listedAsKept: new Map([...merged.listedAsKept].filter(([name]) => !handled.has(name))),
+	}
+}
+
+function withSettingsAndEdits(params: {
+	owned: ProjectOwnedAttributes
+	settings: ProjectOwnedAttributes | undefined
+	kept: ReadonlySet<string> | undefined
+}): ProjectOwnedAttributes {
+	const { owned, settings, kept } = params
 	if (!settings && (!kept || kept.size === 0)) return owned
 	return {
 		attributes: new Set([...owned.attributes, ...(settings?.attributes ?? []), ...(kept ?? [])]),

@@ -62,14 +62,6 @@ describe('tx.lifecycle.apply - a control block setting the device lets the syste
 				expectedQueries: [GCB1_APP_ID_PROJECT],
 				unexpectedQueries: [GCB1_APP_ID_V2],
 			},
-		'the same, version 1 as its base → the project s appID kept, listed system-setting': {
-			sourceXml: icdVersion2SettingsConf,
-			targetXml: projectWestAppId,
-			baseXml: baseP1,
-			expectedKept: ['GSEControl appID system-setting'],
-			expectedQueries: [GCB1_APP_ID_PROJECT],
-			unexpectedQueries: [GCB1_APP_ID_V2],
-		},
 		'the setting given by the access point, version 2 changing gcb1 s appID → the project s appID kept':
 			{
 				sourceXml: icdVersion2AccessPointSettings,
@@ -163,4 +155,28 @@ describe('tx.lifecycle.apply - who names the logical devices of an updated IED',
 	}
 
 	runSclTestCases.withExport({ testCases, act: actSettings })
+})
+
+// Given the version the IED was placed from, a setting both the project and the newer version changed is a conflict: kept
+// when the consumer keeps the project's, otherwise the apply is refused.
+describe('tx.lifecycle.apply - a control block setting both sides changed, kept by the consumer', () => {
+	const testCases: SclTest.TestCases<SettingsCase> = {
+		'the same, version 1 as its base, the appID kept by the consumer → the project s appID kept, listed as a conflict':
+			{
+				sourceXml: icdVersion2SettingsConf,
+				targetXml: projectWestAppId,
+				baseXml: baseP1,
+				expectedKept: ['GSEControl appID changed-on-both-sides'],
+				expectedQueries: [GCB1_APP_ID_PROJECT],
+				unexpectedQueries: [GCB1_APP_ID_V2],
+			},
+	}
+
+	async function actKeeping(params: SclTest.ActParams<SettingsCase>): Promise<SclTest.ActResult> {
+		const { kept } = await updateAndRead({ ...params, keeps: 'gcb1' })
+		expect(kept).toEqual(params.testCase.expectedKept)
+		return { assertOn: 'target' }
+	}
+
+	runSclTestCases.withExport({ testCases, act: actKeeping })
 })

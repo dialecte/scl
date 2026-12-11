@@ -32,13 +32,21 @@ type AttributeCase = SclTest.BaseXmlTestCase & {
 // project's own to rename or describe otherwise.
 describe('query.lifecycle.report - an attribute the project set on a device part, given the base', () => {
 	const testCases: SclTest.TestCases<AttributeCase> = {
-		'LGOS1 prefixed SUP by the project, the device file saying nothing of ConfLNs → written as any change, not said not permitted':
+		'LGOS1 prefixed SUP by the project, the device file saying nothing of ConfLNs, version 2 leaving it → kept as the project change, not said not permitted':
 			{
 				sourceXml: icdVersion2Lgos1Beh,
 				targetXml: projectWestPrefixed,
 				baseXml: baseP1,
 				tags: ['LN'],
-				expectedAttributes: [{ tagName: 'LN', list: 'written', name: 'prefix', before: 'SUP' }],
+				expectedAttributes: [
+					{
+						tagName: 'LN',
+						list: 'kept',
+						name: 'prefix',
+						before: 'SUP',
+						reason: 'project-change',
+					},
+				],
 			},
 		'LGOS1 prefixed SUP by the project, ConfLNs fixing the prefix → written, said not permitted, no base prefix':
 			{
@@ -96,13 +104,22 @@ describe('query.lifecycle.report - an attribute the project set on a device part
 					{ tagName: 'LN', list: 'written', name: 'prefix', before: 'SUP', notPermitted: true },
 				],
 			},
-		'XCBR1 described by the project → written as any change, not said not permitted': {
-			sourceXml: icdVersion2Lgos1Beh,
-			targetXml: projectWestDescribed,
-			baseXml: baseP1,
-			tags: ['LN'],
-			expectedAttributes: [{ tagName: 'LN', list: 'written', name: 'desc', before: 'the breaker' }],
-		},
+		'XCBR1 described by the project, version 2 leaving it → kept as the project change, not said not permitted':
+			{
+				sourceXml: icdVersion2Lgos1Beh,
+				targetXml: projectWestDescribed,
+				baseXml: baseP1,
+				tags: ['LN'],
+				expectedAttributes: [
+					{
+						tagName: 'LN',
+						list: 'kept',
+						name: 'desc',
+						before: 'the breaker',
+						reason: 'project-change',
+					},
+				],
+			},
 	}
 
 	async function act(params: SclTest.ActParams<AttributeCase>): Promise<void> {

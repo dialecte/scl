@@ -21,6 +21,7 @@ import { projectOwnedAttributes } from './project-owned-attributes'
 import { indexRedirectedSourceUuids } from './reference-match'
 import { acceptsRemoval, classifyUnmatched, classifyUnpairedReference } from './removal-base'
 import { readTargetLineages } from './target-lineages'
+import { attributeVerdictsOf } from './three-way'
 import { createTypeComparison, typeChangesOf } from './type-change'
 import { compareText, readValueOwnership } from './value-ownership'
 import { visibleAttributes } from './visible-attributes'
@@ -1032,6 +1033,10 @@ async function updateMatchedAttributes(
 			? { retargets: { uuids: retargetUuids, sourceIs: 'counterpart', redirected } }
 			: {}),
 	})
+	const verdicts = attributeVerdictsOf({
+		view: params.valueOwnership.threeWay,
+		instanceId: instanceRecord.id,
+	})
 	// what the project owns on the element (a bound LNode's implementation and type) is never
 	// written, even when a user edit overlaid above lists it
 	const owned = projectOwnedAttributes({
@@ -1052,6 +1057,7 @@ async function updateMatchedAttributes(
 		takenOver:
 			params.valueOwnership.takeOver.all ||
 			params.valueOwnership.takeOver.ids.has(instanceRecord.id),
+		threeWayNames: new Set(verdicts.keys()),
 	})
 
 	// Union of both sides: a name present on the template overwrites, a name the
@@ -1063,6 +1069,12 @@ async function updateMatchedAttributes(
 		// template holds it: a required attribute with a fixed value is never removed
 		const next = name in desired ? desired[name] : sourceAttributes[name]
 		if (owned.attributes.has(name)) continue
+		if (current[name] !== next) updates[name] = next
+	}
+	// the shared attributes the update writes, given the version the IED was placed from: the newer version's
+	for (const [name, verdict] of verdicts) {
+		if (verdict.verdict !== 'write') continue
+		const next = name in desired ? desired[name] : sourceAttributes[name]
 		if (current[name] !== next) updates[name] = next
 	}
 

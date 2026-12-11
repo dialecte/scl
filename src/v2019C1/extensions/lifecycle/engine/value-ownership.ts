@@ -7,13 +7,19 @@ import {
 import { NO_CAPABILITIES } from './change-ownership.constants'
 import { DEFAULT_NOT_PERMITTED } from './diff-policy.constants'
 import { readLostDataInstances } from './lost-data-instances'
-import { editDecisionOf, readNotPermitted } from './not-permitted'
+import { editDecisionOf, readNotPermitted, resolveEditDecisions } from './not-permitted'
 import { isLowerRevision } from './project-owned-attributes'
 import { readRevisionRaises } from './revision-raises'
 import { readSupervisionAdmission } from './supervision-admission'
 import { textChangeOf } from './text-change'
+import { readThreeWay, threeWayDecisionOf } from './three-way'
+import { NO_THREE_WAY } from './three-way.constants'
 import { sameTypeAcross } from './type-change'
-import { ENUMERATED_BASIC_TYPE, SETTABLE_VALUE_KIND } from './value-ownership.constants'
+import {
+	DECIDABLE_REASONS,
+	ENUMERATED_BASIC_TYPE,
+	SETTABLE_VALUE_KIND,
+} from './value-ownership.constants'
 
 import { throwDialecteError } from '@dialecte/core'
 
@@ -23,8 +29,11 @@ import { readValueTypes } from '@/v2019C1/extensions/data-model/query/read-value
 import { VALUE_TAGS } from '@/v2019C1/extensions/data-model/query/read-value-types.constants'
 import { readAttribute, readValueImport } from '@/v2019C1/helpers'
 
+import type { BasePairing } from './base-pairing.types'
+import type { OwnershipPolicy } from './change-ownership.types'
 import type { DiffNode, ReportInstance, TextChange } from './diff.types'
 import type { NotPermittedEdit, NotPermittedEdits } from './not-permitted.types'
+import type { ThreeWayItem } from './three-way.types'
 import type {
 	HeldDefinition,
 	HeldValue,
@@ -34,17 +43,24 @@ import type {
 	TypeContext,
 	AssertKeepsOfferedParams,
 	OwnershipInputs,
-	ReadNotPermittedAtEntryParams,
+	ReadEditViewsParams,
+	EditViews,
 	ReadOwnershipInputsParams,
 	ReadValueOwnershipParams,
 	ValueOwnership,
 } from './value-ownership.types'
+import type { SettableValues } from './value-ownership.types'
 import type { Config } from '@/v2019C1/config'
 import type {
 	TypeMember,
 	ValueTypes,
 } from '@/v2019C1/extensions/data-model/query/read-value-types.types'
-import type { TakeOvers } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type {
+	Keeps,
+	NotPermittedRule,
+	TakeOvers,
+} from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
 import type { AnyTreeRecord } from '@dialecte/core'
 
@@ -59,20 +75,53 @@ export async function readValueOwnership(
 	query: Core.Query<Config>,
 	params: ReadValueOwnershipParams,
 ): Promise<ValueOwnership> {
-	const parts = await readOwnedValues(query, params)
+	return readOwnedValues(query, params)
+}
+
+/**
+ * The project's edits against the version the IED was placed from, from what the ownership of the values is read from:
+ * the device's parts it edited (`readNotPermitted`) and the settable values compared three ways (`readThreeWay`), the
+ * consumer's decisions resolved once for both.
+ */
+function editViewsOf(params: {
+	basePairing?: BasePairing
+	policy: OwnershipPolicy
+	settableValues: SettableValues
+	projectNamesLogicalDevices: boolean
+	namesFollow: NamesFollow
+	notPermitted?: NotPermittedRule | undefined
+	keep?: Keeps | undefined
+	takeOver: TakeOvers | undefined
+	instanceTree: AnyTreeRecord
+}): EditViews {
+	const { basePairing, policy, settableValues } = params
+	const decisions = resolveEditDecisions({
+		instanceTree: params.instanceTree,
+		takeOver: params.takeOver,
+		keep: params.keep,
+	})
 	return {
-		...parts,
 		notPermitted: readNotPermitted({
-			basePairing: params.basePairing,
-			policy: parts.policy,
-			settableValues: parts.settableValues,
+			basePairing,
+			policy,
+			settableValues,
 			rule: params.notPermitted ?? DEFAULT_NOT_PERMITTED,
 			namesFollow: params.namesFollow,
-			projectNamesLogicalDevices: parts.projectNamesLogicalDevices,
+			projectNamesLogicalDevices: params.projectNamesLogicalDevices,
 			takeOver: params.takeOver,
 			keep: params.keep,
 			instanceTree: params.instanceTree,
 		}),
+		threeWay: basePairing
+			? readThreeWay({
+					basePairing,
+					policy,
+					settableValues,
+					decisions,
+					namesFollow: params.namesFollow,
+					projectNamesLogicalDevices: params.projectNamesLogicalDevices,
+				})
+			: { ...NO_THREE_WAY, decisions },
 	}
 }
 
@@ -117,37 +166,30 @@ async function readOwnershipInputs(
 }
 
 /**
- * The project's edits of the device's parts, read once at the entry of an IED's update, before anything is written: the
- * update refuses what waits for a decision there (`update.ied`), and the diff and the reconcile read the same from the
- * same inputs.
+ * The project's edits against the version the IED was placed from, read once at the entry of an IED's update, before
+ * anything is written: the update refuses what waits for a decision there (`update.ied`), and the diff and the reconcile
+ * read the same from the same inputs.
  */
-export async function readNotPermittedAtEntry(
+export async function readEditViews(
 	query: Core.Query<Config>,
-	params: ReadNotPermittedAtEntryParams,
-): Promise<NotPermittedEdits> {
+	params: ReadEditViewsParams,
+): Promise<EditViews> {
 	const inputs = await readOwnershipInputs(query, params)
-	return readNotPermitted({
-		basePairing: params.basePairing,
-		policy: inputs.policy,
-		settableValues: inputs.settableValues,
-		rule: params.notPermitted ?? DEFAULT_NOT_PERMITTED,
-		namesFollow: params.namesFollow,
-		projectNamesLogicalDevices: inputs.projectNamesLogicalDevices,
-		takeOver: params.takeOver,
-		keep: params.keep,
-		instanceTree: params.instanceTree,
-	})
+	return editViewsOf({ ...params, ...inputs })
 }
 
 async function readOwnedValues(
 	query: Core.Query<Config>,
 	params: ReadValueOwnershipParams,
-): Promise<Omit<ValueOwnership, 'notPermitted'>> {
+): Promise<ValueOwnership> {
 	const { sourceTree, instanceTree, matchKey } = params
 	const takeOver = resolveTakeOvers({ takeOver: params.takeOver, tree: instanceTree })
 	const { capabilities, policy, projectNamesLogicalDevices, settableValues, held, types } =
 		await readOwnershipInputs(query, params)
 	const keepsValues = params.namesFollow === 'project'
+	const views =
+		params.editViews ??
+		editViewsOf({ ...params, policy, settableValues, projectNamesLogicalDevices })
 	const supervision = await readSupervisionAdmission({
 		sourceTree,
 		instanceTree,
@@ -174,6 +216,7 @@ async function readOwnedValues(
 			takeOver,
 			projectNamesLogicalDevices,
 			supervision,
+			...views,
 		}
 	}
 	return {
@@ -189,10 +232,12 @@ async function readOwnedValues(
 			),
 			settableValues,
 			takeOver,
+			threeWay: views.threeWay,
 		}),
 		lostData: readLostDataInstances({ sourceTree, instanceTree, matchKey, types }),
 		takeOver,
 		supervision,
+		...views,
 	}
 }
 
@@ -246,6 +291,9 @@ function comparedText(params: {
 		isLowerRevision({ template: textChange.after, project: textChange.before })
 	)
 		return { keptTextChange: { ...textChange, reason: 'revision-only-rises' } }
+	const threeWay = ownership.threeWay.values.get(sourceNode.id)
+	if (threeWay)
+		return threeWayText({ textChange, item: threeWay, ownership, instanceId: instanceNode.id })
 	const edit = ownership.notPermitted.values.get(instanceNode.id)
 	if (edit)
 		return notPermittedText({
@@ -266,6 +314,32 @@ function comparedText(params: {
 			reason: ownership.policy.supervisionValues.has(sourceNode.id)
 				? 'supervision'
 				: 'settable-value',
+		},
+	}
+}
+
+/**
+ * A settable text, given the version the IED was placed from: the newer version's is written when only it changed the
+ * text, the project's stays when only the project did (listed `project-change`), and a text both changed differently is
+ * a conflict, kept and undecided until the consumer takes the newer version over or keeps the project's.
+ */
+function threeWayText(params: {
+	textChange: TextChange
+	item: ThreeWayItem
+	ownership: ValueOwnership
+	instanceId: string
+}): TextComparison {
+	const { textChange, item, ownership, instanceId } = params
+	const change = { ...textChange, base: item.base }
+	const decision = threeWayDecisionOf({ view: ownership.threeWay, instanceId })
+	if (item.outcome === 'theirs') return { textChange: change }
+	if (decision === 'take') return { textChange: change, takenOver: true }
+	if (item.outcome === 'mine') return { keptTextChange: { ...change, reason: 'project-change' } }
+	return {
+		keptTextChange: {
+			...change,
+			reason: 'changed-on-both-sides',
+			...(decision === undefined ? { undecided: true as const } : {}),
 		},
 	}
 }
@@ -365,11 +439,11 @@ function takenOverKeys(params: { node: DiffNode; above: readonly string[] }): st
 	return [...own, ...node.children.flatMap((child) => takenOverKeys({ node: child, above: path }))]
 }
 
-/** Whether a node lists an edit of the project it keeps as not permitted: taking over or keeping it is offered. */
+/** Whether a node lists an edit of the project it keeps as not permitted, or a conflict: taking over or keeping it is offered. */
 function holdsKeptNotPermitted(node: DiffNode): boolean {
 	return (
-		node.keptTextChange?.reason === 'not-permitted' ||
-		Boolean(node.keptAttributeChanges?.some((change) => change.reason === 'not-permitted'))
+		DECIDABLE_REASONS.has(node.keptTextChange?.reason ?? '') ||
+		Boolean(node.keptAttributeChanges?.some((change) => DECIDABLE_REASONS.has(change.reason)))
 	)
 }
 

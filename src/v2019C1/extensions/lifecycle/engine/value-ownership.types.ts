@@ -8,6 +8,7 @@ import type {
 } from './diff.types'
 import type { NotPermittedEdits } from './not-permitted.types'
 import type { SupervisionAdmission } from './supervision-admission.types'
+import type { ThreeWayView } from './three-way.types'
 import type { TypeComparison } from './type-change.types'
 import type { Config } from '@/v2019C1/config'
 import type {
@@ -69,6 +70,8 @@ export type ValueOwnership = {
 	projectNamesLogicalDevices: boolean
 	/** What the project edited of the device's own parts, and what the update does with it: see `readNotPermitted`. */
 	notPermitted: NotPermittedEdits
+	/** The settable values compared with the version the IED was placed from: see `readThreeWay`. */
+	threeWay: ThreeWayView
 	/** The project's own supervision logical nodes the device's `SupSubscription` refuses or keeps: see `readSupervisionAdmission`. */
 	supervision: SupervisionAdmission
 }
@@ -98,6 +101,8 @@ export type ReadValueOwnershipParams = {
 	keep?: Keeps
 	/** The project, the version the IED was placed from and the newer version, paired: see `readBasePairing`. */
 	basePairing?: BasePairing
+	/** The views of the project's edits an earlier read made (`readEditViews`): read once per apply, not again. */
+	editViews?: EditViews
 	/** Whose names and values: `'source'` (a fork) keeps none of the project's values. */
 	namesFollow: NamesFollow
 	/** Every source element the walk lands on an instance element (`KeyPairings.matches`). */
@@ -131,7 +136,7 @@ export type OwnershipInputs = {
 }
 
 /** What `readNotPermittedAtEntry` reads the project's edits of the device's parts from. */
-export type ReadNotPermittedAtEntryParams = ReadOwnershipInputsParams & {
+export type ReadEditViewsParams = ReadOwnershipInputsParams & {
 	notPermitted?: NotPermittedRule
 	keep?: Keeps
 	takeOver: TakeOvers | undefined
@@ -142,4 +147,10 @@ export type ReadNotPermittedAtEntryParams = ReadOwnershipInputsParams & {
 export type AssertKeepsOfferedParams = {
 	instances: readonly ReportInstance[]
 	keep: Keeps | undefined
+}
+
+/** What an update reads of the project's edits against the version the IED was placed from, once. */
+export type EditViews = {
+	notPermitted: NotPermittedEdits
+	threeWay: ThreeWayView
 }

@@ -115,7 +115,7 @@ describe('tx.lifecycle.apply - a value the project set that only the device may 
 				resolution: { notPermitted: 'decide', takeOver: [{ element: BAY1_P1 }] },
 				expectedFlags: { needsDecisions: true, upToDate: false },
 				expectedTexts: [
-					{ list: 'written', before: '7', after: '1', takenOver: true },
+					{ list: 'written', before: '7', after: '1', base: '1', takenOver: true },
 					{
 						list: 'written',
 						before: '7',
@@ -179,14 +179,16 @@ describe('tx.lifecycle.apply - a value the project set that only the device may 
 					'//default:IED[@name="BAY1_P1"]//default:DAI[@name="fixed"][default:Val="1"]',
 				],
 			},
-		'setting set to 7 by the project, a value the project may set → 7 kept, a settable value, nothing not permitted':
+		'setting set to 7 by the project, a value the project may set → 7 kept, the project change, nothing not permitted':
 			{
 				sourceXml: icdVersion2Lgos1Beh,
 				targetXml: projectWestSettingSet,
 				baseXml: baseP1,
 				resolution: {},
 				expectedFlags: { needsDecisions: true, upToDate: false },
-				expectedTexts: [{ list: 'kept', before: '7', after: '1', reason: 'settable-value' }],
+				expectedTexts: [
+					{ list: 'kept', before: '7', after: '1', base: '1', reason: 'project-change' },
+				],
 				expectedQueries: [
 					'//default:IED[@name="BAY1_P1"]//default:DAI[@name="setting"][default:Val="7"]',
 				],

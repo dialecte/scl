@@ -41,6 +41,7 @@ import {
 import { unresolvedRetargets } from './reference-retargets'
 import { classifyUnmatched, classifyUnpairedReference } from './removal-base'
 import { readTargetLineages } from './target-lineages'
+import { attributeVerdictsOf } from './three-way'
 import { createTypeComparison, typeChangesOf } from './type-change'
 import { compareText, readValueOwnership } from './value-ownership'
 import { visibleAttributes } from './visible-attributes'
@@ -1023,6 +1024,10 @@ async function computeAttributeChanges(params: {
 		edits: valueOwnership.notPermitted,
 		instanceId: instanceNode.id,
 	})
+	const verdicts = attributeVerdictsOf({
+		view: valueOwnership.threeWay,
+		instanceId: instanceNode.id,
+	})
 	const owned = projectOwnedAttributes({
 		tagName: instanceNode.tagName,
 		instanceAttributes,
@@ -1035,6 +1040,7 @@ async function computeAttributeChanges(params: {
 		systemSettings,
 		takenOver,
 		notPermittedKept: new Set(edited.kept.keys()),
+		threeWayNames: new Set(verdicts.keys()),
 	})
 
 	const comparison: AttributeComparison = { changes: [], typeChanges: [], kept: [] }
@@ -1048,6 +1054,25 @@ async function computeAttributeChanges(params: {
 			listedAs: comparison.changes,
 			comparison,
 		})
+	}
+	// the shared attributes the project and the newer version differ on, given the version the IED was placed from
+	for (const [name, verdict] of verdicts) {
+		const change: AttributeChange = {
+			name,
+			before: current[name],
+			after: desired[name],
+			...(verdict.base === undefined ? {} : { base: verdict.base }),
+		}
+		if (verdict.verdict === 'write') {
+			comparison.changes.push(change)
+			if (verdict.takenOver) comparison.takenOver = true
+		} else if (verdict.reason) {
+			comparison.kept.push({
+				...change,
+				reason: verdict.reason,
+				...(verdict.undecided ? { undecided: true as const } : {}),
+			})
+		}
 	}
 	// what the project edited of the device's parts, overwritten or kept: said in the item
 	comparison.changes = comparison.changes.map((change) =>
