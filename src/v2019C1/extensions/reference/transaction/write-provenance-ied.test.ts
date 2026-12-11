@@ -98,6 +98,34 @@ describe('writeProvenance with an IED anchor', () => {
 				...TARGET_KEPT,
 			],
 		},
+		'IED listing that version before a later one -> its reference moves to the end, kept with its Text':
+			{
+				sourceXml: SOURCE_ISD,
+				targetXml: /* xml */ `
+				<SCL ${ns} ${id}="target-root">
+					<Header ${id}="target-header" id="target-header" uuid="44444444-4444-4444-8444-444444444444" version="7" revision="C"/>
+					<IED ${id}="other-ied" name="OtherIED" uuid="55555555-5555-4555-8555-555555555555">
+						<AccessPoint ${id}="other-access-point" name="AP1"/>
+					</IED>
+					<IED ${id}="target-ied" name="TargetIED" uuid="66666666-6666-4666-8666-666666666666">
+						<AccessPoint ${id}="target-access-point" name="AP1"/>
+						<IEDSourceFiles ${id}="target-source-files">
+							<SclFileReference ${id}="recorded-exact" fileType="ISD" fileName="source" fileUuid="11111111-1111-4111-8111-111111111111" version="2" revision="B">
+								<Text ${id}="recorded-text">kept</Text>
+							</SclFileReference>
+							<SclFileReference ${id}="recorded-later" fileType="ISD" fileName="source" fileUuid="11111111-1111-4111-8111-111111111111" version="2" revision="C"/>
+						</IEDSourceFiles>
+					</IED>
+				</SCL>
+			`,
+				fileType: 'ISD',
+				expectedChanged: true,
+				expectedQueries: [
+					'/default:SCL/default:IED[@name="TargetIED"]/default:IEDSourceFiles[count(default:SclFileReference)=2]/default:SclFileReference[1][@revision="C"]',
+					'/default:SCL/default:IED[@name="TargetIED"]/default:IEDSourceFiles/default:SclFileReference[2][@revision="B"][default:Text="kept"]',
+					...TARGET_KEPT,
+				],
+			},
 		'IED listing an older revision -> new revision appended after it': {
 			sourceXml: SOURCE_ISD,
 			targetXml: /* xml */ `

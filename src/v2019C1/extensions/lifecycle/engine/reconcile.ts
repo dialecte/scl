@@ -595,7 +595,7 @@ async function reconcileChildren(
 			if (
 				match.pairedByKey !== undefined &&
 				matchKey === 'templateUuid' &&
-				(!accepted || accepted.instanceIds.has(matched.id))
+				(givenBase(params.removalBase) || !accepted || accepted.instanceIds.has(matched.id))
 			) {
 				await restampLineage(tx, { sourceChild, matched })
 			}
@@ -1138,6 +1138,11 @@ async function listTypeFollower(
 		source: sourceNode as unknown as LogicalNodeRecord,
 		target: toRef(instanceRecord) as TypeFollower['target'],
 	})
+}
+
+/** Whether the update is given the version the IED was placed from, and it paired: every pair then follows the newer version's uuids. */
+function givenBase(removalBase: RemovalBase): boolean {
+	return removalBase.kind === 'template-base' && removalBase.pairing !== undefined
 }
 
 /** Write the template element's uuid as the lineage of the instance element paired with it by key. */

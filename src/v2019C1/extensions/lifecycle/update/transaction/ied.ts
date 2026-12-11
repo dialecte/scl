@@ -320,8 +320,10 @@ export async function reconcileIed(
 	}
 
 	// when anything of the file is written (its specification included)
-	if (followsSource({ groups: report ? allGroups(report) : groups, decisions }))
-		await settleRevision(tx, { ...params, instanceRef, added })
+	// (given the version the IED was placed from, it holds the newer one whatever its groups decided)
+	const givenBase = removalBase.kind === 'template-base' && removalBase.pairing !== undefined
+	if (givenBase || followsSource({ groups: report ? allGroups(report) : groups, decisions }))
+		await settleRevision(tx, { ...params, instanceRef, added, givenBase })
 	return [{ ref: instanceRef, placement: 'reconciled' }]
 }
 
@@ -431,14 +433,14 @@ async function reconcileConnections(
  */
 async function recordRevision(
 	tx: Core.Transaction<Config>,
-	params: ReconcileIedParams & { instanceRef: Scl.Ref<'IED'> },
+	params: ReconcileIedParams & { instanceRef: Scl.Ref<'IED'>; givenBase: boolean },
 ): Promise<void> {
 	const { sourceQuery, iedRef, instanceRef, correlation, policy } = params
 	await writeProvenance(tx, {
 		sourceQuery,
 		target: { anchor: 'ied', root: instanceRef, fileType: params.fileType },
 	})
-	if (correlation !== 'started-from') return
+	if (correlation !== 'started-from' && !params.givenBase) return
 	const { uuid } = await sourceQuery.getAttributes(iedRef)
 	if (uuid) await tx.update(instanceRef, { attributes: { [policy.matchKey]: uuid } })
 }
