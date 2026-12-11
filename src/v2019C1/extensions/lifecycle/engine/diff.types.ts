@@ -575,6 +575,8 @@ export type ReportedElement = { tagName: string; id?: string }
 export type ReportTarget = {
 	document: string
 	source: string
+	/** The document id of the base the report compared with (`baseQuery`), any verb taking one: `apply` refuses another. */
+	base?: string
 	verb: LifecycleVerb
 	ref: ReportedElement
 	anchor: ReportedElement

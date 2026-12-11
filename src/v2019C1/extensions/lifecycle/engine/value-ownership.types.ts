@@ -102,7 +102,7 @@ export type ReadValueOwnershipParams = {
 	/** The project, the version the IED was placed from and the newer version, paired: see `readBasePairing`. */
 	basePairing?: BasePairing
 	/** The views of the project's edits an earlier read made (`readEditViews`): read once per apply, not again. */
-	editViews?: EditViews
+	editViews?: EditViews | undefined
 	/** Whose names and values: `'source'` (a fork) keeps none of the project's values. */
 	namesFollow: NamesFollow
 	/** Every source element the walk lands on an instance element (`KeyPairings.matches`). */

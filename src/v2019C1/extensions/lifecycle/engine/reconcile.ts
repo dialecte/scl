@@ -59,7 +59,7 @@ import type { RedirectedSourceUuids } from './reference-match.types'
 import type { RemovalBase } from './removal-base.types'
 import type { TargetLineages } from './target-lineages.types'
 import type { TypeFollowing } from './type-change.types'
-import type { ValueOwnership } from './value-ownership.types'
+import type { EditViews, ValueOwnership } from './value-ownership.types'
 import type { Config } from '@/v2019C1/config'
 import type { Scl } from '@/v2019C1/config'
 import type {
@@ -190,6 +190,8 @@ export async function reconcile(
 		notPermitted?: NotPermittedRule
 		/** The not-permitted edits the consumer keeps: see `Resolution.keep`. */
 		keep?: Keeps
+		/** The edits read once at the entry (`readEditViews`): not read again. */
+		editViews?: EditViews | undefined
 		/** What an update given no version does with the project's supervision: see `Resolution.supervision`. */
 		supervision?: SupervisionPolicy
 		/**
@@ -297,6 +299,7 @@ export async function reconcile(
 		takeOver: params.takeOver,
 		notPermitted: params.notPermitted,
 		keep: params.keep,
+		editViews: params.editViews,
 		basePairing,
 		namesFollow: params.namesFollow,
 		matches: byKey.matches,
