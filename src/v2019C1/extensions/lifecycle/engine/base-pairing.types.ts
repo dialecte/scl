@@ -33,6 +33,8 @@ export type BasePairing = {
 	removedButChanged: ReadonlySet<string>
 	/** The newer version's elements (topmost) whose base element the project deleted, the newer version unchanged. */
 	staysDeleted: ReadonlySet<string>
+	/** The data set entries among them (see `staysDeletedIn`), by the id of the data set they are in. */
+	staysDeletedEntries: ReadonlyMap<string, string>
 	/** Among those whose base element the project deleted, the ones the newer version changed: `deleted-but-changed`. */
 	deletedButChanged: ReadonlySet<string>
 }

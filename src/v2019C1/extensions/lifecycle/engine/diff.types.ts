@@ -9,6 +9,7 @@ import type { DecisionPolicy } from './decision-policy.types'
 import type { KeyPairings } from './pair-by-key.types'
 import type { RemovalBase } from './removal-base.types'
 import type { SupervisionFinding, SupervisionRefusal } from './supervision-admission.types'
+import type { ValueOwnership } from './value-ownership.types'
 import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-key-taken.types'
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
@@ -896,4 +897,5 @@ export type RemovedDecisionOfParams = {
 export type WithStaysDeletedParams = {
 	notSelected: ReadonlySet<string> | undefined
 	basePairing: BasePairing | undefined
+	valueOwnership: ValueOwnership
 }

@@ -1,3 +1,4 @@
+import type { TargetIndexes } from './pair-by-target.types'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { AnyTreeRecord } from '@dialecte/core'
 
@@ -46,11 +47,12 @@ export type PairByKeyParams = {
 	 */
 	systemElementsPair: boolean
 	/**
-	 * Whether a reference with no uuid of its own (a data set entry) pairs with the instance reference naming the same data
-	 * (the target brought across by this pass's own pairing, then the path it names), never with the one in the same
-	 * position. Set for the two legs that pair a version of the device file with the one before it.
+	 * Where each side's references find what they name, when the leg pairs a reference with no uuid of its own (a data set
+	 * entry) with the instance reference naming the same data (the target brought across by this pass's own pairing, then
+	 * the path it names), never with the one in the same position: read once by the caller, a tree shared between legs
+	 * indexed once. Set for the two legs that pair a version of the device file with the one before it.
 	 */
-	pairsReferencesByTarget?: boolean
+	targetIndexes?: TargetIndexes
 }
 
 /**

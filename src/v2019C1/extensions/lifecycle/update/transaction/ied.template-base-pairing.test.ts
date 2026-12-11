@@ -1,6 +1,7 @@
 import baseDs1LgosXcbr from './fixtures/icd-p1-version-1-ds1-holding-the-lgos1-and-xcbr1-entries.xml?raw'
 import baseDs1XcbrPtrc from './fixtures/icd-p1-version-1-ds1-holding-the-xcbr1-and-ptrc1-entries.xml?raw'
 import baseP1 from './fixtures/icd-p1-version-1-kept-with-the-uuids-bay1-p1-names.xml?raw'
+import icdVersion2Ds1WithoutServices from './fixtures/icd-p1-version-2-ds1-holding-the-xcbr1-and-ptrc1-entries-without-services.xml?raw'
 import icdVersion2Ds1PtrcFirst from './fixtures/icd-p1-version-2-ds1-listing-the-ptrc1-entry-first-data-set-conf.xml?raw'
 import icdVersion2Ds1XcbrBeforeLgos from './fixtures/icd-p1-version-2-ds1-listing-the-xcbr1-entry-before-the-lgos1-entry-data-set-conf.xml?raw'
 import icdVersion2Allowing3 from './fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc-allowing-3-lgos.xml?raw'
@@ -8,6 +9,7 @@ import icdVersion2 from './fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-
 import icdVersion2Lgos1BehAllowing2 from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value-allowing-2-lgos.xml?raw'
 import icdVersion2Lgos1BehConfDataSet from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value-gse-settings-conf-dat-set.xml?raw'
 import icdVersion2Lgos1Beh from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value.xml?raw'
+import projectWestDs1OnlyXcbr from './fixtures/project-west-with-bay1-p1-ds1-holding-only-the-xcbr1-entry.xml?raw'
 import projectWestDs1PtrcAndXcbr from './fixtures/project-west-with-bay1-p1-ds1-holding-the-xcbr1-and-ptrc1-entries.xml?raw'
 import projectWestDs1ReCreated from './fixtures/project-west-with-bay1-p1-ds1-re-created.xml?raw'
 import projectWestSupDs1Lgos from './fixtures/project-west-with-bay1-p1-lgos1-prefixed-sup-ds1-naming-lgos1-before-xcbr1.xml?raw'
@@ -104,7 +106,7 @@ describe('tx.lifecycle.apply - a logical node the project renamed, a new version
 	runSclTestCases.withExport({ testCases, act: actWithBase })
 })
 
-// The Implementation Manager re-created DS1: no lineage, a list of its own. Version 1's DS1 is its counterpart by key;
+// The project re-created DS1: no lineage, a list of its own. Version 1's DS1 is its counterpart by key;
 // the data set is modifiable (GSESettings datSet Conf), so the project's list stays, naming data that exists.
 describe('tx.lifecycle.apply - a data set the project re-created, a new version leaving it unchanged', () => {
 	const testCases: SclTest.TestCases = {
@@ -135,8 +137,13 @@ describe('tx.lifecycle.apply - the entries of a data set listed in another order
 				sourceXml: icdVersion2Ds1PtrcFirst,
 				targetXml: projectWestDs1PtrcAndXcbr,
 				expectedQueries: [
-					'//default:IED[@name="BAY1_P1"]//default:DataSet[@name="DS1"][count(default:FCDA)=2]/default:FCDA[@lnClass="PTRC"][@lnUuid="b1000000-0000-4000-8000-000000000008"]',
-					'//default:IED[@name="BAY1_P1"]//default:DataSet[@name="DS1"]/default:FCDA[@lnClass="XCBR"][@lnUuid="b1000000-0000-4000-8000-000000000007"]',
+					'//default:IED[@name="BAY1_P1"]//default:DataSet[@name="DS1"][count(default:FCDA)=2]/default:FCDA[@lnClass="PTRC"][@doName="Beh"][@daName="stVal"][@fc="ST"][@lnUuid="b1000000-0000-4000-8000-000000000008"]',
+					'//default:IED[@name="BAY1_P1"]//default:DataSet[@name="DS1"]/default:FCDA[@lnClass="XCBR"][@doName="Pos"][@daName="stVal"][@fc="ST"][@lnUuid="b1000000-0000-4000-8000-000000000007"]',
+				],
+				// the entries are not crossed: no entry names the data of the other
+				unexpectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:FCDA[@lnClass="PTRC"][@doName="Pos"]',
+					'//default:IED[@name="BAY1_P1"]//default:FCDA[@lnClass="XCBR"][@doName="Beh"]',
 				],
 			},
 	}
@@ -153,8 +160,13 @@ describe('tx.lifecycle.apply - the entries of a data set listed in another order
 				sourceXml: icdVersion2Ds1XcbrBeforeLgos,
 				targetXml: projectWestSupDs1Lgos,
 				expectedQueries: [
-					'//default:IED[@name="BAY1_P1"]//default:DataSet[@name="DS1"][count(default:FCDA)=2]/default:FCDA[@lnClass="XCBR"][@lnUuid="b1000000-0000-4000-8000-000000000007"]',
-					'//default:IED[@name="BAY1_P1"]//default:DataSet[@name="DS1"]/default:FCDA[@lnClass="LGOS"][@lnUuid="b1000000-0000-4000-8000-000000000009"]',
+					'//default:IED[@name="BAY1_P1"]//default:DataSet[@name="DS1"][count(default:FCDA)=2]/default:FCDA[@lnClass="XCBR"][@doName="Pos"][@daName="stVal"][@fc="ST"][@lnUuid="b1000000-0000-4000-8000-000000000007"]',
+					'//default:IED[@name="BAY1_P1"]//default:DataSet[@name="DS1"]/default:FCDA[@lnClass="LGOS"][@doName="Beh"][@daName="stVal"][@fc="ST"][@lnUuid="b1000000-0000-4000-8000-000000000009"]',
+				],
+				// the entries are not crossed (the project's prefix SUP on LGOS1 is not kept yet: that is the three-way's)
+				unexpectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:FCDA[@lnClass="LGOS"][@doName="Pos"]',
+					'//default:IED[@name="BAY1_P1"]//default:FCDA[@lnClass="XCBR"][@doName="Beh"]',
 				],
 			},
 	}
@@ -181,4 +193,21 @@ describe('tx.lifecycle.apply - a fixed data set the project re-created, a new ve
 	}
 
 	runSclTestCases.withExport({ testCases, act: actWithBase })
+})
+
+// A fixed data set the project cut down to one entry: the entry it deleted is the device's, added again.
+describe('tx.lifecycle.apply - a fixed data set the project deleted an entry of, a new version leaving it unchanged', () => {
+	const testCases: SclTest.TestCases = {
+		'DS1 holding only the XCBR1 entry, a fixed DS1 in version 2 listing the XCBR1 and PTRC1 entries as version 1 does, version 1 as its base → the PTRC1 entry added again':
+			{
+				// the project deleted the PTRC1 entry; the data set stays the one DS1
+				sourceXml: icdVersion2Ds1WithoutServices,
+				targetXml: projectWestDs1OnlyXcbr,
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:LN0[count(default:DataSet)=1]/default:DataSet[@name="DS1"][count(default:FCDA)=2]/default:FCDA[@lnClass="PTRC"][@doName="Beh"]',
+				],
+			},
+	}
+
+	runSclTestCases.withExport({ testCases, act: actWithBaseOf(baseDs1XcbrPtrc) })
 })

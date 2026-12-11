@@ -1,6 +1,6 @@
-import { readFixedDataSets } from './change-ownership'
 import { indexByMatchKey, collectUuids } from './match-key'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
+import { readTargetIndex } from './pair-by-target'
 import { walkedChildrenOf } from './private-wrapper-walk'
 
 import { throwDialecteError } from '@dialecte/core'
@@ -118,6 +118,11 @@ async function findBaseIed(
  */
 export function pairWithBase(params: PairWithBaseParams): BasePairing {
 	const { projectTree, baseTree, theirsTree } = params
+	const targetIndexes = {
+		project: readTargetIndex({ tree: projectTree }),
+		base: readTargetIndex({ tree: baseTree }),
+		theirs: readTargetIndex({ tree: theirsTree }),
+	}
 	const projectLeg = pairByKeyOnLineageMiss({
 		sourceTree: baseTree,
 		instanceTree: projectTree,
@@ -125,7 +130,7 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 		sourceUuids: params.baseUuids,
 		matchKey: 'templateUuid',
 		systemElementsPair: true,
-		pairsReferencesByTarget: true,
+		targetIndexes: { source: targetIndexes.base, instance: targetIndexes.project },
 	})
 	const theirsLeg = pairByKeyOnLineageMiss({
 		sourceTree: theirsTree,
@@ -134,7 +139,7 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 		sourceUuids: params.theirsUuids,
 		matchKey: 'uuid',
 		systemElementsPair: true,
-		pairsReferencesByTarget: true,
+		targetIndexes: { source: targetIndexes.theirs, instance: targetIndexes.base },
 	})
 	const baseToProject = new Map([[baseTree.id, projectTree.id], ...projectLeg.matches])
 	const theirsToBase = new Map([[theirsTree.id, baseTree.id], ...theirsLeg.matches])
@@ -146,8 +151,9 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 
 	const pinned = new Map<string, string | undefined>()
 	const staysDeleted = new Set<string>()
-	// the entries of a data set the device fixes are the device's: one the project deleted is added again
-	const fixedDataSets = readFixedDataSets({ sourceTree: theirsTree })
+	// the entries the project deleted that stay deleted, by the data set they are in: those of a data set the device fixes are
+	// the device's, added again (`staysDeletedIn`)
+	const staysDeletedEntries = new Map<string, string>()
 	const deletedButChanged = new Set<string>()
 	const pendingTheirs = [theirsTree]
 	for (let node = pendingTheirs.pop(); node; node = pendingTheirs.pop()) {
@@ -165,7 +171,8 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 			if (!baseNode) continue
 			const changed = subtreeChanged({ from: baseNode, to: child, pairs: baseToTheirs })
 			if (changed) deletedButChanged.add(child.id)
-			else if (!fixedDataSets.has(node.id)) staysDeleted.add(child.id)
+			else if (child.tagName === 'FCDA') staysDeletedEntries.set(child.id, node.id)
+			else staysDeleted.add(child.id)
 		}
 	}
 
@@ -206,6 +213,7 @@ export function pairWithBase(params: PairWithBaseParams): BasePairing {
 		removedByTheirs,
 		removedButChanged,
 		staysDeleted,
+		staysDeletedEntries,
 		deletedButChanged,
 	}
 }
@@ -333,4 +341,20 @@ function nodesById(tree: AnyTreeRecord): ReadonlyMap<string, AnyTreeRecord> {
 /** A map read the other way: value to key. */
 function invert(map: ReadonlyMap<string, string>): ReadonlyMap<string, string> {
 	return new Map([...map].map(([key, value]) => [value, key]))
+}
+
+/**
+ * What the project deleted and the newer version left as the base had it: stays deleted. A data set entry stays deleted
+ * unless its data set is fixed by the device (`fixedDataSets`, the ownership policy's): a fixed data set is the device's,
+ * the entry is added again.
+ */
+export function staysDeletedIn(params: {
+	basePairing: BasePairing
+	fixedDataSets: ReadonlySet<string>
+}): ReadonlySet<string> {
+	const { basePairing, fixedDataSets } = params
+	const entries = [...basePairing.staysDeletedEntries]
+		.filter(([, dataSetId]) => !fixedDataSets.has(dataSetId))
+		.map(([entryId]) => entryId)
+	return new Set([...basePairing.staysDeleted, ...entries])
 }
