@@ -26,3 +26,8 @@ export type {
 } from './diff.types'
 export type { ChangeOwner, ChangeOwnership, IedToolRestriction } from './change-ownership.types'
 export type { DecisionPolicy } from './decision-policy.types'
+export type {
+	ImplementationConflicts,
+	SpecificationConflict,
+	SpecificationMismatch,
+} from '../layers/ied/implementation-conflicts.types'
