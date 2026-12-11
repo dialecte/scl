@@ -153,14 +153,11 @@ export const FIXED_LN_NAMING: ReadonlyMap<string, 'prefix' | 'inst'> = new Map([
 	['fixLnInst', 'inst'],
 ])
 
-/** The attributes of a data instance that name it and describe it: the others are the device's. */
-export const DATA_INSTANCE_FREE_ATTRIBUTES: ReadonlySet<string> = new Set([
-	'name',
-	'desc',
-	'ix',
-	'uuid',
-	'templateUuid',
-])
+/**
+ * The attribute of a data instance that addresses it on the device's side (the standard's `sAddr`): a data instance
+ * holding it is the device's. The others the definition declares (`valKind`, `valImport`, `ix`) qualify its value.
+ */
+export const DATA_INSTANCE_ADDRESS_ATTRIBUTE = 'sAddr'
 
 /** The children of a data instance that are data instances or values: any other child is the device's. */
 export const DATA_INSTANCE_CHILD_TAGS: ReadonlySet<string> = new Set(Object.values(VALUE_TAGS))

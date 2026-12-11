@@ -8,11 +8,16 @@ import { readAttributes } from '@/v2019C1/helpers'
 import type { BasePairing } from './base-pairing.types'
 import type {
 	EditDecision,
+	EditDecisionOfParams,
 	EditDecisions,
 	EditedAttributes,
+	EditedAttributesOfParams,
+	IsDeviceOwnedParams,
 	NotPermittedEdit,
 	NotPermittedEdits,
+	ReadDeviceOwnedDeletionsParams,
 	ReadNotPermittedParams,
+	ResolveEditDecisionsParams,
 } from './not-permitted.types'
 import type { Keeps, TakeOvers } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { AnyTreeRecord } from '@dialecte/core'
@@ -32,39 +37,29 @@ export function readNotPermitted(params: ReadNotPermittedParams): NotPermittedEd
 }
 
 /** The topmost elements the project deleted of the newer version's that only the device's tool may delete. */
-export function readDeviceOwnedDeletions(params: {
-	basePairing: BasePairing
-	policy: ReadNotPermittedParams['policy']
-	settableValues: ReadNotPermittedParams['settableValues']
-}): ReadonlySet<string> {
+export function readDeviceOwnedDeletions(
+	params: ReadDeviceOwnedDeletionsParams,
+): ReadonlySet<string> {
 	const { basePairing, policy, settableValues } = params
 	if (!basePairing.fromDeviceTool) return new Set()
-	const deleted: [string, string | undefined][] = [
-		...[...basePairing.staysDeleted].map((id): [string, undefined] => [id, undefined]),
-		...basePairing.staysDeletedEntries,
-		...[...basePairing.deletedButChanged].map((id): [string, undefined] => [id, undefined]),
+	const parents = parentsOf(basePairing.theirsRoot)
+	const deleted = [
+		...basePairing.staysDeleted,
+		...basePairing.staysDeletedEntries.keys(),
+		...basePairing.deletedButChanged,
 	]
 	return new Set(
-		deleted
-			.filter(([id, parentId]) =>
-				isDeviceOwned({ basePairing, id, parentId, policy, settableValues }),
-			)
-			.map(([id]) => id),
+		deleted.filter((id) =>
+			isDeviceOwned({ basePairing, id, parent: parents.get(id), policy, settableValues }),
+		),
 	)
 }
 
 /** Whether a part of the newer version, deleted by the project, is only the device's tool to delete. */
-function isDeviceOwned(params: {
-	basePairing: BasePairing
-	id: string
-	parentId: string | undefined
-	policy: ReadNotPermittedParams['policy']
-	settableValues: ReadNotPermittedParams['settableValues']
-}): boolean {
-	const { basePairing, id, parentId, policy, settableValues } = params
+function isDeviceOwned(params: IsDeviceOwnedParams): boolean {
+	const { basePairing, id, parent, policy, settableValues } = params
 	const record = basePairing.theirsById.get(id)
 	if (!record || record.tagName === 'Private') return false
-	const parent = parentId ? basePairing.theirsById.get(parentId) : undefined
 	return (
 		classifyElement({
 			tagName: record.tagName,
@@ -205,11 +200,7 @@ function parentsOf(root: AnyTreeRecord): ReadonlyMap<string, AnyTreeRecord> {
  * file's for every item at or below it, one a keep names keeps the project's; the innermost naming wins; `'all'` decides
  * everything not named; named by both, the take-over wins.
  */
-export function resolveEditDecisions(params: {
-	instanceTree: AnyTreeRecord
-	takeOver: TakeOvers | undefined
-	keep: Keeps | undefined
-}): EditDecisions {
+export function resolveEditDecisions(params: ResolveEditDecisionsParams): EditDecisions {
 	const { instanceTree, takeOver, keep } = params
 	const fallback: EditDecision | undefined =
 		takeOver === 'all' ? 'take' : keep === 'all' ? 'keep' : undefined
@@ -234,18 +225,12 @@ export function resolveEditDecisions(params: {
 }
 
 /** What the consumer decided of the edits of one project element, when it decided. */
-export function editDecisionOf(params: {
-	edits: NotPermittedEdits
-	instanceId: string
-}): EditDecision | undefined {
+export function editDecisionOf(params: EditDecisionOfParams): EditDecision | undefined {
 	return params.edits.decisions.ids.get(params.instanceId) ?? params.edits.decisions.fallback
 }
 
 /** The project's edits of the attributes of one element, and what the update does with each. */
-export function editedAttributesOf(params: {
-	edits: NotPermittedEdits
-	instanceId: string
-}): EditedAttributes {
+export function editedAttributesOf(params: EditedAttributesOfParams): EditedAttributes {
 	const { edits, instanceId } = params
 	const own = edits.attributes.get(instanceId)
 	if (!own) return { listed: new Map(), kept: new Map() }

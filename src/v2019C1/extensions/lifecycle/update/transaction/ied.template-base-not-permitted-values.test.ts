@@ -1,5 +1,7 @@
 import baseP1 from './fixtures/icd-p1-version-1-kept-with-the-uuids-bay1-p1-names.xml?raw'
 import icdVersion2Lgos1Beh from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value.xml?raw'
+import projectWestFixedAndSettingSet from './fixtures/project-west-with-bay1-p1-xcbr1-fixed-and-setting-values-set-by-the-project.xml?raw'
+import projectWestFixedSetAlone from './fixtures/project-west-with-bay1-p1-xcbr1-fixed-value-set-by-the-project-without-lgos2.xml?raw'
 import projectWestFixedSet from './fixtures/project-west-with-bay1-p1-xcbr1-fixed-value-set-by-the-project.xml?raw'
 import projectWestSettingSet from './fixtures/project-west-with-bay1-p1-xcbr1-setting-value-set-by-the-project.xml?raw'
 import { textItems } from './ied-not-permitted-test-steps'
@@ -23,6 +25,8 @@ type ValueCase = SclTest.BaseXmlTestCase & {
 	/** The texts of the report: the ones of the XCBR1 values. */
 	expectedTexts: TextItem[]
 	expectedSummaryUndecided?: number
+	/** Whether the report asks for decisions, and whether the IED is up to date. */
+	expectedFlags: { needsDecisions: boolean; upToDate: boolean }
 	/** The key the apply is refused with, none: it is made. */
 	expectedKey?: string
 }
@@ -37,6 +41,7 @@ describe('tx.lifecycle.apply - a value the project set that only the device may 
 				targetXml: projectWestFixedSet,
 				baseXml: baseP1,
 				resolution: {},
+				expectedFlags: { needsDecisions: true, upToDate: false },
 				expectedTexts: [
 					{ list: 'written', before: '7', after: '1', base: '1', notPermitted: true },
 				],
@@ -50,6 +55,7 @@ describe('tx.lifecycle.apply - a value the project set that only the device may 
 				targetXml: projectWestFixedSet,
 				baseXml: baseP1,
 				resolution: { notPermitted: 'decide' },
+				expectedFlags: { needsDecisions: true, upToDate: false },
 				expectedTexts: [
 					{
 						list: 'kept',
@@ -72,6 +78,7 @@ describe('tx.lifecycle.apply - a value the project set that only the device may 
 				targetXml: projectWestFixedSet,
 				baseXml: baseP1,
 				resolution: { notPermitted: 'decide', keep: [{ element: BAY1_P1 }] },
+				expectedFlags: { needsDecisions: true, upToDate: false },
 				expectedTexts: [
 					{ list: 'kept', before: '7', after: '1', base: '1', reason: 'not-permitted' },
 				],
@@ -85,6 +92,7 @@ describe('tx.lifecycle.apply - a value the project set that only the device may 
 				targetXml: projectWestFixedSet,
 				baseXml: baseP1,
 				resolution: { notPermitted: 'decide', takeOver: [{ element: BAY1_P1 }] },
+				expectedFlags: { needsDecisions: true, upToDate: false },
 				expectedTexts: [
 					{
 						list: 'written',
@@ -99,11 +107,73 @@ describe('tx.lifecycle.apply - a value the project set that only the device may 
 					'//default:IED[@name="BAY1_P1"]//default:DAI[@name="fixed"][default:Val="1"]',
 				],
 			},
+		'fixed and setting set to 7 by the project, notPermitted decide, the IED taken over → both written 1, the setting taken over too, the fixed said not permitted':
+			{
+				sourceXml: icdVersion2Lgos1Beh,
+				targetXml: projectWestFixedAndSettingSet,
+				baseXml: baseP1,
+				resolution: { notPermitted: 'decide', takeOver: [{ element: BAY1_P1 }] },
+				expectedFlags: { needsDecisions: true, upToDate: false },
+				expectedTexts: [
+					{ list: 'written', before: '7', after: '1', takenOver: true },
+					{
+						list: 'written',
+						before: '7',
+						after: '1',
+						base: '1',
+						notPermitted: true,
+						takenOver: true,
+					},
+				],
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:DAI[@name="fixed"][default:Val="1"]',
+					'//default:IED[@name="BAY1_P1"]//default:DAI[@name="setting"][default:Val="1"]',
+				],
+			},
+		// version 2 is version 1 itself: the project's edit is the only difference, so the flags tell the edit alone
+		'fixed set to 7 by the project, version 2 as version 1, notPermitted decide → 7 kept, waiting: decisions asked, not up to date':
+			{
+				sourceXml: baseP1,
+				targetXml: projectWestFixedSetAlone,
+				baseXml: baseP1,
+				resolution: { notPermitted: 'decide' },
+				expectedFlags: { needsDecisions: true, upToDate: false },
+				expectedSummaryUndecided: 1,
+				expectedKey: 'DECISION_REQUIRED',
+				expectedTexts: [
+					{
+						list: 'kept',
+						before: '7',
+						after: '1',
+						base: '1',
+						reason: 'not-permitted',
+						undecided: true,
+					},
+				],
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:DAI[@name="fixed"][default:Val="7"]',
+				],
+			},
+		'fixed set to 7 by the project, version 2 as version 1, notPermitted decide, the IED kept → 7 kept, decided: nothing asked, up to date':
+			{
+				sourceXml: baseP1,
+				targetXml: projectWestFixedSetAlone,
+				baseXml: baseP1,
+				resolution: { notPermitted: 'decide', keep: [{ element: BAY1_P1 }] },
+				expectedFlags: { needsDecisions: false, upToDate: true },
+				expectedTexts: [
+					{ list: 'kept', before: '7', after: '1', base: '1', reason: 'not-permitted' },
+				],
+				expectedQueries: [
+					'//default:IED[@name="BAY1_P1"]//default:DAI[@name="fixed"][default:Val="7"]',
+				],
+			},
 		'fixed set to 7 by the project, no base given → 1 written as any change, not said not permitted':
 			{
 				sourceXml: icdVersion2Lgos1Beh,
 				targetXml: projectWestFixedSet,
 				resolution: {},
+				expectedFlags: { needsDecisions: true, upToDate: false },
 				expectedTexts: [{ list: 'written', before: '7', after: '1' }],
 				expectedQueries: [
 					'//default:IED[@name="BAY1_P1"]//default:DAI[@name="fixed"][default:Val="1"]',
@@ -115,6 +185,7 @@ describe('tx.lifecycle.apply - a value the project set that only the device may 
 				targetXml: projectWestSettingSet,
 				baseXml: baseP1,
 				resolution: {},
+				expectedFlags: { needsDecisions: true, upToDate: false },
 				expectedTexts: [{ list: 'kept', before: '7', after: '1', reason: 'settable-value' }],
 				expectedQueries: [
 					'//default:IED[@name="BAY1_P1"]//default:DAI[@name="setting"][default:Val="7"]',
@@ -136,6 +207,10 @@ describe('tx.lifecycle.apply - a value the project set that only the device may 
 		const report = await reportOrFail(target.query.lifecycle.report(withResolution))
 		expect(textItems(report)).toEqual(testCase.expectedTexts)
 		expect(report.summary.undecided).toBe(testCase.expectedSummaryUndecided)
+		expect({
+			needsDecisions: report.needsDecisions,
+			upToDate: report.instances.every((instance) => instance.upToDate),
+		}).toEqual(testCase.expectedFlags)
 		let key: string | undefined
 		await target
 			.transaction(async function applyTheUpdate(tx) {
@@ -155,7 +230,11 @@ describe('tx.lifecycle.apply - a value the project set that only the device may 
 	runSclTestCases.withExport({ testCases, act })
 })
 
-type KeepCase = SclTest.BaseXmlTestCase & { baseXml: string; keep: Resolution['keep'] }
+type KeepCase = SclTest.BaseXmlTestCase & {
+	baseXml: string
+	keep: Resolution['keep']
+	notPermitted?: Resolution['notPermitted']
+}
 
 // A keep names an edit the report lists as not permitted: one naming no such edit is refused.
 describe('query.lifecycle.report - a keep naming an element holding no not-permitted edit', () => {
@@ -166,6 +245,14 @@ describe('query.lifecycle.report - a keep naming an element holding no not-permi
 			baseXml: baseP1,
 			keep: [{ element: BAY1_P1 }],
 		},
+		'setting set to 7 by the project, notPermitted decide, the IED kept → refused KEEP_NOT_OFFERED':
+			{
+				sourceXml: icdVersion2Lgos1Beh,
+				targetXml: projectWestSettingSet,
+				baseXml: baseP1,
+				notPermitted: 'decide',
+				keep: [{ element: BAY1_P1 }],
+			},
 	}
 
 	async function act(params: SclTest.ActParams<KeepCase>): Promise<void> {
@@ -179,7 +266,10 @@ describe('query.lifecycle.report - a keep naming an element holding no not-permi
 			targetInstance: BAY1_P1,
 		})
 		const key = await target.query.lifecycle
-			.report({ ...lifecycle, resolution: { keep: testCase.keep } })
+			.report({
+				...lifecycle,
+				resolution: { keep: testCase.keep, notPermitted: testCase.notPermitted },
+			})
 			.then(
 				() => undefined,
 				(error: unknown) => toDialecteError(error)?.key,

@@ -131,3 +131,16 @@ export type PolicyParts = {
 	sharedElements: string[]
 	fixedLnNames: [string, ReadonlySet<LogicalNodeNaming>][]
 }
+
+/** A node of the device file, the access point it sits in (empty: the IED's) and what its Services declare. */
+export type NodeInAccessPointParams = {
+	node: AnyTreeRecord
+	accessPoint: string
+	capabilities: IedCapabilities
+}
+
+/** A data instance, with the values the project may set. */
+export type SettableOnlyParams = {
+	record: AnyTreeRecord
+	settableValues: ReadonlyMap<string, unknown> | undefined
+}

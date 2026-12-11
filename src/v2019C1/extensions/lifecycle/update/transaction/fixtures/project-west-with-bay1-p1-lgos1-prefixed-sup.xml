@@ -1,4 +1,4 @@
-<!-- Project West as usual, the LGOS1 of BAY1_P1 prefixed SUP by the project. -->
+<!-- Project West as usual, BAY1_P1 holding its LGOS1 renamed with the prefix SUP by the project. -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
 	<Header id="West" fileType="SCD" uuid="f0000000-0000-4000-8000-000000000101" version="1" revision="A"/>
 	<Communication>
@@ -33,7 +33,7 @@
 						</DOI>
 					</LN>
 					<LN lnClass="PTRC" inst="1" lnType="P1_PTRC" templateUuid="a1000000-0000-4000-8000-000000000008" uuid="b1000000-0000-4000-8000-000000000008"/>
-					<LN lnClass="LGOS" inst="1" lnType="P1_LGOS" templateUuid="a1000000-0000-4000-8000-000000000009" prefix="SUP" uuid="b1000000-0000-4000-8000-000000000009"/>
+					<LN prefix="SUP" lnClass="LGOS" inst="1" lnType="P1_LGOS" templateUuid="a1000000-0000-4000-8000-000000000009" uuid="b1000000-0000-4000-8000-000000000009"/>
 					<!-- the project's own supervision: no templateUuid -->
 					<LN lnClass="LGOS" inst="2" lnType="P1_LGOS" uuid="b1000000-0000-4000-8000-00000000000a"/>
 				</LDevice>

@@ -59,3 +59,35 @@ export type EditedAttributes = {
 	/** The edits the update keeps against the device file's (`notPermitted: 'decide'`), by whether they wait for a decision. */
 	kept: ReadonlyMap<string, NotPermittedEdit & { undecided: boolean }>
 }
+
+/** What `readDeviceOwnedDeletions` reads the deletions of a base update from. */
+export type ReadDeviceOwnedDeletionsParams = {
+	basePairing: BasePairing
+	policy: OwnershipPolicy
+	settableValues: SettableValues
+}
+
+/** One deleted part of the newer version, with its parent in the newer version's tree. */
+export type IsDeviceOwnedParams = ReadDeviceOwnedDeletionsParams & {
+	id: string
+	parent: AnyTreeRecord | undefined
+}
+
+/** What the consumer's decisions are read from: the project's IED and its take-overs and keeps. */
+export type ResolveEditDecisionsParams = {
+	instanceTree: AnyTreeRecord
+	takeOver: TakeOvers | undefined
+	keep: Keeps | undefined
+}
+
+/** The edits of the project and the element a decision is asked for. */
+export type EditDecisionOfParams = {
+	edits: NotPermittedEdits
+	instanceId: string
+}
+
+/** The edits of the project and the element whose attribute edits are asked for. */
+export type EditedAttributesOfParams = {
+	edits: NotPermittedEdits
+	instanceId: string
+}

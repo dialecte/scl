@@ -355,11 +355,15 @@ function invert(map: ReadonlyMap<string, string>): ReadonlyMap<string, string> {
  * (`deviceOwned`: a fixed control block or data set, a logical node, an entry of a data set the device fixes): put back.
  */
 export function staysDeletedIn(params: {
-	basePairing: BasePairing
+	basePairing: Pick<BasePairing, 'staysDeleted' | 'staysDeletedEntries'>
 	/** What the device owns of them: put back, never left deleted (`NotPermittedEdits.deletions`). */
 	deviceOwned: ReadonlySet<string>
+	/** The data sets a fixed structure (the ownership policy's): their entries are put back whatever the file's kind. */
+	fixedDataSets: ReadonlySet<string>
 }): ReadonlySet<string> {
-	const { basePairing, deviceOwned } = params
-	const entries = [...basePairing.staysDeletedEntries.keys()]
+	const { basePairing, deviceOwned, fixedDataSets } = params
+	const entries = [...basePairing.staysDeletedEntries]
+		.filter(([, dataSetId]) => !fixedDataSets.has(dataSetId))
+		.map(([id]) => id)
 	return new Set([...basePairing.staysDeleted, ...entries].filter((id) => !deviceOwned.has(id)))
 }

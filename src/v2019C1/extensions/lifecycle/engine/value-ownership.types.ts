@@ -1,11 +1,19 @@
 import type { BasePairing } from './base-pairing.types'
-import type { OwnershipPolicy } from './change-ownership.types'
-import type { DecisionRequiredReason, KeptTextChange, TextChange } from './diff.types'
+import type { IedCapabilities, OwnershipPolicy } from './change-ownership.types'
+import type {
+	DecisionRequiredReason,
+	KeptTextChange,
+	ReportInstance,
+	TextChange,
+} from './diff.types'
 import type { NotPermittedEdits } from './not-permitted.types'
 import type { SupervisionAdmission } from './supervision-admission.types'
 import type { TypeComparison } from './type-change.types'
 import type { Config } from '@/v2019C1/config'
-import type { ValueDefinition } from '@/v2019C1/extensions/data-model/query/read-value-types.types'
+import type {
+	ValueDefinition,
+	ValueTypes,
+} from '@/v2019C1/extensions/data-model/query/read-value-types.types'
 import type {
 	Keeps,
 	NotPermittedRule,
@@ -99,4 +107,39 @@ export type ReadValueOwnershipParams = {
 	/** The project's query and the types read on each side: the type a supervision logical node references. */
 	targetQuery: Core.Query<Config>
 	typeComparison: TypeComparison
+}
+
+/** What an update reads the ownership of its values from: the device file's tree, the project's, and how names follow. */
+export type ReadOwnershipInputsParams = {
+	sourceTree: AnyTreeRecord
+	instanceTree: AnyTreeRecord
+	namesFollow: NamesFollow
+	/** Whether the project's supervision stays its own (see `keepsSupervision`). */
+	keepsSupervision?: boolean
+}
+
+/** What `readOwnershipInputs` reads, once per update. */
+export type OwnershipInputs = {
+	capabilities: IedCapabilities
+	policy: OwnershipPolicy
+	projectNamesLogicalDevices: boolean
+	settableValues: SettableValues
+	/** The values the device file holds, with what the project may set of them. */
+	held: [string, HeldValue][]
+	/** The template's types, read only when either tree holds data. */
+	types: ValueTypes | undefined
+}
+
+/** What `readNotPermittedAtEntry` reads the project's edits of the device's parts from. */
+export type ReadNotPermittedAtEntryParams = ReadOwnershipInputsParams & {
+	notPermitted?: NotPermittedRule
+	keep?: Keeps
+	takeOver: TakeOvers | undefined
+	basePairing: BasePairing | undefined
+}
+
+/** The report's instances and the keeps the consumer names. */
+export type AssertKeepsOfferedParams = {
+	instances: readonly ReportInstance[]
+	keep: Keeps | undefined
 }

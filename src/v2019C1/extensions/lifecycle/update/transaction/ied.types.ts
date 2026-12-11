@@ -24,7 +24,7 @@ import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
-import type { AnyTrackedRecord } from '@dialecte/core'
+import type { AnyTrackedRecord, AnyTreeRecord } from '@dialecte/core'
 
 export type UpdateIedParams = {
 	sourceQuery: Core.Query<Config>
@@ -110,4 +110,12 @@ export type GiveWayParams = ReconcileIedParams & {
 	instanceRef: Scl.Ref<'IED'>
 	removalBase: RemovalBase
 	groups: DecisionGroup[]
+}
+
+/** What an IED update refuses before it writes: the project's tree, the pairing of its removal base, the update's decisions. */
+export type AssertNoUndecidedParams = {
+	removalBase: RemovalBase
+	/** The project's IED as it stands before the update; absent when the document no longer holds it. */
+	instanceTree: AnyTreeRecord | undefined
+	reconcileParams: ReconcileIedParams
 }

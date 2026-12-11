@@ -29,4 +29,6 @@ export type GroupLine = {
 	change: string
 	tagName: string
 	requiresDecision: DecisionRequiredReason | undefined
+	/** Put back as the device file has it, the project's edit not permitted. */
+	notPermitted?: true
 }

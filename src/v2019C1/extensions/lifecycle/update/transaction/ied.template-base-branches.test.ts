@@ -6,7 +6,7 @@ import baseP1WithoutIdentity from './fixtures/icd-p1-version-1-without-manufactu
 import icdVersion2Ds1Fcda from './fixtures/icd-p1-version-2-ds1-gaining-an-fcda-gse-settings-all-conf.xml?raw'
 import icdVersion2 from './fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc.xml?raw'
 import icdVersion2UuidsAllowing3 from './fixtures/icd-p1-version-2-keeping-the-uuids-of-version-1-allowing-3-lgos.xml?raw'
-import icdVersion2Lgos1Beh from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value-gse-settings-all-conf.xml?raw'
+import icdVersion2Lgos1BehAllConf from './fixtures/icd-p1-version-2-lgos1-gaining-a-beh-value-gse-settings-all-conf.xml?raw'
 import icdVersion2WithoutIdentity from './fixtures/icd-p1-version-2-without-manufacturer-and-type.xml?raw'
 import projectWestDeletedDs1 from './fixtures/project-west-with-bay1-p1-having-deleted-ds1-and-gcb1-gse-settings-all-conf.xml?raw'
 import projectWestPtrc1BoundToLNode from './fixtures/project-west-with-bay1-p1-ptrc1-bound-to-an-lnode-without-lineage.xml?raw'
@@ -105,7 +105,7 @@ type UpdateCase = BranchCase & {
 describe('tx.lifecycle.update.ied - what the project deleted, given the base and no decisions', () => {
 	const testCases: SclTest.TestCases<UpdateCase> = {
 		'DS1 and gcb1 deleted by the project, version 2 leaving them unchanged → neither written': {
-			sourceXml: icdVersion2Lgos1Beh,
+			sourceXml: icdVersion2Lgos1BehAllConf,
 			targetXml: projectWestDeletedDs1,
 			baseXml: baseP1AllConf,
 			unexpectedQueries: ['//default:IED[@name="BAY1_P1"]//default:DataSet'],

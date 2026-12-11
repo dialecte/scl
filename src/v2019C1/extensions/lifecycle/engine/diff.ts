@@ -883,6 +883,7 @@ function withStaysDeleted(params: WithStaysDeletedParams): ReadonlySet<string> |
 	const staysDeleted = staysDeletedIn({
 		basePairing,
 		deviceOwned: valueOwnership.notPermitted.deletions,
+		fixedDataSets: valueOwnership.policy.fixedDataSets,
 	})
 	if (staysDeleted.size === 0) return notSelected
 	return new Set([...(notSelected ?? []), ...staysDeleted])

@@ -70,5 +70,6 @@ export function groupLines(report: DiffReport): GroupLine[] {
 			change: group.change,
 			tagName: group.primary.tagName,
 			requiresDecision: group.requiresDecision,
+			...(group.primary.notPermitted ? { notPermitted: true as const } : {}),
 		}))
 }

@@ -104,6 +104,30 @@ describe('classifyAttribute - an attribute of the device file, by what its Servi
 			probe: 'LN:ln@prefix',
 			expected: 'device-owned',
 		},
+		'the inst of a logical node, ConfLNs fixing it (fixLnInst), inst → device-owned': {
+			sourceXml: /* xml */ `
+				<SCL ${ns} ${id}="r"><Header id="H" ${id}="h"/>
+					<IED name="D" ${id}="ied"><Services><ConfLNs fixLnInst="true"/></Services>
+						<AccessPoint name="AP1" ${id}="ap"><Server ${id}="srv"><Authentication ${id}="au"/>
+							<LDevice inst="LD0" ${id}="ld"><LN lnClass="XCBR" inst="1" lnType="T" ${id}="ln"/>
+							</LDevice></Server></AccessPoint></IED>
+					<DataTypeTemplates ${id}="dtt"><LNodeType id="T" lnClass="XCBR" ${id}="lt"/></DataTypeTemplates>
+				</SCL>`,
+			probe: 'LN:ln@inst',
+			expected: 'device-owned',
+		},
+		'the inst of a logical node, ConfLNs fixing only the prefix, inst → shared': {
+			sourceXml: /* xml */ `
+				<SCL ${ns} ${id}="r"><Header id="H" ${id}="h"/>
+					<IED name="D" ${id}="ied"><Services><ConfLNs fixPrefix="true" fixLnInst="false"/></Services>
+						<AccessPoint name="AP1" ${id}="ap"><Server ${id}="srv"><Authentication ${id}="au"/>
+							<LDevice inst="LD0" ${id}="ld"><LN lnClass="XCBR" inst="1" lnType="T" ${id}="ln"/>
+							</LDevice></Server></AccessPoint></IED>
+					<DataTypeTemplates ${id}="dtt"><LNodeType id="T" lnClass="XCBR" ${id}="lt"/></DataTypeTemplates>
+				</SCL>`,
+			probe: 'LN:ln@inst',
+			expected: 'shared',
+		},
 		'the internal address of an input, desc → shared': {
 			sourceXml: /* xml */ `
 				<SCL ${ns} ${id}="r"><Header id="H" ${id}="h"/>

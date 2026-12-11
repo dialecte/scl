@@ -5,7 +5,7 @@ import {
 	CONF_LNS_TAG,
 	CONTROL_BLOCK_SETTINGS,
 	DATA_INSTANCE_CHILD_TAGS,
-	DATA_INSTANCE_FREE_ATTRIBUTES,
+	DATA_INSTANCE_ADDRESS_ATTRIBUTE,
 	DATA_SET_SETTING,
 	EVERY_ATTRIBUTE,
 	FIXED_LN_NAMING,
@@ -15,6 +15,7 @@ import {
 	SUP_SUBSCRIPTION_TAG,
 	SUPERVISION_LN_CLASSES,
 } from './change-ownership.constants'
+import { SUPERVISION_MAXIMUM_ATTRIBUTE } from './supervision-admission.constants'
 
 import { VALUE_TAGS } from '@/v2019C1/extensions/data-model/query/read-value-types.constants'
 import {
@@ -32,10 +33,12 @@ import type {
 	ConfDataSet,
 	IedCapabilities,
 	LogicalNodeNaming,
+	NodeInAccessPointParams,
 	OwnershipClass,
 	OwnershipPolicy,
 	PolicyParts,
 	ReadOwnershipPolicyParams,
+	SettableOnlyParams,
 	SupSubscription,
 } from './change-ownership.types'
 import type { RemovalBase } from './removal-base.types'
@@ -234,11 +237,7 @@ function policyPartsOf(params: {
  * (those of its kind, see `CONTROL_BLOCK_SETTINGS`) exist and are all configurable, an absent one being fixed; a
  * supervision logical node its access point's `SupSubscription` admits (the access point's, else the IED's).
  */
-function sharedPresenceOf(params: {
-	node: AnyTreeRecord
-	accessPoint: string
-	capabilities: IedCapabilities
-}): boolean {
+function sharedPresenceOf(params: NodeInAccessPointParams): boolean {
 	const { node, accessPoint, capabilities } = params
 	const blockSettings = CONTROL_BLOCK_SETTINGS.get(node.tagName)
 	if (blockSettings) {
@@ -253,15 +252,16 @@ function sharedPresenceOf(params: {
 	if (!isSupervisionLn(node)) return false
 	const admitted =
 		capabilities.supSubscription.get(accessPoint) ?? capabilities.supSubscription.get('')
-	return admitted !== undefined && (admitted.maxGo > 0 || admitted.maxSv > 0)
+	const lnClass = readAttribute({ record: node, name: 'lnClass', defaults: 'none' })
+	const maximum =
+		SUPERVISION_MAXIMUM_ATTRIBUTE[lnClass as keyof typeof SUPERVISION_MAXIMUM_ATTRIBUTE]
+	return admitted !== undefined && admitted[maximum] > 0
 }
 
 /** What `ConfLNs` fixes of a logical node's naming, by record id (the access point's, else the IED's). */
-function fixedLnNamesOf(params: {
-	node: AnyTreeRecord
-	accessPoint: string
-	capabilities: IedCapabilities
-}): [string, ReadonlySet<LogicalNodeNaming>][] {
+function fixedLnNamesOf(
+	params: NodeInAccessPointParams,
+): [string, ReadonlySet<LogicalNodeNaming>][] {
 	const { node, accessPoint, capabilities } = params
 	if (node.tagName !== 'LN') return []
 	const fixed = capabilities.fixedLnNames.get(accessPoint) ?? capabilities.fixedLnNames.get('')
@@ -269,11 +269,7 @@ function fixedLnNamesOf(params: {
 }
 
 /** A control block, and the children holding the attributes of a setting, with what their Services let be configured. */
-function markedBlock(params: {
-	node: AnyTreeRecord
-	accessPoint: string
-	capabilities: IedCapabilities
-}): [string, ReadonlySet<string>][] {
+function markedBlock(params: NodeInAccessPointParams): [string, ReadonlySet<string>][] {
 	const { node, accessPoint, capabilities } = params
 	const blockSettings = CONTROL_BLOCK_SETTINGS.get(node.tagName)
 	if (!blockSettings) return []
@@ -324,7 +320,7 @@ export function classifyElement(params: ClassifyElementParams): ClassifiedPart {
 }
 
 /** Whether a node is a data object, a sub-instance or a data attribute instance. */
-function isDataInstance(record: AnyTreeRecord): boolean {
+export function isDataInstance(record: AnyTreeRecord): boolean {
 	return (
 		record.tagName === VALUE_TAGS.object ||
 		record.tagName === VALUE_TAGS.subInstance ||
@@ -337,16 +333,13 @@ function isDataInstance(record: AnyTreeRecord): boolean {
  * no attribute of the device's (a `sAddr`) and no child that is no data instance or value. Deleting it then only resets
  * the values to the type's.
  */
-function holdsSettableValuesOnly(params: {
-	record: AnyTreeRecord
-	settableValues: ReadonlyMap<string, unknown> | undefined
-}): boolean {
+function holdsSettableValuesOnly(params: SettableOnlyParams): boolean {
 	const { record, settableValues } = params
 	if (!settableValues) return false
 	const values: AnyTreeRecord[] = []
 	function walk(node: AnyTreeRecord): boolean {
 		const foreignAttribute = Object.keys(readAttributes({ record: node, defaults: 'none' })).some(
-			(name) => !DATA_INSTANCE_FREE_ATTRIBUTES.has(name) && !name.includes(':'),
+			(name) => name === DATA_INSTANCE_ADDRESS_ATTRIBUTE,
 		)
 		if (foreignAttribute) return false
 		for (const child of node.tree) {

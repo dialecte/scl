@@ -65,3 +65,15 @@ function attributeItemsOf(node: DiffNode, tags: readonly string[]): AttributeIte
 		: []
 	return [...own, ...node.children.flatMap((child) => attributeItemsOf(child, tags))]
 }
+
+/** The tags of the nodes of the report that are put back as not permitted (`DiffNode.notPermitted`), in tree order. */
+export function notPermittedNodes(report: DiffReport): string[] {
+	return report.instances.flatMap((instance) => notPermittedTagsOf(instance.tree))
+}
+
+function notPermittedTagsOf(node: DiffNode): string[] {
+	return [
+		...(node.notPermitted ? [node.tagName] : []),
+		...node.children.flatMap(notPermittedTagsOf),
+	]
+}

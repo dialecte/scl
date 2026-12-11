@@ -34,7 +34,7 @@
 						</DOI>
 					</LN>
 					<LN lnClass="PTRC" inst="1" lnType="P1_PTRC" templateUuid="a1000000-0000-4000-8000-000000000008" uuid="b1000000-0000-4000-8000-000000000008"/>
-					<LN lnClass="LGOS" inst="1" lnType="P1_LGOS" templateUuid="a1000000-0000-4000-8000-000000000009" prefix="SUP" uuid="b1000000-0000-4000-8000-000000000009"/>
+					<LN prefix="SUP" lnClass="LGOS" inst="1" lnType="P1_LGOS" templateUuid="a1000000-0000-4000-8000-000000000009" uuid="b1000000-0000-4000-8000-000000000009"/>
 					<!-- the project's own supervision: no templateUuid -->
 					<LN lnClass="LGOS" inst="2" lnType="P1_LGOS" uuid="b1000000-0000-4000-8000-00000000000a"/>
 				</LDevice>

@@ -21,4 +21,5 @@ export type AttributeItem = {
 	notPermitted?: true
 	undecided?: true
 	reason?: string
+	takenOver?: true
 }

@@ -12,7 +12,7 @@ import { findDeletedDataReferrers, writeDeletedDataReferrers } from './deleted-d
 import { matchChild } from './match-child'
 import { collectUuids, indexByMatchKey } from './match-key'
 import { findMovedInAdded, movableSourceUuids, topmostBelow, writeMoves } from './moved'
-import { editedAttributesOf, undecidedEditIds } from './not-permitted'
+import { editedAttributesOf } from './not-permitted'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
 import { createPairingMemo } from './pairing-memo'
 import { walkedChildrenOf } from './private-wrapper-walk'
@@ -30,7 +30,6 @@ import { throwDialecteError } from '@dialecte/core'
 import { toRef } from '@dialecte/core/helpers'
 
 import { KEEP_ON_ORPHAN_REFS } from '@/v2019C1/constants/reference-pairs'
-import { SCL_ERRORS } from '@/v2019C1/errors'
 import { importTypes } from '@/v2019C1/extensions/data-model/transaction'
 import {
 	assertNoIdentityCollision,
@@ -307,13 +306,6 @@ export async function reconcile(
 		targetQuery: tx,
 		typeComparison: typeFollowing.comparison,
 	})
-	// an edit of the device's parts that waits for `takeOver` or `keep` is the consumer's to decide before anything is written
-	const undecided = undecidedEditIds(valueOwnership.notPermitted)
-	if (undecided.length > 0)
-		throwDialecteError(SCL_ERRORS.DECISION_REQUIRED, {
-			meta: { elementIds: undecided },
-			detail: `the update names no take-over or keep for ${undecided.length} edit(s) of the device's parts`,
-		})
 	// a fork: the references the newer revision re-targets onto an element the document now holds
 	// a fork of the file itself: the re-target scope the update holds, read once at its entry, as the report read it
 	const retargetUuids = 'holds' in params.removalBase ? params.removalBase.holds : undefined
@@ -388,6 +380,7 @@ export async function reconcile(
 					...staysDeletedIn({
 						basePairing,
 						deviceOwned: valueOwnership.notPermitted.deletions,
+						fixedDataSets: valueOwnership.policy.fixedDataSets,
 					}),
 				])
 			: notSelected,
