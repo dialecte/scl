@@ -264,6 +264,8 @@ export async function reconcileIed(
 		instanceRef,
 		fileType: params.fileType,
 	})
+	// given the version the IED was placed from, and it paired: one value, every later step reads it
+	const checkedBase = removalBase.kind === 'template-base' && removalBase.pairing !== undefined
 	const before = await tx.any.getTree(instanceRef)
 	// what the project changed and the newer version drops, or the project deleted and it changed, is never settled for
 	// the user; nor is an edit of the device's parts that waits for a take-over or a keep: refused before any write
@@ -286,6 +288,7 @@ export async function reconcileIed(
 		groups,
 		guard,
 		editViews,
+		checkedBase,
 	})
 	const connections = await reconcileConnections(tx, {
 		...params,
@@ -321,9 +324,8 @@ export async function reconcileIed(
 
 	// when anything of the file is written (its specification included)
 	// (given the version the IED was placed from, it holds the newer one whatever its groups decided)
-	const givenBase = removalBase.kind === 'template-base' && removalBase.pairing !== undefined
-	if (givenBase || followsSource({ groups: report ? allGroups(report) : groups, decisions }))
-		await settleRevision(tx, { ...params, instanceRef, added, givenBase })
+	if (checkedBase || followsSource({ groups: report ? allGroups(report) : groups, decisions }))
+		await settleRevision(tx, { ...params, instanceRef, added })
 	return [{ ref: instanceRef, placement: 'reconciled' }]
 }
 
@@ -374,6 +376,7 @@ async function reconcileIedTree(
 		notPermitted: params.notPermitted,
 		keep: params.keep,
 		editViews: params.editViews,
+		checkedBase: params.checkedBase,
 		supervision: params.supervision,
 		guard: params.guard,
 	})
@@ -433,14 +436,14 @@ async function reconcileConnections(
  */
 async function recordRevision(
 	tx: Core.Transaction<Config>,
-	params: ReconcileIedParams & { instanceRef: Scl.Ref<'IED'>; givenBase: boolean },
+	params: ReconcileIedParams & { instanceRef: Scl.Ref<'IED'> },
 ): Promise<void> {
 	const { sourceQuery, iedRef, instanceRef, correlation, policy } = params
 	await writeProvenance(tx, {
 		sourceQuery,
 		target: { anchor: 'ied', root: instanceRef, fileType: params.fileType },
 	})
-	if (correlation !== 'started-from' && !params.givenBase) return
+	if (correlation !== 'started-from') return
 	const { uuid } = await sourceQuery.getAttributes(iedRef)
 	if (uuid) await tx.update(instanceRef, { attributes: { [policy.matchKey]: uuid } })
 }

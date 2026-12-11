@@ -100,12 +100,12 @@ export type ReconcileIedTreeParams = ReconcileIedParams & {
 	guard: GuardReads
 	/** The project's edits read at the entry (`readEditViews`), given a base: the reconcile reads no more. */
 	editViews?: EditViews | undefined
+	/** Whether the update is given the version the IED was placed from, and it paired: resolved once, by the update. */
+	checkedBase: boolean
 }
 
 /** An IED update that wrote something of the file: the IED, and what the update added. */
 export type SettleRevisionParams = ReconcileIedParams & {
-	/** Whether the update is given the version the IED was placed from, and it paired. */
-	givenBase: boolean
 	instanceRef: Scl.Ref<'IED'>
 	added: readonly Scl.CloneMapping[]
 }

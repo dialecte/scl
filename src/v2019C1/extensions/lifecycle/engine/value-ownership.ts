@@ -435,14 +435,14 @@ function takenOverKeys(params: { node: DiffNode; above: readonly string[] }): st
 	const { node, above } = params
 	const ref = node.instanceRef
 	const path = ref ? [...above, elementKey(ref)] : above
-	const own = node.takenOver || holdsKeptNotPermitted(node) ? path : []
+	const own = node.takenOver || holdsDecidableKept(node) ? path : []
 	return [...own, ...node.children.flatMap((child) => takenOverKeys({ node: child, above: path }))]
 }
 
 /** Whether a node lists an edit of the project it keeps as not permitted, or a conflict: taking over or keeping it is offered. */
-function holdsKeptNotPermitted(node: DiffNode): boolean {
+function holdsDecidableKept(node: DiffNode): boolean {
 	return (
-		DECIDABLE_REASONS.has(node.keptTextChange?.reason ?? '') ||
+		(node.keptTextChange !== undefined && DECIDABLE_REASONS.has(node.keptTextChange.reason)) ||
 		Boolean(node.keptAttributeChanges?.some((change) => DECIDABLE_REASONS.has(change.reason)))
 	)
 }
@@ -455,25 +455,25 @@ export function assertKeepsOffered(params: AssertKeepsOfferedParams): void {
 	const { instances, keep } = params
 	if (!keep || keep === 'all' || keep.length === 0) return
 	const offered = new Set(
-		instances.flatMap((instance) => keptNotPermittedKeys({ node: instance.tree, above: [] })),
+		instances.flatMap((instance) => decidableKeptKeys({ node: instance.tree, above: [] })),
 	)
 	const refused = keep.find((entry) => !entry.element.id || !offered.has(elementKey(entry.element)))
 	if (!refused) return
 	throwDialecteError(SCL_ERRORS.KEEP_NOT_OFFERED, {
 		meta: { element: { tagName: refused.element.tagName, id: refused.element.id } },
-		detail: `a keep names ${refused.element.tagName} "${String(refused.element.id)}", which holds no not-permitted edit`,
+		detail: `a keep names ${refused.element.tagName} "${String(refused.element.id)}", which holds no not-permitted edit and no conflict`,
 	})
 }
 
 /** The project elements, as `<tag>:<id>`, a keep may name: each node listing a not-permitted edit, and every element above it. */
-function keptNotPermittedKeys(params: { node: DiffNode; above: readonly string[] }): string[] {
+function decidableKeptKeys(params: { node: DiffNode; above: readonly string[] }): string[] {
 	const { node, above } = params
 	const ref = node.instanceRef
 	const path = ref ? [...above, elementKey(ref)] : above
-	const own = holdsKeptNotPermitted(node) ? path : []
+	const own = holdsDecidableKept(node) ? path : []
 	return [
 		...own,
-		...node.children.flatMap((child) => keptNotPermittedKeys({ node: child, above: path })),
+		...node.children.flatMap((child) => decidableKeptKeys({ node: child, above: path })),
 	]
 }
 

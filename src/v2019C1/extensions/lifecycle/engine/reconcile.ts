@@ -192,6 +192,8 @@ export async function reconcile(
 		keep?: Keeps
 		/** The edits read once at the entry (`readEditViews`): not read again. */
 		editViews?: EditViews | undefined
+		/** Whether the update is given the version the IED was placed from, and it paired: resolved once by the caller. */
+		checkedBase?: boolean
 		/** What an update given no version does with the project's supervision: see `Resolution.supervision`. */
 		supervision?: SupervisionPolicy
 		/**
@@ -349,6 +351,7 @@ export async function reconcile(
 		sourceNode: sourceTree,
 		instanceParent: instanceTree,
 		removalBase: params.removalBase,
+		checkedBase: params.checkedBase ?? false,
 		ownerTypes,
 		index,
 		accepted: walkAccepted,
@@ -508,6 +511,8 @@ async function reconcileChildren(
 		valueOwnership: ValueOwnership
 		/** What tells an element the newer version dropped from one the project added: see `RemovalBase`. */
 		removalBase: RemovalBase
+		/** Whether every key-paired element follows the newer version's uuid: see `reconcile`. */
+		checkedBase: boolean
 		/** The `type`s of the wrappers the newer version's IED holds, read once: see `readOwnerTypes`. */
 		ownerTypes: ReadonlySet<string>
 		placeholderLineages: PlaceholderLineages
@@ -595,7 +600,7 @@ async function reconcileChildren(
 			if (
 				match.pairedByKey !== undefined &&
 				matchKey === 'templateUuid' &&
-				(givenBase(params.removalBase) || !accepted || accepted.instanceIds.has(matched.id))
+				(params.checkedBase || !accepted || accepted.instanceIds.has(matched.id))
 			) {
 				await restampLineage(tx, { sourceChild, matched })
 			}
@@ -641,6 +646,7 @@ async function reconcileChildren(
 				sourceNode: sourceChild,
 				instanceParent: matched,
 				removalBase: params.removalBase,
+				checkedBase: params.checkedBase,
 				ownerTypes: params.ownerTypes,
 				index,
 				accepted,
@@ -1140,11 +1146,6 @@ async function listTypeFollower(
 	})
 }
 
-/** Whether the update is given the version the IED was placed from, and it paired: every pair then follows the newer version's uuids. */
-function givenBase(removalBase: RemovalBase): boolean {
-	return removalBase.kind === 'template-base' && removalBase.pairing !== undefined
-}
-
 /** Write the template element's uuid as the lineage of the instance element paired with it by key. */
 async function restampLineage(
 	tx: Core.Transaction<Config>,
@@ -1152,6 +1153,11 @@ async function restampLineage(
 ): Promise<void> {
 	const sourceUuid = readAttribute({ record: params.sourceChild, name: 'uuid', defaults: 'none' })
 	if (!sourceUuid) return
+	// already naming it: nothing to write
+	if (
+		readAttribute({ record: params.matched, name: 'templateUuid', defaults: 'none' }) === sourceUuid
+	)
+		return
 	await tx.any.update(params.matched, { attributes: { templateUuid: sourceUuid } })
 }
 
