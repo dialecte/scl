@@ -86,7 +86,9 @@ export type KeptTextChange = TextChange & { reason: KeptAttributeReason; undecid
  * - `unbinds-another-ied`: the removal, in the specification of an IED an update updates, deletes an LNode the project
  *   bound to another IED; accepted, it goes with that binding (nothing in the other IED changes), skipped, it stays;
  * - `changes-another-ied`: accepting the group, in an IED update, changes another IED (`report.otherIedImpacts` lists
- *   what); accepted, it is written with that change, skipped, the other IED stays as it is;
+ *   what); accepted, it is written with that change, skipped, the other IED stays as it is. The subscription
+ *   bookkeeping the commit then does (a registration on a control block, a supervision value) is listed in
+ *   `report.implementationConflicts.lost`, never decided;
  * - `name-taken`: a first placement of an IED with `collisions: 'refuse'` whose name another IED of the project holds;
  *   accepted with a free name (`values.name`), placed under it; skipped, nothing is placed (`needsName` proposes one);
  * - `name-template`: a first placement of an IED with `collisions: 'refuse'` named `TEMPLATE`, the name of an IED type
@@ -632,13 +634,16 @@ export type DiffReport = {
 	warnings?: ReportWarning[]
 	/**
 	 * An IED update only: what accepting would change in other IEDs, each with the group bringing it (see
-	 * {@link OtherIedImpact}), for a consumer to show before the decision. Absent when none.
+	 * {@link OtherIedImpact}), for a consumer to show before the decision. Absent when none. The subscription
+	 * bookkeeping the commit does once an input loses its subscription (registrations, supervision values) is not
+	 * listed here: `implementationConflicts.lost` lists it, never decided.
 	 */
 	otherIedImpacts?: OtherIedImpact[]
 	/**
 	 * An IED update only: the LNodes whose implementation the update leaves short of their specification (the binding
-	 * kept), each with the groups bringing it (see {@link ImplementationConflicts}). Information: no group waits for it.
-	 * Absent when none.
+	 * kept), and the system engineering it loses (dropped bound inputs, subscriptions of other IEDs that end, entries and
+	 * supervisions it removes, with the bookkeeping the commit then does), each with the groups bringing it (see
+	 * {@link ImplementationConflicts}). Information: no group waits for it. Absent when both lists are empty.
 	 */
 	implementationConflicts?: ImplementationConflicts
 	/**

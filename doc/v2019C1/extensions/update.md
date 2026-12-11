@@ -210,7 +210,10 @@ Each cascade reads the fix right as the transaction stands when it runs: a write
 an IED's `engRight` follows the right as it was then.
 
 The group bringing it waits for a decision (`requiresDecision: 'changes-another-ied'`, a reference to deleted data
-keeping `names-deleted-data`), suggested `skip`, and the report needs decisions. Accepted, the change is written with
+keeping `names-deleted-data`), suggested `skip`, and the report needs decisions. The subscription bookkeeping the commit
+does once an input of another IED loses its subscription (the registration of that IED on the control block, the value
+of its supervision logical node) is not an impact: it is listed in `report.implementationConflicts.lost`, never
+decided (see [What an IED update loses](#what-an-ied-update-loses)). Accepted, the change is written with
 that cleanup in the other IED, which records the project file it now requires (`MinRequestedSCDFiles`) as any edit of an
 IED does; skipped, the other IED stays as it is. A group depending on a skipped one cannot be accepted
 (`DECISION_DEPENDENCY_SKIPPED`).
@@ -606,7 +609,8 @@ type DecisionGroup = {
 // 'value-outside-enumeration': the project's value of an IED is no longer one its type allows
 // 'names-deleted-data': a reference names data the update deletes
 // 'unbinds-another-ied': the removal deletes an LNode the project bound to another IED
-// 'changes-another-ied': accepting the group changes another IED (report.otherIedImpacts)
+// 'changes-another-ied': accepting the group changes another IED (report.otherIedImpacts); the subscription bookkeeping
+//   the commit does then is listed in report.implementationConflicts.lost, never decided
 // 'name-taken': a first placement refusing a taken IED name, whose name another IED holds
 // 'name-template': a first placement refusing a taken IED name, named TEMPLATE
 // 'removed-but-changed': an IED update given its base removes an element the project changed inside
@@ -852,10 +856,12 @@ leaves out a group leaves out what depends on it in the same move — the decisi
 An IED update keeps every binding of the project (a locked `LNode` stays where it is implemented), so a newer file
 changing the class or the type of a bound logical node may leave an `LNode` implemented by a logical node that no longer
 gives what the `LNode` specifies. The report lists each such `LNode` once its groups are accepted, as information: no
-group waits for it, nothing is decided on it, the binding is kept.
+group waits for it, nothing is decided on it, the binding is kept. Beside them it lists the system engineering of the
+project the update loses ([What an IED update loses](#what-an-ied-update-loses)). The field is present when either list
+holds something, both lists then present.
 
 ```ts
-// DiffReport.implementationConflicts?: { specifications: SpecificationConflict[] }
+// DiffReport.implementationConflicts?: { specifications: SpecificationConflict[]; lost: LostEngineering[] }
 type SpecificationConflict = {
 	lnode: Scl.Ref<'LNode'>
 	logicalNode?: Scl.Ref<'LN' | 'LN0'> // the bound logical node; absent for an LNode on no IED
@@ -908,8 +914,9 @@ update would leave it (a retyped logical node read in the newer file's types, a 
 a mismatch present before is the project's, not listed. A record below one failing before is not looked at before,
 so when the update gives the data above it, a mismatch below is listed though the project lacked it too: the conflict
 is real once the update is applied. Each mismatch brings the group of the logical node it reads:
-the bound one for a class or a type, the one the data resolves to for data. A report retyping or reclassing no logical
-node reads nothing more; otherwise a fixed number of reads, whatever the number of `LNode`s. A group skipped leaves its
+the bound one for a class or a type, the one the data resolves to for data. For a report retyping or reclassing no logical
+node the specification check reads nothing more; otherwise it makes a fixed number of reads, whatever the number of
+`LNode`s (what the update loses has its own reads, below). A group skipped leaves its
 logical node as it is, so the conflict it brings does not come. An `LNode` the update newly binds (it names a logical
 node the project lacks and the update adds) is not in the report, as only logical nodes the project holds are compared;
 once the update is applied, the query lists it if its implementation falls short.
@@ -924,8 +931,104 @@ const { specifications } = await doc.query.lifecycle.implementationConflicts({
 })
 ```
 
-Types `ImplementationConflicts`, `SpecificationConflict`, `SpecificationMismatch`, `ImplementationConflictsParams` and
-`ProjectImplementationConflicts` are exported.
+##### What an IED update loses
+
+The system engineering the project made around the IED that the update takes away, once its groups are accepted, in
+`implementationConflicts.lost`: listed, never decided. Each entry restates what the report already decides (a removal,
+a group waiting for `names-deleted-data`, a forced removal, an other-IED impact) and names the groups making it hold,
+`groupIds`, in report order: it holds once every one is accepted.
+
+```ts
+type LostEngineering =
+	// a bound input of the IED the newer file drops (itself, or an element holding it): its binding goes
+	| {
+			kind: 'input-dropped'
+			input: Scl.Ref<'ExtRef'>
+			groupIds: string[]
+			registrations: RegistrationEnd[]
+			supervisions: SupervisionEnd[]
+	  }
+	// an input of another IED whose subscription to the updated IED ends: its other-IED impacts, restated
+	| {
+			kind: 'subscription-lost'
+			input: Scl.Ref<'ExtRef'>
+			ied: string
+			effect: 'cleared' | 'deleted'
+			groupIds: string[]
+			registrations: RegistrationEnd[]
+			supervisions: SupervisionEnd[]
+	  }
+	// a data set entry of the IED the project holds that the update removes, with the report's reason
+	| {
+			kind: 'entry-removed'
+			entry: Scl.Ref<'FCDA'>
+			dataSet: Scl.Ref<'DataSet'>
+			reason: 'names-deleted-data' | 'data-set-fixed' | 'data-set-over-max'
+			groupIds: string[]
+	  }
+	// a supervision logical node the project made that the device's SupSubscription refuses
+	| {
+			kind: 'supervision-removed'
+			logicalNode: Scl.Ref<'LN'>
+			reason: SupervisionRefusal // 'supervision-not-admitted' | 'supervision-over-max'
+			supervised?: string // the control block reference its setSrcRef holds
+			groupIds: string[]
+	  }
+type RegistrationEnd =
+	| { element: Scl.Ref<'IEDName' | 'ClientLN'>; ied: string; effect: 'deleted' | 'cleared' }
+	| { element: Scl.Ref<'IEDName' | 'ClientLN'>; ied: string; leftAsIs: KeptRegistrationReason }
+type SupervisionEnd = { logicalNode: Scl.Ref<'LN'>; value: Scl.Ref<'Val'> }
+```
+
+The entries come by kind in this order, each kind in document order. An unbound input the newer file drops is the
+device's alone and is not listed.
+
+**The bookkeeping, shown before the commit does it.** Once no input of a subscriber IED names a control block any more,
+the commit deletes the subscriber's registrations on that block (an `IEDName` or a `ClientLN` naming it) and clears
+the `setSrcRef` value of its logical node supervising the block. While some of its inputs still use the block, a
+registration naming only the part of the IED whose inputs end (its access point, logical device or logical node) is
+deleted, or cleared to the IED (`effect: 'cleared'`, its device part attributes removed) when a remaining input of the
+IED is named by no registration: one at most is cleared so. The report shows it beside each input that ends: the
+commit's own planner is run once over every input and control block the update ends, and each registration and value
+it plans is listed with the inputs of its control block and subscriber IED (`ied` names the IED holding the block).
+Two inputs of one subscriber on one block carry the same registrations and values, and each names the groups of both:
+the bookkeeping comes only once both go. The groups are merged per control block and subscriber IED even when the plan
+lists nothing for that pair: `groupIds` is a sufficient condition (once every group listed is accepted the entry
+holds), not a minimal one, so an entry may name groups that each hold it on their own. A registration the commit keeps is listed with `leftAsIs`, the reason
+the commit gives (`'eng-right-fix'`: the publisher holds the `fix` engineering right; `'buffered-preconfigured'`,
+`'indexed-position'`: a client whose position counts); `leftAsIs` is the listing's word for what the commit keeps. A
+control block the update removes takes its registrations with it: none is listed for it.
+
+As the commit does, the bookkeeping leaves alone an element the update itself writes or removes, element by element: a
+registration or a value the apply removes (with an element holding it), or whose own content it writes (a read-only
+`setSrcRef` value the newer file gives), is not listed. A value the project keeps over the newer file's (a settable
+one) is not written by the update, so the commit clears it and it is listed; a write elsewhere in the supervising
+logical node (a behaviour value the newer file adds) leaves its value listed. Under `supervision: 'keep-project'` the
+listing follows the commit through the same rule. The parameter revisions the commit raises on a cleared supervision
+are not listed.
+
+A report ending no input or control block and refusing no supervision reads nothing more; otherwise a fixed number of
+reads, whatever the number of inputs.
+
+Known limits:
+
+- In a publisher received with the `dataflow` engineering right, the commit's last step takes back the deletion of a
+  registration naming another IED than the project's own, so that registration stays; the listing still says
+  `effect: 'deleted'` there, and `leftAsIs` carries only the planner's own reasons.
+- A registration is matched to its subscriber by the IED name it holds (an `IEDName`'s text, a `ClientLN`'s
+  `iedName`): one whose name is stale but whose uuid names the subscriber is planned by the commit but not listed.
+- `lost` restates what the report decides: a report group that should not be there (a removal the update does not
+  really make) is restated as it stands. A file that carries no uuids can still bring such a group today: a
+  logical node or control block the update pairs by key, without a lineage, is read as deleted by the deleted-data
+  check, so an input naming its data is reported as losing its subscription.
+- The update's own writes the listing leaves alone are the report's groups and their side effects; the reference
+  values the commit rewrites when an access point, a logical device or an IED is renamed are not among them. Since that
+  rule reads every group, declining a group may change what is listed under another.
+- An input or a control block of the updated IED that the update clears, or deletes as a side effect, rather than
+  drops (an input subscribed to its own data or block that the update removes) is not listed with its bookkeeping.
+
+Types `ImplementationConflicts`, `SpecificationConflict`, `SpecificationMismatch`, `LostEngineering`,
+`RegistrationEnd`, `SupervisionEnd`, `SupervisionRefusal`, `ImplementationConflictsParams` and `ProjectImplementationConflicts` are exported.
 
 #### Who owns a change of an IED update
 

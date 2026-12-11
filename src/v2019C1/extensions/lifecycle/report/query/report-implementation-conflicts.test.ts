@@ -45,6 +45,7 @@ describe('query.lifecycle.report - the LNodes an IED update leaves short of thei
 				sourceXml: xcbrWithoutPos,
 				targetXml: projectMappingData,
 				expected: {
+					lost: [],
 					specifications: [
 						{
 							lnode: { tagName: 'LNode', id: 'lnode-xcbr1' },
@@ -69,6 +70,7 @@ describe('query.lifecycle.report - the LNodes an IED update leaves short of thei
 				sourceXml: posWithoutCtlModel,
 				targetXml: projectMappingData,
 				expected: {
+					lost: [],
 					specifications: [
 						{
 							lnode: { tagName: 'LNode', id: 'lnode-xcbr1' },
@@ -94,6 +96,7 @@ describe('query.lifecycle.report - the LNodes an IED update leaves short of thei
 				sourceXml: ggio2WithoutInd1,
 				targetXml: projectMappingData,
 				expected: {
+					lost: [],
 					specifications: [
 						{
 							lnode: { tagName: 'LNode', id: 'lnode-ggio1' },
@@ -131,6 +134,7 @@ describe('query.lifecycle.report - the LNodes an IED update leaves short of thei
 				sourceXml: ptrcWithoutTrMod,
 				targetXml: projectWithS1,
 				expected: {
+					lost: [],
 					specifications: [
 						{
 							lnode: { tagName: 'LNode', id: 'lnode-ptrc1' },
@@ -162,6 +166,7 @@ describe('query.lifecycle.report - the LNodes an IED update leaves short of thei
 				sourceXml: xcbr1AsXswiKeepingUuids,
 				targetXml: projectMappingData,
 				expected: {
+					lost: [],
 					specifications: [
 						{
 							lnode: { tagName: 'LNode', id: 'lnode-xcbr1' },
@@ -179,6 +184,7 @@ describe('query.lifecycle.report - the LNodes an IED update leaves short of thei
 				sourceXml: ggio2Ind1WithoutStVal,
 				targetXml: projectCilo1DasFollowingDo,
 				expected: {
+					lost: [],
 					specifications: [
 						{
 							lnode: { tagName: 'LNode', id: 'lnode-cilo1' },
@@ -201,6 +207,7 @@ describe('query.lifecycle.report - the LNodes an IED update leaves short of thei
 				sourceXml: ggio2Ind1WithoutStVal,
 				targetXml: projectCilo1OwnDas,
 				expected: {
+					lost: [],
 					specifications: [
 						{
 							lnode: { tagName: 'LNode', id: 'lnode-cilo1' },
@@ -223,6 +230,7 @@ describe('query.lifecycle.report - the LNodes an IED update leaves short of thei
 				sourceXml: xcbrWithoutPosAndGgio2Ind1WithoutStVal,
 				targetXml: projectXcbr1NamingGgio2First,
 				expected: {
+					lost: [],
 					specifications: [
 						{
 							lnode: { tagName: 'LNode', id: 'lnode-xcbr1' },
@@ -330,6 +338,7 @@ function conflictsWithGroupsNamed(report: DiffReport): ImplementationConflicts |
 				? { groupIds: conflict.groupIds.map((groupId) => groups.get(groupId) ?? groupId) }
 				: {}),
 		})),
+		lost: implementationConflicts.lost,
 	}
 }
 
