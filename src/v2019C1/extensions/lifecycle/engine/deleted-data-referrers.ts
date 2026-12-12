@@ -65,7 +65,12 @@ export async function findDeletedDataReferrers(
 ): Promise<DeletedDataReferrer[]> {
 	const targets = await readDeletedTargets(query, params)
 	if (targets.removed.size === 0 && targets.retyped.size === 0) return []
-	const types = targets.retyped.size > 0 ? await readValueTypes(params.sourceQuery) : undefined
+	const types =
+		targets.retyped.size > 0
+			? ((params.removalBase.kind === 'template-base'
+					? params.removalBase.pairing?.valueTypes.theirs
+					: undefined) ?? (await readValueTypes(params.sourceQuery)))
+			: undefined
 	const entries = await readReferrerTag(query, {
 		tagName: DATA_REFERRER_TAGS.entry,
 		reads: params.reads,

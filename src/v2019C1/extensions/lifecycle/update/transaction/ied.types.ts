@@ -108,6 +108,8 @@ export type ReconcileIedTreeParams = ReconcileIedParams & {
 export type SettleRevisionParams = ReconcileIedParams & {
 	instanceRef: Scl.Ref<'IED'>
 	added: readonly Scl.CloneMapping[]
+	/** The project's edits read at the entry: the values the update wrote the newer version's text into follow the IED's name. */
+	editViews?: EditViews | undefined
 }
 
 /** An IED update's parameters, the IED and its groups in the report: what gives way to the source is decided with them. */

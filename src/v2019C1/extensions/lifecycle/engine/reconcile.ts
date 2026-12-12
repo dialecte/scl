@@ -23,7 +23,7 @@ import { acceptsRemoval, classifyUnmatched, classifyUnpairedReference } from './
 import { readTargetLineages } from './target-lineages'
 import { attributeVerdictsOf } from './three-way'
 import { createTypeComparison, typeChangesOf } from './type-change'
-import { compareText, readValueOwnership } from './value-ownership'
+import { compareText, readValueOwnership, threeWayText } from './value-ownership'
 import { visibleAttributes } from './visible-attributes'
 import { landingParent } from './wrapper'
 
@@ -821,6 +821,19 @@ async function reconcileChildren(
 		if (matchedInstanceIds.has(instanceChild.id)) continue
 		// a boundary tag is owned by another pass - never delete it here
 		if (omit?.includes(instanceChild.tagName)) continue
+		// a value of a setting group the newer version gives every group one value for: its value is written when it comes to
+		// that (`threeWay.groups`)
+		const groupText = params.valueOwnership.threeWay.groups.get(instanceChild.id)
+		if (groupText) {
+			const compared = threeWayText({
+				textChange: { before: groupText.mine, after: groupText.theirs },
+				item: groupText,
+				ownership: params.valueOwnership,
+				instanceId: instanceChild.id,
+			})
+			if (compared.textChange) await tx.any.update(instanceChild, { value: groupText.theirs })
+			continue
+		}
 		// the device's supervision limits: the logical node the project made that they do not admit goes whatever the
 		// decisions, the last one of a category they keep stays
 		const refusedSupervision = params.valueOwnership.supervision.refused.has(instanceChild.id)
@@ -1183,5 +1196,5 @@ function writtenText(params: {
 	const { sourceNode, textChange, ownership } = params
 	return ownership.revisionRaises.get(sourceNode.id)?.kind === 'raise'
 		? textChange.after
-		: sourceNode.value
+		: (ownership.threeWay.values.get(sourceNode.id)?.after ?? sourceNode.value)
 }
