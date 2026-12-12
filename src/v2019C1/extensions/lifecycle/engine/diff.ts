@@ -41,6 +41,7 @@ import {
 import { unresolvedRetargets } from './reference-retargets'
 import { classifyUnmatched, classifyUnpairedReference } from './removal-base'
 import { readTargetLineages } from './target-lineages'
+import { attributeVerdictsOf } from './three-way'
 import { createTypeComparison, typeChangesOf } from './type-change'
 import { compareText, readValueOwnership } from './value-ownership'
 import { visibleAttributes } from './visible-attributes'
@@ -165,6 +166,8 @@ export async function diff(params: {
 	 * such a project element is the template's reference to the source element.
 	 */
 	redirectMappings?: readonly RedirectMapping[]
+	/** `redirectMappings` indexed already (`indexRedirectedSourceUuids`), by a caller diffing several times with them: not read again. */
+	redirectedSourceUuids?: RedirectedSourceUuids
 	/**
 	 * Source elements below the root whose counterpart is decided elsewhere (a structural level lands
 	 * where its placement mapping says): matched to that element, or new, whatever the instance holds.
@@ -245,7 +248,9 @@ export async function diff(params: {
 	// the types of the wrappers the newer version's own subtree holds, read once
 	const ownerTypes = await readOwnerTypes({ sourceQuery, tree: sourceTree })
 
-	const redirected = await indexRedirectedSourceUuids(targetQuery, params.redirectMappings)
+	const redirected =
+		params.redirectedSourceUuids ??
+		(await indexRedirectedSourceUuids(targetQuery, params.redirectMappings))
 	// in an IED given the version it was placed from, the pairing of the three versions decides, the project-side key
 	// pass off; else what the template names by uuids the instance's lineages do not know is paired by key before the walk
 	const basePairing = removalBase.kind === 'template-base' ? removalBase.pairing : undefined
@@ -1023,6 +1028,10 @@ async function computeAttributeChanges(params: {
 		edits: valueOwnership.notPermitted,
 		instanceId: instanceNode.id,
 	})
+	const verdicts = attributeVerdictsOf({
+		view: valueOwnership.threeWay,
+		instanceId: instanceNode.id,
+	})
 	const owned = projectOwnedAttributes({
 		tagName: instanceNode.tagName,
 		instanceAttributes,
@@ -1035,6 +1044,7 @@ async function computeAttributeChanges(params: {
 		systemSettings,
 		takenOver,
 		notPermittedKept: new Set(edited.kept.keys()),
+		threeWayNames: new Set(verdicts.keys()),
 	})
 
 	const comparison: AttributeComparison = { changes: [], typeChanges: [], kept: [] }
@@ -1048,6 +1058,25 @@ async function computeAttributeChanges(params: {
 			listedAs: comparison.changes,
 			comparison,
 		})
+	}
+	// the shared attributes the project and the newer version differ on, given the version the IED was placed from
+	for (const [name, verdict] of verdicts) {
+		const change: AttributeChange = {
+			name,
+			before: current[name],
+			after: desired[name],
+			...(verdict.base === undefined ? {} : { base: verdict.base }),
+		}
+		if (verdict.verdict === 'write') {
+			comparison.changes.push(change)
+			if (verdict.takenOver) comparison.takenOver = true
+		} else if (verdict.reason) {
+			comparison.kept.push({
+				...change,
+				reason: verdict.reason,
+				...(verdict.undecided ? { undecided: true as const } : {}),
+			})
+		}
 	}
 	// what the project edited of the device's parts, overwritten or kept: said in the item
 	comparison.changes = comparison.changes.map((change) =>

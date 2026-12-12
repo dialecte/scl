@@ -88,6 +88,7 @@ export async function describeContribution(
 		removalBase: { kind: 'none' },
 		namesFollow: 'project',
 		redirectMappings: params.redirectMappings,
+		redirectedSourceUuids: params.redirectedSourceUuids,
 		notSelected,
 		omit: params.omit,
 		placeholderLineages: params.placeholderLineages,

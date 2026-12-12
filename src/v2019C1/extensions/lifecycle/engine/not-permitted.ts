@@ -1,3 +1,4 @@
+import { baseAttributesOf, baseRecordOf, pairedIdsOf } from './base-value'
 import { classifyAttribute, classifyElement, classifyText } from './change-ownership'
 import { NO_NOT_PERMITTED_EDITS } from './not-permitted.constants'
 import { projectOwnedAttributes } from './project-owned-attributes'
@@ -80,24 +81,14 @@ function readValueEdits(params: ReadNotPermittedParams & { basePairing: BasePair
 	const { basePairing, policy, settableValues, namesFollow } = params
 	const attributes = new Map<string, Map<string, NotPermittedEdit>>()
 	const values = new Map<string, NotPermittedEdit>()
-	const baseToProject = new Map(
-		[...basePairing.projectToBase].map(([project, base]) => [base, project]),
-	)
-	const rootProject = baseToProject.get(
-		basePairing.theirsToBase.get(basePairing.theirsRoot.id) ?? '',
-	)
-	const pairs: [string, string][] = [
-		...(rootProject ? [[basePairing.theirsRoot.id, rootProject] as [string, string]] : []),
-		...[...basePairing.pinned].flatMap(([theirsId, projectId]): [string, string][] =>
-			projectId ? [[theirsId, projectId]] : [],
-		),
-	]
+	const pairs = pairedIdsOf(basePairing)
 	const parents = parentsOf(basePairing.theirsRoot)
 	for (const [theirsId, projectId] of pairs) {
 		const theirs = basePairing.theirsById.get(theirsId)
 		const project = basePairing.projectById.get(projectId)
-		const base = basePairing.baseById.get(basePairing.theirsToBase.get(theirsId) ?? '')
-		if (!theirs || !project || !base) continue
+		if (!theirs || !project) continue
+		const base = baseRecordOf({ pairing: basePairing, instanceNode: theirs })
+		if (!base) continue
 		if (theirs.tagName === 'Val') {
 			const edit = editedText({ theirs, project, base })
 			if (
@@ -124,7 +115,7 @@ function readValueEdits(params: ReadNotPermittedParams & { basePairing: BasePair
 			namesFollow,
 			projectNamesLogicalDevices: params.projectNamesLogicalDevices,
 		}).attributes
-		const edited = editedAttributes({ theirs, project, base, namesFollow })
+		const edited = editedAttributes({ theirs, project, pairing: basePairing, namesFollow })
 			.filter(([name]) => !owned.has(name))
 			.filter(
 				([name]) =>
@@ -152,21 +143,18 @@ function editedText(params: {
 function editedAttributes(params: {
 	theirs: AnyTreeRecord
 	project: AnyTreeRecord
-	base: AnyTreeRecord
+	pairing: BasePairing
 	namesFollow: ReadNotPermittedParams['namesFollow']
 }): [string, NotPermittedEdit][] {
-	const { theirs, project, base, namesFollow } = params
+	const { theirs, project, pairing, namesFollow } = params
 	const theirsAttributes = readAttributes({ record: theirs, defaults: 'none' })
-	function visibleOf(record: AnyTreeRecord): Record<string, string> {
-		return visibleAttributes({
-			record,
-			attributes: readAttributes({ record, defaults: 'none' }),
-			counterpartAttributes: theirsAttributes,
-			namesFollow,
-		})
-	}
-	const projectVisible = visibleOf(project)
-	const baseVisible = visibleOf(base)
+	const projectVisible = visibleAttributes({
+		record: project,
+		attributes: readAttributes({ record: project, defaults: 'none' }),
+		counterpartAttributes: theirsAttributes,
+		namesFollow,
+	})
+	const baseVisible = baseAttributesOf({ pairing, instanceNode: theirs, namesFollow })
 	const theirsVisible = visibleAttributes({
 		record: theirs,
 		attributes: theirsAttributes,

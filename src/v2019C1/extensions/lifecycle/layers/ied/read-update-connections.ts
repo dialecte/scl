@@ -25,7 +25,7 @@ export async function readUpdateConnections(
 	},
 ): Promise<ReadonlyMap<string, UpdateConnectionKind>> {
 	const { sourceQuery, sourceIedRef, instanceRef, redirectMappings, matchKey, description } = params
-	const { name: iedName } = await tx.getAttributes(instanceRef)
+	const { iedName } = params
 	const projectAccessPoints = (await tx.getRecordsByTagName('AccessPoint'))
 		.filter((record) => record.parent?.id === instanceRef.id)
 		.map((record) => {

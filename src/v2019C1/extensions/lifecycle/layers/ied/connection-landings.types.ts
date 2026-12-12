@@ -117,6 +117,8 @@ export type ReadUpdateConnectionsParams = {
 	sourceIedRef: Scl.Ref<'IED'>
 	/** The IED of the project. */
 	instanceRef: Scl.Ref<'IED'>
+	/** The name the project gives it. */
+	iedName: string
 	/** Where the new version's elements land in the project's IED (see `readInstanceRedirects`). */
 	redirectMappings: readonly RedirectMapping[]
 	matchKey: MatchKey

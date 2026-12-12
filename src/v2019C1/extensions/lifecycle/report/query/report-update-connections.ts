@@ -2,6 +2,7 @@ import { toRef } from '@dialecte/core/helpers'
 
 import { describeContribution } from '@/v2019C1/extensions/lifecycle/engine/contribute'
 import { groupChanges } from '@/v2019C1/extensions/lifecycle/engine/group'
+import { indexRedirectedSourceUuids } from '@/v2019C1/extensions/lifecycle/engine/reference-match'
 import {
 	describeIedCommunication,
 	readCommunicationOf,
@@ -15,6 +16,7 @@ import type {
 	ReportedAddedConnection,
 	ReportedUpdateConnections,
 	ReportUpdateConnectionsParams,
+	SharedReads,
 } from './report-ied.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type {
@@ -22,6 +24,7 @@ import type {
 	InstanceDiff,
 	ReportWarning,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type { RedirectedSourceUuids } from '@/v2019C1/extensions/lifecycle/engine/reference-match.types'
 import type { IedCommunicationDescription } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-communication.types'
 import type * as Core from '@dialecte/core'
 
@@ -46,29 +49,47 @@ export async function reportUpdateConnections(
 		sourceQuery,
 		sourceIedRef: iedRef,
 		instanceRef: toRef(instance) as Scl.Ref<'IED'>,
+		iedName: readAttribute({ record: instance, name: 'name' }) ?? '',
 		redirectMappings: params.redirectMappings,
 		matchKey: params.matchKey,
 		description,
 		sourceSubNetworks,
 	})
+	// read once, whatever the number of times the connections are described below
+	let indexed: Promise<RedirectedSourceUuids> | undefined
+	const shared: SharedReads = {
+		...params,
+		description,
+		sourceSubNetworks,
+		redirectedSourceUuids: function indexOnce() {
+			indexed ??= indexRedirectedSourceUuids(query, params.redirectMappings)
+			return indexed
+		},
+	}
 	const unconnected = [...kinds].filter(([, { kind }]) => kind === 'unconnected').map(([id]) => id)
 	const connectedIds = [...kinds].filter(([, { kind }]) => kind === 'connected').map(([id]) => id)
 	const addedIds = [...kinds].filter(([, { kind }]) => kind === 'added').map(([id]) => id)
 	const companion = await describeHiding(query, {
-		params,
+		params: shared,
 		hidden: new Set([...leftOut, ...unconnected, ...addedIds, ...connectedIds]),
 	})
 	const ownGroups = []
 	for (const id of unconnected.filter((connection) => !leftOut.has(connection))) {
 		const others = [...description.connections].filter((connection) => connection !== id)
-		const alone = await describeHiding(query, { params, hidden: new Set([...leftOut, ...others]) })
+		const alone = await describeHiding(query, {
+			params: shared,
+			hidden: new Set([...leftOut, ...others]),
+		})
 		if (alone && alone.summary.added > 0) ownGroups.push(...groupChanges(alone.root))
 	}
 	const accessPoints = await readAccessPointsOfConnections(sourceQuery, { iedRef, ids: addedIds })
 	const added: ReportedAddedConnection[] = []
 	for (const id of addedIds.filter((connection) => !leftOut.has(connection))) {
 		const others = [...description.connections].filter((connection) => connection !== id)
-		const alone = await describeHiding(query, { params, hidden: new Set([...leftOut, ...others]) })
+		const alone = await describeHiding(query, {
+			params: shared,
+			hidden: new Set([...leftOut, ...others]),
+		})
 		const accessPoint = accessPoints.get(id)
 		if (alone && alone.summary.added > 0 && accessPoint) added.push({ accessPoint, diff: alone })
 	}
@@ -76,7 +97,7 @@ export async function reportUpdateConnections(
 	for (const [id, kind] of kinds) {
 		if (kind.kind !== 'connected') continue
 		const node = await describeConnectedContribution(query, {
-			params,
+			params: shared,
 			description,
 			source: { tagName: 'ConnectedAP', id },
 			target: { tagName: 'ConnectedAP', id: kind.project },
@@ -105,7 +126,7 @@ export async function reportUpdateConnections(
 /** What the update's Communication adds for the IED, `hidden` connections (source record ids) not listed. */
 function describeHiding(
 	query: Core.Query<Config>,
-	params: { params: ReportUpdateConnectionsParams; hidden: ReadonlySet<string> },
+	params: { params: SharedReads; hidden: ReadonlySet<string> },
 ): Promise<InstanceDiff | undefined> {
 	const { params: asked, hidden } = params
 	return describeIedCommunication(query, {
@@ -116,6 +137,9 @@ function describeHiding(
 		diffPolicy: asked.diffPolicy,
 		placeholderLineages: asked.placeholderLineages,
 		redirectMappings: asked.redirectMappings,
+		redirectedSourceUuids: asked.redirectedSourceUuids,
+		description: asked.description,
+		sourceSubNetworks: asked.sourceSubNetworks,
 		connectionLandings: asked.connectionLandings,
 		leftOut: hidden,
 	})
@@ -152,13 +176,14 @@ async function readAccessPointsOfConnections(
 async function describeConnectedContribution(
 	query: Core.Query<Config>,
 	params: {
-		params: ReportUpdateConnectionsParams
+		params: SharedReads
 		description: IedCommunicationDescription
 		source: Scl.Ref<'ConnectedAP'>
 		target: Scl.Ref<'ConnectedAP'>
 	},
 ): Promise<DiffNode | undefined> {
 	const { params: asked, description, source, target } = params
+	const redirectedSourceUuids = await asked.redirectedSourceUuids()
 	const pair = await describeContribution(query, {
 		sourceQuery: asked.sourceQuery,
 		source,
@@ -168,6 +193,7 @@ async function describeConnectedContribution(
 		contributedChildren: CONTRIBUTED_CHILDREN,
 		placeholderLineages: asked.placeholderLineages,
 		redirectMappings: asked.redirectMappings,
+		redirectedSourceUuids,
 		landsRoot: false,
 	})
 	if (pair.summary.added === 0) return undefined

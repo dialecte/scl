@@ -8,6 +8,7 @@ import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 const REPORT_TARGET_FIELD_ORDER = {
 	document: true,
 	source: true,
+	base: true,
 	verb: true,
 	ref: true,
 	anchor: true,

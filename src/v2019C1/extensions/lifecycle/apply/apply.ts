@@ -126,18 +126,18 @@ async function applyReport(
 
 	// a copy the apply does not offer is refused before the report is read
 	await assertCopyFits({ query: tx, target: params })
-	// a report made for another target, or naming what the document no longer holds, is refused whatever the track
-	await assertReportFits(tx, { report, target: params, decisionMappings })
-	// mapping choices the report cannot honour are refused before any write
-	if (decisionMappings)
-		assertMappingsCoherent({ reportMappings: report.mappings, decisionMappings })
-
 	// a previous revision only a fork reads: refused whatever the track
 	assertRevisionBaseFits({
 		verb: params.verb,
 		scenario: params.scenario,
 		baseQuery: params.baseQuery,
 	})
+	// a report made for another target, or naming what the document no longer holds, is refused whatever the track
+	await assertReportFits(tx, { report, target: params, decisionMappings })
+	// mapping choices the report cannot honour are refused before any write
+	if (decisionMappings)
+		assertMappingsCoherent({ reportMappings: report.mappings, decisionMappings })
+
 	// No decisions supplied: the full track waits for a human, nothing is written
 	if (!params.resolution?.decisions && report.needsDecisions) {
 		return { report, instances: emptyInstances(params.verb) }

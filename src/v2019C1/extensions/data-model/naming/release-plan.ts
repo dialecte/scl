@@ -1,8 +1,8 @@
 import { isAssignedToIed, releasedNaming } from './lnode-naming'
 import { BOUND_BY_PATH_KEY_PREFIX, BOUND_BY_UUID_KEY_PREFIX } from './release-plan.constants'
 
-import { SPECIFIED_NAMING_ATTRIBUTES } from '@/v2019C1/constants'
 import { buildMappedLNodePath } from '@/v2019C1/extensions/reference/query/build/build-mapped-lnode-path'
+import { specifiedLNodePath } from '@/v2019C1/extensions/reference/query/build/specified-lnode-path'
 
 import type { ReleasedLNode } from './release-plan.types'
 import type { SpecificationRelease } from '@/v2019C1/extensions/data-model/query/specification-release.types'
@@ -65,14 +65,5 @@ function logicalNodeKeys(params: { path: string; uuid: string | undefined }): st
 function specifiedPathOf(lnode: ReleasedLNode): string | null {
 	const { specifiedAttributes, lnodeAttributes } = lnode
 	if (!specifiedAttributes) return null
-	const specified = Object.fromEntries(
-		[...SPECIFIED_NAMING_ATTRIBUTES].map(([name, specifiedName]) => [
-			name,
-			specifiedAttributes[specifiedName] || undefined,
-		]),
-	)
-	return buildMappedLNodePath({
-		...specified,
-		lnClass: specified.lnClass ?? lnodeAttributes.lnClass,
-	})
+	return specifiedLNodePath({ specifiedAttributes, lnClass: lnodeAttributes.lnClass })
 }

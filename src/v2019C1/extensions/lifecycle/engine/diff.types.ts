@@ -14,6 +14,7 @@ import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
 import type { IedOwnershipTaken } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership.types'
+import type { ImplementationConflicts } from '@/v2019C1/extensions/lifecycle/layers/ied/implementation-conflicts.types'
 import type { PlacementCutWarning } from '@/v2019C1/extensions/lifecycle/layers/ied/placement-references.types'
 import type {
 	IedChangesNotApplied,
@@ -51,6 +52,10 @@ export type DeviceIdentityChange = { before?: string; after?: string }
  *   what the LNode was specified with.
  * - `instance-configuration`: the instance configures it where it sits (a behaviour description's file, a variable's
  *   value); a template update does not overwrite it.
+ * - `project-change`: given the version the IED was placed from, only the project changed it: the newer version left it
+ *   as that version had it.
+ * - `changed-on-both-sides`: given that version, the project and the newer version changed it differently: it waits for
+ *   `takeOver` or `keep` (`undecided`).
  */
 export type KeptAttributeReason =
 	| 'bound-logical-node'
@@ -64,11 +69,13 @@ export type KeptAttributeReason =
 	| 'revision-not-raised'
 	| 'supervision'
 	| 'not-permitted'
+	| 'project-change'
+	| 'changed-on-both-sides'
 
 /** A difference the update lists but does not apply: the project keeps `before`, the template says `after`. */
 export type KeptAttributeChange = AttributeChange & {
 	reason: KeptAttributeReason
-	/** A not-permitted edit waiting for `takeOver` or `keep` (`notPermitted: 'decide'`). */
+	/** A not-permitted edit or a conflict waiting for `takeOver` or `keep`. */
 	undecided?: true
 }
 
@@ -85,7 +92,9 @@ export type KeptTextChange = TextChange & { reason: KeptAttributeReason; undecid
  * - `unbinds-another-ied`: the removal, in the specification of an IED an update updates, deletes an LNode the project
  *   bound to another IED; accepted, it goes with that binding (nothing in the other IED changes), skipped, it stays;
  * - `changes-another-ied`: accepting the group, in an IED update, changes another IED (`report.otherIedImpacts` lists
- *   what); accepted, it is written with that change, skipped, the other IED stays as it is;
+ *   what); accepted, it is written with that change, skipped, the other IED stays as it is. The subscription
+ *   bookkeeping the commit then does (a registration on a control block, a supervision value) is listed in
+ *   `report.implementationConflicts.lost`, never decided;
  * - `name-taken`: a first placement of an IED with `collisions: 'refuse'` whose name another IED of the project holds;
  *   accepted with a free name (`values.name`), placed under it; skipped, nothing is placed (`needsName` proposes one);
  * - `name-template`: a first placement of an IED with `collisions: 'refuse'` named `TEMPLATE`, the name of an IED type
@@ -568,6 +577,8 @@ export type ReportedElement = { tagName: string; id?: string }
 export type ReportTarget = {
 	document: string
 	source: string
+	/** The document id of the base the report compared with (`baseQuery`), any verb taking one: `apply` refuses another. */
+	base?: string
 	verb: LifecycleVerb
 	ref: ReportedElement
 	anchor: ReportedElement
@@ -640,9 +651,18 @@ export type DiffReport = {
 	warnings?: ReportWarning[]
 	/**
 	 * An IED update only: what accepting would change in other IEDs, each with the group bringing it (see
-	 * {@link OtherIedImpact}), for a consumer to show before the decision. Absent when none.
+	 * {@link OtherIedImpact}), for a consumer to show before the decision. Absent when none. The subscription
+	 * bookkeeping the commit does once an input loses its subscription (registrations, supervision values) is not
+	 * listed here: `implementationConflicts.lost` lists it, never decided.
 	 */
 	otherIedImpacts?: OtherIedImpact[]
+	/**
+	 * An IED update only: the LNodes whose implementation the update leaves short of their specification (the binding
+	 * kept), and the system engineering it loses (dropped bound inputs, subscriptions of other IEDs that end, entries and
+	 * supervisions it removes, with the bookkeeping the commit then does), each with the groups bringing it (see
+	 * {@link ImplementationConflicts}). Information: no group waits for it. Absent when both lists are empty.
+	 */
+	implementationConflicts?: ImplementationConflicts
 	/**
 	 * A copy (`scenario: 'copy'`): the copied LNodes released from the IED that does not travel with it, each with what
 	 * the apply writes on its copy. Absent for another scenario.

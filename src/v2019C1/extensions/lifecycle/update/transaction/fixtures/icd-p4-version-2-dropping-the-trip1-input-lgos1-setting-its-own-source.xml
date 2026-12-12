@@ -1,0 +1,35 @@
+<!-- Version 2 of the ICD of device P4 (ACME), the uuids of version 1 kept, configVersion 2: the input Trip1 is dropped, and LGOS1 sets its own setSrcRef value LD1/LLN0.GCB9, settable (the project keeps its own value); everything else as version 1. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="B" release="4">
+	<Header id="P4_ICD" version="2" revision="A"/>
+	<IED name="TEMPLATE" manufacturer="ACME" type="P4" configVersion="2" uuid="f4000000-0000-4000-8000-000000000001">
+		<Services><GSESettings datSet="Conf"/></Services>
+		<AccessPoint name="AP1" uuid="f4000000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" uuid="f4000000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="P4_LLN0" uuid="f4000000-0000-4000-8000-000000000004">
+						<Inputs>
+							<ExtRef intAddr="Trip2" uuid="f4000000-0000-4000-8000-000000000009"/>
+							<ExtRef intAddr="Spare1" uuid="f4000000-0000-4000-8000-00000000000c"/>
+						</Inputs>
+						<DataSet name="DS1" uuid="f4000000-0000-4000-8000-000000000005">
+							<FCDA ldInst="LD1" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST"/>
+							<FCDA ldInst="LD1" lnClass="LLN0" doName="Beh" daName="stVal" fc="ST"/>
+						</DataSet>
+						<GSEControl name="GCB1" datSet="DS1" appID="Q1P4GCB1" confRev="1" uuid="f4000000-0000-4000-8000-000000000006"/>
+					</LN0>
+					<LN lnClass="XCBR" inst="1" lnType="P4_XCBR" uuid="f4000000-0000-4000-8000-00000000000a"/>
+					<LN lnClass="LGOS" inst="1" lnType="P4_LGOS" uuid="f4000000-0000-4000-8000-00000000000b"><DOI name="GoCBRef"><DAI name="setSrcRef"><Val>LD1/LLN0.GCB9</Val></DAI></DOI></LN>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="P4_LLN0" lnClass="LLN0"><DO name="Beh" type="P4_ENS"/></LNodeType>
+		<LNodeType id="P4_XCBR" lnClass="XCBR"><DO name="Pos" type="P4_DPC"/></LNodeType>
+		<LNodeType id="P4_LGOS" lnClass="LGOS"><DO name="Beh" type="P4_ENS"/><DO name="GoCBRef" type="P4_ORG"/></LNodeType>
+		<DOType id="P4_ENS" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P4_DPC" cdc="DPC"><DA name="stVal" fc="ST" bType="INT32"/><DA name="q" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P4_ORG" cdc="ORG"><DA name="setSrcRef" fc="SP" bType="ObjRef"/></DOType>
+	</DataTypeTemplates>
+</SCL>

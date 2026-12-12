@@ -24,6 +24,13 @@ export type {
 	ReportTarget,
 	ReportTargetField,
 	ReportWarning,
+	ImplementationConflicts,
+	LostEngineering,
+	RegistrationEnd,
+	SpecificationConflict,
+	SpecificationMismatch,
+	SupervisionEnd,
+	SupervisionRefusal,
 } from './engine/public'
 export type { InputProposal } from './engine/diff.types'
 
@@ -127,6 +134,8 @@ export type {
 	IedClassification,
 	IedClassificationBasis,
 	IedKind,
+	ImplementationConflictsParams,
+	ProjectImplementationConflicts,
 } from './ied/public'
 export type {
 	CidExtractParams,

@@ -1,0 +1,49 @@
+<!-- Version 2 of the ICD of device P1: the XCBR1 logical node has a new uuid, nothing else changes. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="B" release="4">
+	<Header id="P1_ICD" version="1" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS">
+			<ConnectedAP iedName="TEMPLATE" apName="AP1">
+				<Address>
+					<P type="IP">10.0.0.1</P>
+				</Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="TEMPLATE" manufacturer="ACME" type="P1" configVersion="1" uuid="a2000000-0000-4000-8000-000000000001">
+		<AccessPoint name="AP1" uuid="a1000000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD0" uuid="a1000000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="P1_LLN0" uuid="a1000000-0000-4000-8000-000000000004">
+						<DataSet name="DS1" uuid="a1000000-0000-4000-8000-000000000005"><FCDA ldInst="LD0" prefix="Q0" lnClass="XCBR" lnInst="1" doName="Pos" daName="stVal" fc="ST"/></DataSet>
+						<GSEControl name="gcb1" appID="gcb1" confRev="1" datSet="DS1" uuid="a1000000-0000-4000-8000-000000000006"/>
+					</LN0>
+					<LN prefix="Q0" lnClass="XCBR" inst="1" lnType="P1_XCBR" uuid="a2000000-0000-4000-8000-000000000007">
+						<DOI name="Pos">
+							<DAI name="setting"><Val>1</Val></DAI>
+							<DAI name="fixed"><Val>1</Val></DAI>
+						</DOI>
+					</LN>
+					<LN lnClass="PTRC" inst="1" lnType="P1_PTRC" uuid="a1000000-0000-4000-8000-000000000008"/>
+					<LN lnClass="LGOS" inst="1" lnType="P1_LGOS" uuid="a1000000-0000-4000-8000-000000000009"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="P1_LLN0" lnClass="LLN0"><DO name="Beh" type="P1_ENS"/></LNodeType>
+		<LNodeType id="P1_XCBR" lnClass="XCBR"><DO name="Pos" type="P1_POS"/></LNodeType>
+		<LNodeType id="P1_PTRC" lnClass="PTRC"><DO name="Beh" type="P1_ENS"/></LNodeType>
+		<LNodeType id="P1_PTOC" lnClass="PTOC"><DO name="Beh" type="P1_ENS"/></LNodeType>
+		<LNodeType id="P1_LGOS" lnClass="LGOS"><DO name="Beh" type="P1_ENS"/></LNodeType>
+		<LNodeType id="P1_GGIO" lnClass="GGIO"><DO name="InRef1" type="P1_ORG"/></LNodeType>
+		<DOType id="P1_ENS" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P1_POS" cdc="DPC">
+			<DA name="stVal" fc="ST" bType="INT32"/>
+			<DA name="setting" fc="CF" bType="INT32" valKind="Set"/>
+			<DA name="fixed" fc="CF" bType="INT32" valKind="RO"/>
+		</DOType>
+		<DOType id="P1_ORG" cdc="ORG"><DA name="setSrcRef" fc="SP" bType="ObjRef" valImport="true"/></DOType>
+	</DataTypeTemplates>
+</SCL>

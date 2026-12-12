@@ -15,9 +15,14 @@ import type {
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { KeyPairings } from '@/v2019C1/extensions/lifecycle/engine/pair-by-key.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
+import type { RedirectedSourceUuids } from '@/v2019C1/extensions/lifecycle/engine/reference-match.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
-import type { ConnectionLandings } from '@/v2019C1/extensions/lifecycle/layers/ied/connection-landings.types'
+import type {
+	ConnectionLandings,
+	SourceSubNetwork,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/connection-landings.types'
 import type { FileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication.types'
+import type { IedCommunicationDescription } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-communication.types'
 import type { IedSpecification } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-specification.types'
 import type { DecisionMappings, ReportPass } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { MatchKey, ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
@@ -126,6 +131,15 @@ export type ReportUpdateConnectionsParams = Pick<
 	matchKey: MatchKey
 	/** Where a connection of the new version lands: on the IED's access points as it holds them. */
 	redirectMappings: readonly RedirectMapping[]
+}
+
+/** The report's parameters with the redirect mappings indexed once. */
+export type SharedReads = ReportUpdateConnectionsParams & {
+	/** What the source holds for the IED, read once. */
+	description: IedCommunicationDescription
+	sourceSubNetworks: ReadonlyMap<string, SourceSubNetwork>
+	/** The source uuids the redirect mappings name, indexed on first use and read once for every diff. */
+	redirectedSourceUuids: () => Promise<RedirectedSourceUuids>
 }
 
 /** The connections an update reports: the companion of the IED's group, the groups of their own, the warnings. */

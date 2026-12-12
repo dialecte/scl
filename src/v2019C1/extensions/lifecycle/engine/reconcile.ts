@@ -21,6 +21,7 @@ import { projectOwnedAttributes } from './project-owned-attributes'
 import { indexRedirectedSourceUuids } from './reference-match'
 import { acceptsRemoval, classifyUnmatched, classifyUnpairedReference } from './removal-base'
 import { readTargetLineages } from './target-lineages'
+import { attributeVerdictsOf } from './three-way'
 import { createTypeComparison, typeChangesOf } from './type-change'
 import { compareText, readValueOwnership } from './value-ownership'
 import { visibleAttributes } from './visible-attributes'
@@ -58,7 +59,7 @@ import type { RedirectedSourceUuids } from './reference-match.types'
 import type { RemovalBase } from './removal-base.types'
 import type { TargetLineages } from './target-lineages.types'
 import type { TypeFollowing } from './type-change.types'
-import type { ValueOwnership } from './value-ownership.types'
+import type { EditViews, ValueOwnership } from './value-ownership.types'
 import type { Config } from '@/v2019C1/config'
 import type { Scl } from '@/v2019C1/config'
 import type {
@@ -189,6 +190,10 @@ export async function reconcile(
 		notPermitted?: NotPermittedRule
 		/** The not-permitted edits the consumer keeps: see `Resolution.keep`. */
 		keep?: Keeps
+		/** The edits read once at the entry (`readEditViews`): not read again. */
+		editViews?: EditViews | undefined
+		/** Whether the update is given the version the IED was placed from, and it paired: resolved once by the caller. */
+		checkedBase?: boolean
 		/** What an update given no version does with the project's supervision: see `Resolution.supervision`. */
 		supervision?: SupervisionPolicy
 		/**
@@ -296,6 +301,7 @@ export async function reconcile(
 		takeOver: params.takeOver,
 		notPermitted: params.notPermitted,
 		keep: params.keep,
+		editViews: params.editViews,
 		basePairing,
 		namesFollow: params.namesFollow,
 		matches: byKey.matches,
@@ -345,6 +351,7 @@ export async function reconcile(
 		sourceNode: sourceTree,
 		instanceParent: instanceTree,
 		removalBase: params.removalBase,
+		checkedBase: params.checkedBase ?? false,
 		ownerTypes,
 		index,
 		accepted: walkAccepted,
@@ -504,6 +511,8 @@ async function reconcileChildren(
 		valueOwnership: ValueOwnership
 		/** What tells an element the newer version dropped from one the project added: see `RemovalBase`. */
 		removalBase: RemovalBase
+		/** Whether every key-paired element follows the newer version's uuid: see `reconcile`. */
+		checkedBase: boolean
 		/** The `type`s of the wrappers the newer version's IED holds, read once: see `readOwnerTypes`. */
 		ownerTypes: ReadonlySet<string>
 		placeholderLineages: PlaceholderLineages
@@ -591,7 +600,7 @@ async function reconcileChildren(
 			if (
 				match.pairedByKey !== undefined &&
 				matchKey === 'templateUuid' &&
-				(!accepted || accepted.instanceIds.has(matched.id))
+				(params.checkedBase || !accepted || accepted.instanceIds.has(matched.id))
 			) {
 				await restampLineage(tx, { sourceChild, matched })
 			}
@@ -637,6 +646,7 @@ async function reconcileChildren(
 				sourceNode: sourceChild,
 				instanceParent: matched,
 				removalBase: params.removalBase,
+				checkedBase: params.checkedBase,
 				ownerTypes: params.ownerTypes,
 				index,
 				accepted,
@@ -1032,6 +1042,10 @@ async function updateMatchedAttributes(
 			? { retargets: { uuids: retargetUuids, sourceIs: 'counterpart', redirected } }
 			: {}),
 	})
+	const verdicts = attributeVerdictsOf({
+		view: params.valueOwnership.threeWay,
+		instanceId: instanceRecord.id,
+	})
 	// what the project owns on the element (a bound LNode's implementation and type) is never
 	// written, even when a user edit overlaid above lists it
 	const owned = projectOwnedAttributes({
@@ -1052,6 +1066,7 @@ async function updateMatchedAttributes(
 		takenOver:
 			params.valueOwnership.takeOver.all ||
 			params.valueOwnership.takeOver.ids.has(instanceRecord.id),
+		threeWayNames: new Set(verdicts.keys()),
 	})
 
 	// Union of both sides: a name present on the template overwrites, a name the
@@ -1063,6 +1078,12 @@ async function updateMatchedAttributes(
 		// template holds it: a required attribute with a fixed value is never removed
 		const next = name in desired ? desired[name] : sourceAttributes[name]
 		if (owned.attributes.has(name)) continue
+		if (current[name] !== next) updates[name] = next
+	}
+	// the shared attributes the update writes, given the version the IED was placed from: the newer version's
+	for (const [name, verdict] of verdicts) {
+		if (verdict.verdict !== 'write') continue
+		const next = name in desired ? desired[name] : sourceAttributes[name]
 		if (current[name] !== next) updates[name] = next
 	}
 
@@ -1132,6 +1153,11 @@ async function restampLineage(
 ): Promise<void> {
 	const sourceUuid = readAttribute({ record: params.sourceChild, name: 'uuid', defaults: 'none' })
 	if (!sourceUuid) return
+	// already naming it: nothing to write
+	if (
+		readAttribute({ record: params.matched, name: 'templateUuid', defaults: 'none' }) === sourceUuid
+	)
+		return
 	await tx.any.update(params.matched, { attributes: { templateUuid: sourceUuid } })
 }
 

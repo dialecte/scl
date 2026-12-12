@@ -29,6 +29,7 @@ export async function reportTargetOf(
 ): Promise<ReportTarget> {
 	const { id: document } = await query.getDocumentInfo()
 	const { id: source } = await target.sourceQuery.getDocumentInfo()
+	const base = target.baseQuery ? (await target.baseQuery.getDocumentInfo()).id : undefined
 	const fileType = await sourceFileType(target)
 	const scenario = target.scenario ?? 'template'
 	const collisions =
@@ -41,6 +42,7 @@ export async function reportTargetOf(
 	return {
 		document,
 		source,
+		...(base ? { base } : {}),
 		verb: target.verb,
 		ref: reportedElement(target.ref),
 		anchor: reportedElement(target.anchor),

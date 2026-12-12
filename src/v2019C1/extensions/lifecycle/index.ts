@@ -2,7 +2,7 @@ import { apply } from './apply'
 import { makeUnique } from './constraints'
 import * as extractTransaction from './extract'
 import { exportOptions } from './extract/query'
-import { boundIeds, classifyIeds } from './ied'
+import { boundIeds, classifyIeds, implementationConflicts } from './ied'
 import * as instantiateTransaction from './instantiate'
 import { applyMove, reportMove } from './move'
 import { report } from './report'
@@ -37,6 +37,8 @@ import { checkTemplateUuids } from './validate'
  *                   (`query.lifecycle.exportOptions({ iedRef })`).
  * - `boundIeds`   — read-only: the IEDs tied to the LNodes an SSD extract of a scope writes, each
  *                   fully assigned or shared (`query.lifecycle.boundIeds({ scopeRef })`).
+ * - `implementationConflicts` — read-only: the LNodes whose implementing logical node does not satisfy
+ *                   their specification, binding kept (`query.lifecycle.implementationConflicts({ iedRef })`).
  * - `report`      — read-only classify: `query.lifecycle.report({ verb,
  *                   sourceQuery, ref, anchor })` returns a `DiffReport`
  *                   (fast/full classification) — nothing is written. `verb: 'ied'`
@@ -59,6 +61,7 @@ export const lifecycle = {
 		classifyIeds,
 		exportOptions,
 		boundIeds,
+		implementationConflicts,
 		sourceRoot,
 		scenarioOf,
 	},

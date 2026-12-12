@@ -55,7 +55,8 @@ export async function placeIedCommunication(
 		connections: description.connections,
 		placement: params,
 	})
-	const sourceSubNetworks = await readSourceSubNetworks(sourceQuery, { communication })
+	const sourceSubNetworks =
+		params.sourceSubNetworks ?? (await readSourceSubNetworks(sourceQuery, { communication }))
 	const planned = planConnectionLandings({
 		description,
 		sourceSubNetworks,
@@ -351,10 +352,11 @@ export async function describeIedCommunication(
 	params: DescribeIedCommunicationParams,
 ): Promise<InstanceDiff | undefined> {
 	const { sourceQuery, iedRef, anchor } = params
-	const description = await readCommunicationOf(sourceQuery, { iedRef })
+	const description = params.description ?? (await readCommunicationOf(sourceQuery, { iedRef }))
 	const [communication] = description.satelliteRefs
 	if (!communication) return undefined
-	const sourceSubNetworks = await readSourceSubNetworks(sourceQuery, { communication })
+	const sourceSubNetworks =
+		params.sourceSubNetworks ?? (await readSourceSubNetworks(sourceQuery, { communication }))
 	const planned = planConnectionLandings({
 		description,
 		sourceSubNetworks,
@@ -378,6 +380,7 @@ export async function describeIedCommunication(
 		contributedChildren: CONTRIBUTED_CHILDREN,
 		placeholderLineages: params.placeholderLineages,
 		redirectMappings: params.redirectMappings,
+		redirectedSourceUuids: await params.redirectedSourceUuids?.(),
 		sourceIsProject: params.copySource !== undefined,
 		sameDocument: params.copySource === 'same-document',
 	}
@@ -396,6 +399,7 @@ export async function describeIedCommunication(
 				notSelected: leftOut,
 				placeholderLineages: params.placeholderLineages,
 				redirectMappings: params.redirectMappings,
+				redirectedSourceUuids: contribution.redirectedSourceUuids,
 			})
 	if (!planned) return byDefault
 	return describeLandings(query, { params, planned, description, byDefault, contribution })
