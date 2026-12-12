@@ -17,7 +17,7 @@ import type { AnyRawRecord, AnyTreeRecord } from '@dialecte/core'
 /**
  * The object reference values an IED update wrote from the source file naming one of the IED's logical devices by the
  * file's IED name (the IED's name then the device's `inst`, as `TEMPLATE` names the device in an ICD) moved to the name
- * the project gives the IED: a value the update added, or one the consumer took over (`takeOver`), whose data attribute
+ * the project gives the IED: a value the update added, one the update wrote from a text only the newer version changed, or one the consumer took over (`takeOver`), whose data attribute
  * is an `ObjRef` the system tool maintains (`objectReferenceValueUpdates`). The update renames nothing the commit sees,
  * so it names them itself; a value the project held is left as it is. Nothing is read further when both names are one.
  */
@@ -30,7 +30,7 @@ export async function followSourceIedName(
 		({ target }) => target.tagName === ('Val' satisfies Scl.ElementsOf),
 	)
 	// nothing written from the file: nothing to read
-	if (addedValues.length === 0 && !takeOver) return
+	if (addedValues.length === 0 && !takeOver && !params.writtenValueIds?.size) return
 	const { name: sourceName } = await sourceQuery.getAttributes(iedRef)
 	const { name } = await tx.getAttributes(instanceRef)
 	if (!sourceName || !name || sourceName === name) return
@@ -44,6 +44,7 @@ export async function followSourceIedName(
 	})
 	const written = new Set([
 		...addedValues.map(({ target }) => target.id),
+		...(params.writtenValueIds ?? []),
 		...takenOverIds({ tree, takeOver }),
 	])
 	const values = treeNodes(tree).filter(function namesTheSourceIed(node) {

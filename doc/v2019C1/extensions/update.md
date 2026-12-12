@@ -667,6 +667,23 @@ out is fixed (`Fix`): the newer file's attribute is written as any change, which
 `Services`. A take-over naming the control block (or its IED, or `'all'`) lists the newer file's value as a change
 (`takenOver: true`) and writes it. Given the base the same holds until the three-way comparison of a later lot.
 
+#### Values compared by what they mean
+
+Given the base, a value is compared by what it means, not by how it is written:
+
+- A data attribute instance left out stands for its type's default, and a group-less default stands for every group. An
+  instance the project left to its default (deleted, or holding the default) takes the newer version's change without a
+  decision, and one the newer version drops to a default equal to what the base held keeps the project's value, listed
+  as `project-change` when it differs. Both sides adding the same setting meet as one conflict, never a second instance.
+- A value the project holds per setting group where the base and the newer version give one value to every group is
+  compared group by group: the newer version's change is written in every group the project left as delivered, a group
+  the project changed stays (`project-change`), and a group both changed differently is a conflict.
+- An object reference value is equal as written or in the project's names: a reference the base and the newer version
+  write in the device's names compares equal to the project's after the project renamed the IED, and the newer
+  version's change is written in the project's names.
+
+Only a value the project may set is left to its default; a part the device owns keeps the rule of the not-permitted edits.
+
 A name plate revision (`paramRev`, `valRev` of `NamPlt`) only rises: the newer file's, lower than the project's, is listed
 in `keptTextChange` with reason `revision-only-rises` and not written.
 

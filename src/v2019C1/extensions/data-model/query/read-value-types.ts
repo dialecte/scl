@@ -1,13 +1,19 @@
-import { ENUMERATION_TAGS, FUNCTIONAL_CONSTRAINT_ATTRIBUTE } from './read-value-types.constants'
+import {
+	DEFAULT_HOLDER_TAGS,
+	ENUMERATION_TAGS,
+	FUNCTIONAL_CONSTRAINT_ATTRIBUTE,
+	VALUE_TAGS,
+} from './read-value-types.constants'
 
 import {
 	DATA_TYPE_MODEL,
 	DATA_TYPES_SELECT,
 } from '@/v2019C1/extensions/data-model/query/data-types.constants'
+import { SETTING_GROUP_ATTRIBUTE } from '@/v2019C1/extensions/data-model/transaction/unlock-lnode.constants'
 import { collectWithAncestry } from '@/v2019C1/extensions/reference/query/find/collect-with-ancestry'
 import { readAttribute } from '@/v2019C1/helpers'
 
-import type { TypeMember, ValueDefinition, ValueTypes } from './read-value-types.types'
+import type { TypeDefault, TypeMember, ValueDefinition, ValueTypes } from './read-value-types.types'
 import type { Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 import type { AnyRawRecord } from '@dialecte/core'
@@ -27,6 +33,35 @@ export async function readValueTypes(query: Core.Query<Config>): Promise<ValueTy
 		enumerationsById: groupEnumerations(
 			placed.flatMap((entry) => optional(enumerationValueOf(entry))),
 		),
+		defaults: groupDefaults(placed.flatMap((entry) => optional(defaultOf(entry)))),
+	}
+}
+
+/** The defaults, by the record id of the data attribute holding them. */
+function groupDefaults(
+	defaults: readonly { memberId: string; value: TypeDefault }[],
+): ReadonlyMap<string, readonly TypeDefault[]> {
+	const byMember = new Map<string, TypeDefault[]>()
+	for (const { memberId, value } of defaults) {
+		const ofMember = byMember.get(memberId) ?? []
+		ofMember.push(value)
+		byMember.set(memberId, ofMember)
+	}
+	return byMember
+}
+
+/** A record as a default value of the data attribute holding it, when it is one. */
+function defaultOf(params: {
+	record: AnyRawRecord
+	parent: AnyRawRecord
+}): { memberId: string; value: TypeDefault } | undefined {
+	const { record, parent } = params
+	if (record.tagName !== VALUE_TAGS.value || !DEFAULT_HOLDER_TAGS.includes(parent.tagName))
+		return undefined
+	const sGroup = readAttribute({ record, name: SETTING_GROUP_ATTRIBUTE, defaults: 'none' })
+	return {
+		memberId: parent.id,
+		value: { ...(sGroup ? { sGroup } : {}), value: record.value.trim() },
 	}
 }
 

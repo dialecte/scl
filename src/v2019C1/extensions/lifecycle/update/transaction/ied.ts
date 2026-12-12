@@ -325,7 +325,7 @@ export async function reconcileIed(
 	// when anything of the file is written (its specification included)
 	// (given the version the IED was placed from, it holds the newer one whatever its groups decided)
 	if (checkedBase || followsSource({ groups: report ? allGroups(report) : groups, decisions }))
-		await settleRevision(tx, { ...params, instanceRef, added })
+		await settleRevision(tx, { ...params, instanceRef, added, editViews })
 	return [{ ref: instanceRef, placement: 'reconciled' }]
 }
 
@@ -396,6 +396,11 @@ async function settleRevision(
 		instanceRef: params.instanceRef,
 		added: params.added,
 		takeOver: params.takeOver,
+		writtenValueIds: new Set(
+			[...(params.editViews?.threeWay.values.values() ?? [])]
+				.filter((item) => item.outcome === 'theirs')
+				.map((item) => item.projectId),
+		),
 	})
 	if (params.policy.writesProvenance) await recordRevision(tx, params)
 }
