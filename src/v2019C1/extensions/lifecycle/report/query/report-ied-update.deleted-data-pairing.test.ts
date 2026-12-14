@@ -1,3 +1,5 @@
+import icdGainingLgos2DroppingPtrc from '../../update/transaction/fixtures/icd-p1-version-2-gaining-ptoc-ggio-and-lgos-2-dropping-ptrc-allowing-3-lgos.xml?raw'
+import projectWest from '../../update/transaction/fixtures/project-west-with-bay1-p1-ds1-holding-the-xcbr1-and-ptrc1-entries.xml?raw'
 import droppingTrip1WithoutUuids from './fixtures/deleted-data-pairing/icd-p4-version-2-dropping-trip1-without-uuids.xml?raw'
 import droppingTrip1 from './fixtures/deleted-data-pairing/icd-p4-version-2-dropping-trip1.xml?raw'
 import posWithoutQDataSetsFixed from './fixtures/deleted-data-pairing/icd-p4-version-2-pos-without-q-data-sets-fixed.xml?raw'
@@ -29,6 +31,7 @@ import type { SclTest } from '@/v2019C1/test'
 type UpdateParams = Pick<TemplateBaseUpdateParams, 'project' | 'target' | 'sourceXml'>
 
 const Q1_P4: Scl.Ref<'IED'> = { tagName: 'IED', id: 'q1-p4' }
+const BAY1_P1: Scl.Ref<'IED'> = { tagName: 'IED', id: 'bay1-p1' }
 /** The tags of the groups these cases read: the logical nodes, the data set entries and the inputs. */
 const READ_TAGS = new Set(['LN', 'FCDA', 'ExtRef'])
 
@@ -140,6 +143,55 @@ describe('query.lifecycle.report - an IED update, the references to the data it 
 					`${ied} ${element.id} ${effect} by ${named.get(groupId)}`,
 			),
 		).toEqual(testCase.impacts)
+	}
+
+	runSclTestCases.withoutExport({ testCases, act })
+})
+
+type RemovalCase = SclTest.BaseXmlTestCase & {
+	/** The groups removing a logical node or on an entry: `<change> <tag> <action>[ requires <reason>][ needs <n>]`. */
+	groups: string[]
+}
+
+// BAY1_P1 was placed from version 1 of its file, its DS1 holding an entry of PTRC1 the project keeps as its own. A newer
+// file without uuids pairs with BAY1_P1 by key: the PTRC1 it drops is deleted data, so that entry waits.
+describe('query.lifecycle.report - an IED update without uuids dropping a logical node an entry names', () => {
+	const testCases: SclTest.TestCases<RemovalCase> = {
+		'the newer file without uuids dropping PTRC1 → the entry naming PTRC1 waits, the PTRC1 removal needs it':
+			{
+				// no uuid anywhere: PTRC1 dropped, LGOS2, PTOC1 and GGIO1 gained, DS1 holding the XCBR1 entry only
+				sourceXml: icdGainingLgos2DroppingPtrc,
+				targetXml: projectWest,
+				groups: ['target-only FCDA skip requires names-deleted-data', 'removed LN accept needs 1'],
+			},
+	}
+
+	async function act({ project, target, testCase }: SclTest.ActParams<RemovalCase>): Promise<void> {
+		if (!target) throw new Error('target required')
+		const lifecycle = await templateBaseUpdate({
+			project,
+			target,
+			sourceXml: testCase.sourceXml,
+			targetInstance: BAY1_P1,
+		})
+		const report = await reportOrFail(target.query.lifecycle.report(lifecycle))
+		const groups = report.instances
+			.flatMap((instance) => instance.groups)
+			.filter(
+				(group) =>
+					group.primary.tagName === 'FCDA' ||
+					(group.primary.tagName === 'LN' && group.change === 'removed'),
+			)
+		expect(
+			groups.map((group) => {
+				const requires = group.requiresDecision ? ` requires ${group.requiresDecision}` : ''
+				const needs = group.dependsOn.length ? ` needs ${group.dependsOn.length}` : ''
+				return `${group.change} ${group.primary.tagName} ${group.suggestedAction}${requires}${needs}`
+			}),
+		).toEqual(testCase.groups)
+		const entry = groups.find((group) => group.primary.tagName === 'FCDA')
+		const removal = groups.find((group) => group.primary.tagName === 'LN')
+		expect(removal?.dependsOn).toEqual([entry?.id])
 	}
 
 	runSclTestCases.withoutExport({ testCases, act })
