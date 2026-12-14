@@ -23,7 +23,7 @@ import { resolveControlBlockInSection } from '@/v2019C1/extensions/dataflow/quer
 import { isNativeRecord } from '@/v2019C1/extensions/reference/query/find/is-native-record'
 import { referrerTupleAddress } from '@/v2019C1/extensions/reference/query/ied-tuple/referrer-tuple-address'
 import { readAttribute, readAttributes } from '@/v2019C1/helpers'
-import { holdsNothingBut } from '@/v2019C1/helpers/pruned-when-empty'
+import { isEmptiedContainer } from '@/v2019C1/helpers/pruned-when-empty'
 
 import type {
 	ClassifiedReference,
@@ -786,8 +786,9 @@ function reduceBinding(params: { record: Core.AnyRawRecord; family: 'input' | 'o
 }
 
 /**
- * The `Inputs` and `Outputs` whose every input or output the cut leaves out and that hold nothing else (no other child,
- * no text, `holdsNothingBut`): left out with them (each holds at least one). One holding a `Private` beside stays.
+ * The `Inputs` and `Outputs` whose every input or output the cut leaves out: left out with them, as the delete cascade
+ * judges a container (`isEmptiedContainer`), each requiring at least one, so a `Private` or a `Text` beside goes with
+ * it. One keeping an input or output of its own stays; one the source already held empty is not the cut's.
  */
 function emptiedWrappers(params: {
 	records: HolderRecords
@@ -800,7 +801,7 @@ function emptiedWrappers(params: {
 			const held = children.get(wrapper.id) ?? []
 			return (
 				held.length > 0 &&
-				holdsNothingBut({ record: wrapper as Scl.RawRecord<Scl.ElementsOf>, gone: leaveOut })
+				isEmptiedContainer({ record: wrapper as Scl.RawRecord<Scl.ElementsOf>, gone: leaveOut })
 			)
 		})
 		.map((wrapper) => wrapper.id)
