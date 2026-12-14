@@ -353,6 +353,8 @@ export async function diff(params: {
 		matchKey,
 		removalBase,
 		typeComparison,
+		keyPairings: byKey,
+		pinnedRoot: params.pinnedRoot ?? false,
 		reads: params.reads,
 		guard: params.guard,
 		listsUnraised: true,

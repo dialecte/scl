@@ -1,0 +1,4 @@
+### Fixed
+
+- An IED update from a newer device file carrying no uuids (or other uuids than the version the IED was placed from) no longer reads the logical nodes and control blocks it pairs by key as deleted: another IED's input naming data the file keeps is no longer listed as cleared (`otherIedImpacts`) nor given a group waiting for `names-deleted-data`, and the project's references to data the file does delete (a logical node it drops, a data object its type no longer holds) wait for a decision as they do for a file keeping its uuids.
+- A data set entry the device's fixed data set removes that also names data the update deletes is one group, the forced removal, with the group deleting the data depending on it: every group id of a report is unique, so a decision map built from the groups no longer loses the action given to the forced group.
