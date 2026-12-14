@@ -7,6 +7,7 @@ import type {
 	AfterImportContext,
 	AfterImportResult,
 	AnyRawRecord,
+	BeforeImportRecordParams,
 	ImportSession,
 } from '@dialecte/core'
 
@@ -111,9 +112,22 @@ export type SclImportSessionOptions = {
 	 * caller just edited), by record id.
 	 */
 	standardize?: ReadonlySet<string>
+	/** The SHA-256 of the file's bytes (core's `contentHash`): given, the session derives the uuids the file leaves out */
+	contentHash?: string
 }
 
-export type SclImportSession = Omit<ImportSession<SclImportDiagnostic>, 'afterImport'> & {
+/**
+ * What the SCL session's `beforeImportRecord` is handed: core's params, `parsedAttributes` optional for a caller that
+ * feeds stored records itself (the commit-time path resolution, a test). Without them no uuid is derived.
+ */
+export type SclBeforeImportRecordParams = Omit<BeforeImportRecordParams, 'parsedAttributes'> &
+	Partial<Pick<BeforeImportRecordParams, 'parsedAttributes'>>
+
+export type SclImportSession = Omit<
+	ImportSession<SclImportDiagnostic>,
+	'afterImport' | 'beforeImportRecord'
+> & {
+	beforeImportRecord(params: SclBeforeImportRecordParams): AnyRawRecord | void
 	afterImport(context?: AfterImportContext): Promise<AfterImportResult<SclImportDiagnostic>>
 }
 

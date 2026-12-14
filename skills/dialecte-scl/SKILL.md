@@ -101,8 +101,9 @@ Known primitives people re-implement by mistake:
 Every write through a transaction and every import runs them (see
 [references/hooks.md](references/hooks.md) for the per-file detail):
 
-- **uuids**: every element whose definition has a `uuid` gets one when missing (afterStandardizedRecord);
-  clones lose theirs and get new ones (beforeClone).
+- **uuids**: every element whose definition has a `uuid` gets one when missing: minted at random on a write
+  (afterStandardizedRecord), derived from the file's bytes and the element's place on an import, so the same file
+  imported twice holds the same uuids (the import session); clones lose theirs and get new ones (beforeClone).
 - **Reference paths from uuids**: creating a reference fills its path attributes from the target's
   uuid; creating a target fills the paths of references already pointing at it; renaming a target
   (or any ancestor of it) rewrites every referencing path (afterCreated / afterUpdated).

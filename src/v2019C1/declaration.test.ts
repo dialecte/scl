@@ -30,6 +30,7 @@ describe('the SCL dialecte declaration', () => {
 				'beforeCommit',
 				'beforeDelete',
 				'createImportSession',
+				'hashImportedFile',
 			],
 		},
 		'its hooks → a new instance each call, no state shared between projects or engines': {

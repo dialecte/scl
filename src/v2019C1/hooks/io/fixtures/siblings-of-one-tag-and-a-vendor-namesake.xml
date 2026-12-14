@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Bay S1/VL1/B1 holds a vendor element named Function (its own namespace), then three SCL Functions; the second
+     holds a SubFunction, so it is handed as an ancestor before it closes. VL1 holds a second Bay -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:vendor="urn:vendor" release="5" revision="C" version="2007" dev:db-id="scl">
+    <Header id="siblings" dev:db-id="header"/>
+    <Substation name="S1" dev:db-id="s1">
+        <VoltageLevel name="VL1" dev:db-id="vl1">
+            <Bay name="B1" dev:db-id="b1">
+                <vendor:Function name="F0" dev:db-id="vendor-f0"/>
+                <Function name="F1" dev:db-id="f1"/>
+                <Function name="F2" dev:db-id="f2">
+                    <SubFunction name="SF1" dev:db-id="sf1"/>
+                </Function>
+                <Function name="F3" dev:db-id="f3"/>
+            </Bay>
+            <Bay name="B2" dev:db-id="b2"/>
+        </VoltageLevel>
+    </Substation>
+</SCL>
