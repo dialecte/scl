@@ -11,7 +11,8 @@ import type { AttributeChange, DecisionGroup, DiffNode, RemovalSideEffect } from
  * The decision groups of an instance's diff with the references to the data it deletes, each waiting for a decision
  * of its own (`requiresDecision: 'names-deleted-data'`), a group of its own even below an element the project added: a
  * reference the diff lists as the project's own is that node (an input kept listed `modified`, its source attributes
- * going); any other is an item of its own — an entry `removed`, an input `modified` or, holding no internal address,
+ * going); one the diff removes (a data set the device fixes drops it) is that removal's group, never a second one with
+ * its id; any other is an item of its own — an entry `removed`, an input `modified` or, holding no internal address,
  * `removed`. The group deleting the data (removing a logical node, a device, a control block, or changing
  * a logical node's type) depends on each, so it cannot be accepted while one is skipped. Returns the tree, the
  * references marked, the groups, and the items outside the tree (counted in the summary).
@@ -26,7 +27,7 @@ export function groupDeletedDataReferrers(params: {
 	const referrers = params.referrers.filter((item) => !item.kept)
 	const itemsById = new Map(referrers.map((item) => [item.referrer.id, item]))
 	const root = withRequiredDecisions({ node: params.root, itemsById })
-	const inTree = new Set(markedIds(root))
+	const inTree = new Set(listedIds(root))
 	const items = referrers
 		.filter((item) => !inTree.has(item.referrer.id))
 		.map((item) => itemNode(item))
@@ -96,13 +97,14 @@ function withRequiredDecisions(params: {
 	}
 }
 
-/** The project elements of the nodes marked as waiting for their deleted data. */
-function markedIds(node: DiffNode): string[] {
-	const own =
-		node.requiresDecision === 'names-deleted-data' && node.instanceRef?.id
-			? [node.instanceRef.id]
-			: []
-	return [...own, ...node.children.flatMap(markedIds)]
+/**
+ * The project elements the tree already decides a reference by: the nodes marked as waiting for their deleted data,
+ * and the ones it removes (accepted, the reference goes with them).
+ */
+function listedIds(node: DiffNode): string[] {
+	const listed = node.requiresDecision === 'names-deleted-data' || node.change === 'removed'
+	const own = listed && node.instanceRef?.id ? [node.instanceRef.id] : []
+	return [...own, ...node.children.flatMap(listedIds)]
 }
 
 /** A reference outside the instance's tree as an item: one going `removed`, an input with its source attributes going. */

@@ -51,21 +51,22 @@ describe('query.lifecycle.report - the reads the specification check adds', () =
 				// +3 project, +2 new file: the connection classification of the update (connections and access points of both files, subnetworks of the project)
 				expected: { project: 36, source: 31 },
 			},
-		'one LNode bound to XCBR1, the new file renaming its type, same content → exactly the base counts':
+		'one LNode bound to XCBR1, the new file renaming its type, same content → two fewer project reads than at base':
 			{
-				// no logical node retyped or reclassed: nothing read
+				// 25 and 29 at base: nothing retyped, reclassed or read as deleted, so no entry nor input is read
 				sourceXml: xcbrRenamedSameContent,
 				targetXml: projectOneLNode,
 				// +3 project, +2 new file: the connection classification of the update (connections and access points of both files, subnetworks of the project)
-				expected: { project: 28, source: 31 },
+				expected: { project: 26, source: 31 },
 			},
-		'twenty LNodes, the new file renaming the XCBR type, same content → exactly the base counts': {
-			// no logical node retyped or reclassed: nothing read
-			sourceXml: xcbrRenamedSameContent,
-			targetXml: projectTwentyLNodes,
-			// +3 project, +2 new file: the connection classification of the update (connections and access points of both files, subnetworks of the project)
-			expected: { project: 28, source: 31 },
-		},
+		'twenty LNodes, the new file renaming the XCBR type, same content → two fewer project reads than at base':
+			{
+				// 25 and 29 at base: nothing retyped, reclassed or read as deleted, so no entry nor input is read
+				sourceXml: xcbrRenamedSameContent,
+				targetXml: projectTwentyLNodes,
+				// +3 project, +2 new file: the connection classification of the update (connections and access points of both files, subnetworks of the project)
+				expected: { project: 26, source: 31 },
+			},
 	}
 
 	async function act({ project, target, testCase }: SclTest.ActParams<TestCase>): Promise<void> {

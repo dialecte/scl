@@ -22,7 +22,7 @@ const bay = { tagName: 'Bay', id: 'q01' } as Scl.Ref<'Bay'>
 const BINDING_CODES: readonly string[] = ['input-removed', 'input-unbound']
 
 // An output naming an IED not carried by its uuid only has no names to keep: reduced, it holds nothing of its own and is
-// not written, as in any cut; its Outputs goes with it unless it holds something else.
+// not written, as in any cut; its Outputs goes with it, a Private beside it with it, as a delete does.
 describe('extract.ssd - an output naming an IED not carried by its uuid only', () => {
 	const testCases: SclTest.TestCases<OutputCase> = {
 		// S's PTOC: an output naming O's GGIO by its uuid only, nothing else
@@ -35,15 +35,17 @@ describe('extract.ssd - an output naming an IED not carried by its uuid only', (
 				unexpectedQueries: ['//default:ExtCtrl', '//default:Outputs'],
 			},
 		// S's PTOC: the same output, its Outputs holding a Private beside it
-		'the same output, its Outputs holding a Private → the output not written, the Outputs kept with its Private':
+		'the same output, its Outputs holding a Private → the output not written, nor its Outputs with its Private':
 			{
 				sourceXml: OutputByUuidOnlyBesideAPrivateXml,
 				targetXml: emptyTarget,
 				warnings: ['input-removed extctrl-to-o'],
-				expectedQueries: [
-					'//default:IED[@name="S"]//default:LN[@lnClass="PTOC"]/default:Outputs[not(default:ExtCtrl)]/default:Private[@type="vendor-note"]',
+				expectedQueries: ['//default:IED[@name="S"]//default:LN[@lnClass="PTOC"]/default:Inputs'],
+				unexpectedQueries: [
+					'//default:ExtCtrl',
+					'//default:IED[@name="S"]//default:LN[@lnClass="PTOC"]/default:Outputs',
+					'//default:Private[@type="vendor-note"]',
 				],
-				unexpectedQueries: ['//default:ExtCtrl'],
 			},
 	}
 

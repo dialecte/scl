@@ -35,22 +35,25 @@ describe('query.lifecycle.report - the reads the listing of what an IED update l
 	}
 
 	const testCases: SclTest.TestCases<TestCase> = {
-		'the XCBR type renamed with the same content, nothing removed → exactly the counts on main': {
-			// the newer file renames the XCBR type, its content the same: nothing of the project is removed
-			sourceXml: xcbrRenamedSameContent,
-			targetXml: projectMappingData,
-			ied: Q1_P3,
-			// +3 own, +3 in all: the connection classification of the update (project subnetworks, connections and access points read once)
-			expected: { own: 28, document: 79 },
-		},
-		'a data set the device fixes dropping an entry, no input and no supervision refused → exactly the counts on main':
+		'the XCBR type renamed with the same content, nothing removed → the counts on main less 2, own and in all, nothing read as deleted':
 			{
-				// the device fixes its data sets and its DS1 no longer holds the PTRC1 entry
+				// the newer file renames the XCBR type, its content the same: nothing of the project is removed. 25 and 76 on
+				// main: the entries and the inputs are no longer read, nothing being read as deleted
+				sourceXml: xcbrRenamedSameContent,
+				targetXml: projectMappingData,
+				ied: Q1_P3,
+				// +3 own, +3 in all: the connection classification of the update (project subnetworks, connections and access points read once)
+				expected: { own: 26, document: 77 },
+			},
+		'a data set the device fixes dropping an entry, no input and no supervision refused → the counts on main less 2, own and in all, nothing read as deleted':
+			{
+				// the device fixes its data sets and its DS1 no longer holds the PTRC1 entry. 76 and 195 on main: the entries
+				// and the inputs are no longer read, nothing being read as deleted
 				sourceXml: ds1DroppingThePtrc1EntryFixed,
 				targetXml: projectWest,
 				ied: BAY1_P1,
 				// +3 own, +3 in all: the connection classification of the update (project subnetworks, connections and access points read once); +5 in all: the one diff of the connection the project holds, listed where it is written
-				expected: { own: 79, document: 203 },
+				expected: { own: 77, document: 201 },
 			},
 		'Trip1 bound and dropped → the counts on main plus 2 own and 5 in all': {
 			// 63 and 131 on main
@@ -68,14 +71,16 @@ describe('query.lifecycle.report - the reads the listing of what an IED update l
 			// +3 own, +3 in all: the connection classification of the update (project subnetworks, connections and access points read once)
 			expected: { own: 106, document: 176 },
 		},
-		'the project s own LGOS2 refused, nothing ending → the counts on main plus 3, own and in all': {
-			// 84 and 216 on main: the IED section for the removed logical node, then its supervision value
-			sourceXml: lgos1BehValueAllowing1LgosTypeWithGoCBRef,
-			targetXml: projectWestLgos2SupervisingGcb1,
-			ied: BAY1_P1,
-			// +3 own, +3 in all: the connection classification of the update (project subnetworks, connections and access points read once); +5 in all: the one diff of the connection the project holds, listed where it is written
-			expected: { own: 90, document: 227 },
-		},
+		'the project s own LGOS2 refused, nothing ending → the counts on main plus 1, own and in all, 2 reads gone as nothing is read as deleted':
+			{
+				// 84 and 216 on main: the IED section for the removed logical node, then its supervision value (3 more); the
+				// entries and the inputs no longer read, nothing being read as deleted (2 fewer)
+				sourceXml: lgos1BehValueAllowing1LgosTypeWithGoCBRef,
+				targetXml: projectWestLgos2SupervisingGcb1,
+				ied: BAY1_P1,
+				// +3 own, +3 in all: the connection classification of the update (project subnetworks, connections and access points read once); +5 in all: the one diff of the connection the project holds, listed where it is written
+				expected: { own: 88, document: 225 },
+			},
 	}
 
 	async function act({ project, target, testCase }: SclTest.ActParams<TestCase>): Promise<void> {

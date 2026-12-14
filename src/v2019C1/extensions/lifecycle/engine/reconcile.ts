@@ -8,7 +8,11 @@ import {
 } from './change-ownership'
 import { contributesChild } from './contributed-children'
 import { createConfRevBumpQueue, remapCopies, writeDataSetChange } from './data-set-order'
-import { findDeletedDataReferrers, writeDeletedDataReferrers } from './deleted-data-referrers'
+import {
+	findDeletedDataReferrers,
+	heldByDecision,
+	writeDeletedDataReferrers,
+} from './deleted-data-referrers'
 import { matchChild } from './match-child'
 import { collectUuids, indexByMatchKey } from './match-key'
 import { findMovedInAdded, movableSourceUuids, topmostBelow, writeMoves } from './moved'
@@ -51,7 +55,6 @@ import type { AcceptedIds, CollisionOverrides } from './decide.types'
 import type { TextChange } from './diff.types'
 import type { ChildMatch, PinnedMatches } from './match-child.types'
 import type { PendingMove } from './moved.types'
-import type { KeyPairings } from './pair-by-key.types'
 import type { PlaceholderLineages } from './placeholder-lineages.types'
 import type { ReconcileBeforeRemovals } from './reconcile.types'
 import type { ReconcileAdditions, ReconcileResult } from './reconcile.types'
@@ -285,6 +288,8 @@ export async function reconcile(
 		matchKey,
 		removalBase: params.removalBase,
 		typeComparison: typeFollowing.comparison,
+		keyPairings: byKey,
+		pinnedRoot: params.pinnedRoot ?? false,
 		guard: params.guard,
 	})
 	// the configuration revisions the walk raises, written once it is done: an entry removed here raises its senders too
@@ -439,20 +444,6 @@ export async function reconcile(
 		landedOn,
 		keyPairings: byKey,
 	}
-}
-
-/**
- * The instance elements held by the template whatever their lineage says: those the key pass paired, and the root when
- * it is the source root's counterpart by decision.
- */
-function heldByDecision(params: {
-	byKey: KeyPairings
-	instanceTree: AnyTreeRecord
-	pinnedRoot: boolean
-}): ReadonlySet<string> {
-	const { byKey, instanceTree, pinnedRoot } = params
-	const paired = [...byKey.pinnedMatches.values()]
-	return new Set(pinnedRoot ? [...paired, instanceTree.id] : paired)
 }
 
 /**

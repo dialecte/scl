@@ -1,4 +1,4 @@
-import { atSuggestedAction, reportOrFail, templateBaseUpdate } from './ied-template-base-test-steps'
+import { decideRequired, reportOrFail, templateBaseUpdate } from './ied-template-base-test-steps'
 import { BAY1_P1 } from './ied.system-settings.test.constants'
 
 import type { SupervisionLimitsCase } from './ied.supervision-limits.test-cases.types'
@@ -24,7 +24,10 @@ function supervisionWarningsOf(warnings: readonly ReportWarning[]): string[] {
 	})
 }
 
-/** The update of BAY1_P1, report then apply at the suggested decisions: the logical nodes and supervision warnings it reports. */
+/**
+ * The update of BAY1_P1, report then apply at the suggested decisions, a reference to data the update deletes accepted
+ * (it goes with that data): the logical nodes and supervision warnings it reports.
+ */
 export async function updateAndReadLimits(
 	params: SclTest.ActParams<SupervisionLimitsCase>,
 ): Promise<{ supervision: string[]; warnings: string[] }> {
@@ -43,7 +46,10 @@ export async function updateAndReadLimits(
 		await tx.lifecycle.apply({
 			...lifecycle,
 			report,
-			resolution: { ...resolution, decisions: atSuggestedAction(report) },
+			resolution: {
+				...resolution,
+				decisions: decideRequired({ report, reason: 'names-deleted-data', decision: 'accept' }),
+			},
 		})
 	})
 	return {
