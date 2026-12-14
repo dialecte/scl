@@ -48,19 +48,20 @@ describe('query.lifecycle.report - the reads the specification check adds', () =
 				targetXml: projectOneLNode,
 				expected: { project: 33, source: 29 },
 			},
-		'one LNode bound to XCBR1, the new file renaming its type, same content → exactly the base counts':
+		'one LNode bound to XCBR1, the new file renaming its type, same content → two fewer project reads than at base':
 			{
-				// no logical node retyped or reclassed: nothing read
+				// 25 and 29 at base: nothing retyped, reclassed or read as deleted, so no entry nor input is read
 				sourceXml: xcbrRenamedSameContent,
 				targetXml: projectOneLNode,
-				expected: { project: 25, source: 29 },
+				expected: { project: 23, source: 29 },
 			},
-		'twenty LNodes, the new file renaming the XCBR type, same content → exactly the base counts': {
-			// no logical node retyped or reclassed: nothing read
-			sourceXml: xcbrRenamedSameContent,
-			targetXml: projectTwentyLNodes,
-			expected: { project: 25, source: 29 },
-		},
+		'twenty LNodes, the new file renaming the XCBR type, same content → two fewer project reads than at base':
+			{
+				// 25 and 29 at base: nothing retyped, reclassed or read as deleted, so no entry nor input is read
+				sourceXml: xcbrRenamedSameContent,
+				targetXml: projectTwentyLNodes,
+				expected: { project: 23, source: 29 },
+			},
 	}
 
 	async function act({ project, target, testCase }: SclTest.ActParams<TestCase>): Promise<void> {

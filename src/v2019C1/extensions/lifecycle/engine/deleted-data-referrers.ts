@@ -21,6 +21,7 @@ import type {
 	EntryConfRevs,
 } from './deleted-data-referrers.types'
 import type { ConfRevBump, DiffReads } from './diff.types'
+import type { KeyPairings } from './pair-by-key.types'
 import type { RemovalBase } from './removal-base.types'
 import type { TypeComparison } from './type-change.types'
 import type { Config, Scl } from '@/v2019C1/config'
@@ -38,10 +39,13 @@ import type { AnyRawRecord, AnyRef, AnyTreeRecord } from '@dialecte/core'
  * - a control block the update removes: the input keeps its data, the control block it names is cleared;
  * - a logical node whose type the update changes, at a data object or attribute the template's type no longer holds:
  *   its entry goes, its input is unbound.
+ * An element the walk keeps paired by decision ({@link heldByDecision}) is never removed, whatever its lineage, and its
+ * type is read against the source element it pairs with.
  * A reference inside an IED with the `fix` engineering right, or received with the `dataflow` right where its write is
  * none of the project's dataflow actions, is marked `kept`: never written, no decision of its own.
  * The report's diff and the apply's reconcile both read it, so the report lists what the apply writes. The template's
- * types are read once, and the references once per tag, only when the update deletes anything.
+ * types are read once, only when a reference names a logical node it retypes, and the references once per tag, only
+ * when the update deletes anything.
  */
 export async function findDeletedDataReferrers(
 	query: DocumentReader,
@@ -55,6 +59,10 @@ export async function findDeletedDataReferrers(
 		matchKey: MatchKey
 		removalBase: RemovalBase
 		typeComparison: TypeComparison
+		/** What the walk's key pass paired, whatever the lineages say. */
+		keyPairings: KeyPairings
+		/** The instance root is the source root's counterpart by decision: held, never removed. */
+		pinnedRoot: boolean
 		/** Shared by the diffs of one update; none for an apply, which writes between instances. */
 		reads?: DiffReads
 		/** The guard's reads of the lifecycle call (absent: one set for this read). */
@@ -65,7 +73,6 @@ export async function findDeletedDataReferrers(
 ): Promise<DeletedDataReferrer[]> {
 	const targets = await readDeletedTargets(query, params)
 	if (targets.removed.size === 0 && targets.retyped.size === 0) return []
-	const types = targets.retyped.size > 0 ? await readValueTypes(params.sourceQuery) : undefined
 	const entries = await readReferrerTag(query, {
 		tagName: DATA_REFERRER_TAGS.entry,
 		reads: params.reads,
@@ -74,6 +81,11 @@ export async function findDeletedDataReferrers(
 		tagName: DATA_REFERRER_TAGS.input,
 		reads: params.reads,
 	})
+	// the template's types only when a reference names a logical node it retypes: the data it names may be gone
+	const namesRetyped = [...entries, ...inputs].some((record) =>
+		targets.retyped.has(readAttribute({ record, name: 'lnUuid', defaults: 'none' })),
+	)
+	const types = namesRetyped ? await readValueTypes(params.sourceQuery) : undefined
 	const named = [...entries, ...inputs].flatMap((record) => {
 		if (targets.removedIds.has(record.id)) return []
 		const naming = deletedDataNamedBy({ record: record as AnyRawRecord, targets, types })
@@ -159,15 +171,36 @@ async function readDeletedTargets(
 		matchKey: MatchKey
 		removalBase: RemovalBase
 		typeComparison: TypeComparison
+		keyPairings: KeyPairings
+		pinnedRoot: boolean
 	},
 ): Promise<DeletedTargets> {
+	const sourceNodes = flatten(params.sourceTree)
 	const sourceByUuid = new Map(
-		flatten(params.sourceTree).flatMap((node): [string, AnyTreeRecord][] => {
+		sourceNodes.flatMap((node): [string, AnyTreeRecord][] => {
 			const uuid = readAttribute({ record: node, name: 'uuid', defaults: 'none' })
 			return uuid ? [[uuid, node]] : []
 		}),
 	)
-	const { removedRoots, kept } = splitRemoved({ node: params.instanceTree, params })
+	// what the key pass paired is the source element it landed on, whatever the lineage names
+	const sourceById = new Map(sourceNodes.map((node) => [node.id, node]))
+	const pairedSource = new Map(
+		[...params.keyPairings.pinnedMatches].flatMap(
+			([sourceId, instanceId]): [string, AnyTreeRecord][] => {
+				const sourceNode = sourceById.get(sourceId)
+				return sourceNode ? [[instanceId, sourceNode]] : []
+			},
+		),
+	)
+	const held = heldByDecision({
+		byKey: params.keyPairings,
+		instanceTree: params.instanceTree,
+		pinnedRoot: params.pinnedRoot,
+	})
+	const { removedRoots, kept } = splitRemoved({
+		node: params.instanceTree,
+		params: { ...params, held },
+	})
 	// what moved out of a removed element is the source's still, written elsewhere: its data is not deleted
 	const removedNodes = removedRoots.flatMap((node) =>
 		removedElementsOf({ node, matchKey: params.matchKey, movable: params.movable }),
@@ -182,25 +215,29 @@ async function readDeletedTargets(
 	)
 	const retyped = new Map<string, { deletedBy: string; templateType: string }>()
 	for (const node of kept.filter((candidate) => LOGICAL_NODE_TAGS.has(candidate.tagName))) {
-		const entry = await retypedEntry(query, { node, sourceByUuid, params })
+		const entry = await retypedEntry(query, { node, sourceByUuid, pairedSource, params })
 		if (entry) retyped.set(entry[0], entry[1])
 	}
 	return { removed, retyped, removedIds: new Set(removedNodes.map((node) => node.id)) }
 }
 
-/** A matched logical node whose type the template changes, by its uuid, with the template's type; none otherwise. */
+/**
+ * A matched logical node whose type the template changes, by its uuid, with the template's type; none otherwise. Its
+ * source element is the one the key pass paired it with, else the one its lineage names.
+ */
 async function retypedEntry(
 	query: DocumentReader,
 	params: {
 		node: AnyTreeRecord
 		sourceByUuid: ReadonlyMap<string, AnyTreeRecord>
+		pairedSource: ReadonlyMap<string, AnyTreeRecord>
 		params: { sourceQuery: Core.Query<Config>; matchKey: MatchKey; typeComparison: TypeComparison }
 	},
 ): Promise<[string, { deletedBy: string; templateType: string }] | undefined> {
-	const { node, sourceByUuid } = params
+	const { node, sourceByUuid, pairedSource } = params
 	const { sourceQuery, matchKey, typeComparison } = params.params
 	const lineage = readAttribute({ record: node, name: matchKey, defaults: 'none' })
-	const sourceNode = lineage ? sourceByUuid.get(lineage) : undefined
+	const sourceNode = pairedSource.get(node.id) ?? (lineage ? sourceByUuid.get(lineage) : undefined)
 	const uuid = readAttribute({ record: node, name: 'uuid', defaults: 'none' })
 	if (!sourceNode || !uuid) return undefined
 	const changes = await typeChangesOf(sourceQuery, {
@@ -215,27 +252,29 @@ async function retypedEntry(
 }
 
 /**
- * Split an instance into the subtrees the update removes (an element whose lineage the template no longer holds, with
- * all it holds) and the elements it keeps.
+ * Split an instance into the subtrees the update removes (an element whose lineage the template no longer holds and
+ * that the walk does not hold by decision, with all it holds) and the elements it keeps.
  */
 function splitRemoved(params: {
 	node: AnyTreeRecord
 	params: {
 		sourceUuids: ReadonlySet<string>
+		/** The elements the walk holds whatever their lineage ({@link heldByDecision}). */
+		held: ReadonlySet<string>
 		movable: ReadonlySet<string>
 		matchKey: MatchKey
 		removalBase: RemovalBase
 	}
 }): { removedRoots: AnyTreeRecord[]; kept: AnyTreeRecord[] } {
 	const { node } = params
-	const { sourceUuids, movable, matchKey, removalBase } = params.params
+	const { sourceUuids, held, movable, matchKey, removalBase } = params.params
 	const lineage = readAttribute({ record: node, name: matchKey, defaults: 'none' })
 	const removed =
 		(lineage !== '' || removalBase.kind === 'template-base') &&
 		classifyUnmatched({
 			tagName: node.tagName,
 			lineage,
-			inSource: sourceUuids.has(lineage),
+			inSource: sourceUuids.has(lineage) || held.has(node.id),
 			removalBase,
 			instanceId: node.id,
 		}) === 'removed'
@@ -255,6 +294,20 @@ function splitRemoved(params: {
 		removedRoots: below.flatMap((part) => part.removedRoots),
 		kept: [node, ...below.flatMap((part) => part.kept)],
 	}
+}
+
+/**
+ * The instance elements held by the template whatever their lineage says: those the key pass paired, and the root when
+ * it is the source root's counterpart by decision. The walk's removals and the deleted data both read them.
+ */
+export function heldByDecision(params: {
+	byKey: KeyPairings
+	instanceTree: AnyTreeRecord
+	pinnedRoot: boolean
+}): ReadonlySet<string> {
+	const { byKey, instanceTree, pinnedRoot } = params
+	const paired = [...byKey.pinnedMatches.values()]
+	return new Set(pinnedRoot ? [...paired, instanceTree.id] : paired)
 }
 
 /** What deleted data a reference names, and what of it goes: its whole source (`data`) or its control block only. */
