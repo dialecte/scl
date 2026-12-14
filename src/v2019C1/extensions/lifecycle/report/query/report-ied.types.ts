@@ -30,6 +30,7 @@ export type ReportIedParams = {
 	iedRef: Scl.Ref<'IED'>
 	/** The root of the project the IED is placed under. */
 	anchor: Scl.Ref<'SCL'>
+	/** The operation: the one the report's target decided (see `reportTargetOf`), required by `reportIed`. */
 	scenario?: LifecycleScenario
 	/** The type of file the source is, from its extension. */
 	fileType: SclFileType | undefined

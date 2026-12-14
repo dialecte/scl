@@ -2,10 +2,11 @@ import { throwDialecteError } from '@dialecte/core'
 
 import { SCL_ERRORS } from '@/v2019C1/errors'
 import {
+	iedsPlacedFrom,
 	reportedElement,
-	reportTargetOf,
 } from '@/v2019C1/extensions/lifecycle/report/report-target'
 import { REPORT_TARGET_FIELDS } from '@/v2019C1/extensions/lifecycle/report/report-target.constants'
+import { sortInDocumentOrder } from '@/v2019C1/helpers/document-order'
 
 import type {
 	AssertReportBaseParams,
@@ -26,18 +27,25 @@ import type { AnyRefOrRecord } from '@dialecte/core'
 /**
  * Refuse, before anything is written, a report applied to another target than the one it was made for (or carrying
  * none: `REPORT_TARGET_MISMATCH`), then a report naming an element the document no longer holds — an instance it
- * covers, an element one of its mappings or one of the consumer's choices lands on (`REPORT_STALE`).
+ * covers, an element one of its mappings or one of the consumer's choices lands on, an IED placed from the source
+ * since a report of a new IED was made (`REPORT_STALE`).
  */
 export async function assertReportFits(
 	tx: Core.Transaction<Config>,
-	params: { report: DiffReport; target: LifecycleTarget; decisionMappings?: DecisionMappings },
+	params: {
+		report: DiffReport
+		target: LifecycleTarget
+		/** The target asked, as `reportTargetOf` reads it. */
+		asked: ReportTarget
+		decisionMappings?: DecisionMappings
+	},
 ): Promise<void> {
-	const { report, target, decisionMappings } = params
+	const { report, target, asked, decisionMappings } = params
 	const made = report.target
 	if (!made) refuseTarget({ field: 'report' })
-	const asked = await reportTargetOf(tx, target)
 	const field = REPORT_TARGET_FIELDS.find((name) => !sameTargetField({ made, asked, name }))
 	if (field) refuseTarget({ field })
+	if (made.placedFrom) await assertNonePlacedSince(tx, { target, placedFrom: made.placedFrom })
 
 	for (const instance of report.templateInstances) {
 		await assertStillHeld(tx, { element: instance, kind: 'instance' })
@@ -82,7 +90,7 @@ export async function assertReportBase(params: AssertReportBaseParams): Promise<
 function sameTargetField(params: {
 	made: ReportTarget
 	asked: ReportTarget
-	name: keyof ReportTarget
+	name: (typeof REPORT_TARGET_FIELDS)[number]
 }): boolean {
 	const { made, asked, name } = params
 	const madeValue = made[name]
@@ -101,6 +109,25 @@ function refuseTarget(params: { field: ReportTargetField }): never {
 			field === 'report'
 				? 'the report carries no target: it was not made by query.lifecycle.report'
 				: `the report was made for another ${field} than the one it is applied to`,
+	})
+}
+
+/**
+ * Refuse a report of a new IED applied after another IED was placed from the same source (`REPORT_STALE`, `kind:
+ * 'placed'`, the first such IED in document order): the report applied twice, or another report of it applied first.
+ */
+async function assertNonePlacedSince(
+	tx: Core.Transaction<Config>,
+	params: { target: LifecycleTarget; placedFrom: readonly string[] },
+): Promise<void> {
+	const placed = await iedsPlacedFrom(tx, params.target)
+	const since = placed.filter((ied) => !params.placedFrom.includes(ied.id))
+	if (since.length === 0) return
+	const [first] = await sortInDocumentOrder(tx, { records: since })
+	const element: ReportedElement = reportedElement(first ?? since[0])
+	throwDialecteError(SCL_ERRORS.REPORT_STALE, {
+		meta: { kind: 'placed', element },
+		detail: `the report places a new IED from its source, and <IED> "${element.id}" was placed from it since the report was made`,
 	})
 }
 

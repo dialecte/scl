@@ -79,7 +79,7 @@ describe('uuidV5', () => {
 
 	// the expected uuid computed outside this code: SHA-1 of the namespace and the name's UTF-8 bytes, its version nibble
 	// 5 (a44647ca-8264-5...) and its variant bits 10 (...-9615-...) set
-	it('any name -> version 5, variant 10, lowercase 8-4-4-4-12', () => {
+	it('a name with two-byte characters -> the uuid of its UTF-8 bytes', () => {
 		expect(uuidV5({ namespace: DNS_NAMESPACE, name: 'ÉLÉMENT/1' })).toBe(
 			'a44647ca-8264-55b1-9615-8c2fbf638272',
 		)
