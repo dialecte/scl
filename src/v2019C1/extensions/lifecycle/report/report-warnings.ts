@@ -1,3 +1,4 @@
+import { startsFromNamedIed } from '@/v2019C1/extensions/lifecycle/layers/ied/resolve-ied-instance'
 import { REFERENCE_UUIDS_BY_TAG } from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'
 
 import type { NodeVisit } from './report-warnings.types'
@@ -124,7 +125,7 @@ function reportNodes(report: DiffReport): NodeVisit[] {
 	const pending: NodeVisit[] = report.instances.flatMap((instance) =>
 		[instance.tree, ...instance.groups.flatMap(listedNodes)].map((node) => ({
 			node,
-			startedFrom: instance.correlation === 'started-from',
+			startedFrom: startsFromNamedIed(instance),
 		})),
 	)
 	const visits: NodeVisit[] = []

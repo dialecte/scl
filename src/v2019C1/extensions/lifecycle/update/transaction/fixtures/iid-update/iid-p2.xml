@@ -1,0 +1,28 @@
+<!-- The IID of P2 exported from North: P2 carrying the uuid North gives it. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="C" release="5">
+	<Header id="P2-IID" fileType="IID" uuid="a5000000-0000-4000-8000-000000000001" version="1" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS">
+			<BitRate unit="b/s" multiplier="M">100</BitRate>
+			<ConnectedAP iedName="P2" apName="AP1">
+				<Address><P type="IP">10.0.0.1</P></Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="P2" manufacturer="ACME" type="P1" configVersion="1" uuid="d5100000-0000-4000-8000-000000000001">
+		<AccessPoint name="AP1" uuid="d5100000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" uuid="d5100000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="d5100000-0000-4000-8000-000000000004"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="PTOC_T" lnClass="PTOC"><DO name="Op" type="ACT_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="ACT_T" cdc="ACT"><DA name="general" fc="ST" bType="BOOLEAN"/></DOType>
+	</DataTypeTemplates>
+</SCL>

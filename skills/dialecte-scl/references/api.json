@@ -2,6 +2,18 @@
 	"package": "@dialecte/scl",
 	"methods": [
 		{
+			"path": "@dialecte/scl/v2019C1.baseVersionVerdict",
+			"root": "export",
+			"entry": "@dialecte/scl/v2019C1",
+			"otherRoutes": [],
+			"signature": "(params: BaseVersionVerdictParams) => BaseVersionVerdict",
+			"summary": "What can be told of the base's version against the IED's last reference of that file type: another file, a version either side does not state, another version, or the same.",
+			"intents": [
+				"Tell why a base given to an IED update is refused or that it is the version the IED last records"
+			],
+			"declaredAt": "src/v2019C1/extensions/lifecycle/engine/template-base-check.ts:89"
+		},
+		{
 			"path": "@dialecte/scl/v2019C1.createSclProject",
 			"root": "export",
 			"entry": "@dialecte/scl/v2019C1",
@@ -107,6 +119,16 @@
 				"filter LNodeType/DOType/DAType/EnumType elements"
 			],
 			"declaredAt": "src/v2019C1/extensions/reference/guards.ts:10"
+		},
+		{
+			"path": "@dialecte/scl/v2019C1.namesBaseVersion",
+			"root": "export",
+			"entry": "@dialecte/scl/v2019C1",
+			"otherRoutes": [],
+			"signature": "(params: NamesBaseVersionParams) => boolean",
+			"summary": "Whether the base given to an IED update is the version of its device file the IED last records: the base is the file the user picks now, under any name, so the name never decides; the file uuid decides when both hold one, then the type, version and revision. A guard against a wrong pick, not a proof. Not the writer's dedupe: see `namesSameVersion`.",
+			"intents": ["Tell whether a base given to an IED update is the version the IED last records"],
+			"declaredAt": "src/v2019C1/extensions/lifecycle/engine/template-base-check.ts:121"
 		},
 		{
 			"path": "@dialecte/scl/v2019C1.placedFunctionTag",
@@ -685,21 +707,21 @@
 				"know if an FSD",
 				"ASD or SSD is the same file"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:89"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:92"
 		},
 		{
 			"path": "doc.query.lifecycle.scenarioOf.ied",
 			"root": "q",
 			"otherRoutes": [],
 			"signature": "(params: IedScenarioOfParams) => Promise<IedScenario | Refused>",
-			"summary": "The scenario an IED operation runs with, or why it is refused, before anything is reported or written. The consumer tells what it does: it updates the IED of the open document `targetInstance` names, or, without one, places the source IED. - placed: the IED of an instance file (an ISD instance, an IID) keeps its identity (`fork`), any other is a new IED (`instantiate`); - updated: on an open ISD, another version of its file or the IED of another ISD instance file is a `fork` of it, any other source is the template the IED was placed from (`template`); on an open ICD, every update is a `fork` (the other file is checked to be a version of it).",
+			"summary": "The scenario an IED operation runs with, or why it is refused, before anything is reported or written. The consumer tells what it does: it updates the IED of the open document `targetInstance` names, or, without one, places the source IED. - placed: the IED of an instance file (an ISD instance, an IID) keeps its identity (`fork`), any other is a new IED (`instantiate`); - updated: an IID is a `fork` of the IED it names (checked to be its IED, or, on an open ISD or ICD, a version of the file); on an open ISD, another version of its file or the IED of another ISD instance file is a `fork` of it, any other source is the template the IED was placed from (`template`); on an open ICD, every update is a `fork` (the other file is checked to be a version of it).",
 			"intents": [
 				"tell whether an ISD places a new IED",
 				"forks or updates an IED",
 				"check an ISD is a version of the open ISD before a review",
 				"know the lifecycle scenario of an IED file"
 			],
-			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:45"
+			"declaredAt": "src/v2019C1/extensions/lifecycle/scenario-of/scenario-of.ts:47"
 		},
 		{
 			"path": "doc.query.lifecycle.sourceRoot.asd",
@@ -1549,7 +1571,7 @@
 				"add an SclFileReference to a Function/Application/IED/Header",
 				"write source file provenance"
 			],
-			"declaredAt": "src/v2019C1/extensions/reference/transaction/write-provenance.ts:50"
+			"declaredAt": "src/v2019C1/extensions/reference/transaction/write-provenance.ts:51"
 		},
 		{
 			"path": "tx.specification.buildIed",

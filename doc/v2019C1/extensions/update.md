@@ -27,13 +27,16 @@ query.lifecycle.report({ verb, scenario, sourceQuery, baseQuery?, ref, anchor, r
 tx.lifecycle.apply({ verb, scenario, sourceQuery, baseQuery?, ref, anchor, report, resolution? }) // -> ApplyResult { report, instances }
 ```
 
+Given a `baseQuery` on an IED update, each IED's instance also carries `templateBase`, what its base was compared with:
+see [The base of an IED update](#the-base-of-an-ied-update).
+
 The parameter types are exported as `LifecycleReportParams` (`LifecycleTarget & { resolution?, decisionPolicy? }`), `LifecycleApplyParams` and `Resolution`; `LifecycleTarget` is a verb arm (`LifecycleVerbTarget`) and a scenario arm (`LifecycleRevisionBase`): `scenario: 'fork'` takes `baseQuery`, and so does an IED update from an ICD (`verb: 'ied'`, `scenario: 'template'`).
 
 - `verb`: `'fsd'` (then `ref` is a `Function` or a `FunctionTemplate` — `FsdFunctionRef` —, or a `SubFunction` for a copy), `'asd'` (then `ref` is an `Application`), `'ssd'` (then `ref` is the topology scope, `Substation`/`VoltageLevel`/`Bay` — see [the note below](#tx-lifecycle-update-ssd)), or `'ied'` (then `ref` is an `IED` and `anchor` the project's `SCL` — see [An IED](#an-ied-—-verb-ied)) — the **layer**;
 - `scenario`: `'instantiate'` | `'copy'` | `'template'` | `'fork'` — the **operation** (see below). When none is given, an ICD's IED follows `query.lifecycle.scenarioOf` (into a project, or onto an open ISD): `'instantiate'` (a new IED) with no `targetInstance`, `'template'` (the update of the IED it names) with one; any other target defaults to `'template'`. The report records the operation it ran (`report.target.scenario`), and `apply` runs it; `tx.lifecycle.update.ied`, the `template` update, refuses a report made for another operation with `REPORT_TARGET_MISMATCH` (`meta: { field: 'scenario' }`). The target is read before the base is checked: a source of an extension the operation does not read is refused with `OPTION_NOT_AVAILABLE` before a base given to a scenario that takes none (`REVISION_BASE_WITHOUT_FORK`). `'template'` and `'fork'` are the two **Update** modes (`UpdateMode`); `'copy'` copies a Function, a SubFunction or an Application (see [a copy](#a-copy-inside-one-document-—-scenario-copy));
 - `anchor`: the target parent the instance lives under / is placed into.
 - `baseQuery`: for a `fork` only, the **previous revision** of the file — the one the project was forked from. An element the project holds that the newer revision lacks is removed when the previous revision held it, and is the project's own otherwise (see [the fork](#scenario-—-instantiate-vs-template-vs-fork)). `report` and `apply` each read it once. Refused with `REVISION_BASE_OTHER_FILE` when its `Header` names another file than the newer revision's (both carry a `uuid`, and they differ); another scenario given one is refused with `REVISION_BASE_WITHOUT_FORK`.
-- `baseQuery` on an IED update (`verb: 'ied'`, `scenario: 'template'`; for an ICD, name the update: with no scenario and no `targetInstance` an ICD places a new IED, and a base is refused with `REVISION_BASE_WITHOUT_FORK`): the **previous version of the ICD** the IED of the project was placed from, which makes the update three-way. The base must be the same device as the source (its IED's `Header` file, else its device identity, matches the source's), else the update is refused with `REVISION_BASE_OTHER_FILE` (`reason: 'template-base'`). The project's elements pair with the base by lineage (`templateUuid`), else by key; the base's pair with the source's by `uuid`, else by key. What the project left as the base has it follows the source; what the source drops while the project changed inside is listed `removed-but-changed`; what the project deleted while the source changed inside is listed `deleted-but-changed`. Both wait for a decision (suggested action `skip`): `apply` refuses decisions that leave one out (`DECISION_REQUIRED`), and `tx.lifecycle.update.ied` given no report and no decisions refuses an undecided one too. What the project deleted and the source left unchanged stays deleted and is not listed. These element rules also reach elements the device owns until the ownership classifier lands. `report.revisionBase` stays undefined for it.
+- `baseQuery` on an IED update (`verb: 'ied'`, `scenario: 'template'`; for an ICD, name the update: with no scenario and no `targetInstance` an ICD places a new IED, and a base is refused with `REVISION_BASE_WITHOUT_FORK`): the **previous version of the ICD** the IED of the project was placed from, which makes the update three-way. The base must be the same device as the source (its IED's `Header` file, else its device identity, matches the source's), else the update is refused with `REVISION_BASE_OTHER_FILE` (`reason: 'template-base'`). The project's elements pair with the base by lineage (`templateUuid`), else by key; the base's pair with the source's by `uuid`, else by key. What the project left as the base has it follows the source; what the source drops while the project changed inside is listed `removed-but-changed`; what the project deleted while the source changed inside is listed `deleted-but-changed`. Both wait for a decision (suggested action `skip`): `apply` refuses decisions that leave one out (`DECISION_REQUIRED`), and `tx.lifecycle.update.ied` given no report and no decisions refuses an undecided one too. What the project deleted and the source left unchanged stays deleted and is not listed. These element rules also reach elements the device owns until the ownership classifier lands. The base is also checked against what the IED records (see [The base of an IED update](#the-base-of-an-ied-update)); `report.revisionBase` stays undefined for it, the instance's `templateBase` says what it was compared with. The consumer loads the whole previous file and keeps that document from `report` to `apply`: `apply` and `update.ied` given a report refuse another base document than the report was made with (`REPORT_TARGET_MISMATCH`, `field: 'base'`).
 - `decisionPolicy` (`report` only, type `DecisionPolicy`): how the report's changes are decided. `'default'` (when absent): each group takes its suggested action unless it waits for a decision of its own. `'every-change'`: no change takes a default, every group waits for an explicit decision (`requiresDecision: 'no-default'`, a group already waiting keeps its reason; suggested `skip`), and the report needs decisions even for a first placement. The report records the policy it ran (`report.decisionPolicy`); `apply` enforces the report's: decisions that do not name every group are refused with `DECISION_REQUIRED` (`meta: { groupIds }`), nothing written. A policy the engine does not offer (a report read back from a file) is refused with `OPTION_NOT_AVAILABLE` (`meta: { option: 'decisionPolicy', value }`).
 - `resolution`: what the consumer resolved, as one object — `{ decisions?, mappings?, keepNameTypesFrom?, boundLogicalNodeTypes?, referencesByName?, sharedFunctions?, consumerManagedTags?, afterApply? }` (type `Resolution`). `apply` reads all of it but `boundLogicalNodeTypes` and `consumerManagedTags`; `report` reads `mappings`, `boundLogicalNodeTypes`, `referencesByName`, `sharedFunctions` and `consumerManagedTags`, so the report is re-derived from the consumer's choices and shows their consequence:
   - `decisions`: accept / skip (and edited values) per decision group — see [Decision groups](#decision-groups-full-track);
@@ -98,10 +101,13 @@ again as a new instance.
 
 **Update** (`scenario: 'template'`, the default, but for an ICD named only by a `targetInstance`). An IED is updated from a template ISD or from a device's ICD. The
 report is the update of one IED of the project: one instance rooted at it, its tree compared with the source's.
-`ReportInstance.correlation` says how that IED was found:
+`ReportInstance.correlation` says how that IED was found (and, given a `baseQuery`, `ReportInstance.templateBase` what
+its base was compared with: see [The base of an IED update](#the-base-of-an-ied-update)):
 
 - `lineage`: the IED carries the source IED's uuid as its `templateUuid`. `targetInstance` names it, required when the
   project holds several; the only one when it holds one.
+- `name`: an IID whose IED carries another uuid than the IED `targetInstance` names, of its name and device (see An IED from an
+  IID below): read as `started-from`.
 - `started-from`: no IED carries it, as when an ICD without uuids is imported again (each import gives its elements
   other uuids). The update starts from the IED `targetInstance` names, when it is a real IED (its own `IEDSourceFiles`
   list an ICD or an IID), lists a file of the source's type, and carries a `templateUuid`. Its elements pair with the
@@ -287,6 +293,34 @@ IED does; skipped, the other IED stays as it is. A group depending on a skipped 
   with `decisionPolicy: 'every-change'`, as for any report. Placing the IED of an ICD into an open ICD (no
   `targetInstance`) is refused with `OPTION_NOT_AVAILABLE` (`reason: 'target-holds-one-ied'`, `meta: { option:
   'target', value: 'icd' }`): an ICD holds exactly one IED.
+- **An IED from an IID.** An IID is the file of one IED of a project. Given a `targetInstance` on a project (no ISD nor
+  ICD open), it updates that IED as a `fork`: the IID is checked to be that IED's file. The same IED uuid and name is
+  `correlation: 'lineage'`; the same uuid under another name is refused `other-name` (an IID never renames the IED).
+  Another uuid (the file lost its uuids, its import derives them from its content, or another project gave it its own)
+  is `correlation: 'name'` when no other IED of the project carries the IID's uuid, the names are equal and the device
+  too (manufacturer and type equal, at least one given): it reads as `started-from` (the IED held, its elements paired
+  by their keys), and the project's uuids are kept. Otherwise `NOT_A_VERSION_OF_FILE`: `other-ied` (`iedUuid`,
+  `otherIedUuid`), `other-name` (`iedName`, `otherIedName`), `other-device` (`manufacturer`, `type`,
+  `otherManufacturer`, `otherType`, each when given); a `targetInstance` naming no IED is `TARGET_INSTANCE_REQUIRED`
+  (`not-an-instance`). The changes are listed and decided as any fork's: no policy is forced
+  (`decisionPolicy: 'every-change'` is the consumer's choice), an element the IID lacks is `target-only`, a binding to
+  an IED the project lacks is listed as any change, never cut. The engineering right and the owner stay the project's;
+  one the IID names otherwise is told by `ied-ownership-taken` (an owner equal to the IED's own is not, a partial right
+  is). The report warns `min-requested-scd-not-met` (`instance`, `required: { fileUuid, version, revision }`, `named?`)
+  when the IID names the project's file at another version or revision than the IED's own entry does, or not at all
+  (that entry follows each configuration edit of the IED), and `process-section-not-placed` for a process part the IID
+  holds. The update writes the IED and the connections it adds. What it adds inside a connection the project
+  holds is a change of its own, decided as any update's (see the connections above); the project's addresses and its
+  subnetwork's settings stay the project's. Known limits:
+  - an IID exported before the project renamed the IED, with or without uuids, is refused `other-name`: rename it back,
+    or export the IID again;
+  - a connection the IID moves to a subnetwork the project lacks lands on the IED's connection of that access point:
+    the subnetwork is not added, and the move is listed nowhere;
+  - the connection of an access point the IID adds may be listed nowhere, and is written without a decision;
+  - an IID forked onto an open ICD is told the warnings of an IID update (`ied-ownership-taken`,
+    `min-requested-scd-not-met`), not those of a fork on an ICD (`version-not-proven`);
+  - when the IED names its own owner and the IID names the project's `Header` id, the IID's owner is compared with the
+    `Header` id: no `ied-ownership-taken`, although the project keeps the IED's own owner.
 - `apply` writes the first placement of the IED of an ISD or an ICD ([`instantiate.ied`](./instantiate#ied)), unless
   its group is skipped, or the update. A report of a first placement applied once its IED is in the project is refused
   rather than placing another: with `REPORT_STALE` (`kind: 'placed'`) for an ICD reported with no scenario, with
@@ -296,6 +330,64 @@ IED does; skipped, the other IED stays as it is. A group depending on a skipped 
 
 `doc.query.lifecycle.sourceRoot.ied()` reads the IED a source file holds (see [the root of a template
 file](./instantiate#the-root-of-a-template-file)).
+
+#### The base of an IED update
+
+Given a `baseQuery`, `report`, `apply` and `update.ied` check, once per IED, after the device check and before anything
+is written, that the base is the version of the device file the IED last records. The check compares the base's `Header` (file uuid,
+`version`, `revision`) with the IED's last `SclFileReference` of the update's file type (`IEDSourceFiles`, the last one
+listed being the file the IED holds); the file name never decides, the base is the file picked now under any name. In
+this order:
+
+1. both name a file uuid and they differ: `template-base-file`;
+2. the IED's reference states no version: `template-base-recorded-version-missing`;
+3. the base's `Header` states no version: `template-base-version-missing`;
+4. the file type, `version` or `revision` differ: `template-base-version`. An absent or empty `revision` is the original
+   one and is compared like any value, never refused as missing.
+
+The update is refused with `REVISION_BASE_OTHER_FILE` and nothing is written. `meta` carries `reason`, `recorded` (the
+values read from the IED's reference) and `base` (the base's own), each `{ fileType, version, revision, fileName,
+fileUuid }`, and `missing: ['version']` for the two missing reasons only. The user action of each reason:
+
+| `meta.reason`                            | What it says                                                  | What to do                                                                                                                                                                |
+| ---------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `template-base-version`                  | the base is another version than the one the IED last records | pick the file the IED names (`meta.recorded`), or check the version and update manually                                                                                   |
+| `template-base-file`                     | the base and the IED's record name different file uuids       | pick the file the IED was placed from, or update without the previous version (the two-way path), and add the Header uuid in the device tool so later updates can compare |
+| `template-base-version-missing`          | the base's `Header` states no version                         | check the version and update manually (without the base, or with a file stating its version)                                                                              |
+| `template-base-recorded-version-missing` | the IED's reference states no version                         | check the version and update manually (without the base)                                                                                                                  |
+
+Adding the uuid in the device tool does not unblock the update at hand: the IED keeps the uuid it recorded until an
+update records the new file, so the two-way update is the way through.
+
+**Set aside.** An IED that records no device file of the update's type has nothing to compare the base with: the base
+is set aside and the update runs without it (two-way, as with no `baseQuery`). Only the report says so: run `report`
+first, since `update.ied` given a base the IED records no device file for sets it aside without telling.
+
+**`ReportInstance.templateBase`** (on the IED's instance; absent without a base, and on a placement or any other
+instance) says what the update compared with:
+
+```ts
+type TemplateBaseComparison =
+	| { status: 'compared'; base: SclFileReferenceValues; recorded: SclFileReferenceValues }
+	| { status: 'set-aside'; reason: 'no-device-file-reference'; base: SclFileReferenceValues }
+```
+
+`base` and `recorded` are `{ fileType, version, revision, fileName, fileUuid }`; the names are reported, never decisive.
+
+The same rule is exported to ask it ahead of a report: `baseVersionVerdict({ recorded, base })` answers
+`{ verdict: 'same' }` or `{ verdict: 'refused', reason, missing? }` (`BaseVersionVerdict`, the reasons above), and
+`namesBaseVersion({ recorded, base })` whether it is the same.
+
+The check is a guard against a wrong pick, not a proof. Known limits:
+
+- Two files of one device with the same `version` and `revision` and no file uuid of their own (an edition before
+  2007 C 5, the B 4 files of a device tool that does not raise the version on an export) cannot be told apart: the
+  check lets the second through.
+- A file of 2007 C 5 without its own `Header` uuid gets one at import, derived from its bytes. The IED records it as
+  the file's own, so another export of that file reads as another file (`template-base-file`): update without the
+  previous version, and add the Header uuid in the device tool so later updates can compare. Updating such a file from
+  v1 to v2 given v1 as the previous version is refused by the device check (`reason: 'template-base'`): update without
+  the previous version.
 
 ### Apply result
 
@@ -543,21 +635,22 @@ the source IED.
 | places the IED    | any other: a template ISD, an ICD                         | `instantiate` |
 | updates on an ISD | another version of its file, or another ISD instance file | `fork`        |
 | updates on an ICD | another version of its file (the file is checked)         | `fork`        |
+| updates           | an IID (checked to be the IED's own file)                 | `fork`        |
 | updates           | any other: the template the IED was placed from           | `template`    |
 
 The answer is `{ scenario, sameFile, correlation? }` — `sameFile` when both `Header`s name the same file (a fork of the
 file itself, which re-targets references), `correlation` for an update of an IED of the open document, how that IED
-was found (`lineage` or `started-from`, see [An IED](#an-ied-—-verb-ied)) — or `{ refused: { code, reason, meta, detail } }`: the error `report`, `apply` and
+was found (`lineage`, `started-from` or `name`, see [An IED](#an-ied-—-verb-ied)) — or `{ refused: { code, reason, meta, detail } }`: the error `report`, `apply` and
 `update.ied` throw for that scenario, with the same key and `meta`, as they read the same checks (a source extension no
 IED is read from is the report's to refuse: `apply` and `update.ied` are given the file type). `reason` is one word per
 situation. Placing an ISD instance on an open ISD of the same file holding its IED is a fork that updates it, as the
 verbs run it.
 
-| `code`                     | `reason`                                                                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NOT_A_VERSION_OF_FILE`    | `other-file`, `other-ied` (an ISD only), `other-device` (an ICD without file identity)                                                            |
-| `OPTION_NOT_AVAILABLE`     | `source-extension`, `source-not-read`, `instance-file-not-fork`, `already-in-project`, `target-holds-one-ied`, `source-not-updated`, `ied-frozen` |
-| `TARGET_INSTANCE_REQUIRED` | `no-instance`, `no-lineage`, `not-an-instance`, `several-instances`                                                                               |
+| `code`                     | `reason`                                                                                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NOT_A_VERSION_OF_FILE`    | `other-file`, `other-ied` (an ISD, an IID of another IED), `other-device` (an ICD without file identity, an IID of another device), `other-name` (an IID) |
+| `OPTION_NOT_AVAILABLE`     | `source-extension`, `source-not-read`, `instance-file-not-fork`, `already-in-project`, `target-holds-one-ied`, `source-not-updated`, `ied-frozen`         |
+| `TARGET_INSTANCE_REQUIRED` | `no-instance`, `no-lineage`, `not-an-instance`, `several-instances`                                                                                       |
 
 ```ts
 const answer = await project.query.lifecycle.scenarioOf.ied({

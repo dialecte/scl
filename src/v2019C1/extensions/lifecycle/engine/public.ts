@@ -16,6 +16,8 @@ export type {
 	RemovalSideEffect,
 	RevisionNotRaised,
 	ConfRevNotRaised,
+	TemplateBaseComparison,
+	TemplateBaseSetAsideReason,
 	TextChange,
 	OrderChange,
 	ConfRevBump,
@@ -35,3 +37,9 @@ export type {
 	SpecificationMismatch,
 	SupervisionEnd,
 } from '../layers/ied/implementation-conflicts.types'
+export { baseVersionVerdict, namesBaseVersion } from './template-base-check'
+export type {
+	BaseVersionRefusal,
+	BaseVersionVerdict,
+	VersionPart,
+} from './template-base-check.types'

@@ -4,6 +4,9 @@ export { removeOwnProvenance } from './remove-own-provenance'
 export { writeProvenance } from './write-provenance'
 export type {
 	ProvenanceTarget,
+	ReadSourceFileReferenceParams,
+	SclFileReferenceSource,
+	SclFileReferenceValues,
 	SclFileType,
 	WriteProvenanceParams,
 	WriteProvenanceResult,

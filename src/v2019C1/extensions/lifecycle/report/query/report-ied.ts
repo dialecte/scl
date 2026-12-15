@@ -9,6 +9,7 @@ import { withBasePairing } from '@/v2019C1/extensions/lifecycle/engine/base-pair
 import { assembleReport, diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference-retargets'
 import { specificationRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
+import { checkTemplateBase } from '@/v2019C1/extensions/lifecycle/engine/template-base-check'
 import { scopeOfOwned } from '@/v2019C1/extensions/lifecycle/instance'
 import { describeCarriedIedPlacement } from '@/v2019C1/extensions/lifecycle/layers/ied/carried-ied-placement'
 import {
@@ -267,9 +268,16 @@ async function reportIedUpdate(
 		target: query,
 		leftOut: iedSpecification?.scope.leftOut,
 	})
+	// given the version the IED was placed from, it is the one the IED records, or the report is refused
+	const checked = await checkTemplateBase({
+		reader: query,
+		removalBase: held,
+		instanceRef: toRef(instance) as Scl.Ref<'IED'>,
+		fileType: params.fileType,
+	})
 	// given the version the IED was placed from, the project, that version and the newer one are paired, once
 	const removalBase = await withBasePairing(query, {
-		removalBase: held,
+		removalBase: checked.removalBase,
 		sourceQuery,
 		sourceIedRef: params.iedRef,
 		instanceRef: toRef(instance) as Scl.Ref<'IED'>,
@@ -281,13 +289,21 @@ async function reportIedUpdate(
 		anchor: params.anchor,
 		policy,
 	})
-	const { reportInstance, keyPairings, warnings } = await reportIedInstance(query, {
+	const {
+		reportInstance: iedInstance,
+		keyPairings,
+		warnings,
+	} = await reportIedInstance(query, {
 		...params,
 		description,
 		sourceSubNetworks,
 		removalBase,
 		fileCommunications,
 	})
+	// given a base, the IED's instance says what it was compared with
+	const reportInstance = checked.templateBase
+		? { ...iedInstance, templateBase: checked.templateBase }
+		: iedInstance
 	const communicationInstances = await reportCommunicationInstances(query, {
 		...params,
 		removalBase,

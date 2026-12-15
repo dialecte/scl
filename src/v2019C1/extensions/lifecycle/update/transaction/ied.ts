@@ -32,6 +32,7 @@ import {
 	specificationRemovalBase,
 } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references'
+import { checkTemplateBase } from '@/v2019C1/extensions/lifecycle/engine/template-base-check'
 import { readEditViews } from '@/v2019C1/extensions/lifecycle/engine/value-ownership'
 import { ied as instantiateIed } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
 import { bindConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/bind-connections'
@@ -58,7 +59,10 @@ import {
 	readSystemRenumbering,
 	writeSystemRenumbering,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/renumber-system-elements'
-import { resolveIedScenario } from '@/v2019C1/extensions/lifecycle/layers/ied/resolve-ied-instance'
+import {
+	resolveIedScenario,
+	startsFromNamedIed,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/resolve-ied-instance'
 import { reportTargetOf } from '@/v2019C1/extensions/lifecycle/report/report-target'
 import {
 	assertRevisionBaseFits,
@@ -387,9 +391,16 @@ export async function reconcileIed(
 		target: tx,
 		leftOut: specification?.scope.leftOut,
 	})
+	// given the version the IED was placed from, it is the one the IED records, or the update is refused unwritten
+	const checked = await checkTemplateBase({
+		reader: tx,
+		removalBase: held,
+		instanceRef,
+		fileType: params.fileType,
+	})
 	// given the version the IED was placed from, the project, that version and the newer one are paired, once
 	const removalBase = await withBasePairing(tx, {
-		removalBase: held,
+		removalBase: checked.removalBase,
 		sourceQuery,
 		sourceIedRef: params.iedRef,
 		instanceRef,
@@ -467,7 +478,7 @@ export async function reconcileIed(
  * the next free `inst`, each with the group of the source node it gives way to (all of them without decisions).
  */
 async function giveWayToSource(tx: Core.Transaction<Config>, params: GiveWayParams): Promise<void> {
-	if (params.correlation !== 'started-from' && params.removalBase.kind !== 'template-base') return
+	if (!startsFromNamedIed(params) && params.removalBase.kind !== 'template-base') return
 	const renumberings = await readSystemRenumbering(tx, {
 		sourceQuery: params.sourceQuery,
 		iedRef: params.iedRef,
@@ -495,7 +506,7 @@ async function reconcileIedTree(
 		sourceRootRef: params.iedRef,
 		instanceRootRef: params.instance,
 		// an IED the update starts from is the source IED's counterpart by decision: never removed
-		pinnedRoot: params.correlation === 'started-from',
+		pinnedRoot: startsFromNamedIed(params),
 		accepted: decisions ? acceptedRefIds({ groups, decisions }) : undefined,
 		overrides: decisions ? collisionOverrides({ groups, decisions }) : undefined,
 		keepNameTypesFrom: params.keepNameTypesFrom,
