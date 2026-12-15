@@ -109,8 +109,8 @@ export const SCL_ERRORS = defineErrors({
 	},
 	/**
 	 * A report names an element the document no longer holds: an instance it covers, an element a mapping lands on,
-	 * an element a mapping choice names; or a report of a new IED is applied after another IED was placed from its
-	 * source (`kind: 'placed'`, the first such IED). `meta: { element: { tagName, id }, kind: 'instance' | 'mapping' |
+	 * an element a mapping choice names; or a report of a new IED is applied after another IED of its source's lineage came
+	 * into the project, placed from it or a copy of one (`kind: 'placed'`, the first such IED). `meta: { element: { tagName, id }, kind: 'instance' | 'mapping' |
 	 * 'placed' }`
 	 */
 	REPORT_STALE: {

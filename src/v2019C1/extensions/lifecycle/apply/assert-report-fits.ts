@@ -30,8 +30,8 @@ import type { AnyRefOrRecord, AnyTrackedRecord } from '@dialecte/core'
 /**
  * Refuse, before anything is written, a report applied to another target than the one it was made for (or carrying
  * none: `REPORT_TARGET_MISMATCH`), then a report naming an element the document no longer holds — an instance it
- * covers, an element one of its mappings or one of the consumer's choices lands on, an IED placed from the source
- * since a report of a new IED was made (`REPORT_STALE`).
+ * covers, an element one of its mappings or one of the consumer's choices lands on, an IED of the source's lineage
+ * come into the project since a report of a new IED was made (`REPORT_STALE`).
  */
 export async function assertReportFits(
 	tx: Core.Transaction<Config>,
@@ -135,8 +135,9 @@ function refuseTarget(params: { field: ReportTargetField }): never {
 }
 
 /**
- * Refuse a report of a new IED applied after another IED was placed from the same source (`REPORT_STALE`, `kind:
- * 'placed'`, the first such IED in document order): the report applied twice, or another report of it applied first.
+ * Refuse a report of a new IED applied after another IED of the same source's lineage came into the project (`REPORT_STALE`,
+ * `kind: 'placed'`, the first such IED in document order): the report applied twice, another report of it applied first,
+ * or a copy of an IED placed from it.
  */
 async function assertNonePlacedSince(
 	tx: Core.Transaction<Config>,

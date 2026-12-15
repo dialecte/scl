@@ -50,8 +50,10 @@ The parameter types are exported as `LifecycleReportParams` (`LifecycleTarget & 
 
 **A report is applied to the target it was made for.** `report` writes what it was made for on `report.target`
 (`ReportTarget`: the record ids of the project and the template documents, `verb`, `ref`, `anchor` as `{ tagName,
-id }`, `scenario` — `'template'` when none was asked for —, `targetInstance` when one was, and for an IED `fileType`,
-the type of file its source is). `apply` compares it
+id }`, `scenario` — the operation it ran, `'template'` when none was asked for, but for an ICD's IED the one
+`query.lifecycle.scenarioOf` gives (`'instantiate'` with no `targetInstance`) —, `targetInstance` when one was, and for an
+IED `fileType`, the type of file its source is, and `placedFrom` for an ICD's IED placed with no scenario: the record ids
+of the IEDs the project held placed from its source). `apply` compares it
 with what it is asked for and, whatever the track and before anything is written, refuses:
 
 - a report made for another target, or carrying none, with `REPORT_TARGET_MISMATCH` (`meta: { field }`; `base` when the apply is given another base document than the report was made with, or one where the report had none; the first
