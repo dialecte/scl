@@ -131,6 +131,7 @@ export type ReportUpdateConnectionsParams = Pick<
 	| 'leftOut'
 	| 'diffPolicy'
 	| 'placeholderLineages'
+	| 'policy'
 > & {
 	matchKey: MatchKey
 	/** The IED's slice of the source Communication and the source's subnetworks, read once by the caller. */

@@ -40,6 +40,7 @@ export async function contribute(
 		instanceRootRef: target,
 		contributeOnly: true,
 		contributedChildren: params.contributedChildren,
+		rewrittenTexts: params.rewrittenTexts,
 		writtenAttributes: params.writtenAttributes,
 		matchKey: params.matchKey,
 		// a container of a child's name is the project's own and is contributed to: nothing added is numbered
@@ -82,6 +83,7 @@ export async function describeContribution(
 		instanceRootIsProjectOwned: true,
 		contributeOnly: true,
 		contributedChildren: params.contributedChildren,
+		rewrittenTexts: params.rewrittenTexts,
 		refsAlwaysAdded: true,
 		keepLeftoverRefs: true,
 		matchKey: params.matchKey,

@@ -6,6 +6,7 @@ import { toRef } from '@dialecte/core/helpers'
 import { diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { groupChanges } from '@/v2019C1/extensions/lifecycle/engine/group'
 import { withCompanion } from '@/v2019C1/extensions/lifecycle/layers/ied/carried-ied-placement'
+import { withConnectionSubscribers } from '@/v2019C1/extensions/lifecycle/layers/ied/connection-subscribers'
 import { readInstanceRedirects } from '@/v2019C1/extensions/lifecycle/layers/ied/instance-redirects'
 import {
 	readSystemRenumbering,
@@ -68,6 +69,7 @@ export async function reportIedInstance(
 				sourceSubNetworks: params.sourceSubNetworks,
 				anchor: params.anchor,
 				matchKey,
+				policy,
 				diffPolicy: params.diffPolicy,
 				placeholderLineages: params.placeholderLineages,
 				redirectMappings,
@@ -98,9 +100,23 @@ export async function reportIedInstance(
 		groups: built.groups,
 		contributions: connections?.contributions ?? [],
 	})
+	// a changed address of a held GSE or SMV lists the IEDs subscribing its control block, read once for the report
+	// (the IED's own file only: a template's instance compares no address value)
+	const subscribed =
+		policy.placementIdentity === 'keep'
+			? {
+					...built,
+					groups: await withConnectionSubscribers(query, {
+						sourceQuery,
+						instanceId: instance.id,
+						groups: built.groups,
+						contributions: connections?.contributions ?? [],
+					}),
+				}
+			: built
 	// how the IED was found: a started-from IED's key pairings are told once, as one warning; a logical node the system
 	// tool made gives way to the device file's of its key, renumbered in that node's group
-	const found = correlation ? { ...built, correlation } : built
+	const found = correlation ? { ...subscribed, correlation } : subscribed
 	// given a base the walk adds what the base does not pair, so a logical node the project made gives way in either case
 	const { keyPairings } = iedDiff
 	if (!startsFromNamedIed({ correlation }) && removalBase.kind !== 'template-base')

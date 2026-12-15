@@ -218,6 +218,12 @@ export type DiffNode = {
 	 */
 	forced?: true
 	/**
+	 * Present on a `modified` address value of a connection the project holds (a `P` of its `Address`, or of a `GSE`'s
+	 * or an `SMV`'s): the value is the system tool's, so its group is suggested `skip`; accepted, the newer version's text
+	 * is written.
+	 */
+	projectValue?: true
+	/**
 	 * Present on an `added` node that collides with an element the instance holds where it lands, on a key none of
 	 * whose fields can be changed (an `LNode` sharing class, instance, prefix, device and IED with one the project
 	 * added): its group cannot be accepted unless an accepted group removes `collidesWith` — `apply` refuses it with
@@ -409,6 +415,12 @@ export type DecisionGroup = {
 	 */
 	needsName?: { taken: string; proposal: string }
 	/**
+	 * A change of an address value of a `GSE` or an `SMV` the project holds: each IED subscribing the control block it
+	 * addresses, with its inputs naming that block and the block's registrations of it. Information only, in the
+	 * document's order of the IEDs.
+	 */
+	subscribedBy?: ControlBlockSubscriber[]
+	/**
 	 * The primary element's user-editable attributes with their edit mode
 	 * (schema-derived via the attribute classifier), tagged at report time so the UI
 	 * renders inputs directly from the report without re-deriving. Omitted until the
@@ -589,6 +601,13 @@ export type InputProposal = {
 /** An element a report names: its tag and record id. */
 export type ReportedElement = { tagName: string; id?: string }
 
+/** An IED subscribing a control block: its inputs naming the block, and the block's registrations of it. */
+export type ControlBlockSubscriber = {
+	ied: ReportedElement
+	inputs: ReportedElement[]
+	registrations: ReportedElement[]
+}
+
 /**
  * The target a report was made for, as `query.lifecycle.report` reads it: the documents (their record ids), the
  * layer, the template element, where it lands, the operation (the one asked for; when none is, `instantiate` for an
@@ -723,6 +742,18 @@ export type ReportWarning =
 			subNetwork: ReportedElement
 			sourceType?: string
 			landingType?: string
+	  }
+	| {
+			/**
+			 * The newer version of an IED's file puts a connection the project holds (`connection`, on `subNetwork`) on
+			 * another subnetwork, named `sourceSubNetwork` there (`source` is its connection): the project's subnetwork stays,
+			 * and nothing the newer version gives in that connection is listed nor written.
+			 */
+			code: 'connection-subnetwork-kept'
+			connection: ReportedElement
+			subNetwork: ReportedElement
+			source: ReportedElement
+			sourceSubNetwork: string
 	  }
 	| {
 			/**

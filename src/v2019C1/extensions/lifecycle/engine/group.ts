@@ -60,9 +60,12 @@ function collectGroups(params: {
 		companions,
 		dependsOn: [],
 		// A target-only (author-added) element defaults to KEEP: skip unless the user
-		// explicitly opts into removing it; a change waiting for a decision takes none it is not given.
-		// Everything else defaults to accept.
-		suggestedAction: node.change === 'target-only' || node.requiresDecision ? 'skip' : 'accept',
+		// explicitly opts into removing it; a change waiting for a decision takes none it is not given; an address value
+		// of a held connection is the system tool's. Everything else defaults to accept.
+		suggestedAction:
+			node.change === 'target-only' || node.requiresDecision || node.projectValue
+				? 'skip'
+				: 'accept',
 		...(node.requiresDecision ? { requiresDecision: node.requiresDecision } : {}),
 		...(node.forced ? { forced: true as const } : {}),
 	})

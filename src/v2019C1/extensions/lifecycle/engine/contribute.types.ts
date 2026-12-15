@@ -34,6 +34,11 @@ export type ContributionParams = {
 	 * the rest is the container's own (a subnetwork's settings on an IED update).
 	 */
 	contributedChildren?: ReadonlyMap<string, ReadonlySet<string>>
+	/**
+	 * Below an element of these tags the project holds, the children of the tags listed whose text is compared and, when
+	 * not left out, written: a value of the project the newer version gives otherwise (an address of a held connection).
+	 */
+	rewrittenTexts?: ReadonlyMap<string, ReadonlySet<string>>
 	/** Per source record id, the attributes an added element is written with over the source's: the names a copy takes. */
 	writtenAttributes?: WrittenAttributes
 	/**

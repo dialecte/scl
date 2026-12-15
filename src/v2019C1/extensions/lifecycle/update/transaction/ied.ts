@@ -52,7 +52,10 @@ import {
 	readCommunicationOf,
 	readSourceSubNetworks,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
-import { CONTRIBUTED_CHILDREN } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication.constants'
+import {
+	CONNECTION_VALUE_TAGS,
+	CONTRIBUTED_CHILDREN,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication.constants'
 import { readIedSpecification } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-specification'
 import { readUpdateConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/read-update-connections'
 import {
@@ -93,7 +96,8 @@ import type * as Core from '@dialecte/core'
 
 /**
  * Connect what the IED's access points gained under the project's subnetworks, as the template connects them: a
- * connection of an access point the IED holds lands on the project's, a subnetwork's own settings stay the project's;
+ * connection of an access point the IED holds lands on the project's, a subnetwork's own settings stay the project's
+ * (on an update from the IED's own file, an address value is written as decided, and a moved connection is left as is);
  * what is added takes its identity, names the IED as the project names it and its access point by uuid. Returns the
  * clone mappings of what it added.
  */
@@ -121,9 +125,11 @@ async function connectAccessPoints(
 	})
 	// the report's groups, read once for the pour and for what the placement leaves out
 	const reportGroups = params.report ? allGroups(params.report) : undefined
+	// the IED's own file: its address values are written as decided, and a moved connection stays as the project has it
+	const ownFile = policy.placementIdentity === 'keep'
 	const pours: ContributeResult[] = []
 	for (const [sourceId, kind] of kinds) {
-		if (kind.kind !== 'connected') continue
+		if (kind.kind !== 'connected' || (ownFile && kind.moved)) continue
 		const projectId = kind.project
 		const poured = await contribute(tx, {
 			sourceQuery: params.sourceQuery,
@@ -132,6 +138,7 @@ async function connectAccessPoints(
 			scope: params.description.scope,
 			matchKey,
 			contributedChildren: CONTRIBUTED_CHILDREN,
+			rewrittenTexts: ownFile ? CONNECTION_VALUE_TAGS : undefined,
 			placeholderLineages: params.placeholderLineages,
 			redirectMappings,
 			landsRoot: false,

@@ -76,6 +76,7 @@ import type {
 	ReportInstance,
 	SourceRefIdentities,
 	RemovedDecisionOfParams,
+	TextChange,
 	WithStaysDeletedParams,
 } from './diff.types'
 import type { PinnedMatches } from './match-child.types'
@@ -161,6 +162,11 @@ export async function diff(params: {
 	 * the children of the tags listed are contributed; the rest is the container's own (a subnetwork's settings).
 	 */
 	contributedChildren?: ReadonlyMap<string, ReadonlySet<string>>
+	/**
+	 * On a contribution: below an element of these tags the project holds, the children of the tags listed have their
+	 * text compared, their attributes still the project's (an address value of a held connection, `projectValue`).
+	 */
+	rewrittenTexts?: ReadonlyMap<string, ReadonlySet<string>>
 	/**
 	 * Source elements mapped onto elements the project already holds: a reference of the instance to
 	 * such a project element is the template's reference to the source element.
@@ -316,6 +322,7 @@ export async function diff(params: {
 		withinProjectOwned: params.instanceRootIsProjectOwned ?? false,
 		contributeOnly: params.contributeOnly ?? false,
 		contributedChildren: params.contributedChildren,
+		rewrittenTexts: params.rewrittenTexts,
 		redirectedSourceUuids,
 		templateBlocks,
 		pinnedMatches: new Map([
@@ -405,6 +412,10 @@ async function diffMatched(params: {
 	contributeOnly?: boolean
 	/** On a contribution, the children of a held container it brings: see `diff`. */
 	contributedChildren?: ReadonlyMap<string, ReadonlySet<string>>
+	/** On a contribution, the children of a held element whose text is compared: see `diff`. */
+	rewrittenTexts?: ReadonlyMap<string, ReadonlySet<string>>
+	/** The node's text is compared though its attributes are not: one of `rewrittenTexts`. */
+	rewritesText?: boolean
 	redirectedSourceUuids?: RedirectedSourceUuids
 	/** The template's control blocks by uuid: see `readTemplateBlocks`. */
 	templateBlocks: TemplateBlocks
@@ -462,7 +473,7 @@ async function diffMatched(params: {
 	// a text the template changed is a change of the element, as an attribute is; so is the vendor data one of its
 	// wrappers holds as text
 	const { textChange, ...textOwnership } = params.skipOwnAttributes
-		? {}
+		? rewrittenTextChange({ sourceNode, instanceNode, rewritesText: params.rewritesText })
 		: compareText({ sourceNode, instanceNode, ownership: params.valueOwnership })
 	const children: DiffNode[] = params.skipOwnAttributes
 		? []
@@ -557,6 +568,11 @@ async function diffMatched(params: {
 				withinProjectOwned,
 				contributeOnly,
 				contributedChildren: params.contributedChildren,
+				rewrittenTexts: params.rewrittenTexts,
+				// a value of the project the newer version gives otherwise is compared when the caller asks
+				rewritesText:
+					contributeOnly &&
+					params.rewrittenTexts?.get(sourceNode.tagName)?.has(sourceChild.tagName) === true,
 				notSelected: params.notSelected,
 				typeComparison: params.typeComparison,
 				diffPolicy: params.diffPolicy,
@@ -844,6 +860,7 @@ async function diffMatched(params: {
 		attributeChanges: attributeChanges.length > 0 ? attributeChanges : undefined,
 		...(typeChanges.length > 0 ? { typeChanges } : {}),
 		...(textChange ? { textChange } : {}),
+		...(textChange && params.rewritesText ? { projectValue: true as const } : {}),
 		...textOwnership,
 		...(settingsTakenOver ? { takenOver: true as const } : {}),
 		keptAttributeChanges: kept.length > 0 ? kept : undefined,
@@ -851,6 +868,17 @@ async function diffMatched(params: {
 		...dataSetChange,
 		children,
 	}
+}
+
+/** The text of a value of the project the newer version gives otherwise, compared when `rewritesText`. */
+function rewrittenTextChange(params: {
+	sourceNode: AnyTreeRecord
+	instanceNode: AnyTreeRecord
+	rewritesText: boolean | undefined
+}): { textChange?: TextChange } {
+	const { sourceNode, instanceNode } = params
+	if (!params.rewritesText || sourceNode.value === instanceNode.value) return {}
+	return { textChange: { before: instanceNode.value, after: sourceNode.value } }
 }
 
 function addedNode(params: {
