@@ -4,7 +4,10 @@ import type { ReportTarget } from '@/v2019C1/extensions/lifecycle/engine/diff.ty
 import type { SclFileExtension } from '@/v2019C1/extensions/lifecycle/source-file-type.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 
-/** Every field of a report's target, in the order a report applied to another target is told apart. */
+/**
+ * Every field of a report's target, in the order a report applied to another target is told apart. `placedFrom` is no
+ * part of the target asked: what the project holds is compared apart, a change of it making the report stale.
+ */
 const REPORT_TARGET_FIELD_ORDER = {
 	document: true,
 	source: true,
@@ -18,10 +21,13 @@ const REPORT_TARGET_FIELD_ORDER = {
 	collisions: true,
 	connectionLandings: true,
 	leftOut: true,
-} as const satisfies Record<keyof ReportTarget, true>
+} as const satisfies Record<Exclude<keyof ReportTarget, 'placedFrom'>, true>
 
 /** The fields of a report's target, in the order a report applied to another target is told apart. */
-export const REPORT_TARGET_FIELDS = Object.keys(REPORT_TARGET_FIELD_ORDER) as (keyof ReportTarget)[]
+export const REPORT_TARGET_FIELDS = Object.keys(REPORT_TARGET_FIELD_ORDER) as Exclude<
+	keyof ReportTarget,
+	'placedFrom'
+>[]
 
 /** The source extensions an IED is placed from: an ISD, an ICD, an IID, or an SCD (`.scd`, `.xml`, or no extension). */
 export const IED_SOURCE_EXTENSIONS: ReadonlySet<SclFileExtension> = new Set<SclFileExtension>([

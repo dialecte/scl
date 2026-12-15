@@ -8,6 +8,7 @@ import {
 	assertReportBase,
 	assertReportCollisions,
 	assertReportLandings,
+	assertReportScenario,
 } from '@/v2019C1/extensions/lifecycle/apply/assert-report-fits'
 import { finalizeClonedIdentity } from '@/v2019C1/extensions/lifecycle/cross-cutting/finalize-cloned-identity'
 import { withBasePairing } from '@/v2019C1/extensions/lifecycle/engine/base-pairing'
@@ -241,7 +242,9 @@ async function reconcileFileCommunication(
  * A placement follows `collisions` and reads the report's decisions for the IED's name only. Updating an IED the project
  * holds, given a report and decisions, writes what they accept (see `reconcileIed`), a group waiting for a decision left
  * out refused (`DECISION_REQUIRED`) before anything is written; without, everything the revision brings (given a `baseQuery`, an element the project and the newer version both changed is refused `DECISION_REQUIRED`), a change to another
- * IED with its cleanup included: run `query.lifecycle.report` first to see and decide what would. The specification an
+ * IED with its cleanup included: run `query.lifecycle.report` first to see and decide what would (for an ICD, with the
+ * `targetInstance` updated or `scenario: 'template'`: a report made with neither places a new IED, and is refused here
+ * with `REPORT_TARGET_MISMATCH`, `meta: { field: 'scenario' }`). The specification an
  * ISD carries beside the IED is updated with it.
  *
  * @intent update an S-IED from a newer revision of its template ISD, update a real IED from a new version of its ICD, reconcile an IED with its template, update the specification of an S-IED (its functions and LNodes), update an open ISD from another version of it
@@ -254,6 +257,8 @@ export async function ied(
 	const policy = scenarioPolicy({ scenario })
 	assertRevisionBaseFits({ verb: 'ied', scenario, baseQuery: params.baseQuery })
 	await assertReportBase({ report: params.report, baseQuery: params.baseQuery })
+	// a report made for another operation (an ICD reported with no scenario runs instantiate) is not this update's
+	assertReportScenario({ report: params.report, scenario })
 	// the decision `query.lifecycle.scenarioOf` reads too: the IED updated, or a placement offered
 	const { instance, correlation } = await resolveIedScenario(tx, {
 		sourceQuery,

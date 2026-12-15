@@ -141,10 +141,19 @@ describe('placements from two imports of the same bytes', () => {
 			fileType: 'IID',
 			name: 'P1_AGAIN',
 		})
+		// the reason the refusal leaves out of its meta, as the engine answers it for the same source
+		const answer = await scenarioAnswerOf({ opened, sourceQuery: again })
 
 		expect(refusal && { key: refusal.key, meta: refusal.meta }).toEqual({
 			key: 'OPTION_NOT_AVAILABLE',
 			meta: { option: 'scenario', value: 'fork' },
+		})
+		expect(answer).toEqual({
+			refused: expect.objectContaining({
+				code: 'OPTION_NOT_AVAILABLE',
+				reason: 'already-in-project',
+				meta: { option: 'scenario', value: 'fork' },
+			}),
 		})
 	})
 })
@@ -187,4 +196,11 @@ async function uuidsOf(params: { query: Core.Query<Config> }): Promise<[string, 
 		}
 	}
 	return held
+}
+
+/** What `query.lifecycle.scenarioOf.ied` answers for a source's only IED placed into the project. */
+async function scenarioAnswerOf(params: { opened: Opened; sourceQuery: Core.Query<Config> }) {
+	const { opened, sourceQuery } = params
+	const ref = await onlyIed({ sourceQuery })
+	return opened.source.document.query.lifecycle.scenarioOf.ied({ sourceQuery, ref })
 }

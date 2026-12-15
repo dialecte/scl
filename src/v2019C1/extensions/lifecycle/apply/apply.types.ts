@@ -1,5 +1,8 @@
 import type { Scl } from '@/v2019C1/config'
-import type { LifecycleApplyParams } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type {
+	LifecycleApplyParams,
+	LifecycleScenario,
+} from '@/v2019C1/extensions/lifecycle/contract.types'
 import type {
 	DecisionMap,
 	DiffReport,
@@ -58,9 +61,12 @@ export type ApplyResult = {
 	instances: AppliedInstances
 }
 
+/** An apply's target with the operation its report target decided (see `reportTargetOf`): never the default. */
+export type ResolvedApplyParams = LifecycleApplyParams & { scenario: LifecycleScenario }
+
 /** What the verb an apply delegates to is given: the target, the report and decisions, what was read once for it. */
 export type RunVerbParams = {
-	target: LifecycleApplyParams
+	target: ResolvedApplyParams
 	report: DiffReport
 	decisions: DecisionMap
 	removalBase: RemovalBase
