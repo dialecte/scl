@@ -42,6 +42,8 @@ export type IedInstanceAnswer = {
 	correlation?: InstanceCorrelation
 	/** A fork on an open ICD whose other file is a version by its device only: the version is not proven. */
 	version?: 'not-proven'
+	/** An update from an IID of the project's own IED: the file is recorded in the IED, whatever the scenario writes. */
+	updatesProjectIed?: true
 }
 
 /** The IED an update from a device file may start from, and the file type it reads. */

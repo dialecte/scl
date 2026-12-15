@@ -82,7 +82,8 @@ describe('tx.lifecycle.apply - P1 updated from its IID, every group accepted', (
 				expectedGroups: ['added LN'],
 				expectedQueries: [
 					`${P1_LD1}/default:LN[@lnClass="PTOC"][@inst="2"][@uuid="a5000000-0000-4000-8000-000000000008"]`,
-					`${P1_IED}/default:IEDSourceFiles[count(default:SclFileReference)=1]/default:SclFileReference[@fileType="ICD"][@fileName="P1.icd"]`,
+					`${P1_IED}/default:IEDSourceFiles[count(default:SclFileReference)=2]/default:SclFileReference[1][@fileType="ICD"][@fileName="P1.icd"]`,
+					`${P1_IED}/default:IEDSourceFiles/default:SclFileReference[2][@fileType="IID"][@fileName="P1.iid"][@fileUuid="a5000000-0000-4000-8000-000000000001"][@version="1"][@revision="A"]`,
 				],
 			},
 		'P1 s IID carrying another IED uuid, the name P1 and P1 s manufacturer and type → P1 s uuid kept':

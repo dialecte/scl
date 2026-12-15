@@ -1,0 +1,79 @@
+<!-- Project North (version 1 revision B): an LNode of bay BAY1 bound to P1 PTOC1; P1 (ACME, type P1, no owner) sends PTOC1 Op.general in DS1 through GCB1, which SUB1 receives by its input In1, and SUB1 names PTOC1 directly by In2; P2 beside them; P1 and SUB1 connected on W1 (100 Mb/s); P1 requires North at version 1 revision B. P1 lists the ICD, then the IID of revision A. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="C" release="5" xmlns:dev="http://dialecte.dev/XML/DEV">
+	<Header id="North" fileType="SCD" uuid="f5000000-0000-4000-8000-000000000101" version="1" revision="B"/>
+	<Substation name="S1">
+		<VoltageLevel name="VL1">
+			<Bay name="BAY1">
+				<LNode iedName="P1" ldInst="LD1" lnClass="PTOC" lnInst="1" lnUuid="d5000000-0000-4000-8000-000000000007" dev:db-id="bay1-ptoc1"/>
+			</Bay>
+		</VoltageLevel>
+	</Substation>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS" uuid="c5000000-0000-4000-8000-000000000001" dev:db-id="w1">
+			<BitRate unit="b/s" multiplier="M">100</BitRate>
+			<ConnectedAP iedName="P1" apName="AP1" apUuid="d5000000-0000-4000-8000-000000000002">
+				<Address><P type="IP">10.0.0.1</P></Address>
+			</ConnectedAP>
+			<ConnectedAP iedName="SUB1" apName="AP1" apUuid="e5100000-0000-4000-8000-000000000002">
+				<Address><P type="IP">10.0.0.3</P></Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="P1" manufacturer="ACME" type="P1" configVersion="1" uuid="d5000000-0000-4000-8000-000000000001" dev:db-id="p1">
+		<AccessPoint name="AP1" uuid="d5000000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" uuid="d5000000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="d5000000-0000-4000-8000-000000000004">
+						<DataSet name="DS1" uuid="d5000000-0000-4000-8000-000000000005" dev:db-id="p1-ds1">
+							<FCDA ldInst="LD1" lnClass="LLN0" doName="Beh" daName="stVal" fc="ST" lnUuid="d5000000-0000-4000-8000-000000000004"/>
+							<FCDA ldInst="LD1" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" lnUuid="d5000000-0000-4000-8000-000000000007" dev:db-id="p1-ds1-ptoc1-op"/>
+						</DataSet>
+						<GSEControl name="GCB1" datSet="DS1" appID="P1GCB1" confRev="1" uuid="d5000000-0000-4000-8000-000000000006" dev:db-id="p1-gcb1">
+							<IEDName>SUB1</IEDName>
+						</GSEControl>
+					</LN0>
+					<LN lnClass="PTOC" inst="1" lnType="PTOC_T" uuid="d5000000-0000-4000-8000-000000000007" dev:db-id="p1-ptoc1"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<IEDSourceFiles>
+			<SclFileReference fileType="ICD" fileName="P1.icd" version="1" revision="A"/>
+			<SclFileReference fileType="IID" fileName="P1.iid" fileUuid="a5000000-0000-4000-8000-000000000001" version="1" revision="A"/>
+		</IEDSourceFiles>
+		<MinRequestedSCDFiles>
+			<MinRequestedSCDFile fileType="SCD" fileName="North" fileUuid="f5000000-0000-4000-8000-000000000101" version="1" revision="B"/>
+		</MinRequestedSCDFiles>
+	</IED>
+	<IED name="P2" manufacturer="ACME" type="P1" configVersion="1" uuid="d5100000-0000-4000-8000-000000000001" dev:db-id="p2">
+		<AccessPoint name="AP1" uuid="d5100000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" uuid="d5100000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="d5100000-0000-4000-8000-000000000004"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<IED name="SUB1" manufacturer="ACME" type="S" uuid="e5100000-0000-4000-8000-000000000001" dev:db-id="sub1">
+		<AccessPoint name="AP1" uuid="e5100000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" uuid="e5100000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="e5100000-0000-4000-8000-000000000004">
+						<Inputs>
+							<ExtRef intAddr="In1" iedName="P1" ldInst="LD1" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD1" srcLNClass="LLN0" srcCBName="GCB1" lnUuid="d5000000-0000-4000-8000-000000000007" srcCBUuid="d5000000-0000-4000-8000-000000000006" uuid="e5100000-0000-4000-8000-000000000005" dev:db-id="sub1-in1"/>
+							<ExtRef intAddr="In2" iedName="P1" ldInst="LD1" lnClass="PTOC" lnInst="1" doName="Op" daName="general" lnUuid="d5000000-0000-4000-8000-000000000007" uuid="e5100000-0000-4000-8000-000000000006" dev:db-id="sub1-in2"/>
+						</Inputs>
+					</LN0>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="PTOC_T" lnClass="PTOC"><DO name="Op" type="ACT_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="ACT_T" cdc="ACT"><DA name="general" fc="ST" bType="BOOLEAN"/></DOType>
+	</DataTypeTemplates>
+</SCL>
