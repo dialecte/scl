@@ -32,35 +32,40 @@ describe('query.lifecycle.report - the reads the specification check adds', () =
 				// 25 and 28 at base
 				sourceXml: xcbrWithoutPos,
 				targetXml: projectOneLNode,
-				expected: { project: 36, source: 30 },
+				// +3 project, +2 new file: the connection classification of the update (connections and access points of both files, subnetworks of the project)
+				expected: { project: 39, source: 32 },
 			},
 		'twenty LNodes bound across the six logical nodes, the new file retyping XCBR1 → the same counts as for one':
 			{
 				// 25 and 28 at base
 				sourceXml: xcbrWithoutPos,
 				targetXml: projectTwentyLNodes,
-				expected: { project: 36, source: 30 },
+				// +3 project, +2 new file: the connection classification of the update (connections and access points of both files, subnetworks of the project)
+				expected: { project: 39, source: 32 },
 			},
 		'one LNode bound to XCBR1, the new file retyping PTRC1 and PTRC2 only → the base count plus 8 on the project, nothing more on the new file':
 			{
 				// 25 and 29 at base: no LNode reaches a retyped logical node, no logical node nor data type read
 				sourceXml: ptrcWithoutTrMod,
 				targetXml: projectOneLNode,
-				expected: { project: 33, source: 29 },
+				// +3 project, +2 new file: the connection classification of the update (connections and access points of both files, subnetworks of the project)
+				expected: { project: 36, source: 31 },
 			},
 		'one LNode bound to XCBR1, the new file renaming its type, same content → two fewer project reads than at base':
 			{
 				// 25 and 29 at base: nothing retyped, reclassed or read as deleted, so no entry nor input is read
 				sourceXml: xcbrRenamedSameContent,
 				targetXml: projectOneLNode,
-				expected: { project: 23, source: 29 },
+				// +3 project, +2 new file: the connection classification of the update (connections and access points of both files, subnetworks of the project)
+				expected: { project: 26, source: 31 },
 			},
 		'twenty LNodes, the new file renaming the XCBR type, same content → two fewer project reads than at base':
 			{
 				// 25 and 29 at base: nothing retyped, reclassed or read as deleted, so no entry nor input is read
 				sourceXml: xcbrRenamedSameContent,
 				targetXml: projectTwentyLNodes,
-				expected: { project: 23, source: 29 },
+				// +3 project, +2 new file: the connection classification of the update (connections and access points of both files, subnetworks of the project)
+				expected: { project: 26, source: 31 },
 			},
 	}
 

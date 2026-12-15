@@ -18,6 +18,9 @@ export type ThreeWayValues = {
 	base: string | undefined
 	mine: string | undefined
 	theirs: string | undefined
+	/** The base's and the newer version's value in the project's names, when they name a renamed element: equal to either. */
+	baseMapped?: string
+	theirsMapped?: string
 }
 
 /** The outcome of a `Val` of a paired element, with the base's value and the project's `Val` it is about. */
@@ -25,7 +28,12 @@ export type ThreeWayItem = {
 	outcome: ThreeWayOutcome
 	base: string
 	projectId: string
+	/** The newer version's text in the project's names, when it differs from as written. */
+	after?: string
 }
+
+/** The outcome of a project `Val` of a setting group the base and the newer version give one `Val` for every group. */
+export type ThreeWayGroup = ThreeWayItem & { mine: string; theirs: string }
 
 /** The outcome of an attribute of a paired element, with the value the base held, when it held one. */
 export type ThreeWayAttribute = {
@@ -50,6 +58,8 @@ export type AttributeVerdict = {
 export type ThreeWayView = {
 	/** The settable `Val`s of a pair the base holds, by the newer version's `Val` id. */
 	values: ReadonlyMap<string, ThreeWayItem>
+	/** The project `Val`s of a setting group compared with the value given every group, by project `Val` id. */
+	groups: ReadonlyMap<string, ThreeWayGroup>
 	/** The shared attributes of a pair the project and the newer version differ on, by project element id and name. */
 	attributes: ReadonlyMap<string, ReadonlyMap<string, ThreeWayAttribute>>
 	/** What the consumer decided (`takeOver`, `keep`), by project record id. */

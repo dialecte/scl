@@ -1,3 +1,4 @@
+import type { ConnectionLandings } from './connection-landings.types'
 import type { PlacedCarriedIed } from './follow-carried-names.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { KeepNameTypesFrom } from '@/v2019C1/extensions/data-model/transaction'
@@ -19,6 +20,10 @@ export type CarriedIed = {
 	name: string
 	/** The records of the IED its copy is written without (a reference cut, see `planPlacementReferences`). */
 	leaveOut?: ReadonlySet<string>
+	/** Where its source connections land (`ConnectionLandings`). Absent: the default. */
+	connectionLandings?: ConnectionLandings
+	/** Source ids not placed: its own connections among them are left out. */
+	leftOut?: ReadonlySet<string>
 }
 
 export type CloneCarriedIedPlacementParams = {

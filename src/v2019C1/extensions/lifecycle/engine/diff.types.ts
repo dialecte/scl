@@ -599,7 +599,16 @@ export type ReportTarget = {
 	 * another (`REPORT_STALE`).
 	 */
 	placedFrom?: string[]
+	/** Where the placed IED's connections land, as asked (an IED's report only), sorted by source connection. */
+	connectionLandings?: ReportedLanding[]
+	/** The source connections of the IED not placed, as asked (an IED's report only), sorted. */
+	leftOut?: string[]
 }
+
+/** A connection landing as a report records it: the source connection, and the subnetwork it lands on or is named. */
+export type ReportedLanding =
+	| { id: string; existing: ReportedElement }
+	| { id: string; create: string }
 
 /** What a report applied to another target differs on first: `report` when it carries no target. */
 export type ReportTargetField = keyof ReportTarget | 'report'
@@ -684,6 +693,29 @@ export type DiffReport = {
  * consumer lets pair by name (`Resolution.referencesByName: 'placeholders'`).
  */
 export type ReportWarning =
+	| {
+			/**
+			 * A connection landed on a subnetwork the project holds whose `type` is not the source subnetwork's: it is written
+			 * there as asked. `connection` is the source `ConnectedAP`, `subNetwork` the project's.
+			 */
+			code: 'connection-landing-type-differs'
+			connection: ReportedElement
+			subNetwork: ReportedElement
+			sourceType?: string
+			landingType?: string
+	  }
+	| {
+			/**
+			 * A landing or a left-out named a connection of an access point the IED already connects: the connection stays
+			 * where it is, and what the new version adds in it lands in it. `connection` is the project's `ConnectedAP`,
+			 * `source` the source's.
+			 */
+			code: 'connection-landing-ignored'
+			connection: ReportedElement
+			source: ReportedElement
+			option: 'landing' | 'left-out'
+			reason: 'already-connected'
+	  }
 	| {
 			/**
 			 * A copy read from another document: a reference it carries out of what it copies naming nothing in the

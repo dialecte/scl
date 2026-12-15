@@ -153,7 +153,7 @@ async function readOwnershipInputs(
 			types: undefined,
 		}
 	}
-	const types = await readValueTypes(query)
+	const types = params.valueTypes ?? (await readValueTypes(query))
 	const held = keepsValues ? heldValuesUnder({ node: sourceTree, context: undefined, types }) : []
 	const settableValues = new Map([
 		...held.flatMap(([id, value]): [string, SettableValue][] =>
@@ -174,7 +174,10 @@ export async function readEditViews(
 	query: Core.Query<Config>,
 	params: ReadEditViewsParams,
 ): Promise<EditViews> {
-	const inputs = await readOwnershipInputs(query, params)
+	const inputs = await readOwnershipInputs(query, {
+		...params,
+		valueTypes: params.basePairing?.valueTypes.theirs,
+	})
 	return editViewsOf({ ...params, ...inputs })
 }
 
@@ -185,7 +188,10 @@ async function readOwnedValues(
 	const { sourceTree, instanceTree, matchKey } = params
 	const takeOver = resolveTakeOvers({ takeOver: params.takeOver, tree: instanceTree })
 	const { capabilities, policy, projectNamesLogicalDevices, settableValues, held, types } =
-		await readOwnershipInputs(query, params)
+		await readOwnershipInputs(query, {
+			...params,
+			valueTypes: params.basePairing?.valueTypes.theirs,
+		})
 	const keepsValues = params.namesFollow === 'project'
 	const views =
 		params.editViews ??
@@ -323,15 +329,21 @@ function comparedText(params: {
  * text, the project's stays when only the project did (listed `project-change`), and a text both changed differently is
  * a conflict, kept and undecided until the consumer takes the newer version over or keeps the project's.
  */
-function threeWayText(params: {
+export function threeWayText(params: {
 	textChange: TextChange
 	item: ThreeWayItem
 	ownership: ValueOwnership
 	instanceId: string
 }): TextComparison {
 	const { textChange, item, ownership, instanceId } = params
-	const change = { ...textChange, base: item.base }
+	const change = {
+		...textChange,
+		...(item.after === undefined ? {} : { after: item.after }),
+		base: item.base,
+	}
 	const decision = threeWayDecisionOf({ view: ownership.threeWay, instanceId })
+	// the two texts name the same, one as written and the other in the project's names
+	if (item.outcome === 'none') return {}
 	if (item.outcome === 'theirs') return { textChange: change }
 	if (decision === 'take') return { textChange: change, takenOver: true }
 	if (item.outcome === 'mine') return { keptTextChange: { ...change, reason: 'project-change' } }
@@ -537,7 +549,7 @@ function heldValuesUnder(params: {
 }
 
 /** Where a `DOI` or an `SDI` leads in the types: the type of the member it names. */
-function childContextOf(params: {
+export function childContextOf(params: {
 	node: AnyTreeRecord
 	context: TypeContext
 	types: ValueTypes
@@ -570,7 +582,7 @@ function valueDefinitionOf(params: {
 }
 
 /** The member of the current type a `DOI`, `SDI` or `DAI` names. */
-function memberNamed(params: {
+export function memberNamed(params: {
 	node: AnyTreeRecord
 	context: TypeContext
 	types: ValueTypes

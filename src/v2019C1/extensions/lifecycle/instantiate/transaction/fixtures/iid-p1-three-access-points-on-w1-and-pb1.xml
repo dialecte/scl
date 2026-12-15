@@ -1,0 +1,43 @@
+<!-- The IID of device P1 with three access points: AP1 and AP2 on the subnetwork W1 (8-MMS, with a description and a bit
+     rate), AP3 on the process bus PB1 (IP). -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+	<Header id="P1_IID" fileType="IID" uuid="f0000000-0000-4000-8000-000000000202" version="1" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS" uuid="e1000000-0000-4000-8000-000000000001" desc="vendor station bus">
+			<BitRate unit="b/s" multiplier="M">10</BitRate>
+			<ConnectedAP iedName="P1_1" apName="AP1" apUuid="a1000000-0000-4000-8000-000000000011">
+				<Address>
+					<P type="IP">10.0.0.1</P>
+				</Address>
+			</ConnectedAP>
+			<ConnectedAP iedName="P1_1" apName="AP2" apUuid="a1000000-0000-4000-8000-000000000012">
+				<Address>
+					<P type="IP">10.0.0.2</P>
+				</Address>
+			</ConnectedAP>
+		</SubNetwork>
+		<SubNetwork name="PB1" type="IP" uuid="e1000000-0000-4000-8000-000000000002">
+			<ConnectedAP iedName="P1_1" apName="AP3" apUuid="a1000000-0000-4000-8000-000000000013">
+				<Address>
+					<P type="IP">10.0.1.3</P>
+				</Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="P1_1" manufacturer="ACME" type="P1" uuid="a1000000-0000-4000-8000-000000000001">
+		<AccessPoint name="AP1" uuid="a1000000-0000-4000-8000-000000000011">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD0">
+					<LN0 lnClass="LLN0" inst="" lnType="P1_LLN0"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<AccessPoint name="AP2" uuid="a1000000-0000-4000-8000-000000000012"/>
+		<AccessPoint name="AP3" uuid="a1000000-0000-4000-8000-000000000013"/>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="P1_LLN0" lnClass="LLN0"><DO name="Beh" type="P1_ENS"/></LNodeType>
+		<DOType id="P1_ENS" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+	</DataTypeTemplates>
+</SCL>

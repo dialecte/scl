@@ -5,6 +5,8 @@ export type IedCommunicationDescription = LinkedSectionDescription & {
 	leaveOut: ReadonlySet<string>
 	/** The IED's own `ConnectedAP`s (record ids): those naming it and one of its access points. */
 	connections: ReadonlySet<string>
+	/** Where each of the IED's own connections sits: its `ConnectedAP` record id, and the record id of its `SubNetwork`. */
+	connectionNetworks: ReadonlyMap<string, string>
 }
 
 /** An IED of a file, with its name there: whose Communication slice is read. */

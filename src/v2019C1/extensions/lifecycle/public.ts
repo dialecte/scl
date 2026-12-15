@@ -124,6 +124,7 @@ export type {
 	TemplateUuidWarningInfo,
 } from './validate'
 
+export type { ConnectionLanding, ConnectionLandings } from './layers/ied/connection-landings.types'
 export type {
 	BoundIed,
 	BoundIedAssignment,

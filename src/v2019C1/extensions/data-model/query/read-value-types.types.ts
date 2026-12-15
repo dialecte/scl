@@ -15,7 +15,12 @@ export type ValueTypes = {
 	membersById: ReadonlyMap<string, ReadonlyMap<string, TypeMember>>
 	/** The values each enumeration allows, by its id. */
 	enumerationsById: ReadonlyMap<string, ReadonlySet<string>>
+	/** The default values of each data attribute, by its record id: one per setting group, or one for all. */
+	defaults: ReadonlyMap<string, readonly TypeDefault[]>
 }
+
+/** A default value of a data attribute: its text and the setting group it is for, none for every group. */
+export type TypeDefault = { sGroup?: string; value: string }
 
 /** A member of a type: whether it continues the data object, the type it names, and what its values are held to. */
 export type TypeMember = {

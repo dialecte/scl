@@ -43,7 +43,7 @@ import { classifyUnmatched, classifyUnpairedReference } from './removal-base'
 import { readTargetLineages } from './target-lineages'
 import { attributeVerdictsOf } from './three-way'
 import { createTypeComparison, typeChangesOf } from './type-change'
-import { compareText, readValueOwnership } from './value-ownership'
+import { compareText, readValueOwnership, threeWayText } from './value-ownership'
 import { visibleAttributes } from './visible-attributes'
 
 import { throwDialecteError } from '@dialecte/core'
@@ -166,6 +166,8 @@ export async function diff(params: {
 	 * such a project element is the template's reference to the source element.
 	 */
 	redirectMappings?: readonly RedirectMapping[]
+	/** `redirectMappings` indexed already (`indexRedirectedSourceUuids`), by a caller diffing several times with them: not read again. */
+	redirectedSourceUuids?: RedirectedSourceUuids
 	/**
 	 * Source elements below the root whose counterpart is decided elsewhere (a structural level lands
 	 * where its placement mapping says): matched to that element, or new, whatever the instance holds.
@@ -246,7 +248,9 @@ export async function diff(params: {
 	// the types of the wrappers the newer version's own subtree holds, read once
 	const ownerTypes = await readOwnerTypes({ sourceQuery, tree: sourceTree })
 
-	const redirected = await indexRedirectedSourceUuids(targetQuery, params.redirectMappings)
+	const redirected =
+		params.redirectedSourceUuids ??
+		(await indexRedirectedSourceUuids(targetQuery, params.redirectMappings))
 	// in an IED given the version it was placed from, the pairing of the three versions decides, the project-side key
 	// pass off; else what the template names by uuids the instance's lineages do not know is paired by key before the walk
 	const basePairing = removalBase.kind === 'template-base' ? removalBase.pairing : undefined
@@ -665,6 +669,42 @@ async function diffMatched(params: {
 			: params.valueOwnership.policy.keepsSupervision && isSupervisionLn(instanceChild)
 				? ({ reason: 'supervision' } as const)
 				: {}
+		// a value of a setting group where the base and the newer version give every group one: compared with that
+		const groupText = params.valueOwnership.threeWay.groups.get(instanceChild.id)
+		if (groupText) {
+			if (groupText.outcome === 'none') continue
+			const compared = threeWayText({
+				textChange: { before: groupText.mine, after: groupText.theirs },
+				item: groupText,
+				ownership: params.valueOwnership,
+				instanceId: instanceChild.id,
+			})
+			children.push({
+				change: compared.textChange ? 'modified' : 'unchanged',
+				tagName: instanceChild.tagName,
+				instanceRef: toRef(instanceChild),
+				children: [],
+				...compared,
+			})
+			continue
+		}
+		// a setting the newer version dropped to its default, equal to what the base held: the project's stays, listed
+		// when it differs from the default
+		const heldAtDefault =
+			removalBase.kind === 'template-base'
+				? removalBase.pairing?.holderDefaults.get(instanceChild.id)
+				: undefined
+		if (heldAtDefault) {
+			if (heldAtDefault.before !== heldAtDefault.after)
+				children.push({
+					change: 'unchanged',
+					tagName: instanceChild.tagName,
+					instanceRef: toRef(instanceChild),
+					children: [],
+					keptTextChange: { ...heldAtDefault, reason: 'project-change' },
+				})
+			continue
+		}
 		// given the version the IED was placed from, an element the newer version dropped is told by the pairing, whether
 		// or not the project's element carries a lineage
 		const droppedByBase =
@@ -831,7 +871,12 @@ function addedNode(params: {
 		...wrappers,
 	]
 	// the report speaks of what the project will hold: a template-only element as what it becomes
-	return { change: 'added', tagName: instanceTagOf(node.tagName), sourceRef: toRef(node), children }
+	return {
+		change: 'added',
+		tagName: instanceTagOf(node.tagName),
+		sourceRef: toRef(node),
+		children,
+	}
 }
 
 function removedNode(node: AnyTreeRecord, requiresDecision?: DecisionRequiredReason): DiffNode {

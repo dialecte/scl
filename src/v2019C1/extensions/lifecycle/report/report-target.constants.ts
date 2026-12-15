@@ -19,6 +19,8 @@ const REPORT_TARGET_FIELD_ORDER = {
 	targetInstance: true,
 	fileType: true,
 	collisions: true,
+	connectionLandings: true,
+	leftOut: true,
 } as const satisfies Record<Exclude<keyof ReportTarget, 'placedFrom'>, true>
 
 /** The fields of a report's target, in the order a report applied to another target is told apart. */

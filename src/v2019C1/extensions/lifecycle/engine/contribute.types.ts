@@ -1,5 +1,6 @@
 import type { ContributionScope } from './contribution-scope.types'
 import type { PlaceholderLineages } from './placeholder-lineages.types'
+import type { RedirectedSourceUuids } from './reference-match.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { WrittenAttributes } from '@/v2019C1/extensions/lifecycle/transplant/transaction/primitives/clone-tree.types'
@@ -20,6 +21,8 @@ export type ContributionParams = {
 	matchKey: MatchKey
 	/** Source elements placed onto elements the project holds: a reference to one names that element. */
 	redirectMappings?: readonly RedirectMapping[]
+	/** `redirectMappings` indexed already, for a caller describing several contributions: not read again. */
+	redirectedSourceUuids?: RedirectedSourceUuids
 	/** The source elements the consumer left out (record ids), with what they hold. */
 	leftOut?: ReadonlySet<string>
 	/** Child tags another pass places (a level's structural children, its functions and applications). */
@@ -33,6 +36,11 @@ export type ContributionParams = {
 	contributedChildren?: ReadonlyMap<string, ReadonlySet<string>>
 	/** Per source record id, the attributes an added element is written with over the source's: the names a copy takes. */
 	writtenAttributes?: WrittenAttributes
+	/**
+	 * Whether the source element stands for the target: a redirect from its uuid to the target is returned (default
+	 * `true`). `false` when only some of the source's children land in the target and the source itself is placed elsewhere.
+	 */
+	landsRoot?: boolean
 	/** A copy, whatever document it reads: a reference naming an element the copy is made from is a new one. */
 	sourceIsProject?: boolean
 	/**

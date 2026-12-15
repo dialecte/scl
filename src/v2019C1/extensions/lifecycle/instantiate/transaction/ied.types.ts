@@ -7,6 +7,7 @@ import type {
 } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { CollisionOverrides } from '@/v2019C1/extensions/lifecycle/engine/decide.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
+import type { ConnectionLandings } from '@/v2019C1/extensions/lifecycle/layers/ied/connection-landings.types'
 import type { PlacedCarriedIed } from '@/v2019C1/extensions/lifecycle/layers/ied/follow-carried-names.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
@@ -36,8 +37,10 @@ export type IedParams = {
 	placeholderLineages?: PlaceholderLineages
 	/** The consumer's choices for the specification the file carries: where each of its levels lands. */
 	decisionMappings?: DecisionMappings
-	/** The source elements of the specification the consumer left out (record ids). */
+	/** The source elements not placed (record ids): the specification's, and the source `ConnectedAP`s of the IED. */
 	leftOut?: ReadonlySet<string>
+	/** Where each source connection of the IED lands: on a subnetwork the project holds or one the placement adds. */
+	connectionLandings?: ConnectionLandings
 	/**
 	 * What a name another IED of the project holds does: `number` (the default of a placement stamping the template's
 	 * identity) gives the next free name, `refuse` (the default of a fork) refuses it with `IED_NAME_TAKEN`, the name

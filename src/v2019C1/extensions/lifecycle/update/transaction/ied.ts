@@ -7,10 +7,12 @@ import { SCL_ERRORS } from '@/v2019C1/errors'
 import {
 	assertReportBase,
 	assertReportCollisions,
+	assertReportLandings,
 	assertReportScenario,
 } from '@/v2019C1/extensions/lifecycle/apply/assert-report-fits'
 import { finalizeClonedIdentity } from '@/v2019C1/extensions/lifecycle/cross-cutting/finalize-cloned-identity'
 import { withBasePairing } from '@/v2019C1/extensions/lifecycle/engine/base-pairing'
+import { contribute } from '@/v2019C1/extensions/lifecycle/engine/contribute'
 import {
 	annotateInstance,
 	sourceToTargetMap,
@@ -48,13 +50,21 @@ import {
 	clearLostSubscriptions,
 	readSubscriptionsTo,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/other-ied-impacts'
-import { placeIedCommunication } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
+import {
+	assertConnectionLandings,
+	placeIedCommunication,
+	readCommunicationOf,
+	readSourceSubNetworks,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
+import { CONTRIBUTED_CHILDREN } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication.constants'
 import { readIedSpecification } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-specification'
+import { readUpdateConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/read-update-connections'
 import {
 	readSystemRenumbering,
 	writeSystemRenumbering,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/renumber-system-elements'
 import { resolveIedScenario } from '@/v2019C1/extensions/lifecycle/layers/ied/resolve-ied-instance'
+import { reportedLandings } from '@/v2019C1/extensions/lifecycle/report/report-target'
 import {
 	assertRevisionBaseFits,
 	scenarioPolicy,
@@ -74,9 +84,14 @@ import type {
 } from './ied.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { AppliedInstance } from '@/v2019C1/extensions/lifecycle/apply/apply.types'
+import type { ContributeResult } from '@/v2019C1/extensions/lifecycle/engine/contribute.types'
 import type { DecisionGroup } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { ReconcileResult } from '@/v2019C1/extensions/lifecycle/engine/reconcile.types'
 import type { EditViews } from '@/v2019C1/extensions/lifecycle/engine/value-ownership.types'
+import type {
+	SourceSubNetwork,
+	UpdateConnectionKind,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/connection-landings.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -95,7 +110,41 @@ async function connectAccessPoints(
 	const redirectMappings = await readInstanceRedirects(tx, { instance, matchKey, keyPairings })
 	// what is added names the IED as the project names it from the start: never another IED of the source's name
 	const { name: iedName } = await tx.getAttributes(instanceRef)
-	const communication = await placeIedCommunication(tx, {
+	// a connection the project already holds (by access point and subnetwork) takes what the new version adds to it,
+	// and is not placed a second time
+	const description = await readCommunicationOf(params.sourceQuery, { iedRef: params.iedRef })
+	const [sourceCommunication] = description.satelliteRefs
+	const sourceSubNetworks = sourceCommunication
+		? await readSourceSubNetworks(params.sourceQuery, { communication: sourceCommunication })
+		: new Map<string, SourceSubNetwork>()
+	const kinds = await readUpdateConnections(tx, {
+		sourceQuery: params.sourceQuery,
+		sourceIedRef: params.iedRef,
+		instanceRef,
+		iedName,
+		redirectMappings,
+		matchKey,
+		description,
+		sourceSubNetworks,
+	})
+	const pours: ContributeResult[] = []
+	for (const [sourceId, kind] of kinds) {
+		if (kind.kind !== 'connected') continue
+		const projectId = kind.project
+		const poured = await contribute(tx, {
+			sourceQuery: params.sourceQuery,
+			source: { tagName: 'ConnectedAP', id: sourceId },
+			target: { tagName: 'ConnectedAP', id: projectId },
+			scope: description.scope,
+			matchKey,
+			contributedChildren: CONTRIBUTED_CHILDREN,
+			placeholderLineages: params.placeholderLineages,
+			redirectMappings,
+			landsRoot: false,
+		})
+		pours.push(poured)
+	}
+	const placed = await placeIedCommunication(tx, {
 		sourceQuery: params.sourceQuery,
 		iedRef: params.iedRef,
 		anchor: params.anchor,
@@ -103,7 +152,19 @@ async function connectAccessPoints(
 		placeholderLineages: params.placeholderLineages,
 		redirectMappings,
 		iedName,
+		connectionLandings: params.connectionLandings,
+		leftOut: new Set([
+			...(params.leftOut ?? []),
+			...notPlaced({ kinds, accepted: acceptedConnections(params) }),
+		]),
 	})
+	const communication = {
+		cloneMappings: [...pours.flatMap((poured) => poured.cloneMappings), ...placed.cloneMappings],
+		redirectMappings: [
+			...pours.flatMap((poured) => poured.redirectMappings),
+			...placed.redirectMappings,
+		],
+	}
 	await finalizeClonedIdentity(tx, {
 		cloneMappings: communication.cloneMappings,
 		mode: policy.placementIdentity,
@@ -111,6 +172,32 @@ async function connectAccessPoints(
 	})
 	await bindConnections(tx, { ied: instanceRef, cloneMappings: communication.cloneMappings })
 	return communication.cloneMappings
+}
+
+/**
+ * The source connections the placement leaves out: those a project connection already takes (poured into it), and an
+ * unconnected access point's the consumer did not take: its group skipped, or no group of it accepted.
+ */
+function notPlaced(params: {
+	kinds: ReadonlyMap<string, UpdateConnectionKind>
+	accepted: ReadonlySet<string> | undefined
+}): string[] {
+	const { kinds, accepted } = params
+	return [...kinds]
+		.filter(
+			([id, { kind }]) =>
+				kind === 'connected' ||
+				(kind === 'added' && Boolean(accepted)) ||
+				(kind === 'unconnected' && accepted && !accepted.has(id)),
+		)
+		.map(([id]) => id)
+}
+
+/** The source records the decisions accept; none when the update is given no decisions (everything is written). */
+function acceptedConnections(params: ConnectAccessPointsParams): ReadonlySet<string> | undefined {
+	const { report, decisions } = params
+	if (!report || !decisions) return undefined
+	return acceptedRefIds({ groups: allGroups(report), decisions }).sourceIds
 }
 
 /**
@@ -189,12 +276,15 @@ export async function ied(
 				placementIdentity: policy.placementIdentity,
 			}),
 		})
+		assertReportLandings({ report: params.report, asked: reportedLandings(params) })
 		const placed = await instantiateIed(tx, {
 			sourceQuery,
 			iedRef,
 			anchor,
 			fileType,
 			scenario,
+			connectionLandings: params.connectionLandings,
+			leftOut: params.leftOut,
 			keepNameTypesFrom: params.keepNameTypesFrom,
 			collisions: params.collisions,
 			// the decisions name the IED only: what the specification's groups give is not read here
@@ -247,6 +337,17 @@ export async function reconcileIed(
 	const { matchKey } = policy
 	const groups = groupsForInstance(report, instance.id)
 	const instanceRef = toRef(instance) as Scl.Ref<'IED'>
+	// a landing the file cannot have is refused before anything is written
+	await assertConnectionLandings(tx, {
+		sourceQuery,
+		iedRef: params.iedRef,
+		anchor: params.anchor,
+		matchKey,
+		connectionLandings: params.connectionLandings,
+		leftOut: params.leftOut,
+		instanceRef,
+		operation: 'update (ied)',
+	})
 	// the specification beside the IED, told by what binds to it before the update changes the IED
 	const specification = await readIedSpecification(tx, {
 		sourceQuery,
@@ -330,7 +431,7 @@ export async function reconcileIed(
 	// when anything of the file is written (its specification included)
 	// (given the version the IED was placed from, it holds the newer one whatever its groups decided)
 	if (checkedBase || followsSource({ groups: report ? allGroups(report) : groups, decisions }))
-		await settleRevision(tx, { ...params, instanceRef, added })
+		await settleRevision(tx, { ...params, instanceRef, added, editViews })
 	return [{ ref: instanceRef, placement: 'reconciled' }]
 }
 
@@ -401,6 +502,11 @@ async function settleRevision(
 		instanceRef: params.instanceRef,
 		added: params.added,
 		takeOver: params.takeOver,
+		writtenValueIds: new Set(
+			[...(params.editViews?.threeWay.values.values() ?? [])]
+				.filter((item) => item.outcome === 'theirs')
+				.map((item) => item.projectId),
+		),
 	})
 	if (params.policy.writesProvenance) await recordRevision(tx, params)
 }
