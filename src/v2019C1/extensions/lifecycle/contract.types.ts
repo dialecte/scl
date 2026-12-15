@@ -42,7 +42,8 @@ export type UpdateMode = 'template' | 'fork'
  *
  * Picked explicitly by the consumer (or auto-detected from the source↔target
  * relationship) — it cannot be inferred reliably (a same-version re-upload is a
- * valid duplicate). Defaults to `template` for back-compat.
+ * valid duplicate). When none is given, an ICD's IED with no `targetInstance` is `instantiate`, as
+ * `query.lifecycle.scenarioOf` answers; any other target is `template`.
  */
 export type LifecycleScenario = 'instantiate' | 'copy' | UpdateMode
 
@@ -149,7 +150,7 @@ export type LifecycleVerbTarget =
 			/** The root of the project (or of the open ISD) the IED is placed under or updated in. */
 			anchor: Scl.Ref<'SCL'>
 			/**
-			 * Operation to perform. When none is given, an ICD placed into a project follows `query.lifecycle.scenarioOf`:
+			 * Operation to perform. When none is given, an ICD's IED follows `query.lifecycle.scenarioOf`:
 			 * `instantiate` (a new IED) with no `targetInstance`, `template` with one; any other source is `template`. A
 			 * `baseQuery` needs the update named (`template`). `template`: the IED of the project placed from a template ISD or an
 			 * ICD is updated from a newer version of it (found by lineage, else started from `targetInstance`, see

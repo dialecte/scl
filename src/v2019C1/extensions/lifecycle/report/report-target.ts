@@ -21,7 +21,7 @@ import type { AnyRefOrRecord, AnyTrackedRecord } from '@dialecte/core'
 
 /**
  * The target a report is made for, read from the target it is asked for and the documents: what `apply` compares the
- * report with. The operation is the one asked for; when none is, an ICD's IED placed into a project follows
+ * report with. The operation is the one asked for; when none is, an ICD's IED follows
  * `query.lifecycle.scenarioOf`: `instantiate` (a new IED) with no `targetInstance`, `template` (the update of the IED it
  * names) with one; any other target is `template`. A resolved `instantiate` names the IEDs the project holds placed from
  * the source (`placedFrom`), so a report applied once more is told stale. For an IED or a substation template, the type of file

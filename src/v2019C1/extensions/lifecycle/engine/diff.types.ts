@@ -572,7 +572,7 @@ export type ReportedElement = { tagName: string; id?: string }
 /**
  * The target a report was made for, as `query.lifecycle.report` reads it: the documents (their record ids), the
  * layer, the template element, where it lands, the operation (the one asked for; when none is, `instantiate` for an
- * ICD's IED placed into a project with no `targetInstance`, `template` otherwise), the instance asked for, if any, and
+ * ICD's IED with no `targetInstance`, `template` otherwise), the instance asked for, if any, and
  * for an IED the type of file the source is, read from its extension.
  */
 export type ReportTarget = {
@@ -584,7 +584,7 @@ export type ReportTarget = {
 	ref: ReportedElement
 	anchor: ReportedElement
 	/**
-	 * The operation the report ran: the one asked, else the default (an ICD placed into a project: `instantiate` with no
+	 * The operation the report ran: the one asked, else the default (an ICD's IED: `instantiate` with no
 	 * `targetInstance`, `template` with one; any other target `template`). `apply` runs the same.
 	 */
 	scenario: LifecycleScenario

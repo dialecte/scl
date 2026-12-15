@@ -13,7 +13,10 @@ import type {
 	AssertReportCollisionsParams,
 } from './assert-report-fits.types'
 import type { Config } from '@/v2019C1/config'
-import type { LifecycleTarget } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type {
+	LifecycleScenario,
+	LifecycleTarget,
+} from '@/v2019C1/extensions/lifecycle/contract.types'
 import type {
 	DiffReport,
 	ReportedElement,
@@ -22,7 +25,7 @@ import type {
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping/mapping.types'
 import type * as Core from '@dialecte/core'
-import type { AnyRefOrRecord } from '@dialecte/core'
+import type { AnyRefOrRecord, AnyTrackedRecord } from '@dialecte/core'
 
 /**
  * Refuse, before anything is written, a report applied to another target than the one it was made for (or carrying
@@ -45,7 +48,12 @@ export async function assertReportFits(
 	if (!made) refuseTarget({ field: 'report' })
 	const field = REPORT_TARGET_FIELDS.find((name) => !sameTargetField({ made, asked, name }))
 	if (field) refuseTarget({ field })
-	if (made.placedFrom) await assertNonePlacedSince(tx, { target, placedFrom: made.placedFrom })
+	if (made.placedFrom)
+		await assertNonePlacedSince(tx, {
+			target,
+			placedFrom: made.placedFrom,
+			placedNow: asked.placedFrom,
+		})
 
 	for (const instance of report.templateInstances) {
 		await assertStillHeld(tx, { element: instance, kind: 'instance' })
@@ -86,6 +94,19 @@ export async function assertReportBase(params: AssertReportBaseParams): Promise<
 	if (made.base !== base) refuseTarget({ field: 'base' })
 }
 
+/**
+ * Refuse, before anything is written, a report made for another operation than the update applying it
+ * (`REPORT_TARGET_MISMATCH`, `meta: { field: 'scenario' }`): an ICD reported with no scenario places a new IED, which
+ * `update.ied` does not. For the update that does not go through `assertReportFits`.
+ */
+export function assertReportScenario(params: {
+	report: DiffReport | undefined
+	scenario: LifecycleScenario
+}): void {
+	const made = params.report?.target
+	if (made && made.scenario !== params.scenario) refuseTarget({ field: 'scenario' })
+}
+
 /** Whether a field of the target a report was made for is the one asked for: elements by tag and record id. */
 function sameTargetField(params: {
 	made: ReportTarget
@@ -118,11 +139,23 @@ function refuseTarget(params: { field: ReportTargetField }): never {
  */
 async function assertNonePlacedSince(
 	tx: Core.Transaction<Config>,
-	params: { target: LifecycleTarget; placedFrom: readonly string[] },
+	params: {
+		target: LifecycleTarget
+		placedFrom: readonly string[]
+		/** The IEDs placed from the source now, as the target asked read them: read here only when it did not. */
+		placedNow: readonly string[] | undefined
+	},
 ): Promise<void> {
-	const placed = await iedsPlacedFrom(tx, params.target)
-	const since = placed.filter((ied) => !params.placedFrom.includes(ied.id))
-	if (since.length === 0) return
+	const placedNow =
+		params.placedNow ?? (await iedsPlacedFrom(tx, params.target)).map((ied) => ied.id)
+	const sinceIds = placedNow.filter((id) => !params.placedFrom.includes(id))
+	if (sinceIds.length === 0) return
+	const since: AnyTrackedRecord[] = []
+	for (const id of sinceIds) {
+		// dialecte-allow query-in-loop: only on a refusal, the IEDs placed since the report, a handful
+		const record = await tx.any.getRecord({ tagName: 'IED', id })
+		if (record) since.push(record)
+	}
 	const [first] = await sortInDocumentOrder(tx, { records: since })
 	const element: ReportedElement = reportedElement(first ?? since[0])
 	throwDialecteError(SCL_ERRORS.REPORT_STALE, {
