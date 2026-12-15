@@ -36,6 +36,7 @@ import {
 	specificationRemovalBase,
 } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references'
+import { checkTemplateBase } from '@/v2019C1/extensions/lifecycle/engine/template-base-check'
 import { readEditViews } from '@/v2019C1/extensions/lifecycle/engine/value-ownership'
 import { ied as instantiateIed } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
 import { bindConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/bind-connections'
@@ -362,9 +363,16 @@ export async function reconcileIed(
 		target: tx,
 		leftOut: specification?.scope.leftOut,
 	})
+	// given the version the IED was placed from, it is the one the IED records, or the update is refused unwritten
+	const checked = await checkTemplateBase({
+		reader: tx,
+		removalBase: held,
+		instanceRef,
+		fileType: params.fileType,
+	})
 	// given the version the IED was placed from, the project, that version and the newer one are paired, once
 	const removalBase = await withBasePairing(tx, {
-		removalBase: held,
+		removalBase: checked.removalBase,
 		sourceQuery,
 		sourceIedRef: params.iedRef,
 		instanceRef,

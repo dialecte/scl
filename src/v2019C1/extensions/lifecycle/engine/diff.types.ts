@@ -21,7 +21,10 @@ import type {
 	IedNotInInstance,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/ssd-ied-instances.types'
 import type { ProcessReferenceFamily } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/reference-closure.types'
-import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
+import type {
+	SclFileReferenceValues,
+	SclFileType,
+} from '@/v2019C1/extensions/reference/transaction'
 import type { CommitRefusal } from '@/v2019C1/hooks/before-commit/commit-plan.types'
 import type { GuardedIedReason } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type { AnyRawRecord } from '@dialecte/core'
@@ -497,6 +500,18 @@ export type RemovalSideEffect = {
 /** How an IED update found the IED of the project it updates: see `ReportInstance.correlation`. */
 export type InstanceCorrelation = 'lineage' | 'started-from'
 
+/**
+ * What an IED update compared the project's IED with, given a base (`baseQuery`): `compared`, the base is the version
+ * of the device file the IED last records (`recorded`), three-way; `set-aside`, the IED records no device file of the
+ * update's type, so nothing proves the base and the update ran without it.
+ */
+export type TemplateBaseComparison =
+	| { status: 'compared'; base: SclFileReferenceValues; recorded: SclFileReferenceValues }
+	| { status: 'set-aside'; reason: TemplateBaseSetAsideReason; base: SclFileReferenceValues }
+
+/** Why a base given to an IED update was not used. */
+export type TemplateBaseSetAsideReason = 'no-device-file-reference'
+
 export type ReportInstance = {
 	/** The instance root record (`Application`/`Function`). Omitted for a first-time instantiate. */
 	rootRef?: AnyRefOrRecord
@@ -519,6 +534,8 @@ export type ReportInstance = {
 	 * the IED the consumer names, its elements paired by their keys. Absent for any other instance.
 	 */
 	correlation?: InstanceCorrelation
+	/** An IED update given a base: see {@link TemplateBaseComparison}. Absent without a base, and on any other instance. */
+	templateBase?: TemplateBaseComparison
 	/**
 	 * Nothing to apply for this instance (`groups.length === 0`). It may still carry changes the update keeps
 	 * (`keptAttributeChanges` in its `tree`, counted in the report's `summary.kept`).
