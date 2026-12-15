@@ -64,7 +64,10 @@ import {
 	readSystemRenumbering,
 	writeSystemRenumbering,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/renumber-system-elements'
-import { resolveIedScenario } from '@/v2019C1/extensions/lifecycle/layers/ied/resolve-ied-instance'
+import {
+	resolveIedScenario,
+	startsFromNamedIed,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/resolve-ied-instance'
 import { reportedLandings } from '@/v2019C1/extensions/lifecycle/report/report-target'
 import {
 	assertRevisionBaseFits,
@@ -448,7 +451,7 @@ export async function reconcileIed(
  * the next free `inst`, each with the group of the source node it gives way to (all of them without decisions).
  */
 async function giveWayToSource(tx: Core.Transaction<Config>, params: GiveWayParams): Promise<void> {
-	if (params.correlation !== 'started-from' && params.removalBase.kind !== 'template-base') return
+	if (!startsFromNamedIed(params) && params.removalBase.kind !== 'template-base') return
 	const renumberings = await readSystemRenumbering(tx, {
 		sourceQuery: params.sourceQuery,
 		iedRef: params.iedRef,
@@ -476,7 +479,7 @@ async function reconcileIedTree(
 		sourceRootRef: params.iedRef,
 		instanceRootRef: params.instance,
 		// an IED the update starts from is the source IED's counterpart by decision: never removed
-		pinnedRoot: params.correlation === 'started-from',
+		pinnedRoot: startsFromNamedIed(params),
 		accepted: decisions ? acceptedRefIds({ groups, decisions }) : undefined,
 		overrides: decisions ? collisionOverrides({ groups, decisions }) : undefined,
 		keepNameTypesFrom: params.keepNameTypesFrom,

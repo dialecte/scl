@@ -60,4 +60,6 @@ export type PickIedScenarioParams = {
 	/** The open document is an ICD: another version of its file updates its one IED, a fork. */
 	onOpenIcd: boolean
 	sameFile: boolean
+	/** The source is an IID: updating, it forks the IED it names. */
+	sourceForksIed: boolean
 }

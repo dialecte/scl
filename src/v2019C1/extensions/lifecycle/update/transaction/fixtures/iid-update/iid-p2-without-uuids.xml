@@ -1,0 +1,28 @@
+<!-- An IID without uuids: an IED P2 of P1's manufacturer and type. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="C" release="5">
+	<Header id="P2-IID" fileType="IID" version="1" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS">
+			<BitRate unit="b/s" multiplier="M">100</BitRate>
+			<ConnectedAP iedName="P2" apName="AP1">
+				<Address><P type="IP">10.0.0.1</P></Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="P2" manufacturer="ACME" type="P1" configVersion="1">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="PTOC_T" lnClass="PTOC"><DO name="Op" type="ACT_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="ACT_T" cdc="ACT"><DA name="general" fc="ST" bType="BOOLEAN"/></DOType>
+	</DataTypeTemplates>
+</SCL>

@@ -9,9 +9,12 @@ export type LifecycleRefusalCode = Extract<
 /**
  * Why a lifecycle operation is refused, one word per situation:
  *  - `other-file` / `other-ied`: a fork on an open ISD of a file that is not a version of it (`NOT_A_VERSION_OF_FILE`),
- *    `other-ied` for an ISD only;
+ *    `other-ied` for an ISD, or for an update from an IID of another IED the project holds;
  *  - `other-device`: a fork on an open ICD of an edition without file identity whose IED is of another manufacturer or
- *    type, or names neither (`NOT_A_VERSION_OF_FILE`);
+ *    type, or names neither, or an update from an IID whose IED is of another device than the IED it names
+ *    (`NOT_A_VERSION_OF_FILE`);
+ *  - `other-name`: an update from an IID whose IED carries another uuid and another name than the IED it names
+ *    (`NOT_A_VERSION_OF_FILE`);
  *  - `target-holds-one-ied`: an IED placed into an open ICD, which holds exactly one IED (`OPTION_NOT_AVAILABLE`);
  *  - `source-extension`: a source file of an extension the operation does not read (`OPTION_NOT_AVAILABLE`);
  *  - `source-not-read`: an IED read from an SCD (`OPTION_NOT_AVAILABLE`);
@@ -32,6 +35,7 @@ export type LifecycleRefusalReason =
 	| 'other-file'
 	| 'other-ied'
 	| 'other-device'
+	| 'other-name'
 	| 'target-holds-one-ied'
 	| 'source-extension'
 	| 'source-not-read'

@@ -1,7 +1,9 @@
 import { readInstanceRedirects } from './instance-redirects'
+import { FORKED_FILE_TYPES } from './resolve-ied-instance.constants'
 
 import { toRef } from '@dialecte/core/helpers'
 
+import { readDocumentFileType } from '@/v2019C1/extensions/lifecycle/source-file-type'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type {
@@ -20,14 +22,18 @@ import type { AnyTreeRecord } from '@dialecte/core'
  * ICD: the Communication section is the file's own, so it follows the other version as a whole) and both hold one, and
  * the subnetworks of the other version the open document holds under another uuid or none, paired by name
  * (`pinnedMatches`: a `SubNetwork` carries a uuid only when an SCD created it, an ICD's has none, and a name is unique
- * in a Communication). `undefined` otherwise: an IED update describes only the connections it adds (a template update, or an open ISD
- * without a Communication, which takes the other version's through the placement of the IED's connections).
+ * in a Communication). `undefined` otherwise: an IED update describes only the connections it adds (a template update, an
+ * update of an IED of a project from an IID, or an open ISD without a Communication, which takes the other version's
+ * through the placement of the IED's connections).
  */
 export async function readFileCommunications(
 	reader: Core.Query<Config> | Core.Transaction<Config>,
 	params: ReadFileCommunicationsParams,
 ): Promise<FileCommunications | undefined> {
 	if (params.policy.placementIdentity !== 'keep') return undefined
+	// one counted read: a fork updating an IED of a project (from an IID) describes only the connections it adds
+	const openFileType = await readDocumentFileType(reader)
+	if (!openFileType || !FORKED_FILE_TYPES.has(openFileType)) return undefined
 	const [sourceRoot, targetRoot] = await Promise.all([
 		params.sourceQuery.getRoot(),
 		reader.getRecord(params.anchor),

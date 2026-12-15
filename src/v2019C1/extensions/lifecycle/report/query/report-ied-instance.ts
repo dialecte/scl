@@ -11,6 +11,7 @@ import {
 	readSystemRenumbering,
 	withSystemRenumbering,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/renumber-system-elements'
+import { startsFromNamedIed } from '@/v2019C1/extensions/lifecycle/layers/ied/resolve-ied-instance'
 
 import type {
 	ReportedAddedConnection,
@@ -49,7 +50,7 @@ export async function reportIedInstance(
 		diffPolicy: params.diffPolicy,
 		placeholderLineages: params.placeholderLineages,
 		// an IED the update starts from is the source IED's counterpart by decision
-		pinnedRoot: correlation === 'started-from',
+		pinnedRoot: startsFromNamedIed({ correlation }),
 		guard: params.guard,
 	})
 	// a connection of an access point the IED holds is the project's, as its lineage or the walk's key pass pairs it: the
@@ -93,7 +94,7 @@ export async function reportIedInstance(
 	const found = correlation ? { ...built, correlation } : built
 	// given a base the walk adds what the base does not pair, so a logical node the project made gives way in either case
 	const { keyPairings } = iedDiff
-	if (correlation !== 'started-from' && removalBase.kind !== 'template-base')
+	if (!startsFromNamedIed({ correlation }) && removalBase.kind !== 'template-base')
 		return { reportInstance: found, keyPairings, warnings: connections?.warnings }
 	const renumberings = await readSystemRenumbering(query, {
 		sourceQuery,

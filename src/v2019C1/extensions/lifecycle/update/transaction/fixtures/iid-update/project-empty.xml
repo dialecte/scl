@@ -1,0 +1,4 @@
+<!-- Project Empty: a Header, nothing else. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="C" release="5">
+	<Header id="Empty" fileType="SCD" uuid="f5000000-0000-4000-8000-000000000201" version="1" revision="A"/>
+</SCL>
