@@ -1519,8 +1519,10 @@ refuses it by default with `IED_NAME_TAKEN`, `collisions: 'number'` numbers it, 
 (`values.name`) is placed; such a placement reads the report's decisions for the name only (to decide its groups, use
 `report` and `apply`). Updating an IED the project holds, given a report and decisions, a group waiting for a decision
 left out is refused (`DECISION_REQUIRED`) before anything is written. Without them, it writes everything the revision brings, a change to
-another IED with its cleanup included: run `report` first to see and decide what would. Returns the IED, `placed` or
-`reconciled`.
+another IED with its cleanup included: run `report` first to see and decide what would. A report given runs this update
+only if made for it: an ICD reported with no scenario and no `targetInstance` places a new IED (`instantiate`), and is
+refused with `REPORT_TARGET_MISMATCH` (`meta: { field: 'scenario' }`) before anything is written; report with
+`scenario: 'template'` (or the `targetInstance` to update) instead. Returns the IED, `placed` or `reconciled`.
 
 ## Satellites
 
