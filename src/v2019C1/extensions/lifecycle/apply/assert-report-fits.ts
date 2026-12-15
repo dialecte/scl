@@ -8,16 +8,9 @@ import {
 import { REPORT_TARGET_FIELDS } from '@/v2019C1/extensions/lifecycle/report/report-target.constants'
 import { sortInDocumentOrder } from '@/v2019C1/helpers/document-order'
 
-import type {
-	AssertReportBaseParams,
-	AssertReportCollisionsParams,
-	AssertReportLandingsParams,
-} from './assert-report-fits.types'
+import type { AssertReportTargetParams } from './assert-report-fits.types'
 import type { Config } from '@/v2019C1/config'
-import type {
-	LifecycleScenario,
-	LifecycleTarget,
-} from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { LifecycleTarget } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type {
 	DiffReport,
 	ReportedElement,
@@ -45,14 +38,11 @@ export async function assertReportFits(
 	},
 ): Promise<void> {
 	const { report, target, asked, decisionMappings } = params
-	const made = report.target
-	if (!made) refuseTarget({ field: 'report' })
-	const field = REPORT_TARGET_FIELDS.find((name) => !sameTargetField({ made, asked, name }))
-	if (field) refuseTarget({ field })
-	if (made.placedFrom)
+	assertReportTarget({ made: report.target, asked })
+	if (report.target?.placedFrom)
 		await assertNonePlacedSince(tx, {
 			target,
-			placedFrom: made.placedFrom,
+			placedFrom: report.target.placedFrom,
 			placedNow: asked.placedFrom,
 		})
 
@@ -75,53 +65,15 @@ export async function assertReportFits(
 }
 
 /**
- * Refuse, before anything is written, a first placement asked with other collisions than the report given was made
- * with (`REPORT_TARGET_MISMATCH`, `meta: { field: 'collisions' }`): the decisions name the IED as that report asked.
+ * Refuse, before anything is written, a report made for another target than the one asked (or carrying none):
+ * `REPORT_TARGET_MISMATCH`, `meta: { field }` the first of `REPORT_TARGET_FIELDS` that differs, `report` when the report
+ * carries no target. The one compare `apply` and `update.ied` share.
  */
-export function assertReportCollisions(params: AssertReportCollisionsParams): void {
-	const made = params.report?.target?.collisions
-	if (made && made !== params.collisions) refuseTarget({ field: 'collisions' })
-}
-
-/**
- * Refuse, before anything is written, a first placement asked with other connection landings or left-out than the
- * report given was made with (`REPORT_TARGET_MISMATCH`, `meta: { field: 'connectionLandings' | 'leftOut' }`).
- */
-export function assertReportLandings(params: AssertReportLandingsParams): void {
-	const { report, asked } = params
-	const made = report?.target
-	if (!made) return
-	if (JSON.stringify(made.connectionLandings) !== JSON.stringify(asked.connectionLandings)) {
-		refuseTarget({ field: 'connectionLandings' })
-	}
-	if (JSON.stringify(made.leftOut) !== JSON.stringify(asked.leftOut))
-		refuseTarget({ field: 'leftOut' })
-}
-
-/**
- * Refuse, before anything is written, a report applied with another base than the one it was made with
- * (`REPORT_TARGET_MISMATCH`, `meta: { field: 'base' }`): the base document, or none on one side only. For the update that
- * does not go through `assertReportFits`.
- */
-export async function assertReportBase(params: AssertReportBaseParams): Promise<void> {
-	const made = params.report?.target
-	if (!made) return
-	const base = params.baseQuery ? (await params.baseQuery.getDocumentInfo()).id : undefined
-	if (made.base !== base) refuseTarget({ field: 'base' })
-}
-
-/**
- * Refuse, before anything is written, a report made for another operation than the update applying it
- * (`REPORT_TARGET_MISMATCH`, `meta: { field: 'scenario' }`): an ICD reported with no scenario runs `instantiate`, a new
- * IED beside those the project holds, which `update.ied` (`template`) does not. For the update that does not go through
- * `assertReportFits`.
- */
-export function assertReportScenario(params: {
-	report: DiffReport | undefined
-	scenario: LifecycleScenario
-}): void {
-	const made = params.report?.target
-	if (made && made.scenario !== params.scenario) refuseTarget({ field: 'scenario' })
+export function assertReportTarget(params: AssertReportTargetParams): void {
+	const { made, asked } = params
+	if (!made) refuseTarget({ field: 'report' })
+	const field = REPORT_TARGET_FIELDS.find((name) => !sameTargetField({ made, asked, name }))
+	if (field) refuseTarget({ field })
 }
 
 /** Whether a field of the target a report was made for is the one asked for: elements by tag and record id. */

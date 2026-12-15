@@ -1,5 +1,5 @@
 import { buildReportInstance } from './report-instance'
-import { reportUpdateConnections } from './report-update-connections'
+import { linkConnectionDependencies, reportUpdateConnections } from './report-update-connections'
 
 import { toRef } from '@dialecte/core/helpers'
 
@@ -63,6 +63,8 @@ export async function reportIedInstance(
 				sourceQuery,
 				iedRef,
 				instance,
+				description: params.description,
+				sourceSubNetworks: params.sourceSubNetworks,
 				anchor: params.anchor,
 				matchKey,
 				diffPolicy: params.diffPolicy,
@@ -87,6 +89,13 @@ export async function reportIedInstance(
 		instance,
 		sourceQuery,
 		sourceRef: iedRef,
+	})
+	// what a held connection gains names the control block it is for: a GSE or an SMV goes with its control block
+	await linkConnectionDependencies({
+		sourceQuery,
+		iedRef,
+		groups: built.groups,
+		contributions: connections?.contributions ?? [],
 	})
 	// how the IED was found: a started-from IED's key pairings are told once, as one warning; a logical node the system
 	// tool made gives way to the device file's of its key, renumbered in that node's group
@@ -120,17 +129,12 @@ function withOwnGroups(params: {
 	contributions: DiffNode[]
 	iedRef: Scl.Ref<'IED'>
 }): InstanceDiff {
-	const { instanceDiff, groups, added, contributions, iedRef } = params
+	const { instanceDiff, groups, added, contributions } = params
 	const ridden = instanceDiff.groups.map(function withAddedConnections(group) {
 		const own = added.filter(({ accessPoint }) => addsAccessPoint({ group, accessPoint }))
-		const ofTheIed =
-			group.primary.sourceRef?.id === iedRef.id ? notListedYet({ group, contributions }) : []
-		return own.length === 0 && ofTheIed.length === 0
+		return own.length === 0
 			? group
-			: {
-					...group,
-					companions: [...group.companions, ...own.map(({ diff }) => diff.root), ...ofTheIed],
-				}
+			: { ...group, companions: [...group.companions, ...own.map(({ diff }) => diff.root)] }
 	})
 	const alone = added
 		.filter(
@@ -138,7 +142,9 @@ function withOwnGroups(params: {
 				!instanceDiff.groups.some((group) => addsAccessPoint({ group, accessPoint })),
 		)
 		.flatMap(({ diff }) => groupChanges(diff.root))
-	return { ...instanceDiff, groups: [...ridden, ...groups, ...alone] }
+	// what the new version adds in a held connection is a group of its own, unscoped like the connection groups
+	const contributed = contributions.flatMap((node) => groupChanges(node))
+	return { ...instanceDiff, groups: [...ridden, ...groups, ...alone, ...contributed] }
 }
 
 /** Whether a group adds the source access point: it is a node of the group's primary or companions. */
@@ -152,17 +158,4 @@ function addsAccessPoint(params: { group: DecisionGroup; accessPoint: string }):
 			node.children.some(holds)
 		)
 	})
-}
-
-/** The contributions whose added elements the group does not already list: one listing for each addition. */
-function notListedYet(params: { group: DecisionGroup; contributions: DiffNode[] }): DiffNode[] {
-	const { group, contributions } = params
-	const listed = new Set(group.companions.flatMap(addedSourceIds))
-	return contributions.filter((node) => !addedSourceIds(node).every((id) => listed.has(id)))
-}
-
-/** The source record ids of the added nodes of a tree. */
-function addedSourceIds(node: DiffNode): string[] {
-	const own = node.change === 'added' && node.sourceRef?.id ? [node.sourceRef.id] : []
-	return [...own, ...node.children.flatMap(addedSourceIds)]
 }

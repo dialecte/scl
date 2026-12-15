@@ -1,4 +1,5 @@
-import type { ConnectionLandings } from './connection-landings.types'
+import type { ConnectionLandings, SourceSubNetwork } from './connection-landings.types'
+import type { IedCommunicationDescription } from './read-ied-communication.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type { DecisionGroup, InstanceDiff } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
@@ -16,6 +17,10 @@ export type CarriedIedPlacementParams = {
 	matchKey: MatchKey
 	diffPolicy: DiffPolicy
 	placeholderLineages?: PlaceholderLineages
+	/** The IED's slice of the source Communication, read by the caller. */
+	description: IedCommunicationDescription
+	/** The source Communication's subnetworks, read by the caller. */
+	sourceSubNetworks: ReadonlyMap<string, SourceSubNetwork>
 	/** Where the IED's connections land, and which are not placed (see `ConnectionLandings`). */
 	connectionLandings?: ConnectionLandings
 	leftOut?: ReadonlySet<string>

@@ -29,7 +29,7 @@ import type { MatchKey, ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/sc
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
-import type { AnyTrackedRecord } from '@dialecte/core'
+import type { AnyRefOrRecord, AnyTrackedRecord } from '@dialecte/core'
 import type * as Core from '@dialecte/core'
 
 export type ReportIedParams = {
@@ -93,6 +93,9 @@ export type ReportIedUpdateParams = ReportIedParams & {
 
 /** The update of an IED, what it holds (its removal base) and the file's own Communication, when it is a fork's. */
 export type ReportIedInstanceParams = ReportIedUpdateParams & {
+	/** The IED's slice of the source Communication and the source's subnetworks, read once by the caller. */
+	description: IedCommunicationDescription
+	sourceSubNetworks: ReadonlyMap<string, SourceSubNetwork>
 	removalBase: RemovalBase
 	fileCommunications: FileCommunications | undefined
 }
@@ -130,6 +133,9 @@ export type ReportUpdateConnectionsParams = Pick<
 	| 'placeholderLineages'
 > & {
 	matchKey: MatchKey
+	/** The IED's slice of the source Communication and the source's subnetworks, read once by the caller. */
+	description: IedCommunicationDescription
+	sourceSubNetworks: ReadonlyMap<string, SourceSubNetwork>
 	/** Where a connection of the new version lands: on the IED's access points as it holds them. */
 	redirectMappings: readonly RedirectMapping[]
 }
@@ -160,3 +166,16 @@ export type ReportedAddedConnection = {
 	accessPoint: string
 	diff: InstanceDiff
 }
+
+/** Parameters of `linkConnectionDependencies`. */
+export type LinkConnectionDependenciesParams = {
+	sourceQuery: Core.Query<Config>
+	iedRef: Scl.Ref<'IED'>
+	/** Every group of the instance, the connections' own groups included. */
+	groups: readonly DecisionGroup[]
+	/** What the new version adds in the connections the project holds (see `ReportedUpdateConnections`). */
+	contributions: readonly DiffNode[]
+}
+
+/** A diff node that holds the source element it was read from, with its id. */
+export type SourcedDiffNode = DiffNode & { sourceRef: AnyRefOrRecord & { id: string } }

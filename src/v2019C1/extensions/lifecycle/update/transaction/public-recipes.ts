@@ -112,10 +112,10 @@ export async function ssd(
  * it (or place it when the project holds none), or, with `scenario: 'fork'`, the IED of an open ISD with another version of
  * it (references the other version points elsewhere re-targeted by uuid, the commit naming them; a fork into a project
  * keeps its references), then release what the run wrote naming a logical node, ExtRef or ExtCtrl the project lacks, as
- * `tx.lifecycle.apply` does after its verb. A report given runs this update only if made for it: an ICD reported with no
- * scenario and no `targetInstance` places a new IED (`instantiate`), and is refused with `REPORT_TARGET_MISMATCH`
- * (`meta: { field: 'scenario' }`) before anything is written; report with `scenario: 'template'` (or the `targetInstance`
- * to update) instead.
+ * `tx.lifecycle.apply` does after its verb. A report runs this update only if made for it: every field of its
+ * target is compared as `apply` compares it (`REPORT_TARGET_MISMATCH`, `meta.field`), `targetInstance` included; an ICD
+ * reported with no scenario and no `targetInstance` places a new IED and is refused on `scenario`, before anything is
+ * written.
  *
  * @intent update an S-IED from a newer ISD, reconcile an IED with its template ISD, update an IED specification, update an open ISD from another version of it
  */

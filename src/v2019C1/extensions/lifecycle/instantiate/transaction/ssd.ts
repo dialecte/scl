@@ -15,6 +15,8 @@ import {
 	cloneCarriedIedPlacement,
 	settleCarriedIeds,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/place-carried-ieds'
+import { readSourceSubNetworks } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
+import { readIedCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-communication'
 import { resolveSsdScope } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 import { writeProvenance } from '@/v2019C1/extensions/reference/transaction'
@@ -67,9 +69,19 @@ export async function ssd(tx: Core.Transaction<Config>, params: SsdParams): Prom
 	})
 	// the consumer left everything out: nothing is written, not even where it came from
 	if (!cloned && ieds.length === 0) return { scopeRef: scope.root, cloneMappings: [], ieds: [] }
+	// the source Communication, read once for every IED placed
+	const descriptions =
+		ieds.length === 0
+			? []
+			: await readIedCommunications(sourceQuery, {
+					ieds: ieds.map(({ iedRef, sourceName }) => ({ iedRef, iedName: sourceName })),
+				})
+	const sourceSubNetworks = await readSourceSubNetworks(sourceQuery, { descriptions })
 	const carried = await cloneCarriedIedPlacement(tx, {
 		...params,
 		ieds,
+		descriptions,
+		sourceSubNetworks,
 		anchor: projectRoot,
 		policy,
 	})

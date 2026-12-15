@@ -53,7 +53,8 @@ describe('query.lifecycle.report - the reads the listing of what an IED update l
 				targetXml: projectWest,
 				ied: BAY1_P1,
 				// +3 own, +3 in all: the connection classification of the update (project subnetworks, connections and access points read once); +5 in all: the one diff of the connection the project holds, listed where it is written
-				expected: { own: 77, document: 201 },
+				// -3 in all: the placement no longer reads inside a connection the project holds, its one writer the held pour
+				expected: { own: 77, document: 198 },
 			},
 		'Trip1 bound and dropped → the counts on main plus 2 own and 5 in all': {
 			// 63 and 131 on main
@@ -79,7 +80,8 @@ describe('query.lifecycle.report - the reads the listing of what an IED update l
 				targetXml: projectWestLgos2SupervisingGcb1,
 				ied: BAY1_P1,
 				// +3 own, +3 in all: the connection classification of the update (project subnetworks, connections and access points read once); +5 in all: the one diff of the connection the project holds, listed where it is written
-				expected: { own: 88, document: 225 },
+				// -3 in all: the placement no longer reads inside a connection the project holds, its one writer the held pour
+				expected: { own: 88, document: 222 },
 			},
 	}
 

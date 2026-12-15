@@ -56,13 +56,9 @@ export async function reportIedCopy(
 		iedRef,
 		companion:
 			communication &&
-			withoutIdentityCollisions(
-				withoutLeftOut({
-					instanceDiff: communication,
-					leaveOut: description.communication.addressIds,
-				}),
-				{ renamed: description.claim.proposal !== description.claim.sourceName },
-			),
+			withoutIdentityCollisions(communication, {
+				renamed: description.claim.proposal !== description.claim.sourceName,
+			}),
 	})
 	const built = await buildReportInstance(query, {
 		instanceDiff: placement,

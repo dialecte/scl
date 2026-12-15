@@ -18,6 +18,7 @@ import type {
 	ReportWarning,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
+import type { SourceSubNetwork } from '@/v2019C1/extensions/lifecycle/layers/ied/connection-landings.types'
 import type { PlacedIedClaim } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision.types'
 import type { IedOwnership } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership.types'
 import type { RecordEdit } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-process.types'
@@ -42,6 +43,8 @@ export type DescribeIedCopyParams = {
 export type CopyCommunication = {
 	/** The IED's slice of the source Communication, its addresses added to what it leaves out. */
 	description: IedCommunicationDescription
+	/** The source Communication's subnetworks, read once beside it. */
+	sourceSubNetworks: ReadonlyMap<string, SourceSubNetwork>
 	/** The addresses left out (record ids). */
 	addressIds: ReadonlySet<string>
 	/** The elements holding an address left out. */

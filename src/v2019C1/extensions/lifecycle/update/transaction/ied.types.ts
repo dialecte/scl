@@ -18,8 +18,12 @@ import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type { EditViews } from '@/v2019C1/extensions/lifecycle/engine/value-ownership.types'
 import type { PlacedIedFileType } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
-import type { ConnectionLandings } from '@/v2019C1/extensions/lifecycle/layers/ied/connection-landings.types'
+import type {
+	ConnectionLandings,
+	SourceSubNetwork,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/connection-landings.types'
 import type { FileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication.types'
+import type { IedCommunicationDescription } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-communication.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { MatchKey, ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
@@ -46,9 +50,10 @@ export type UpdateIedParams = {
 	/** The version of the template file the IED was placed from (`template` only): see `IedTemplateBase`. */
 	baseQuery?: Core.Query<Config>
 	/**
-	 * The report the decisions answer, made for this update: one made for another operation (an ICD reported with no
-	 * scenario and no `targetInstance` runs `instantiate`) is refused with `REPORT_TARGET_MISMATCH`, `meta: { field:
-	 * 'scenario' }`. Absent: everything the revision brings is written.
+	 * The report the decisions answer. It runs this update only if made for it: every field of its target is compared
+	 * as `apply` compares it (`REPORT_TARGET_MISMATCH`, `meta.field`), `targetInstance` included; an ICD reported with
+	 * no scenario and no `targetInstance` places a new IED and is refused on `scenario`. Absent: everything the revision
+	 * brings is written.
 	 */
 	report?: DiffReport
 	decisions?: DecisionMap
@@ -99,6 +104,9 @@ export type ConnectAccessPointsParams = ReconcileIedParams & {
 	instanceRef: Scl.Ref<'IED'>
 	matchKey: MatchKey
 	keyPairings: KeyPairings | undefined
+	/** The IED's slice of the source Communication and the source's subnetworks, read once by the update. */
+	description: IedCommunicationDescription
+	sourceSubNetworks: ReadonlyMap<string, SourceSubNetwork>
 }
 
 /** An IED update's parameters, what it holds (its removal base) and the IED's groups in the report. */

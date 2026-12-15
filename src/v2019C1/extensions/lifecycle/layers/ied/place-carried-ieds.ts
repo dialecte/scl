@@ -1,7 +1,6 @@
 import { followCarriedNames } from './follow-carried-names'
 import { isExternalInput } from './input-proposals'
 import { placeIedCommunication } from './place-ied-communication'
-import { readIedCommunications } from './read-ied-communication'
 import { settlePlacedIed } from './settle-placed-ied'
 
 import { toRef } from '@dialecte/core/helpers'
@@ -43,10 +42,7 @@ export async function cloneCarriedIedPlacement(
 	const placed: PlacedCarriedIed[] = []
 	const redirectMappings: RedirectMapping[] = []
 	if (ieds.length === 0) return { placed, cloneMappings: [], redirectMappings }
-	// the source Communication read once for every IED; each is poured on its own, against what the earlier ones wrote
-	const descriptions = await readIedCommunications(sourceQuery, {
-		ieds: ieds.map(({ iedRef, sourceName }) => ({ iedRef, iedName: sourceName })),
-	})
+	// each IED is poured on its own, against what the earlier ones wrote
 	for (const [
 		at,
 		{ iedRef: ied, sourceName, name, leaveOut, connectionLandings, leftOut },
@@ -67,7 +63,8 @@ export async function cloneCarriedIedPlacement(
 			matchKey: policy.matchKey,
 			placeholderLineages: params.placeholderLineages,
 			iedName: name,
-			description: descriptions[at],
+			description: params.descriptions[at],
+			sourceSubNetworks: params.sourceSubNetworks,
 			connectionLandings,
 			leftOut,
 		})

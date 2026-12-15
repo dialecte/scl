@@ -23,6 +23,8 @@ import { markOtherIedBindings } from '@/v2019C1/extensions/lifecycle/layers/ied/
 import {
 	assertConnectionLandings,
 	describeConnectionLandingWarnings,
+	readCommunicationOf,
+	readSourceSubNetworks,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
 import { planPlacementReferences } from '@/v2019C1/extensions/lifecycle/layers/ied/placement-references'
 import { readProcessSectionWarning } from '@/v2019C1/extensions/lifecycle/layers/ied/process-section-warning'
@@ -108,11 +110,18 @@ async function reportIedPlacement(
 ): Promise<DiffReport> {
 	const { sourceQuery, iedRef, scenario, fileType } = params
 	const matchKey = scenarioPolicy({ scenario }).matchKey
+	// the source Communication, read once for the landings' check, their warnings and the placement's report
+	const description = await readCommunicationOf(sourceQuery, { iedRef })
+	const sourceSubNetworks = await readSourceSubNetworks(sourceQuery, {
+		descriptions: [description],
+	})
 	// a landing the apply would refuse is refused here, before anything is listed
 	await assertConnectionLandings(query, {
 		sourceQuery,
 		iedRef,
 		anchor: params.anchor,
+		description,
+		sourceSubNetworks,
 		matchKey,
 		connectionLandings: params.connectionLandings,
 		leftOut: params.leftOut,
@@ -122,6 +131,8 @@ async function reportIedPlacement(
 		sourceQuery,
 		iedRef,
 		anchor: params.anchor,
+		description,
+		sourceSubNetworks,
 		matchKey,
 		connectionLandings: params.connectionLandings,
 		leftOut: params.leftOut,
@@ -133,6 +144,8 @@ async function reportIedPlacement(
 	const placement = await describeCarriedIedPlacement(query, {
 		sourceQuery,
 		iedRef,
+		description,
+		sourceSubNetworks,
 		anchor: params.anchor,
 		matchKey: scenarioPolicy({ scenario }).matchKey,
 		diffPolicy: params.diffPolicy,
@@ -222,11 +235,18 @@ async function reportIedUpdate(
 	params: ReportIedUpdateParams,
 ): Promise<DiffReport> {
 	const { sourceQuery, instance, policy } = params
+	// the source Communication, read once for the landings' check and the connections' report
+	const description = await readCommunicationOf(sourceQuery, { iedRef: params.iedRef })
+	const sourceSubNetworks = await readSourceSubNetworks(sourceQuery, {
+		descriptions: [description],
+	})
 	// a landing the update refuses is refused here as well, with the same reason
 	await assertConnectionLandings(query, {
 		sourceQuery,
 		iedRef: params.iedRef,
 		anchor: params.anchor,
+		description,
+		sourceSubNetworks,
 		matchKey: policy.matchKey,
 		connectionLandings: params.connectionLandings,
 		leftOut: params.leftOut,
@@ -263,6 +283,8 @@ async function reportIedUpdate(
 	})
 	const { reportInstance, keyPairings, warnings } = await reportIedInstance(query, {
 		...params,
+		description,
+		sourceSubNetworks,
 		removalBase,
 		fileCommunications,
 	})

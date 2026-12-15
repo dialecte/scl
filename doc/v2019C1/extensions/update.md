@@ -67,7 +67,9 @@ with what it is asked for and, whatever the track and before anything is written
 
 A report applied a second time stays safe: a first placement finds its instance and writes nothing more (an ICD's new
 IED reported with no scenario is refused `REPORT_STALE`), an update finds nothing left to change. A report made with
-`scenario: 'instantiate'` given is the exception: it places a new IED each time it is applied.
+`scenario: 'instantiate'` given is the exception: it places a new IED each time it is applied. Applied again, it
+places the IED under the source name numbered (`TEMPLATE_1` for `TEMPLATE`) with the default `collisions`, and is
+refused with `IED_NAME_TAKEN` under `collisions: 'refuse'`.
 
 **An FSD whose function is a `FunctionTemplate`.** A function template has no parent level: it is placed where the consumer starts from, whichever level that is, as a `Function` — a `SubFunction` under a function or a subfunction — and each `SubFunctionTemplate` it holds as a `SubFunction`. Every element inside it takes the namespace the schema declares for it where it now sits. The instance carries the template's lineage, and an update finds it and reconciles it like any function.
 
@@ -154,6 +156,11 @@ report is the update of one IED of the project: one instance rooted at it, its t
     nowhere, or elsewhere) is a group of its own, suggested accept, written only when accepted and not in `leftOut`;
   - a connection of an access point the update adds rides the group that adds the access point: it is written when
     that group is, and never when the access point is skipped.
+  - what the new version adds inside a connection the project holds (a `GSE`, an `SMV`, a `P`, an address) is a change of
+    its own, in a group of its own, suggested accept, skippable by its decision, whether or not the IED itself changed;
+    a skipped addition is not written, the held connection having one writer. A `GSE` or an `SMV` depends on the group
+    adding its control block: accepting it with that group skipped is refused with `DECISION_DEPENDENCY_SKIPPED`. The
+    reverse is valid: the control block alone is written.
 
   A subnetwork's own settings (its bit rate, text, private data) are the project's, never taken over, and the project's
   addresses are kept.
@@ -1552,7 +1559,16 @@ left out is refused (`DECISION_REQUIRED`) before anything is written. Without th
 another IED with its cleanup included: run `report` first to see and decide what would. A report given runs this update
 only if made for it: an ICD reported with no scenario and no `targetInstance` places a new IED (`instantiate`), and is
 refused with `REPORT_TARGET_MISMATCH` (`meta: { field: 'scenario' }`) before anything is written; report with
-`scenario: 'template'` (or the `targetInstance` to update) instead. Returns the IED, `placed` or `reconciled`.
+`scenario: 'template'` (or the `targetInstance` to update) instead.
+
+A report given is compared whole, once, before anything is written, as `apply` compares it: `base`, `scenario`,
+`targetInstance`, `collisions`, `connectionLandings`, `leftOut` and every other field of its target
+(`REPORT_TARGET_MISMATCH`, `meta.field`), for an update of an IED the project holds as for a placement. Two behaviours a
+caller may see: `collisions` is compared on an update too, and a report carrying no target is refused with
+`field: 'report'`. A source with an extension no IED is placed from is refused with `OPTION_NOT_AVAILABLE`, as `apply`
+does.
+
+Returns the IED, `placed` or `reconciled`.
 
 ## Satellites
 

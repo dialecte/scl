@@ -1,25 +1,40 @@
+import {
+	ADDRESS_ANCESTOR_TAGS,
+	CONNECTION_CONTROL_BLOCK_TAGS,
+	CONTROL_BLOCK_REFERRER_TAGS,
+} from './report-update-connections.constants'
+
 import { toRef } from '@dialecte/core/helpers'
 
+import { TUPLE_REFERENCE_PAIRS } from '@/v2019C1/constants/reference-pairs'
 import { describeContribution } from '@/v2019C1/extensions/lifecycle/engine/contribute'
 import { groupChanges } from '@/v2019C1/extensions/lifecycle/engine/group'
-import { indexRedirectedSourceUuids } from '@/v2019C1/extensions/lifecycle/engine/reference-match'
 import {
-	describeIedCommunication,
-	readCommunicationOf,
-	readSourceSubNetworks,
-} from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
+	addDependency,
+	addedNodes,
+} from '@/v2019C1/extensions/lifecycle/engine/link-placement-dependencies'
+import { indexRedirectedSourceUuids } from '@/v2019C1/extensions/lifecycle/engine/reference-match'
+import { describeIedCommunication } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
 import { CONTRIBUTED_CHILDREN } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication.constants'
 import { readUpdateConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/read-update-connections'
+import { namedTargetsOf } from '@/v2019C1/extensions/reference/query/find/named-targets'
+import { referrerTupleAddress } from '@/v2019C1/extensions/reference/query/ied-tuple/referrer-tuple-address'
+import { targetTupleAddress } from '@/v2019C1/extensions/reference/query/ied-tuple/target-tuple-address'
+import { tuplePairTargeting } from '@/v2019C1/extensions/reference/query/ied-tuple/tuple-pair-targeting'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type {
+	LinkConnectionDependenciesParams,
 	ReportedAddedConnection,
 	ReportedUpdateConnections,
 	ReportUpdateConnectionsParams,
 	SharedReads,
+	SourcedDiffNode,
 } from './report-ied.types'
 import type { Config, Scl } from '@/v2019C1/config'
+import type { TupleReferencePair } from '@/v2019C1/constants/reference-pairs.types'
 import type {
+	DecisionGroup,
 	DiffNode,
 	InstanceDiff,
 	ReportWarning,
@@ -27,6 +42,7 @@ import type {
 import type { RedirectedSourceUuids } from '@/v2019C1/extensions/lifecycle/engine/reference-match.types'
 import type { IedCommunicationDescription } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-communication.types'
 import type * as Core from '@dialecte/core'
+import type { AnyTrackedRecord } from '@dialecte/core'
 
 /**
  * What the update of an IED reports of its connections in the new version of its file (see `classifyUpdateConnections`):
@@ -39,12 +55,15 @@ export async function reportUpdateConnections(
 	query: Core.Query<Config>,
 	params: ReportUpdateConnectionsParams,
 ): Promise<ReportedUpdateConnections> {
-	const { sourceQuery, iedRef, instance, connectionLandings, leftOut = new Set<string>() } = params
-	const description = await readCommunicationOf(sourceQuery, { iedRef })
-	const [communication] = description.satelliteRefs
-	const sourceSubNetworks = communication
-		? await readSourceSubNetworks(sourceQuery, { communication })
-		: new Map()
+	const {
+		sourceQuery,
+		iedRef,
+		instance,
+		connectionLandings,
+		description,
+		sourceSubNetworks,
+		leftOut = new Set<string>(),
+	} = params
 	const kinds = await readUpdateConnections(query, {
 		sourceQuery,
 		sourceIedRef: iedRef,
@@ -212,4 +231,139 @@ async function describeConnectedContribution(
 		instanceRef: network.parent,
 		children: [subNetwork],
 	}
+}
+
+/**
+ * A `GSE` or an `SMV` the new version adds in a connection the project holds depends on the group adding the control
+ * block it names: by its `cbUuid`, else by its `ldInst` and `cbName` within the IED (the registry's tuple pair). The
+ * control block is an added one of any group of the instance. Reads the source only when such a referrer and such a
+ * control block are both added.
+ */
+export async function linkConnectionDependencies(
+	params: LinkConnectionDependenciesParams,
+): Promise<void> {
+	const { sourceQuery, iedRef, groups, contributions } = params
+	const contributed = new Set(contributions.flatMap(addedSourceIds))
+	const referrers = addedOfGroups({
+		groups: groups.filter(({ primary }) => contributed.has(primary.sourceRef?.id ?? '')),
+		tagNames: CONTROL_BLOCK_REFERRER_TAGS,
+	})
+	if (referrers.length === 0) return
+	const candidates = addedOfGroups({ groups, tagNames: CONNECTION_CONTROL_BLOCK_TAGS })
+	if (candidates.length === 0) return
+	const nodeRefs = [...referrers, ...candidates].map(
+		({ node }) => toRef(node.sourceRef) as Scl.Ref<Scl.ElementsOf>,
+	)
+	const records = await readWithAncestors(sourceQuery, { refs: [iedRef, ...nodeRefs] })
+	const ied = records.get(iedRef.id)
+	const candidateRecords = candidates.flatMap(function recordOf(candidate) {
+		const record = records.get(candidate.node.sourceRef.id)
+		return record ? [{ ...candidate, record }] : []
+	})
+	for (const referrer of referrers) {
+		const record = records.get(referrer.node.sourceRef.id)
+		if (!record) continue
+		const named = new Set(
+			namedTargetsOf(record)
+				.filter(({ target }) => target.some((tag) => CONNECTION_CONTROL_BLOCK_TAGS.has(tag)))
+				.map(({ uuid }) => uuid),
+		)
+		const addresses = new Set(
+			named.size > 0
+				? []
+				: controlBlockPairOf(record.tagName).flatMap(function addressOf(pair) {
+						const address = referrerTupleAddress({
+							pair,
+							record,
+							ancestry: ancestryOf({ record, records }),
+						})
+						return address ? [address] : []
+					}),
+		)
+		for (const candidate of candidateRecords) {
+			if (candidate.group === referrer.group) continue
+			const uuid = readAttribute({ record: candidate.record, name: 'uuid', defaults: 'none' })
+			const address = targetTupleAddress({
+				record: candidate.record,
+				ancestry: [...(ied ? [ied] : []), ...ancestryOf({ record: candidate.record, records })],
+			})
+			if ((uuid && named.has(uuid)) || (address && addresses.has(address))) {
+				addDependency({ group: referrer.group, dependency: candidate.group })
+			}
+		}
+	}
+}
+
+/** The added nodes of the given tags in the groups, each with its group. */
+function addedOfGroups(params: {
+	groups: readonly DecisionGroup[]
+	tagNames: ReadonlySet<string>
+}): { node: SourcedDiffNode; group: DecisionGroup }[] {
+	return params.groups.flatMap((group) =>
+		[...addedNodes(group)]
+			.filter(hasSourceRef)
+			.filter((node) => params.tagNames.has(node.tagName))
+			.map((node) => ({ node, group })),
+	)
+}
+
+function hasSourceRef(node: DiffNode): node is SourcedDiffNode {
+	return node.sourceRef?.id !== undefined
+}
+
+/** The tuple pair of a referrer tag that names a control block, as a list (none for a tag with no such pair). */
+function controlBlockPairOf(tagName: string): TupleReferencePair[] {
+	const pairs = (TUPLE_REFERENCE_PAIRS[tagName as keyof typeof TUPLE_REFERENCE_PAIRS] ??
+		[]) as readonly TupleReferencePair[]
+	const pair = tuplePairTargeting({ pairs, kind: 'cb' })
+	return pair ? [pair] : []
+}
+
+/** The record's ancestors read, outermost first. */
+function ancestryOf(params: {
+	record: AnyTrackedRecord
+	records: ReadonlyMap<string, AnyTrackedRecord>
+}): AnyTrackedRecord[] {
+	const ancestry: AnyTrackedRecord[] = []
+	let parent = params.record.parent ? params.records.get(params.record.parent.id) : undefined
+	while (parent) {
+		ancestry.unshift(parent)
+		parent = parent.parent ? params.records.get(parent.parent.id) : undefined
+	}
+	return ancestry
+}
+
+/**
+ * The records of `refs`, with their ancestors up to the connection or the logical device: one batched read of the
+ * refs, then one for each level of parents.
+ */
+async function readWithAncestors(
+	sourceQuery: Core.Query<Config>,
+	params: { refs: readonly Scl.Ref<Scl.ElementsOf>[] },
+): Promise<Map<string, AnyTrackedRecord>> {
+	const records = new Map<string, AnyTrackedRecord>()
+	let pending: readonly Scl.Ref<Scl.ElementsOf>[] = params.refs
+	while (pending.length > 0) {
+		// dialecte-allow query-in-loop: one batched read for each level of parents (a connection, a logical device: three at most)
+		const read = await sourceQuery.any.getRecords([
+			...new Map(pending.map((ref) => [ref.id, ref])).values(),
+		])
+		const found = read.filter((record): record is AnyTrackedRecord => Boolean(record))
+		for (const record of found) records.set(record.id, record)
+		pending = found.flatMap((record) =>
+			record.parent &&
+			!ADDRESS_ANCESTOR_TAGS.has(record.tagName) &&
+			record.tagName !== 'IED' &&
+			!records.has(record.parent.id)
+				? [toRef(record.parent) as Scl.Ref<Scl.ElementsOf>]
+				: [],
+		)
+	}
+	return records
+}
+
+/** The source record ids of the added nodes of a tree. */
+function addedSourceIds(node: DiffNode): string[] {
+	const own = node.change === 'added' && node.sourceRef?.id ? [node.sourceRef.id] : []
+	return [...own, ...node.children.flatMap(addedSourceIds)]
 }

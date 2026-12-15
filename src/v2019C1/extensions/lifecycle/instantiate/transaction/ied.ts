@@ -13,8 +13,12 @@ import {
 	takeIedOwnership,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership'
 import { cloneCarriedIedPlacement } from '@/v2019C1/extensions/lifecycle/layers/ied/place-carried-ieds'
-import { assertConnectionLandings } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
+import {
+	assertConnectionLandings,
+	readSourceSubNetworks,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
 import { planPlacementReferences } from '@/v2019C1/extensions/lifecycle/layers/ied/placement-references'
+import { readIedCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-communication'
 import { settlePlacedIed } from '@/v2019C1/extensions/lifecycle/layers/ied/settle-placed-ied'
 import { resolveSsdScope } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
@@ -98,11 +102,19 @@ export async function placeIed(
 	const policy = scenarioPolicy({ scenario })
 	// the name it is written under, claimed before anything is written: refused when the placement asks
 	const claim = await claimPlacedName(tx, { ...params, policy })
+	// the source Communication, read once for the landings' check and the placement
+	const descriptions = await readIedCommunications(params.sourceQuery, {
+		ieds: [{ iedRef, iedName: claim.sourceName }],
+	})
+	const [description] = descriptions
+	const sourceSubNetworks = await readSourceSubNetworks(params.sourceQuery, { descriptions })
 	// a landing the placement cannot apply is refused before anything is written
 	await assertConnectionLandings(tx, {
 		sourceQuery: params.sourceQuery,
 		iedRef,
 		anchor,
+		description,
+		sourceSubNetworks,
 		matchKey: policy.matchKey,
 		connectionLandings: params.connectionLandings,
 		leftOut: params.leftOut,
@@ -126,6 +138,8 @@ export async function placeIed(
 				leftOut: params.leftOut,
 			},
 		],
+		descriptions,
+		sourceSubNetworks,
 		policy,
 	})
 	await applyRecordEdits(tx, { edits: cut?.edits ?? [], cloneMappings: cloned.cloneMappings })
