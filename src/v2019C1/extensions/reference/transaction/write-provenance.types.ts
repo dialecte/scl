@@ -54,3 +54,9 @@ export type WriteProvenanceParams = {
 	/** Where + how to anchor the link. */
 	target: ProvenanceTarget
 }
+
+export type ReadSourceFileReferenceParams = {
+	/** Query over the source document the reference is read from. */
+	sourceQuery: Core.Query<Config>
+	fileType: SclFileType
+}

@@ -59,7 +59,12 @@ export const SCL_ERRORS = defineErrors({
 	 * The previous revision given to a fork is another file: its Header names another file than the newer
 	 * revision's. `meta: { reason: 'revision', fileUuid, baseFileUuid }`. The base given to an IED template update describes another device
 	 * than the newer version: `meta: { reason: 'template-base', fileUuid?, baseFileUuid?, manufacturer?, type?,
-	 * baseManufacturer?, baseType? }`
+	 * baseManufacturer?, baseType? }`. The base given to an IED update is not the version of its device file the IED last
+	 * records: `meta: { reason, recorded, base }` (each `{ fileType, version, revision, fileName, fileUuid }`), the reason
+	 * `template-base-file` (both name a file uuid and they differ: update without the previous version),
+	 * `template-base-recorded-version-missing` (the IED's reference states no version) or `template-base-version-missing`
+	 * (the base's Header states none), both with `missing: ['version']`, or `template-base-version` (another file type,
+	 * version or revision): check the version and update manually, or pick the file the IED names.
 	 */
 	REVISION_BASE_OTHER_FILE: {
 		code: 'SCL1008',

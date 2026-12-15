@@ -11,6 +11,7 @@ export type {
 	TupleToResolve,
 } from './query'
 export type {
+	SclFileReferenceValues,
 	SetMappedDataParams,
 	SetMappedDataResult,
 	WriteProvenanceParams,

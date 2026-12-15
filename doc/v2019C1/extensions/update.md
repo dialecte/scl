@@ -33,7 +33,7 @@ The parameter types are exported as `LifecycleReportParams` (`LifecycleTarget & 
 - `scenario`: `'instantiate'` | `'copy'` | `'template'` | `'fork'` — the **operation** (see below; defaults to `'template'`). `'template'` and `'fork'` are the two **Update** modes (`UpdateMode`); `'copy'` copies a Function, a SubFunction or an Application (see [a copy](#a-copy-inside-one-document-—-scenario-copy));
 - `anchor`: the target parent the instance lives under / is placed into.
 - `baseQuery`: for a `fork` only, the **previous revision** of the file — the one the project was forked from. An element the project holds that the newer revision lacks is removed when the previous revision held it, and is the project's own otherwise (see [the fork](#scenario-—-instantiate-vs-template-vs-fork)). `report` and `apply` each read it once. Refused with `REVISION_BASE_OTHER_FILE` when its `Header` names another file than the newer revision's (both carry a `uuid`, and they differ); another scenario given one is refused with `REVISION_BASE_WITHOUT_FORK`.
-- `baseQuery` on an IED update (`verb: 'ied'`, `scenario: 'template'`): the **previous version of the ICD** the IED of the project was placed from, which makes the update three-way. The base must be the same device as the source (its IED's `Header` file, else its device identity, matches the source's), else the update is refused with `REVISION_BASE_OTHER_FILE` (`reason: 'template-base'`). The project's elements pair with the base by lineage (`templateUuid`), else by key; the base's pair with the source's by `uuid`, else by key. What the project left as the base has it follows the source; what the source drops while the project changed inside is listed `removed-but-changed`; what the project deleted while the source changed inside is listed `deleted-but-changed`. Both wait for a decision (suggested action `skip`): `apply` refuses decisions that leave one out (`DECISION_REQUIRED`), and `tx.lifecycle.update.ied` given no report and no decisions refuses an undecided one too. What the project deleted and the source left unchanged stays deleted and is not listed. These element rules also reach elements the device owns until the ownership classifier lands. `report.revisionBase` stays undefined for it.
+- `baseQuery` on an IED update (`verb: 'ied'`, `scenario: 'template'`): the **previous version of the ICD** the IED of the project was placed from, which makes the update three-way. The base must be the same device as the source (its IED's `Header` file, else its device identity, matches the source's), else the update is refused with `REVISION_BASE_OTHER_FILE` (`reason: 'template-base'`). The project's elements pair with the base by lineage (`templateUuid`), else by key; the base's pair with the source's by `uuid`, else by key. What the project left as the base has it follows the source; what the source drops while the project changed inside is listed `removed-but-changed`; what the project deleted while the source changed inside is listed `deleted-but-changed`. Both wait for a decision (suggested action `skip`): `apply` refuses decisions that leave one out (`DECISION_REQUIRED`), and `tx.lifecycle.update.ied` given no report and no decisions refuses an undecided one too. What the project deleted and the source left unchanged stays deleted and is not listed. These element rules also reach elements the device owns until the ownership classifier lands. The base is also checked against what the IED records (see [The base of an IED update](#the-base-of-an-ied-update)); `report.revisionBase` stays undefined for it, the instance's `templateBase` says what it was compared with. The consumer loads the whole previous file and keeps that document from `report` to `apply`: `apply` and `update.ied` given a report refuse another base document than the report was made with (`REPORT_TARGET_MISMATCH`, `field: 'base'`).
 - `decisionPolicy` (`report` only, type `DecisionPolicy`): how the report's changes are decided. `'default'` (when absent): each group takes its suggested action unless it waits for a decision of its own. `'every-change'`: no change takes a default, every group waits for an explicit decision (`requiresDecision: 'no-default'`, a group already waiting keeps its reason; suggested `skip`), and the report needs decisions even for a first placement. The report records the policy it ran (`report.decisionPolicy`); `apply` enforces the report's: decisions that do not name every group are refused with `DECISION_REQUIRED` (`meta: { groupIds }`), nothing written. A policy the engine does not offer (a report read back from a file) is refused with `OPTION_NOT_AVAILABLE` (`meta: { option: 'decisionPolicy', value }`).
 - `resolution`: what the consumer resolved, as one object — `{ decisions?, mappings?, keepNameTypesFrom?, boundLogicalNodeTypes?, referencesByName?, sharedFunctions?, consumerManagedTags?, afterApply? }` (type `Resolution`). `apply` reads all of it but `boundLogicalNodeTypes` and `consumerManagedTags`; `report` reads `mappings`, `boundLogicalNodeTypes`, `referencesByName`, `sharedFunctions` and `consumerManagedTags`, so the report is re-derived from the consumer's choices and shows their consequence:
   - `decisions`: accept / skip (and edited values) per decision group — see [Decision groups](#decision-groups-full-track);
@@ -269,6 +269,64 @@ IED does; skipped, the other IED stays as it is. A group depending on a skipped 
 
 `doc.query.lifecycle.sourceRoot.ied()` reads the IED a source file holds (see [the root of a template
 file](./instantiate#the-root-of-a-template-file)).
+
+#### The base of an IED update
+
+Given a `baseQuery`, `report`, `apply` and `update.ied` first check, once per IED and before anything is written, that
+the base is the version of the device file the IED last records. The check compares the base's `Header` (file uuid,
+`version`, `revision`) with the IED's last `SclFileReference` of the update's file type (`IEDSourceFiles`, the last one
+listed being the file the IED holds); the file name never decides, the base is the file picked now under any name. In
+this order:
+
+1. both name a file uuid and they differ: `template-base-file`;
+2. the IED's reference states no version: `template-base-recorded-version-missing`;
+3. the base's `Header` states no version: `template-base-version-missing`;
+4. the file type, `version` or `revision` differ: `template-base-version`. An absent or empty `revision` is the original
+   one and is compared like any value, never refused as missing.
+
+The update is refused with `REVISION_BASE_OTHER_FILE` and nothing is written. `meta` carries `reason`, `recorded` (the
+values read from the IED's reference) and `base` (the base's own), each `{ fileType, version, revision, fileName,
+fileUuid }`, and `missing: ['version']` for the two missing reasons only. The user action of each reason:
+
+| `meta.reason`                            | What it says                                                  | What to do                                                                                                                                                                |
+| ---------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `template-base-version`                  | the base is another version than the one the IED last records | pick the file the IED names (`meta.recorded`), or check the version and update manually                                                                                   |
+| `template-base-file`                     | the base and the IED's record name different file uuids       | pick the file the IED was placed from, or update without the previous version (the two-way path), and add the Header uuid in the device tool so later updates can compare |
+| `template-base-version-missing`          | the base's `Header` states no version                         | check the version and update manually (without the base, or with a file stating its version)                                                                              |
+| `template-base-recorded-version-missing` | the IED's reference states no version                         | check the version and update manually (without the base)                                                                                                                  |
+
+Adding the uuid in the device tool does not unblock the update at hand: the IED keeps the uuid it recorded until an
+update records the new file, so the two-way update is the way through.
+
+**Set aside.** An IED that records no device file of the update's type has nothing to compare the base with: the base
+is set aside and the update runs without it (two-way, as with no `baseQuery`). Only the report says so: run `report`
+first, since `update.ied` given a base the IED records no device file for sets it aside without telling.
+
+**`ReportInstance.templateBase`** (on the IED's instance; absent without a base, and on a placement or any other
+instance) says what the update compared with:
+
+```ts
+type TemplateBaseComparison =
+	| { status: 'compared'; base: SclFileReferenceValues; recorded: SclFileReferenceValues }
+	| { status: 'set-aside'; reason: 'no-device-file-reference'; base: SclFileReferenceValues }
+```
+
+`base` and `recorded` are `{ fileType, version, revision, fileName, fileUuid }`; the names are reported, never decisive.
+
+The same rule is exported to ask it ahead of a report: `baseVersionVerdict({ recorded, base })` answers
+`{ verdict: 'same' }` or `{ verdict: 'refused', reason, missing? }` (`BaseVersionVerdict`, the reasons above), and
+`namesBaseVersion({ recorded, base })` whether it is the same.
+
+The check is a guard against a wrong pick, not a proof. Known limits:
+
+- Two files of one device with the same `version` and `revision` and no file uuid of their own (an edition before
+  2007 C 5, the B 4 files of a device tool that does not raise the version on an export) cannot be told apart: the
+  check lets the second through.
+- A file of 2007 C 5 without its own `Header` uuid gets one at import, derived from its bytes. The IED records it as
+  the file's own, so another export of that file reads as another file (`template-base-file`): update without the
+  previous version, and add the Header uuid in the device tool so later updates can compare. Updating such a file from
+  v1 to v2 given v1 as the previous version is refused by the device check (`reason: 'template-base'`): update without
+  the previous version.
 
 ### Apply result
 

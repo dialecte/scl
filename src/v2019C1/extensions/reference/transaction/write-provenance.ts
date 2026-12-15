@@ -10,6 +10,7 @@ import { readAttribute } from '@/v2019C1/helpers'
 
 import type {
 	ProvenanceTarget,
+	ReadSourceFileReferenceParams,
 	SclFileReferenceSource,
 	SclFileType,
 	WriteProvenanceParams,
@@ -124,10 +125,9 @@ export async function writeProvenance(
  * Source the shared `SclFileReference` payload from the source document (single source of truth). The file name
  * carries the document's extension; a document with no name gives no file name.
  */
-async function readSourceFileReference(params: {
-	sourceQuery: Core.Query<Config>
-	fileType: SclFileType
-}): Promise<SclFileReferenceSource> {
+export async function readSourceFileReference(
+	params: ReadSourceFileReferenceParams,
+): Promise<SclFileReferenceSource> {
 	const { sourceQuery, fileType } = params
 	const [header] = await sourceQuery.getRecordsByTagName('Header')
 	const headerAttributes = header ? await sourceQuery.getAttributes(header) : undefined

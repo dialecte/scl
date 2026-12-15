@@ -6,6 +6,8 @@
 
 export type {
 	AttributeChange,
+	BaseVersionRefusal,
+	BaseVersionVerdict,
 	DecisionGroup,
 	DecisionMap,
 	DiffChange,
@@ -19,7 +21,10 @@ export type {
 	RemovalSideEffect,
 	RevisionNotRaised,
 	ConfRevNotRaised,
+	TemplateBaseComparison,
+	TemplateBaseSetAsideReason,
 	TextChange,
+	VersionPart,
 	ReportedElement,
 	ReportTarget,
 	ReportTargetField,
@@ -32,6 +37,7 @@ export type {
 	SupervisionEnd,
 	SupervisionRefusal,
 } from './engine/public'
+export { baseVersionVerdict, namesBaseVersion } from './engine/public'
 export type { InputProposal } from './engine/diff.types'
 
 export type {
