@@ -5,14 +5,16 @@
 ::: code-group
 
 ```sh [npm]
-$ npm i @dialecte/scl
+$ npm i @dialecte/scl @dialecte/core
 ```
 
 ```sh [pnpm]
-$ pnpm add @dialecte/scl
+$ pnpm add @dialecte/scl @dialecte/core
 ```
 
 :::
+
+`@dialecte/core` is a peer dependency: your app installs it once, at the range scl declares, so scl, any other dialecte and your app share one copy.
 
 Working with a coding agent? The package ships the `dialecte-scl` skill (SCL verbs, what the hooks
 keep coherent); `npx @dialecte/cli skills sync` installs it with core's skills for your agent. See
@@ -137,7 +139,7 @@ await project.export({ documentId, download: true })
 
 ## Next Steps
 
-- [Custom extensions](/v2019C1/#adding-custom-extensions) - add your own query/transaction methods on top of the SCL built-ins
+- [Custom extensions](/v2019C1/#adding-custom-extensions) - add your own query/transaction methods beside the SCL built-ins
 - [Writing Extensions](https://dialecte.github.io/core/guide/extensions/) - how to write extension functions and modules (core docs)
 - [Document API](https://dialecte.github.io/core/api/document) - lifecycle, transactions, undo/redo
 - [Query API](https://dialecte.github.io/core/api/query) - full reference for all read methods

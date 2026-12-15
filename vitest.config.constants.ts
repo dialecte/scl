@@ -26,6 +26,10 @@ export const NODE_ONLY_TEST_FILES: readonly DeclaredTestFile[] = [
 		why: 'bundles the package with vite in node',
 	},
 	{
+		path: 'src/v2019C1/config/hydrated.types.test.ts',
+		why: 'compiles the type-test fixtures with the TypeScript API and reads them from disk',
+	},
+	{
 		path: 'src/v2019C1/extensions/info/query/of-each.copies.test.ts',
 		why: 'evaluates scl and core a second time (resetModules and a dynamic import), which only the node tier does',
 	},
