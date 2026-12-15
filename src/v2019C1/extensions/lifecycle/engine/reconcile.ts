@@ -139,6 +139,11 @@ export async function reconcile(
 		 */
 		contributedChildren?: ReadonlyMap<string, ReadonlySet<string>>
 		/**
+		 * On a contribution: below an element of these tags the project holds, the children of the tags listed take the
+		 * source's text when it differs (an address value of a held connection the consumer did not leave out).
+		 */
+		rewrittenTexts?: ReadonlyMap<string, ReadonlySet<string>>
+		/**
 		 * Child tags to treat as BOUNDARIES: their subtrees are left untouched (not reconciled,
 		 * added, or deleted) because another pass owns them (e.g. the topology frame reconcile
 		 * delegates Application/Function to the fn/app cascade).
@@ -401,6 +406,7 @@ export async function reconcile(
 		placeholderLineages: params.placeholderLineages ?? new Set(),
 		contributeOnly,
 		contributedChildren: params.contributedChildren,
+		rewrittenTexts: params.rewrittenTexts,
 		writtenAttributes: params.writtenAttributes,
 		landedOn,
 		sourceIsProject: params.sourceIsProject ?? false,
@@ -511,6 +517,8 @@ async function reconcileChildren(
 		contributeOnly: boolean
 		/** On a contribution, the children of a held container it brings: see `reconcile`. */
 		contributedChildren: ReadonlyMap<string, ReadonlySet<string>> | undefined
+		/** On a contribution, the children of a held element whose text is written: see `reconcile`. */
+		rewrittenTexts: ReadonlyMap<string, ReadonlySet<string>> | undefined
 		/** The attributes an added element is written with: see `reconcile`. */
 		writtenAttributes?: WrittenAttributes
 		/** Accumulates, on a contribution, where its identified source elements landed. */
@@ -599,6 +607,13 @@ async function reconcileChildren(
 			}
 			if (params.contributeOnly)
 				await recordLanding(tx, { sourceQuery, sourceChild, match, landedOn: params.landedOn })
+			// a value of the project the newer version gives otherwise takes its text, the consumer not having left it out
+			if (
+				params.contributeOnly &&
+				params.rewrittenTexts?.get(sourceNode.tagName)?.has(sourceChild.tagName) &&
+				sourceChild.value !== matched.value
+			)
+				await tx.any.update(matched, { value: sourceChild.value })
 			// a container found by its name is the project's own: its attributes are not written; on a first placement
 			// nothing the project holds is rewritten
 			const isProjectContainer =
@@ -668,6 +683,7 @@ async function reconcileChildren(
 				placeholderLineages: params.placeholderLineages,
 				contributeOnly: params.contributeOnly,
 				contributedChildren: params.contributedChildren,
+				rewrittenTexts: params.rewrittenTexts,
 				writtenAttributes: params.writtenAttributes,
 				landedOn: params.landedOn,
 				sourceIsProject: params.sourceIsProject,

@@ -15,7 +15,10 @@ import {
 } from '@/v2019C1/extensions/lifecycle/engine/link-placement-dependencies'
 import { indexRedirectedSourceUuids } from '@/v2019C1/extensions/lifecycle/engine/reference-match'
 import { describeIedCommunication } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
-import { CONTRIBUTED_CHILDREN } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication.constants'
+import {
+	CONNECTION_VALUE_TAGS,
+	CONTRIBUTED_CHILDREN,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication.constants'
 import { readUpdateConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/read-update-connections'
 import { namedTargetsOf } from '@/v2019C1/extensions/reference/query/find/named-targets'
 import { referrerTupleAddress } from '@/v2019C1/extensions/reference/query/ied-tuple/referrer-tuple-address'
@@ -40,6 +43,7 @@ import type {
 	ReportWarning,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { RedirectedSourceUuids } from '@/v2019C1/extensions/lifecycle/engine/reference-match.types'
+import type { UpdateConnectionKind } from '@/v2019C1/extensions/lifecycle/layers/ied/connection-landings.types'
 import type { IedCommunicationDescription } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-communication.types'
 import type * as Core from '@dialecte/core'
 import type { AnyTrackedRecord } from '@dialecte/core'
@@ -49,7 +53,9 @@ import type { AnyTrackedRecord } from '@dialecte/core'
  * those of an access point the IED gains ride the IED's group (`companion`); those of an access point it holds that no
  * connection of its own matches are each a group of their own, accepted by default, unless the consumer left them out;
  * a connection the project already holds takes what the new version adds in it, and a landing or a left-out naming it
- * is told ignored.
+ * is told ignored. On the update of an IED from its own file (`placementIdentity: 'keep'`), an address value of a held
+ * connection the file gives otherwise is a change of its own, and a held connection the file puts on another subnetwork
+ * is told kept (`connection-subnetwork-kept`), nothing of it listed.
  */
 export async function reportUpdateConnections(
 	query: Core.Query<Config>,
@@ -112,17 +118,21 @@ export async function reportUpdateConnections(
 		const accessPoint = accessPoints.get(id)
 		if (alone && alone.summary.added > 0 && accessPoint) added.push({ accessPoint, diff: alone })
 	}
+	// the IED's own file: its address values are compared, and the project's subnetwork of a moved connection stays
+	const ownFile = params.policy.placementIdentity === 'keep'
 	const contributions: DiffNode[] = []
 	for (const [id, kind] of kinds) {
-		if (kind.kind !== 'connected') continue
+		if (kind.kind !== 'connected' || (ownFile && kind.moved)) continue
 		const node = await describeConnectedContribution(query, {
 			params: shared,
 			description,
 			source: { tagName: 'ConnectedAP', id },
 			target: { tagName: 'ConnectedAP', id: kind.project },
+			rewrittenTexts: ownFile ? CONNECTION_VALUE_TAGS : undefined,
 		})
 		if (node) contributions.push(node)
 	}
+	const kept = ownFile ? [...kinds].flatMap(subNetworkKeptOf) : []
 	const warnings = [...kinds].flatMap(function ignoredOf([id, kind]): ReportWarning[] {
 		if (kind.kind !== 'connected') return []
 		const options: Array<'landing' | 'left-out'> = [
@@ -139,7 +149,21 @@ export async function reportUpdateConnections(
 			}
 		})
 	})
-	return { companion, ownGroups, added, contributions, warnings }
+	return { companion, ownGroups, added, contributions, warnings: [...warnings, ...kept] }
+}
+
+/** A held connection the new version moves to another subnetwork, told kept where the project has it. */
+function subNetworkKeptOf([id, kind]: readonly [string, UpdateConnectionKind]): ReportWarning[] {
+	if (kind.kind !== 'connected' || !kind.moved) return []
+	return [
+		{
+			code: 'connection-subnetwork-kept',
+			connection: { tagName: 'ConnectedAP', id: kind.project },
+			subNetwork: kind.subNetwork,
+			source: { tagName: 'ConnectedAP', id },
+			sourceSubNetwork: kind.sourceSubNetwork,
+		},
+	]
 }
 
 /** What the update's Communication adds for the IED, `hidden` connections (source record ids) not listed. */
@@ -190,7 +214,8 @@ async function readAccessPointsOfConnections(
 
 /**
  * What the new version adds in a connection the project already holds, listed where it is written: the project's
- * `Communication`, its subnetwork and the connection, unchanged, with what the connection gains.
+ * `Communication`, its subnetwork and the connection, unchanged, with what the connection gains and, given
+ * `rewrittenTexts`, the values it changes.
  */
 async function describeConnectedContribution(
 	query: Core.Query<Config>,
@@ -199,6 +224,7 @@ async function describeConnectedContribution(
 		description: IedCommunicationDescription
 		source: Scl.Ref<'ConnectedAP'>
 		target: Scl.Ref<'ConnectedAP'>
+		rewrittenTexts: ReadonlyMap<string, ReadonlySet<string>> | undefined
 	},
 ): Promise<DiffNode | undefined> {
 	const { params: asked, description, source, target } = params
@@ -213,9 +239,12 @@ async function describeConnectedContribution(
 		placeholderLineages: asked.placeholderLineages,
 		redirectMappings: asked.redirectMappings,
 		redirectedSourceUuids,
+		rewrittenTexts: params.rewrittenTexts,
 		landsRoot: false,
 	})
-	if (pair.summary.added === 0) return undefined
+	// a value changed is listed only when the caller compares values (the IED's own file)
+	const changed = pair.summary.added > 0 || (params.rewrittenTexts && pair.summary.modified > 0)
+	if (!changed) return undefined
 	const connection = await query.getRecord(target)
 	const network = connection?.parent ? await query.getRecord(connection.parent) : undefined
 	if (!network?.parent) return undefined

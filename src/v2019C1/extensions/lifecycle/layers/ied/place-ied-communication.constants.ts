@@ -13,3 +13,18 @@ export const SUBNETWORK_TAG = 'SubNetwork'
 export const CONTRIBUTED_CHILDREN: ReadonlyMap<string, ReadonlySet<string>> = new Map([
 	[SUBNETWORK_TAG, CONTRIBUTED_SUBNETWORK_CHILDREN],
 ])
+
+/**
+ * The values of a connection the project holds that an IED's newer version of its own file may change, each decided on
+ * its own: below an `Address` (the connection's, a `GSE`'s, an `SMV`'s), the text of each `P`, paired by its `type`. A
+ * physical connection is not compared.
+ */
+export const CONNECTION_VALUE_TAGS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+	['Address', new Set(['P'])],
+])
+
+/** The control block an address of a connection is for, by the tag of the element holding that address. */
+export const ADDRESSED_CONTROL_BLOCK_TAGS: ReadonlyMap<string, string> = new Map([
+	['GSE', 'GSEControl'],
+	['SMV', 'SampledValueControl'],
+])

@@ -1,0 +1,3 @@
+### Added
+
+- An IED updated from its IID lists an address value the IID gives otherwise on a connection the project holds (a `P` of the connection's, a `GSE`'s or an `SMV`'s `Address`) as a group of its own, marked `DiffNode.projectValue` and suggested `skip`, written only when accepted, the project's value kept by an update given no decisions; a change of a `GSE`'s or an `SMV`'s address lists the IEDs subscribing that control block (`DecisionGroup.subscribedBy`: their inputs and registrations); a connection the IID puts on another subnetwork, the one connection each side holds, is told by the new warning `connection-subnetwork-kept`, the project's subnetwork kept and nothing of that connection written.

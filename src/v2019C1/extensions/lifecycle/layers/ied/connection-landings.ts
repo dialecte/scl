@@ -9,8 +9,10 @@ import type {
 	LandedSource,
 	PlanConnectionLandingsParams,
 	PairedSubNetworkParams,
+	ProjectConnection,
 	ProjectSubNetwork,
 	PlannedLandings,
+	SourceSubNetwork,
 } from './connection-landings.types'
 
 /**
@@ -214,10 +216,27 @@ function findAccessPointLandedTwice(
 	return undefined
 }
 
+/** A moved connection: the project's, told with its subnetwork and the name the new version gives its own (when read). */
+function movedConnection(params: {
+	held: ProjectConnection
+	source: SourceSubNetwork | undefined
+}): UpdateConnectionKind {
+	const { held, source } = params
+	if (!source) return { kind: 'connected', project: held.id }
+	return {
+		kind: 'connected',
+		project: held.id,
+		moved: true,
+		subNetwork: { tagName: 'SubNetwork', id: held.network },
+		sourceSubNetwork: source.name,
+	}
+}
+
 /**
  * What the update does with each of the IED's connections in the new version, by record id:
  *  - `connected`: the project connects its access point under the subnetwork its own pairs with (by lineage, else by
- *    name), or, the access point having one connection on each side, under any subnetwork (a moved connection); the
+ *    name), or, the access point having one connection on each side, under any subnetwork (a moved connection, `moved`,
+ *    with the project's subnetwork and the name the new version gives its own); the
  *    project's connection takes what the new version adds in it, and another connection of that access point is never
  *    merged into it;
  *  - `unconnected`: the project holds the access point, and no connection of it is that one (the access point is
@@ -245,8 +264,17 @@ export function classifyUpdateConnections(
 		const own = projectConnections.filter((connection) => connection.accessPoint === accessPoint)
 		const sameNetwork = own.find((connection) => connection.network === pairedNetwork(network))
 		const moved = own.length === 1 && sourcesByAccessPoint.get(accessPoint)?.length === 1
-		const match = sameNetwork ?? (moved ? own[0] : undefined)
-		kinds.set(id, match ? { kind: 'connected', project: match.id } : { kind: 'unconnected' })
+		if (sameNetwork) {
+			kinds.set(id, { kind: 'connected', project: sameNetwork.id })
+			continue
+		}
+		const [held] = own
+		kinds.set(
+			id,
+			moved && held
+				? movedConnection({ held, source: sourceSubNetworks.get(network) })
+				: { kind: 'unconnected' },
+		)
 	}
 	return kinds
 }

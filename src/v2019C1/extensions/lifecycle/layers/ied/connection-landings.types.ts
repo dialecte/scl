@@ -127,7 +127,18 @@ export type ReadUpdateConnectionsParams = {
 
 /** What an update does with one connection of the new version (see `classifyUpdateConnections`). */
 export type UpdateConnectionKind =
-	| { kind: 'connected'; project: string }
+	| { kind: 'connected'; project: string; moved?: undefined }
+	| {
+			/**
+			 * The access point's one connection on each side, on subnetworks that do not pair: the project's connection, on
+			 * its own subnetwork (`subNetwork`), stands for the new version's, on the one named `sourceSubNetwork` there.
+			 */
+			kind: 'connected'
+			project: string
+			moved: true
+			subNetwork: Scl.Ref<'SubNetwork'>
+			sourceSubNetwork: string
+	  }
 	| { kind: 'unconnected' }
 	| { kind: 'added' }
 

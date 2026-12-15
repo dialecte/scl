@@ -1,0 +1,76 @@
+<!-- The IID of P1 exported from North: P1 as North holds it, AP1 connected on W1 unchanged and also on W2, a subnetwork North lacks. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="C" release="5">
+	<Header id="P1-IID" fileType="IID" uuid="a6000000-0000-4000-8000-000000000001" version="1" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" desc="Bay LAN" type="8-MMS" uuid="c6000000-0000-4000-8000-000000000001">
+			<BitRate unit="b/s" multiplier="M">100</BitRate>
+			<ConnectedAP iedName="P1" apName="AP1" apUuid="d6000000-0000-4000-8000-000000000002">
+				<Address>
+					<P type="IP">10.0.0.1</P>
+					<P type="IP-SUBNET">255.255.255.0</P>
+				</Address>
+				<GSE ldInst="LD1" cbName="GCB1" cbUuid="d6000000-0000-4000-8000-000000000006">
+					<Address>
+						<P type="MAC-Address">01-0C-CD-01-00-01</P>
+						<P type="APPID">0001</P>
+						<P type="VLAN-ID">000</P>
+					</Address>
+					<MinTime unit="s" multiplier="m">4</MinTime>
+					<MaxTime unit="s" multiplier="m">1000</MaxTime>
+				</GSE>
+				<SMV ldInst="LD1" cbName="MSVCB1" cbUuid="d6000000-0000-4000-8000-000000000007">
+					<Address>
+						<P type="MAC-Address">01-0C-CD-04-00-01</P>
+						<P type="APPID">4001</P>
+					</Address>
+				</SMV>
+				<PhysConn type="Connection">
+					<P type="Port">1-A</P>
+					<P type="Plug">LC</P>
+				</PhysConn>
+			</ConnectedAP>
+			<ConnectedAP iedName="P1" apName="AP2" apUuid="d6000000-0000-4000-8000-000000000008">
+				<Address>
+					<P type="IP">10.0.0.2</P>
+				</Address>
+			</ConnectedAP>
+		</SubNetwork>
+		<SubNetwork name="W2" type="8-MMS">
+			<ConnectedAP iedName="P1" apName="AP1">
+				<Address>
+					<P type="IP">10.0.1.1</P>
+				</Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="P1" manufacturer="ACME" type="P1" configVersion="1" uuid="d6000000-0000-4000-8000-000000000001">
+		<AccessPoint name="AP1" uuid="d6000000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" uuid="d6000000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="d6000000-0000-4000-8000-000000000004">
+						<DataSet name="DS1" uuid="d6000000-0000-4000-8000-000000000005">
+							<FCDA ldInst="LD1" lnClass="LLN0" doName="Beh" daName="stVal" fc="ST"/>
+						</DataSet>
+						<GSEControl name="GCB1" datSet="DS1" appID="P1GCB1" confRev="1" uuid="d6000000-0000-4000-8000-000000000006">
+							<IEDName apRef="AP1">SUB1</IEDName>
+						</GSEControl>
+						<SampledValueControl name="MSVCB1" datSet="DS1" smvID="P1MSVCB1" smpRate="80" nofASDU="1" confRev="1" uuid="d6000000-0000-4000-8000-000000000007">
+							<SmvOpts/>
+						</SampledValueControl>
+					</LN0>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<AccessPoint name="AP2" uuid="d6000000-0000-4000-8000-000000000008">
+			<ServerAt apName="AP1"/>
+		</AccessPoint>
+		<MinRequestedSCDFiles>
+			<MinRequestedSCDFile fileType="SCD" fileName="North" fileUuid="f6000000-0000-4000-8000-000000000101" version="1" revision="B"/>
+		</MinRequestedSCDFiles>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+	</DataTypeTemplates>
+</SCL>

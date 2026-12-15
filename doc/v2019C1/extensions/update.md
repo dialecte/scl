@@ -169,7 +169,7 @@ its base was compared with: see [The base of an IED update](#the-base-of-an-ied-
     reverse is valid: the control block alone is written.
 
   A subnetwork's own settings (its bit rate, text, private data) are the project's, never taken over, and the project's
-  addresses are kept.
+  addresses are kept (an IED from its IID lists an address it gives otherwise: see below).
 
 - An object reference value the update adds, or one the consumer takes over, naming one of the IED's logical devices by
   the source's IED name (`TEMPLATE` in an ICD, `SPECIFICATION` in a template ISD) is written naming it by the IED's
@@ -312,12 +312,22 @@ IED does; skipped, the other IED stays as it is. A group depending on a skipped 
   when the IID names the project's file at another version or revision than the IED's own entry does, or not at all
   (that entry follows each configuration edit of the IED), and `process-section-not-placed` for a process part the IID
   holds. The update writes the IED and the connections it adds. What it adds inside a connection the project
-  holds is a change of its own, decided as any update's (see the connections above); the project's addresses and its
-  subnetwork's settings stay the project's. Known limits:
+  holds is a change of its own, decided as any update's (see the connections above). An address value the IID gives
+  otherwise on a connection the project holds (a `P` of the connection's `Address`, or of a `GSE`'s or an `SMV`'s,
+  paired by its `type`) is a group of its own (`modified P`, its `textChange`, `DiffNode.projectValue`): the value is
+  the system tool's, suggested `skip`, written only when accepted: an update given no report, or a report and no
+  decisions, keeps the project's value, and still records the IID. One the project lacks is offered, suggested
+  `accept`; one the IID lacks stays. Under `decisionPolicy: 'every-change'` both wait for a decision. A change of a
+  `GSE`'s or an `SMV`'s address lists the IEDs subscribing that control block (`DecisionGroup.subscribedBy`: each IED,
+  its inputs naming the block and the block's registrations of it), read once for the report, never by the apply. A
+  physical connection (`PhysConn`), `MinTime`, `MaxTime` and the attributes are not compared, and the subnetwork's
+  settings stay the project's. A connection the IID puts on another subnetwork is told by `connection-subnetwork-kept`
+  (`connection` and `subNetwork`, the project's; `source`, the IID's connection; `sourceSubNetwork`, the name the IID
+  gives): the project's subnetwork stays, and nothing of that connection is listed nor written. The warning is for a
+  connection held once on each side; an access point the project connects on two subnetworks, the IID on a third, gets
+  the subnetwork it adds as a group suggested `accept`, with no warning. Known limits:
   - an IID exported before the project renamed the IED, with or without uuids, is refused `other-name`: rename it back,
     or export the IID again;
-  - a connection the IID moves to a subnetwork the project lacks lands on the IED's connection of that access point:
-    the subnetwork is not added, and the move is listed nowhere;
   - the connection of an access point the IID adds may be listed nowhere, and is written without a decision;
   - an IID forked onto an open ICD is told the warnings of an IID update (`ied-ownership-taken`,
     `min-requested-scd-not-met`), not those of a fork on an ICD (`version-not-proven`);

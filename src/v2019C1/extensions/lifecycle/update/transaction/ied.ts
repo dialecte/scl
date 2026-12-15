@@ -52,7 +52,10 @@ import {
 	readCommunicationOf,
 	readSourceSubNetworks,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
-import { CONTRIBUTED_CHILDREN } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication.constants'
+import {
+	CONNECTION_VALUE_TAGS,
+	CONTRIBUTED_CHILDREN,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication.constants'
 import { readIedSpecification } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-specification'
 import { readUpdateConnections } from '@/v2019C1/extensions/lifecycle/layers/ied/read-update-connections'
 import {
@@ -93,7 +96,9 @@ import type * as Core from '@dialecte/core'
 
 /**
  * Connect what the IED's access points gained under the project's subnetworks, as the template connects them: a
- * connection of an access point the IED holds lands on the project's, a subnetwork's own settings stay the project's;
+ * connection of an access point the IED holds lands on the project's, a subnetwork's own settings stay the project's
+ * (on an update from the IED's own file, an address value is written only when a report and a decision accept it, the
+ * project's value staying given no report or no decisions, and a moved connection is left as is);
  * what is added takes its identity, names the IED as the project names it and its access point by uuid. Returns the
  * clone mappings of what it added.
  */
@@ -121,9 +126,12 @@ async function connectAccessPoints(
 	})
 	// the report's groups, read once for the pour and for what the placement leaves out
 	const reportGroups = params.report ? allGroups(params.report) : undefined
+	// the IED's own file: its address values are written when the report's decisions accept them, and a moved connection
+	// stays as the project has it
+	const ownFile = policy.placementIdentity === 'keep'
 	const pours: ContributeResult[] = []
 	for (const [sourceId, kind] of kinds) {
-		if (kind.kind !== 'connected') continue
+		if (kind.kind !== 'connected' || (ownFile && kind.moved)) continue
 		const projectId = kind.project
 		const poured = await contribute(tx, {
 			sourceQuery: params.sourceQuery,
@@ -132,6 +140,8 @@ async function connectAccessPoints(
 			scope: params.description.scope,
 			matchKey,
 			contributedChildren: CONTRIBUTED_CHILDREN,
+			rewrittenTexts:
+				ownFile && params.report && params.decisions ? CONNECTION_VALUE_TAGS : undefined,
 			placeholderLineages: params.placeholderLineages,
 			redirectMappings,
 			landsRoot: false,
@@ -253,7 +263,8 @@ async function reconcileFileCommunication(
  * specification with it.
  * A placement follows `collisions` and reads the report's decisions for the IED's name only. Updating an IED the project
  * holds, given a report and decisions, writes what they accept (see `reconcileIed`), a group waiting for a decision left
- * out refused (`DECISION_REQUIRED`) before anything is written; without, everything the revision brings (given a `baseQuery`, an element the project and the newer version both changed is refused `DECISION_REQUIRED`), a change to another
+ * out refused (`DECISION_REQUIRED`) before anything is written; without, everything the revision brings (but an address
+ * value an IID gives otherwise on a connection the project holds, which stays the project's unless a report and a decision accept it) (given a `baseQuery`, an element the project and the newer version both changed is refused `DECISION_REQUIRED`), a change to another
  * IED with its cleanup included: run `query.lifecycle.report` first to see and decide what would (for an ICD, with the
  * `targetInstance` updated or `scenario: 'template'`: a report made with neither places a new IED). A report given
  * runs this update only if made for it: every field of its target is compared as `apply` compares it
@@ -345,7 +356,8 @@ export async function ied(
  * followed, a value the project may set kept unless taken over), the references it gained repointed onto what the
  * project holds, the revision recorded in its `IEDSourceFiles` when anything the template brings is accepted. What its
  * access points gained connects under the project's subnetworks, naming the IED as the project names it; what the
- * project holds there is its own (a subnetwork's settings, an address). The IED keeps its project name and its
+ * project holds there is its own (a subnetwork's settings, an address: on an update from the IED's own file, one the
+ * file gives otherwise is written only when a report and a decision accept it). The IED keeps its project name and its
  * identity. In another IED it writes what an accepted group changes there, and clears the control block of each input
  * subscribed to data its entries no longer send (`clearLostSubscriptions`). The specification an ISD carries beside it
  * follows (`reconcileIedSpecification`): told by what binds to the IED before the update, updated as `update.ssd`

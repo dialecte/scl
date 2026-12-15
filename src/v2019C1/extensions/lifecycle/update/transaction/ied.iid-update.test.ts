@@ -120,13 +120,13 @@ describe('tx.lifecycle.apply - P1 updated from its IID, every group accepted', (
 		},
 		'P1 s IID with another IP address on its connection → no group for the Communication, the project s address and every other connection unchanged':
 			{
-				// the IID addresses P1 10.0.0.9 on W1
+				// the IID addresses P1 10.0.0.9 on W1: the change of the address is a group of its own, accepted here
 				sourceXml: iidWithAnotherAddress,
 				targetXml: projectNorth,
-				expectedGroups: [],
+				expectedGroups: ['modified P'],
 				expectedQueries: [
 					`/default:SCL/default:Communication[count(default:SubNetwork)=1]/default:SubNetwork[@name="W1"][count(default:ConnectedAP)=2]`,
-					P1_ON_W1,
+					`${W1}/default:ConnectedAP[@iedName="P1"][@apName="AP1"]/default:Address/default:P[@type="IP"][.="10.0.0.9"]`,
 					SUB1_ON_W1,
 				],
 			},
