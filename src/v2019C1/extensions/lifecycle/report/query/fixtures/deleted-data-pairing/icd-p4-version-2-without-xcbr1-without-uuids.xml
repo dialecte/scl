@@ -1,0 +1,31 @@
+<!-- Version 2 of the ICD of device P4 (ACME), every uuid stripped, configVersion 2: the input Trip1 and the logical node XCBR1 are dropped, with its DS1 entry and its types; everything else as version 1 (Trip2 and Spare1 unbound, DS1 modifiable). -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="B" release="4">
+	<Header id="P4_ICD" version="2" revision="A"/>
+	<IED name="TEMPLATE" manufacturer="ACME" type="P4" configVersion="2">
+		<Services><GSESettings datSet="Conf"/></Services>
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1">
+					<LN0 lnClass="LLN0" inst="" lnType="P4_LLN0">
+						<Inputs>
+							<ExtRef intAddr="Trip2"/>
+							<ExtRef intAddr="Spare1"/>
+						</Inputs>
+						<DataSet name="DS1">
+							<FCDA ldInst="LD1" lnClass="LLN0" doName="Beh" daName="stVal" fc="ST"/>
+						</DataSet>
+						<GSEControl name="GCB1" datSet="DS1" appID="Q1P4GCB1" confRev="1"/>
+					</LN0>
+					<LN lnClass="LGOS" inst="1" lnType="P4_LGOS"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="P4_LLN0" lnClass="LLN0"><DO name="Beh" type="P4_ENS"/></LNodeType>
+		<LNodeType id="P4_LGOS" lnClass="LGOS"><DO name="Beh" type="P4_ENS"/><DO name="GoCBRef" type="P4_ORG"/></LNodeType>
+		<DOType id="P4_ENS" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="P4_ORG" cdc="ORG"><DA name="setSrcRef" fc="SP" bType="ObjRef"/></DOType>
+	</DataTypeTemplates>
+</SCL>

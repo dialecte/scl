@@ -82,7 +82,7 @@ Hooks enforce SCL-specific invariants automatically — no application code need
 
 Through `createImportSession`, core creates one SCL import session per file; its two hooks keep that file's state only:
 
-| Hook                 | Trigger              | What it does                                                                                                                                                   |
-| -------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `beforeImportRecord` | For each XML element | On the already-standardized record (uuid enforced by `afterStandardizedRecord`): indexes path → uuid for targets; queues pending UUID resolutions for refs     |
-| `afterImport`        | After all elements   | Resolves queued path references to UUID values; returns an `unresolved-reference` diagnostic when unresolvable (see [IO hooks](/v2019C1/io/hooks#diagnostics)) |
+| Hook                 | Trigger              | What it does                                                                                                                                                                                  |
+| -------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `beforeImportRecord` | For each XML element | On the already-standardized record: derives a uuid the file left out from the file's bytes and the element's place; indexes path → uuid for targets; queues pending UUID resolutions for refs |
+| `afterImport`        | After all elements   | Resolves queued path references to UUID values; returns an `unresolved-reference` diagnostic when unresolvable (see [IO hooks](/v2019C1/io/hooks#diagnostics))                                |

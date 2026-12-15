@@ -1035,9 +1035,7 @@ Known limits:
 - A registration is matched to its subscriber by the IED name it holds (an `IEDName`'s text, a `ClientLN`'s
   `iedName`): one whose name is stale but whose uuid names the subscriber is planned by the commit but not listed.
 - `lost` restates what the report decides: a report group that should not be there (a removal the update does not
-  really make) is restated as it stands. A file that carries no uuids can still bring such a group today: a
-  logical node or control block the update pairs by key, without a lineage, is read as deleted by the deleted-data
-  check, so an input naming its data is reported as losing its subscription.
+  really make) is restated as it stands.
 - The update's own writes the listing leaves alone are the report's groups and their side effects; the reference
   values the commit rewrites when an access point, a logical device or an IED is renamed are not among them. Since that
   rule reads every group, declining a group may change what is listed under another.

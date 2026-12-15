@@ -237,13 +237,7 @@ describe('tx.lifecycle.apply - an S-IED update changing another IED, its inputs 
 		const lifecycle = await updateOfBcu1({ project, target, sourceXml: testCase.sourceXml })
 		const report = await target.query.lifecycle.report(lifecycle)
 		const groups = report.instances.flatMap((instance) => instance.groups)
-		// the groups waiting for a decision accepted but the removal of an entry of the project's own changing SUB1, kept
-		const decisions = new Map(
-			groups.map(
-				(group) =>
-					[group.id, group.requiresDecision && !keptOwnEntry(group) ? 'accept' : 'skip'] as const,
-			),
-		)
+		const decisions = new Map(groups.map((group) => [group.id, decisionOf(group)] as const))
 		await offered({
 			call: function applyUpdate() {
 				return target.transaction(async function applyDecided(tx) {
@@ -256,6 +250,15 @@ describe('tx.lifecycle.apply - an S-IED update changing another IED, its inputs 
 
 	runSclTestCases.withExport({ testCases, act })
 })
+
+/**
+ * The case's decision on a group: one the device forces at its suggested action, the others waiting for a decision
+ * accepted but the removal of an entry of the project's own changing SUB1, kept; the rest skipped.
+ */
+function decisionOf(group: DecisionGroup): 'accept' | 'skip' {
+	if (group.forced) return group.suggestedAction
+	return group.requiresDecision && !keptOwnEntry(group) ? 'accept' : 'skip'
+}
 
 /** Whether a group removes an entry of the project's own that changes another IED: kept by the case. */
 function keptOwnEntry(group: DecisionGroup): boolean {
