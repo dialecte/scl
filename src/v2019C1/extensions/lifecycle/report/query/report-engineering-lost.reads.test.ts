@@ -42,7 +42,8 @@ describe('query.lifecycle.report - the reads the listing of what an IED update l
 				sourceXml: xcbrRenamedSameContent,
 				targetXml: projectMappingData,
 				ied: Q1_P3,
-				expected: { own: 23, document: 74 },
+				// +3 own, +3 in all: the connection classification of the update (project subnetworks, connections and access points read once)
+				expected: { own: 26, document: 77 },
 			},
 		'a data set the device fixes dropping an entry, no input and no supervision refused → the counts on main less 2, own and in all, nothing read as deleted':
 			{
@@ -51,21 +52,24 @@ describe('query.lifecycle.report - the reads the listing of what an IED update l
 				sourceXml: ds1DroppingThePtrc1EntryFixed,
 				targetXml: projectWest,
 				ied: BAY1_P1,
-				expected: { own: 74, document: 193 },
+				// +3 own, +3 in all: the connection classification of the update (project subnetworks, connections and access points read once); +5 in all: the one diff of the connection the project holds, listed where it is written
+				expected: { own: 77, document: 201 },
 			},
 		'Trip1 bound and dropped → the counts on main plus 2 own and 5 in all': {
 			// 63 and 131 on main
 			sourceXml: droppingTrip1,
 			targetXml: projectNorth,
 			ied: Q1_P4,
-			expected: { own: 65, document: 136 },
+			// +3 own, +3 in all: the connection classification of the update (project subnetworks, connections and access points read once)
+			expected: { own: 68, document: 139 },
 		},
 		'Trip1 and Trip2 bound and dropped → the same added counts as for one': {
 			// 101 and 168 on main
 			sourceXml: droppingTrip1AndTrip2,
 			targetXml: projectNorthTwoInputs,
 			ied: Q1_P4,
-			expected: { own: 103, document: 173 },
+			// +3 own, +3 in all: the connection classification of the update (project subnetworks, connections and access points read once)
+			expected: { own: 106, document: 176 },
 		},
 		'the project s own LGOS2 refused, nothing ending → the counts on main plus 1, own and in all, 2 reads gone as nothing is read as deleted':
 			{
@@ -74,7 +78,8 @@ describe('query.lifecycle.report - the reads the listing of what an IED update l
 				sourceXml: lgos1BehValueAllowing1LgosTypeWithGoCBRef,
 				targetXml: projectWestLgos2SupervisingGcb1,
 				ied: BAY1_P1,
-				expected: { own: 85, document: 217 },
+				// +3 own, +3 in all: the connection classification of the update (project subnetworks, connections and access points read once); +5 in all: the one diff of the connection the project holds, listed where it is written
+				expected: { own: 88, document: 225 },
 			},
 	}
 

@@ -44,6 +44,8 @@ export async function describeCarriedIedPlacement(
 		matchKey: params.matchKey,
 		diffPolicy: params.diffPolicy,
 		placeholderLineages: params.placeholderLineages,
+		connectionLandings: params.connectionLandings,
+		leftOut: params.leftOut,
 	})
 	return withCompanion({ instanceDiff: iedDiff, iedRef, companion: communication })
 }

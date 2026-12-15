@@ -137,10 +137,21 @@ report is the update of one IED of the project: one instance rooted at it, its t
   `{ before, after }`): nothing proves the file a version of that device.
 - An access point, a logical device or a logical node whose parent stays is decided in a group of its own, even when the
   IED's own attributes change.
-- What its access points gained connects under the project's subnetworks (a connection of an access point the IED
-  holds, by its lineage or paired by key, lands on the project's: an unchanged connection is no change, and none is
-  added twice); a subnetwork's own settings (its bit rate, text, private data) are the project's, never
-  taken over, and the project's addresses are kept.
+- What its access points gained connects under the project's subnetworks, by the access point and the subnetwork, as
+  `connectionLandings` and `leftOut` say (see [`instantiate.ied`](./instantiate#ied); a landing the file cannot have is
+  refused with `CONNECTION_LANDING_REFUSED` at the entry):
+  - a connection the project already holds for an access point (the same access point under the subnetwork its own pairs
+    with by lineage, else by name, or, with one connection each side, under any subnetwork) takes what the new version
+    adds in it and is never added twice; a landing or a left-out naming it changes nothing, and the report warns
+    `connection-landing-ignored` (`option: 'landing' | 'left-out'`, `reason: 'already-connected'`);
+  - a connection of an access point the IED holds that no connection of it matches (the access point is connected
+    nowhere, or elsewhere) is a group of its own, suggested accept, written only when accepted and not in `leftOut`;
+  - a connection of an access point the update adds rides the group that adds the access point: it is written when
+    that group is, and never when the access point is skipped.
+
+  A subnetwork's own settings (its bit rate, text, private data) are the project's, never taken over, and the project's
+  addresses are kept.
+
 - An object reference value the update adds, or one the consumer takes over, naming one of the IED's logical devices by
   the source's IED name (`TEMPLATE` in an ICD, `SPECIFICATION` in a template ISD) is written naming it by the IED's
   project name, when the system tool maintains it (`ObjRef`, `valImport` true). The report lists the source's value as

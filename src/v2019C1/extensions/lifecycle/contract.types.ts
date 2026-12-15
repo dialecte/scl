@@ -6,6 +6,7 @@ import type { AppliedInstances } from '@/v2019C1/extensions/lifecycle/apply/appl
 import type { DecisionPolicy } from '@/v2019C1/extensions/lifecycle/engine/decision-policy.types'
 import type { DecisionMap, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { ScopeContainerTag } from '@/v2019C1/extensions/lifecycle/instance/template-scope.types'
+import type { ConnectionLandings } from '@/v2019C1/extensions/lifecycle/layers/ied/connection-landings.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping/mapping.types'
 import type * as Core from '@dialecte/core'
 
@@ -171,6 +172,18 @@ export type LifecycleVerbTarget =
 			 * placement stamping the template's identity, `refuse` for one keeping the file's (a fork).
 			 */
 			collisions?: IedCollisions
+			/**
+			 * Where the connections of the placed IED land, by the record id of the source `ConnectedAP`: on a subnetwork the
+			 * project holds (`existing`) or one the placement adds (`create`). A connection with no entry lands as the file
+			 * has it. The report is made for these: another ones at the apply are refused (`REPORT_TARGET_MISMATCH`, `field:
+			 * 'connectionLandings'`).
+			 */
+			connectionLandings?: ConnectionLandings
+			/**
+			 * The source `ConnectedAP`s (record ids) of the IED not placed. The report is made for them: others at the apply
+			 * are refused (`REPORT_TARGET_MISMATCH`, `field: 'leftOut'`).
+			 */
+			leftOut?: ReadonlySet<string>
 	  }
 
 /**

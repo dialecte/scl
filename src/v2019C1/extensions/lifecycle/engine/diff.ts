@@ -166,6 +166,8 @@ export async function diff(params: {
 	 * such a project element is the template's reference to the source element.
 	 */
 	redirectMappings?: readonly RedirectMapping[]
+	/** `redirectMappings` indexed already (`indexRedirectedSourceUuids`), by a caller diffing several times with them: not read again. */
+	redirectedSourceUuids?: RedirectedSourceUuids
 	/**
 	 * Source elements below the root whose counterpart is decided elsewhere (a structural level lands
 	 * where its placement mapping says): matched to that element, or new, whatever the instance holds.
@@ -246,7 +248,9 @@ export async function diff(params: {
 	// the types of the wrappers the newer version's own subtree holds, read once
 	const ownerTypes = await readOwnerTypes({ sourceQuery, tree: sourceTree })
 
-	const redirected = await indexRedirectedSourceUuids(targetQuery, params.redirectMappings)
+	const redirected =
+		params.redirectedSourceUuids ??
+		(await indexRedirectedSourceUuids(targetQuery, params.redirectMappings))
 	// in an IED given the version it was placed from, the pairing of the three versions decides, the project-side key
 	// pass off; else what the template names by uuids the instance's lineages do not know is paired by key before the walk
 	const basePairing = removalBase.kind === 'template-base' ? removalBase.pairing : undefined

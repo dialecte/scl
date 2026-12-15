@@ -13,6 +13,7 @@ import {
 	takeIedOwnership,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership'
 import { cloneCarriedIedPlacement } from '@/v2019C1/extensions/lifecycle/layers/ied/place-carried-ieds'
+import { assertConnectionLandings } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
 import { planPlacementReferences } from '@/v2019C1/extensions/lifecycle/layers/ied/placement-references'
 import { settlePlacedIed } from '@/v2019C1/extensions/lifecycle/layers/ied/settle-placed-ied'
 import { resolveSsdScope } from '@/v2019C1/extensions/lifecycle/layers/topology'
@@ -97,6 +98,16 @@ export async function placeIed(
 	const policy = scenarioPolicy({ scenario })
 	// the name it is written under, claimed before anything is written: refused when the placement asks
 	const claim = await claimPlacedName(tx, { ...params, policy })
+	// a landing the placement cannot apply is refused before anything is written
+	await assertConnectionLandings(tx, {
+		sourceQuery: params.sourceQuery,
+		iedRef,
+		anchor,
+		matchKey: policy.matchKey,
+		connectionLandings: params.connectionLandings,
+		leftOut: params.leftOut,
+		operation: 'instantiate (ied)',
+	})
 	// what of its references and ownership the project does not take, read against the project before it is written
 	const placing = { ...params, destinationQuery: tx }
 	const cut = await planPlacementReferences(placing)
@@ -105,7 +116,16 @@ export async function placeIed(
 	// cloned under that name with its connections and type closure, without what the cut leaves out
 	const cloned = await cloneCarriedIedPlacement(tx, {
 		...params,
-		ieds: [{ iedRef, sourceName: claim.sourceName, name: claim.proposal, leaveOut: cut?.leaveOut }],
+		ieds: [
+			{
+				iedRef,
+				sourceName: claim.sourceName,
+				name: claim.proposal,
+				leaveOut: cut?.leaveOut,
+				connectionLandings: params.connectionLandings,
+				leftOut: params.leftOut,
+			},
+		],
 		policy,
 	})
 	await applyRecordEdits(tx, { edits: cut?.edits ?? [], cloneMappings: cloned.cloneMappings })

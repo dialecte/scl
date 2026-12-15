@@ -363,6 +363,8 @@ async function reportVerb(
 				fileType: params.reportTarget.fileType,
 				targetInstance: target.targetInstance,
 				collisions: target.collisions,
+				connectionLandings: target.connectionLandings,
+				leftOut: target.leftOut,
 				guard: params.guard,
 			})
 	}

@@ -54,7 +54,7 @@ export async function contribute(
 		sourceIsProject: params.sourceIsProject,
 	})
 	const sourceUuid = await sourceQuery.any.getAttribute(source, { name: 'uuid' })
-	const rootLanding = sourceUuid ? [{ sourceUuid, target }] : []
+	const rootLanding = sourceUuid && params.landsRoot !== false ? [{ sourceUuid, target }] : []
 	return { cloneMappings, redirectMappings: [...rootLanding, ...landedOn] }
 }
 
@@ -88,6 +88,7 @@ export async function describeContribution(
 		removalBase: { kind: 'none' },
 		namesFollow: 'project',
 		redirectMappings: params.redirectMappings,
+		redirectedSourceUuids: params.redirectedSourceUuids,
 		notSelected,
 		omit: params.omit,
 		placeholderLineages: params.placeholderLineages,

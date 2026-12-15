@@ -8,8 +8,10 @@ import type { Config } from '@/v2019C1/config'
 import type { LifecycleTarget } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type {
 	ReportedElement,
+	ReportedLanding,
 	ReportTarget,
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type { ConnectionLandings } from '@/v2019C1/extensions/lifecycle/layers/ied/connection-landings.types'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type * as Core from '@dialecte/core'
 import type { AnyRefOrRecord } from '@dialecte/core'
@@ -48,6 +50,7 @@ export async function reportTargetOf(
 		...(target.targetInstance ? { targetInstance: reportedElement(target.targetInstance) } : {}),
 		...(fileType ? { fileType } : {}),
 		...(collisions ? { collisions } : {}),
+		...reportedLandings(target.verb === 'ied' ? target : {}),
 	}
 }
 
@@ -78,4 +81,26 @@ async function sourceFileType(target: LifecycleTarget): Promise<SclFileType | un
 /** An element as a report names it: its tag and record id. */
 export function reportedElement(element: AnyRefOrRecord): ReportedElement {
 	return { tagName: element.tagName, id: element.id }
+}
+
+/**
+ * The connection landings and left-out an IED's target asks, as a report records them: sorted, so the order they are
+ * given in tells nothing; absent when none is asked.
+ */
+export function reportedLandings(target: {
+	connectionLandings?: ConnectionLandings
+	leftOut?: ReadonlySet<string>
+}): Pick<ReportTarget, 'connectionLandings' | 'leftOut'> {
+	const landings: ReportedLanding[] = [...(target.connectionLandings ?? [])]
+		.map(([id, landing]) =>
+			'existing' in landing
+				? { id, existing: reportedElement(landing.existing) }
+				: { id, create: landing.create.name },
+		)
+		.sort((a, b) => a.id.localeCompare(b.id))
+	const leftOut = [...(target.leftOut ?? [])].sort()
+	return {
+		...(landings.length ? { connectionLandings: landings } : {}),
+		...(leftOut.length ? { leftOut } : {}),
+	}
 }
