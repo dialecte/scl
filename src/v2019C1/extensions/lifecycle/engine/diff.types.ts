@@ -15,6 +15,7 @@ import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
 import type { IedOwnershipTaken } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership.types'
 import type { ImplementationConflicts } from '@/v2019C1/extensions/lifecycle/layers/ied/implementation-conflicts.types'
+import type { MinRequestedScdNotMet } from '@/v2019C1/extensions/lifecycle/layers/ied/min-requested-scd-not-met.types'
 import type { PlacementCutWarning } from '@/v2019C1/extensions/lifecycle/layers/ied/placement-references.types'
 import type {
 	IedChangesNotApplied,
@@ -495,7 +496,7 @@ export type RemovalSideEffect = {
  * shape (the up-to-date one simply has no `groups`).
  */
 /** How an IED update found the IED of the project it updates: see `ReportInstance.correlation`. */
-export type InstanceCorrelation = 'lineage' | 'started-from'
+export type InstanceCorrelation = 'lineage' | 'started-from' | 'name'
 
 export type ReportInstance = {
 	/** The instance root record (`Application`/`Function`). Omitted for a first-time instantiate. */
@@ -516,7 +517,9 @@ export type ReportInstance = {
 	/**
 	 * How an IED update found the IED of the project it updates: `lineage`, the IED carries the source IED's uuid as its
 	 * lineage; `started-from`, no lineage names it (a device file without uuids, imported anew) and the update starts from
-	 * the IED the consumer names, its elements paired by their keys. Absent for any other instance.
+	 * the IED the consumer names, its elements paired by their keys; `name`, an IID whose IED carries another uuid than
+	 * the IED the consumer names, of its name and device: read as `started-from` (the root held, the elements paired by
+	 * their keys), the project's uuids kept. Absent for any other instance.
 	 */
 	correlation?: InstanceCorrelation
 	/**
@@ -785,8 +788,9 @@ export type ReportWarning =
 	  }
 	| {
 			/**
-			 * An IED update started from the IED the consumer names (`ReportInstance.correlation: 'started-from'`): its
-			 * elements paired with the source's by their keys, told once instead of one `element-paired-by-key` each.
+			 * An IED update started from the IED the consumer names (`ReportInstance.correlation: 'started-from'`, or
+			 * `'name'` for an IID of another uuid): its elements paired with the source's by their keys, told once instead
+			 * of one `element-paired-by-key` each.
 			 */
 			code: 'keys-paired'
 			/** How many elements of the IED paired by key. */
@@ -798,7 +802,8 @@ export type ReportWarning =
 			/**
 			 * An IED update started from the IED the consumer names (`ReportInstance.correlation: 'started-from'`), whose
 			 * file's IED names another manufacturer or product type than that IED: nothing proves the file a version of its
-			 * device. Each differing field gives the IED's value (`before`) and the file's (`after`).
+			 * device. Each differing field gives the IED's value (`before`) and the file's (`after`). Never for
+			 * `correlation: 'name'`: an IID is found by name only when its device is the IED's.
 			 */
 			code: 'device-identity-differs'
 			/** The IED of the project the update starts from. */
@@ -863,8 +868,13 @@ export type ReportWarning =
 	  }
 	/** A first placement of an IID's IED: a reference to another IED cut or kept, see `planPlacementReferences`. */
 	| PlacementCutWarning
-	/** A first placement of an IID's IED: the engineering right or owner the project takes over, see `planIedOwnership`. */
+	/**
+	 * A first placement of an IID's IED: the engineering right or owner the project takes over, see `planIedOwnership`;
+	 * an update from an IID: the right or owner it names that the project keeps its own of, see `readIcdForkWarnings`.
+	 */
 	| IedOwnershipTaken
+	/** An update from an IID naming another minimum project file than the IED's own: see `readMinRequestedScdNotMet`. */
+	| MinRequestedScdNotMet
 	| {
 			/** An IED copy written without the address of a connection, GSE or SMV (`source`): an address is never duplicated. */
 			code: 'address-not-carried'

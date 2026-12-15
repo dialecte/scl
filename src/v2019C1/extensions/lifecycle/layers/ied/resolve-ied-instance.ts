@@ -1,8 +1,10 @@
 import { checkIedPlacement, checkIedSource } from './assert-ied-placement'
 import { checkIcdVersion, checkIedVersion } from './assert-ied-version'
 import { checkFrozenIed } from './frozen-ied'
+import { checkIidUpdateTarget } from './iid-update-target'
 import {
 	FORKED_FILE_TYPES,
+	PROJECT_FORK_FILE_TYPES,
 	STARTED_FROM_FILE_TYPES,
 	UPDATED_IED_FILE_TYPES,
 } from './resolve-ied-instance.constants'
@@ -27,6 +29,7 @@ import type {
 	StartedFromAnswer,
 	StartedFromParams,
 	TargetInstanceRequiredParams,
+	UpdatesProjectIedParams,
 } from './resolve-ied-instance.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { Refused } from '@/v2019C1/extensions/lifecycle/refusal.types'
@@ -73,8 +76,10 @@ export async function resolveIedScenario(
  *    file are each updated from one opened newer version.
  *
  * For a `fork` on an open ISD, the IED of the source IED's uuid; on an open ICD, the IED of that uuid, else of the
- * source IED's name, else the only IED (another version of the file updates it; `targetInstance` is not read). `undefined` when the project holds none, for `instantiate`, or for a fork into a project (a first
- * placement, see `assertIedPlacementOffered`).
+ * source IED's name, else the only IED (another version of the file updates it; `targetInstance` is not read). Into a
+ * project, a fork from an IID naming `targetInstance` updates that IED, verified to be the IID's (`lineage` by its uuid,
+ * `name` by its name and device, see `checkIidUpdateTarget`). `undefined` when the project holds none, for
+ * `instantiate`, or for any other fork into a project (a first placement, see `assertIedPlacementOffered`).
  *
  * Refused, as data, before anything is read further:
  *  - a source an IED is not read from (`checkIedSource`);
@@ -114,6 +119,17 @@ async function checkIedInstance(
 	// version check above proved it is there); into a project, a fork is a first placement
 	if (placementIdentity === 'keep') {
 		const forked = await forkedIed(query, { uuid, matchKey, iedName: name, openFileType })
+		// into a project, an IID updates the IED the consumer names, verified to be its IED
+		if (!forked.instance && targetInstance && updatesProjectIed({ fileType, openFileType }))
+			return checkIidUpdateTarget(query, {
+				sourceQuery: params.sourceQuery,
+				iedRef: params.iedRef,
+				operation,
+				targetInstance,
+				uuid,
+				iedName: name,
+				matchKey,
+			})
 		return { ...forked, ...versionCheck }
 	}
 	const instances = await findInstancesByTemplateUuid(query, {
@@ -143,6 +159,21 @@ async function checkIedInstance(
 		instances,
 		reason: targetInstance ? 'not-an-instance' : 'several-instances',
 	})
+}
+
+/** Whether a fork from a file of `fileType` updates an IED of a project: an IID, the open document no ISD nor ICD. */
+function updatesProjectIed(params: UpdatesProjectIedParams): boolean {
+	const { fileType, openFileType } = params
+	if (!fileType || !PROJECT_FORK_FILE_TYPES.has(fileType)) return false
+	return !openFileType || !FORKED_FILE_TYPES.has(openFileType)
+}
+
+/**
+ * Whether an IED update starts from the IED the consumer names, its elements paired by their keys: from a device file
+ * without lineage (`started-from`), or from an IID whose IED carries another uuid (`name`).
+ */
+export function startsFromNamedIed(params: Pick<IedInstanceAnswer, 'correlation'>): boolean {
+	return params.correlation === 'started-from' || params.correlation === 'name'
 }
 
 /** The instance the update starts from among those carrying the source IED's lineage: the one named, else the only one. */

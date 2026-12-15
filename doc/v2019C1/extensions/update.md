@@ -94,6 +94,8 @@ report is the update of one IED of the project: one instance rooted at it, its t
 
 - `lineage`: the IED carries the source IED's uuid as its `templateUuid`. `targetInstance` names it, required when the
   project holds several; the only one when it holds one.
+- `name`: an IID whose IED carries another uuid than the IED `targetInstance` names, of its name and device (see An IED from an
+  IID below): read as `started-from`.
 - `started-from`: no IED carries it, as when an ICD without uuids is imported again (each import gives its elements
   other uuids). The update starts from the IED `targetInstance` names, when it is a real IED (its own `IEDSourceFiles`
   list an ICD or an IID), lists a file of the source's type, and carries a `templateUuid`. Its elements pair with the
@@ -263,6 +265,32 @@ IED does; skipped, the other IED stays as it is. A group depending on a skipped 
   with `decisionPolicy: 'every-change'`, as for any report. Placing the IED of an ICD into an open ICD (no
   `targetInstance`) is refused with `OPTION_NOT_AVAILABLE` (`reason: 'target-holds-one-ied'`, `meta: { option:
   'target', value: 'icd' }`): an ICD holds exactly one IED.
+- **An IED from an IID.** An IID is the file of one IED of a project. Given a `targetInstance` on a project (no ISD nor
+  ICD open), it updates that IED as a `fork`: the IID is checked to be that IED's file. The same IED uuid is
+  `correlation: 'lineage'`. Another uuid (the file lost its uuids, its import derives them from its content, or another
+  project gave it its own) is `correlation: 'name'` when no other IED of the project carries the IID's uuid, the names
+  are equal and the device too (manufacturer and type equal, at least one given): it reads as `started-from` (the IED
+  held, its elements paired by their keys), and the project's uuids are kept. Otherwise `NOT_A_VERSION_OF_FILE`:
+  `other-ied` (`iedUuid`, `otherIedUuid`), `other-name` (`iedName`, `otherIedName`), `other-device` (`manufacturer`,
+  `type`, `otherManufacturer`, `otherType`, each when given); a `targetInstance` naming no IED is
+  `TARGET_INSTANCE_REQUIRED` (`not-an-instance`). The changes are listed and decided as any fork's: no policy is forced
+  (`decisionPolicy: 'every-change'` is the consumer's choice), an element the IID lacks is `target-only`, a binding to
+  an IED the project lacks is listed as any change, never cut. The engineering right and the owner stay the project's;
+  one the IID names otherwise is told by `ied-ownership-taken` (an owner equal to the IED's own is not). The report
+  warns `min-requested-scd-not-met` (`instance`, `required: { fileUuid, version, revision }`, `named?`) when the IID
+  names the project's file at another version or revision than the IED's own entry does, or not at all (that entry
+  follows each configuration edit of the IED), and `process-section-not-placed` for a process part the IID holds. The
+  update writes the IED and the connections it adds: an existing connection, its address and its subnetwork's settings
+  stay the project's. Known limits:
+  - an IID without uuids exported before the project renamed the IED is refused `other-name`: rename it back, or export
+    the IID again;
+  - a subnetwork the IID connects the IED to that the project lacks is added whole, with a second connection of the
+    IED, without a decision, and the connection of an access point the IID adds is written without a decision too; a
+    later change reconciles the connections;
+  - an IID forked onto an open ICD is told the warnings of an IID update (`ied-ownership-taken`,
+    `min-requested-scd-not-met`), not those of a fork on an ICD (`version-not-proven`);
+  - when the IED names its own owner and the IID names the project's `Header` id, the IID's owner is compared with the
+    `Header` id: no `ied-ownership-taken`, although the project keeps the IED's own owner.
 - `apply` writes the first placement of the IED of an ISD or an ICD ([`instantiate.ied`](./instantiate#ied)), unless
   its group is skipped, or the update. A report of a first placement applied once its IED is in the project is refused
   with `REPORT_TARGET_MISMATCH` (`meta: { field: 'targetInstance' }`) rather than placing another.
@@ -516,21 +544,22 @@ the source IED.
 | places the IED    | any other: a template ISD, an ICD                         | `instantiate` |
 | updates on an ISD | another version of its file, or another ISD instance file | `fork`        |
 | updates on an ICD | another version of its file (the file is checked)         | `fork`        |
+| updates           | an IID (checked to be the IED's own file)                 | `fork`        |
 | updates           | any other: the template the IED was placed from           | `template`    |
 
 The answer is `{ scenario, sameFile, correlation? }` — `sameFile` when both `Header`s name the same file (a fork of the
 file itself, which re-targets references), `correlation` for an update of an IED of the open document, how that IED
-was found (`lineage` or `started-from`, see [An IED](#an-ied-—-verb-ied)) — or `{ refused: { code, reason, meta, detail } }`: the error `report`, `apply` and
+was found (`lineage`, `started-from` or `name`, see [An IED](#an-ied-—-verb-ied)) — or `{ refused: { code, reason, meta, detail } }`: the error `report`, `apply` and
 `update.ied` throw for that scenario, with the same key and `meta`, as they read the same checks (a source extension no
 IED is read from is the report's to refuse: `apply` and `update.ied` are given the file type). `reason` is one word per
 situation. Placing an ISD instance on an open ISD of the same file holding its IED is a fork that updates it, as the
 verbs run it.
 
-| `code`                     | `reason`                                                                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NOT_A_VERSION_OF_FILE`    | `other-file`, `other-ied` (an ISD only), `other-device` (an ICD without file identity)                                                            |
-| `OPTION_NOT_AVAILABLE`     | `source-extension`, `source-not-read`, `instance-file-not-fork`, `already-in-project`, `target-holds-one-ied`, `source-not-updated`, `ied-frozen` |
-| `TARGET_INSTANCE_REQUIRED` | `no-instance`, `no-lineage`, `not-an-instance`, `several-instances`                                                                               |
+| `code`                     | `reason`                                                                                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NOT_A_VERSION_OF_FILE`    | `other-file`, `other-ied` (an ISD, an IID of another IED), `other-device` (an ICD without file identity, an IID of another device), `other-name` (an IID) |
+| `OPTION_NOT_AVAILABLE`     | `source-extension`, `source-not-read`, `instance-file-not-fork`, `already-in-project`, `target-holds-one-ied`, `source-not-updated`, `ied-frozen`         |
+| `TARGET_INSTANCE_REQUIRED` | `no-instance`, `no-lineage`, `not-an-instance`, `several-instances`                                                                                       |
 
 ```ts
 const answer = await project.query.lifecycle.scenarioOf.ied({

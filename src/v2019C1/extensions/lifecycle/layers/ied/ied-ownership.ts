@@ -7,6 +7,7 @@ import { readAttributes } from '@/v2019C1/helpers'
 
 import type {
 	IedOwnership,
+	OwnershipOfParams,
 	PlanIedOwnershipParams,
 	TakeIedOwnershipParams,
 } from './ied-ownership.types'
@@ -16,8 +17,8 @@ import type * as Core from '@dialecte/core'
 /**
  * What the IED of a file loses when the project takes it as its own (a file of `OWNERSHIP_TAKEN_FILE_TYPES`, an IID): the
  * `fix` or `dataflow` engineering right (the project holds the full right, the default) and an `owner` that is not the
- * project's Header id (the project owns it, the default); `undefined` when it holds neither, or for another file. The
- * project's Header id is read only when an owner is compared.
+ * project's Header id (the project owns it, the default); `undefined` when it holds neither, or for another file. One
+ * read of the IED; the project's Header id is read only when an owner is compared.
  */
 export async function planIedOwnership(
 	params: PlanIedOwnershipParams,
@@ -26,6 +27,15 @@ export async function planIedOwnership(
 	if (!fileType || !OWNERSHIP_TAKEN_FILE_TYPES.has(fileType)) return undefined
 	const ied = await sourceQuery.getRecord(iedRef)
 	if (!ied) return undefined
+	return ownershipOf({ ied, iedRef, destinationQuery })
+}
+
+/**
+ * `planIedOwnership` of an IED already read, whatever its file: what it loses, its `owner` compared with the project's
+ * Header id, read only when the IED names an owner.
+ */
+export async function ownershipOf(params: OwnershipOfParams): Promise<IedOwnership | undefined> {
+	const { ied, iedRef, destinationQuery } = params
 	const { engRight, owner } = readAttributes({ record: ied, defaults: 'none' })
 	const rightTaken = PARTIAL_ENGINEERING_RIGHTS.some((right) => right === engRight)
 	const ownerTaken = owner

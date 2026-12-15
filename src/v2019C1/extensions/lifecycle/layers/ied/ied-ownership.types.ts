@@ -12,6 +12,15 @@ export type PlanIedOwnershipParams = {
 	fileType: SclFileType | undefined
 }
 
+/** The IED of a source file, already read, and the project it joins. */
+export type OwnershipOfParams = {
+	ied: Scl.RawRecord<'IED'>
+	/** The same IED, as a warning names it. */
+	iedRef: Scl.Ref<'IED'>
+	/** The project: its Header id is the owner it keeps. */
+	destinationQuery: Core.Query<Config>
+}
+
 /** What the IED of a file loses when the project takes it as its own: listed, and removed from the placed IED. */
 export type IedOwnershipTaken = {
 	code: 'ied-ownership-taken'
