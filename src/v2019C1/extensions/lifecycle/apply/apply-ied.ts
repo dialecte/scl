@@ -31,7 +31,8 @@ import type * as Core from '@dialecte/core'
  * hold cut, as the report lists), an ISD's with the specification it carries beside it, where the
  * consumer mapped its levels and without what the consumer left out, unless the IED's group is skipped; then each report
  * node annotated with what it became. What the report does not offer is refused before anything is written, with
- * `OPTION_NOT_AVAILABLE` (checked again by `instantiate.ied`, so a report applied twice is refused): an IED read from an
+ * `OPTION_NOT_AVAILABLE` (checked again by `instantiate.ied`; a report of an ICD's new IED made with no scenario,
+ * applied once more, is refused `REPORT_STALE` before; one made with an explicit `instantiate` places another IED): an IED read from an
  * SCD, an instance file placed other than as a fork, an IED the project already holds, a fork whose IED or what it
  * places with it the project holds an element of by its uuid.
  */
@@ -59,8 +60,8 @@ export async function applyIed(
 		iedRef,
 		anchor: target.anchor,
 		fileType: placedType,
-		// the report's default: a placement it made is not placed a second time
-		scenario: target.scenario ?? 'template',
+		// the report target's operation: a placement it made is not placed a second time
+		scenario: target.scenario,
 		overrides: collisionOverrides({ groups, decisions }),
 		keepNameTypesFrom: target.resolution?.keepNameTypesFrom,
 		placeholderLineages: params.placeholderLineages,
@@ -96,7 +97,7 @@ async function applyIedUpdate(
 	const { instance, correlation } = await resolveIedScenario(tx, {
 		sourceQuery: target.sourceQuery,
 		iedRef: target.ref,
-		scenario: target.scenario ?? 'template',
+		scenario: target.scenario,
 		fileType,
 		targetInstance: target.targetInstance,
 		operation: 'apply (ied)',
@@ -110,7 +111,7 @@ async function applyIedUpdate(
 		})
 	}
 	return reconcileIed(tx, {
-		policy: scenarioPolicy({ scenario: target.scenario ?? 'template' }),
+		policy: scenarioPolicy({ scenario: target.scenario }),
 		scenario: target.scenario === 'fork' ? 'fork' : 'template',
 		sourceQuery: target.sourceQuery,
 		iedRef: target.ref,

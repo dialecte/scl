@@ -44,7 +44,10 @@ import {
 import { createGuardReads } from '@/v2019C1/hooks/shared/guard-reads'
 
 import type { Config, Scl } from '@/v2019C1/config'
-import type { LifecycleReportParams } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type {
+	LifecycleReportParams,
+	LifecycleScenario,
+} from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { CopySource } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type {
@@ -88,16 +91,21 @@ export async function report(
 	const pass = createReportPass()
 	// a copy the report does not offer is refused before anything is read beyond the documents
 	await assertCopyFits({ query, target })
-	assertRevisionBaseFits({
-		verb: target.verb,
-		scenario: target.scenario,
-		baseQuery: target.baseQuery,
-	})
 	// what the report is made for, read first: a source an IED is not placed from is refused before anything is diffed
 	const reportTarget = await reportTargetOf(query, target)
+	// a previous revision only a fork reads, under the operation the target decides: refused before anything is diffed
+	assertRevisionBaseFits({
+		verb: target.verb,
+		scenario: reportTarget.scenario,
+		baseQuery: target.baseQuery,
+	})
+	// the operation decided once, there: everything the report reads and lists runs it
+	const resolved = { ...target, scenario: reportTarget.scenario } as LifecycleReportParams & {
+		scenario: LifecycleScenario
+	}
 	// what the update holds, read once at its entry; an IED's records it itself, once it knows what it leaves out
 	const removalBase = await resolveRemovalBase({
-		policy: scenarioPolicy({ scenario: target.scenario }),
+		policy: scenarioPolicy({ scenario: resolved.scenario }),
 		sourceQuery: target.sourceQuery,
 		baseQuery: target.baseQuery,
 		...(target.verb === 'ied'
@@ -112,7 +120,7 @@ export async function report(
 	// a copy, reading the document it is made in or another one of the project (a template placed from the same document
 	// is a placement from a file all the same)
 	const copySource: CopySource | undefined =
-		target.scenario === 'copy'
+		resolved.scenario === 'copy'
 			? reportTarget.document === reportTarget.source
 				? 'same-document'
 				: 'other-document'
@@ -122,7 +130,7 @@ export async function report(
 	const guard = createGuardReads(query)
 	const report = await reportVerb(query, {
 		guard,
-		target,
+		target: resolved,
 		pass,
 		removalBase,
 		placeholderLineages,
@@ -145,7 +153,7 @@ export async function report(
 	// a fork: a reference re-targeted onto what the update adds waits for it; onto nothing it brings, it stays
 	// only a fork of the file itself re-targets references (see `compareFileIdentity`)
 	const retargetsReferences =
-		target.scenario === 'fork' &&
+		resolved.scenario === 'fork' &&
 		(await compareFileIdentity({ query, otherQuery: target.sourceQuery })).sameFile
 	const retargets = retargetsReferences
 		? await linkRetargets(query, { report, sourceQuery: target.sourceQuery })
@@ -257,7 +265,8 @@ export async function report(
 async function reportVerb(
 	query: Core.Query<Config>,
 	params: {
-		target: LifecycleReportParams
+		/** The target with the operation its report target decided. */
+		target: LifecycleReportParams & { scenario: LifecycleScenario }
 		pass: ReportPass
 		removalBase: RemovalBase
 		placeholderLineages: PlaceholderLineages

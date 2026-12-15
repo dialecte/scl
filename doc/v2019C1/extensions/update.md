@@ -30,10 +30,10 @@ tx.lifecycle.apply({ verb, scenario, sourceQuery, baseQuery?, ref, anchor, repor
 The parameter types are exported as `LifecycleReportParams` (`LifecycleTarget & { resolution?, decisionPolicy? }`), `LifecycleApplyParams` and `Resolution`; `LifecycleTarget` is a verb arm (`LifecycleVerbTarget`) and a scenario arm (`LifecycleRevisionBase`): `scenario: 'fork'` takes `baseQuery`, and so does an IED update from an ICD (`verb: 'ied'`, `scenario: 'template'`).
 
 - `verb`: `'fsd'` (then `ref` is a `Function` or a `FunctionTemplate` — `FsdFunctionRef` —, or a `SubFunction` for a copy), `'asd'` (then `ref` is an `Application`), `'ssd'` (then `ref` is the topology scope, `Substation`/`VoltageLevel`/`Bay` — see [the note below](#tx-lifecycle-update-ssd)), or `'ied'` (then `ref` is an `IED` and `anchor` the project's `SCL` — see [An IED](#an-ied-—-verb-ied)) — the **layer**;
-- `scenario`: `'instantiate'` | `'copy'` | `'template'` | `'fork'` — the **operation** (see below; defaults to `'template'`). `'template'` and `'fork'` are the two **Update** modes (`UpdateMode`); `'copy'` copies a Function, a SubFunction or an Application (see [a copy](#a-copy-inside-one-document-—-scenario-copy));
+- `scenario`: `'instantiate'` | `'copy'` | `'template'` | `'fork'` — the **operation** (see below). When none is given, an ICD's IED follows `query.lifecycle.scenarioOf` (into a project, or onto an open ISD): `'instantiate'` (a new IED) with no `targetInstance`, `'template'` (the update of the IED it names) with one; any other target defaults to `'template'`. The report records the operation it ran (`report.target.scenario`), and `apply` runs it; `tx.lifecycle.update.ied`, the `template` update, refuses a report made for another operation with `REPORT_TARGET_MISMATCH` (`meta: { field: 'scenario' }`). The target is read before the base is checked: a source of an extension the operation does not read is refused with `OPTION_NOT_AVAILABLE` before a base given to a scenario that takes none (`REVISION_BASE_WITHOUT_FORK`). `'template'` and `'fork'` are the two **Update** modes (`UpdateMode`); `'copy'` copies a Function, a SubFunction or an Application (see [a copy](#a-copy-inside-one-document-—-scenario-copy));
 - `anchor`: the target parent the instance lives under / is placed into.
 - `baseQuery`: for a `fork` only, the **previous revision** of the file — the one the project was forked from. An element the project holds that the newer revision lacks is removed when the previous revision held it, and is the project's own otherwise (see [the fork](#scenario-—-instantiate-vs-template-vs-fork)). `report` and `apply` each read it once. Refused with `REVISION_BASE_OTHER_FILE` when its `Header` names another file than the newer revision's (both carry a `uuid`, and they differ); another scenario given one is refused with `REVISION_BASE_WITHOUT_FORK`.
-- `baseQuery` on an IED update (`verb: 'ied'`, `scenario: 'template'`): the **previous version of the ICD** the IED of the project was placed from, which makes the update three-way. The base must be the same device as the source (its IED's `Header` file, else its device identity, matches the source's), else the update is refused with `REVISION_BASE_OTHER_FILE` (`reason: 'template-base'`). The project's elements pair with the base by lineage (`templateUuid`), else by key; the base's pair with the source's by `uuid`, else by key. What the project left as the base has it follows the source; what the source drops while the project changed inside is listed `removed-but-changed`; what the project deleted while the source changed inside is listed `deleted-but-changed`. Both wait for a decision (suggested action `skip`): `apply` refuses decisions that leave one out (`DECISION_REQUIRED`), and `tx.lifecycle.update.ied` given no report and no decisions refuses an undecided one too. What the project deleted and the source left unchanged stays deleted and is not listed. These element rules also reach elements the device owns until the ownership classifier lands. `report.revisionBase` stays undefined for it.
+- `baseQuery` on an IED update (`verb: 'ied'`, `scenario: 'template'`; for an ICD, name the update: with no scenario and no `targetInstance` an ICD places a new IED, and a base is refused with `REVISION_BASE_WITHOUT_FORK`): the **previous version of the ICD** the IED of the project was placed from, which makes the update three-way. The base must be the same device as the source (its IED's `Header` file, else its device identity, matches the source's), else the update is refused with `REVISION_BASE_OTHER_FILE` (`reason: 'template-base'`). The project's elements pair with the base by lineage (`templateUuid`), else by key; the base's pair with the source's by `uuid`, else by key. What the project left as the base has it follows the source; what the source drops while the project changed inside is listed `removed-but-changed`; what the project deleted while the source changed inside is listed `deleted-but-changed`. Both wait for a decision (suggested action `skip`): `apply` refuses decisions that leave one out (`DECISION_REQUIRED`), and `tx.lifecycle.update.ied` given no report and no decisions refuses an undecided one too. What the project deleted and the source left unchanged stays deleted and is not listed. These element rules also reach elements the device owns until the ownership classifier lands. `report.revisionBase` stays undefined for it.
 - `decisionPolicy` (`report` only, type `DecisionPolicy`): how the report's changes are decided. `'default'` (when absent): each group takes its suggested action unless it waits for a decision of its own. `'every-change'`: no change takes a default, every group waits for an explicit decision (`requiresDecision: 'no-default'`, a group already waiting keeps its reason; suggested `skip`), and the report needs decisions even for a first placement. The report records the policy it ran (`report.decisionPolicy`); `apply` enforces the report's: decisions that do not name every group are refused with `DECISION_REQUIRED` (`meta: { groupIds }`), nothing written. A policy the engine does not offer (a report read back from a file) is refused with `OPTION_NOT_AVAILABLE` (`meta: { option: 'decisionPolicy', value }`).
 - `resolution`: what the consumer resolved, as one object — `{ decisions?, mappings?, keepNameTypesFrom?, boundLogicalNodeTypes?, referencesByName?, sharedFunctions?, consumerManagedTags?, afterApply? }` (type `Resolution`). `apply` reads all of it but `boundLogicalNodeTypes` and `consumerManagedTags`; `report` reads `mappings`, `boundLogicalNodeTypes`, `referencesByName`, `sharedFunctions` and `consumerManagedTags`, so the report is re-derived from the consumer's choices and shows their consequence:
   - `decisions`: accept / skip (and edited values) per decision group — see [Decision groups](#decision-groups-full-track);
@@ -50,18 +50,24 @@ The parameter types are exported as `LifecycleReportParams` (`LifecycleTarget & 
 
 **A report is applied to the target it was made for.** `report` writes what it was made for on `report.target`
 (`ReportTarget`: the record ids of the project and the template documents, `verb`, `ref`, `anchor` as `{ tagName,
-id }`, `scenario` — `'template'` when none was asked for —, `targetInstance` when one was, and for an IED `fileType`,
-the type of file its source is). `apply` compares it
+id }`, `scenario` — the operation it ran, `'template'` when none was asked for, but for an ICD's IED the one
+`query.lifecycle.scenarioOf` gives (`'instantiate'` with no `targetInstance`) —, `targetInstance` when one was, and for an
+IED `fileType`, the type of file its source is, and `placedFrom` for an ICD's IED placed with no scenario: the record ids
+of the IEDs the project held placed from its source). `apply` compares it
 with what it is asked for and, whatever the track and before anything is written, refuses:
 
 - a report made for another target, or carrying none, with `REPORT_TARGET_MISMATCH` (`meta: { field }`; `base` when the apply is given another base document than the report was made with, or one where the report had none; the first
   field that differs, `'report'` when there is no target);
 - a report naming an element the document no longer holds — an instance it covers (`templateInstances`), the
   element a mapping lands on, the element a mapping choice names — with `REPORT_STALE` (`meta: { element, kind:
-  'instance' | 'mapping' }`): the project changed since, report again.
+  'instance' | 'mapping' }`): the project changed since, report again;
+- a report of a new IED (an ICD placed with no scenario: `report.target.placedFrom` lists the IEDs already placed from
+  its source) applied after another IED of its lineage came into the project — the same report applied twice,
+  another report of it applied first, or a copy of an IED placed from it — with `REPORT_STALE` (`meta: { element, kind: 'placed' }`, the first such IED).
 
-A report applied a second time stays safe: a first placement finds its instance and writes nothing more, an update
-finds nothing left to change.
+A report applied a second time stays safe: a first placement finds its instance and writes nothing more (an ICD's new
+IED reported with no scenario is refused `REPORT_STALE`), an update finds nothing left to change. A report made with
+`scenario: 'instantiate'` given is the exception: it places a new IED each time it is applied.
 
 **An FSD whose function is a `FunctionTemplate`.** A function template has no parent level: it is placed where the consumer starts from, whichever level that is, as a `Function` — a `SubFunction` under a function or a subfunction — and each `SubFunctionTemplate` it holds as a `SubFunction`. Every element inside it takes the namespace the schema declares for it where it now sits. The instance carries the template's lineage, and an update finds it and reconciles it like any function.
 
@@ -88,7 +94,7 @@ several of puts the report on the full track until the consumer chooses), the fu
 own group. A placement made earlier from the same template leaves what it placed alone: the specification is placed
 again as a new instance.
 
-**Update** (`scenario: 'template'`, the default). An IED is updated from a template ISD or from a device's ICD. The
+**Update** (`scenario: 'template'`, the default, but for an ICD named only by a `targetInstance`). An IED is updated from a template ISD or from a device's ICD. The
 report is the update of one IED of the project: one instance rooted at it, its tree compared with the source's.
 `ReportInstance.correlation` says how that IED was found:
 
@@ -276,7 +282,10 @@ IED does; skipped, the other IED stays as it is. A group depending on a skipped 
   'target', value: 'icd' }`): an ICD holds exactly one IED.
 - `apply` writes the first placement of the IED of an ISD or an ICD ([`instantiate.ied`](./instantiate#ied)), unless
   its group is skipped, or the update. A report of a first placement applied once its IED is in the project is refused
-  with `REPORT_TARGET_MISMATCH` (`meta: { field: 'targetInstance' }`) rather than placing another.
+  rather than placing another: with `REPORT_STALE` (`kind: 'placed'`) for an ICD reported with no scenario, with
+  `REPORT_TARGET_MISMATCH` (`meta: { field: 'targetInstance' }`) for one the `template` scenario offered (an ISD
+  reported with no scenario, or `scenario: 'template'` given). A report made
+  with `scenario: 'instantiate'` given places a new IED each time it is applied.
 
 `doc.query.lifecycle.sourceRoot.ied()` reads the IED a source file holds (see [the root of a template
 file](./instantiate#the-root-of-a-template-file)).
@@ -1540,8 +1549,10 @@ refuses it by default with `IED_NAME_TAKEN`, `collisions: 'number'` numbers it, 
 (`values.name`) is placed; such a placement reads the report's decisions for the name only (to decide its groups, use
 `report` and `apply`). Updating an IED the project holds, given a report and decisions, a group waiting for a decision
 left out is refused (`DECISION_REQUIRED`) before anything is written. Without them, it writes everything the revision brings, a change to
-another IED with its cleanup included: run `report` first to see and decide what would. Returns the IED, `placed` or
-`reconciled`.
+another IED with its cleanup included: run `report` first to see and decide what would. A report given runs this update
+only if made for it: an ICD reported with no scenario and no `targetInstance` places a new IED (`instantiate`), and is
+refused with `REPORT_TARGET_MISMATCH` (`meta: { field: 'scenario' }`) before anything is written; report with
+`scenario: 'template'` (or the `targetInstance` to update) instead. Returns the IED, `placed` or `reconciled`.
 
 ## Satellites
 

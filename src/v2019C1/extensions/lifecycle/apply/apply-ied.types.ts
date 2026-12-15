@@ -1,5 +1,7 @@
-import type { AppliedInstance } from '@/v2019C1/extensions/lifecycle/apply/apply.types'
-import type { LifecycleApplyParams } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type {
+	AppliedInstance,
+	ResolvedApplyParams,
+} from '@/v2019C1/extensions/lifecycle/apply/apply.types'
 import type {
 	DecisionMap,
 	DiffReport,
@@ -10,7 +12,7 @@ import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-
 
 export type ApplyIedParams = {
 	/** What the report was made for: an IED of a source file and the project's root. */
-	target: Extract<LifecycleApplyParams, { verb: 'ied' }>
+	target: Extract<ResolvedApplyParams, { verb: 'ied' }>
 	report: DiffReport
 	decisions: DecisionMap
 	placeholderLineages: PlaceholderLineages

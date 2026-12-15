@@ -50,7 +50,7 @@ import type * as Core from '@dialecte/core'
 
 /**
  * Report (read-only) what placing an IED of a source file in the project would add, or what a newer revision of its
- * template changes in the IED of the project placed from it (`scenario: 'template'`, the default): the one
+ * template changes in the IED of the project placed from it (`scenario: 'template'`): the one
  * `targetInstance` names, required when the project holds several (`TARGET_INSTANCE_REQUIRED`, see
  * `resolveIedScenario`); or, as a fork on an open ISD, what another version of the same file changes in its IED, its
  * Communication and its specification (`targetInstance` not read). An ICD's IED updates the IED placed from an earlier
@@ -75,9 +75,9 @@ import type * as Core from '@dialecte/core'
  */
 export async function reportIed(
 	query: Core.Query<Config>,
-	params: ReportIedParams,
+	params: ReportIedParams & { scenario: LifecycleScenario },
 ): Promise<DiffReport> {
-	const { sourceQuery, iedRef, scenario = 'template', fileType } = params
+	const { sourceQuery, iedRef, scenario, fileType } = params
 	// the decision `query.lifecycle.scenarioOf` reads too: the IED updated, or a placement offered
 	const { instance, correlation, version } = await resolveIedScenario(query, {
 		sourceQuery,

@@ -45,7 +45,11 @@ export type UpdateIedParams = {
 	scenario?: 'template' | 'fork'
 	/** The version of the template file the IED was placed from (`template` only): see `IedTemplateBase`. */
 	baseQuery?: Core.Query<Config>
-	/** The report the decisions answer. Absent: everything the revision brings is written. */
+	/**
+	 * The report the decisions answer, made for this update: one made for another operation (an ICD reported with no
+	 * scenario and no `targetInstance` runs `instantiate`) is refused with `REPORT_TARGET_MISMATCH`, `meta: { field:
+	 * 'scenario' }`. Absent: everything the revision brings is written.
+	 */
 	report?: DiffReport
 	decisions?: DecisionMap
 	keepNameTypesFrom?: KeepNameTypesFrom

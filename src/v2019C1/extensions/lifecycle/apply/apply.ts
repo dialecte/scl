@@ -22,6 +22,7 @@ import {
 	assertMappingsCoherent,
 	assertReportMappingsDecided,
 } from '@/v2019C1/extensions/lifecycle/mapping'
+import { reportTargetOf } from '@/v2019C1/extensions/lifecycle/report/report-target'
 import {
 	assertRevisionBaseFits,
 	scenarioPolicy,
@@ -35,6 +36,7 @@ import type {
 	AppliedInstances,
 	ApplyResult,
 	ApplySsdParams,
+	ResolvedApplyParams,
 	RunVerbParams,
 	VerbOutcome,
 } from './apply.types'
@@ -126,14 +128,18 @@ async function applyReport(
 
 	// a copy the apply does not offer is refused before the report is read
 	await assertCopyFits({ query: tx, target: params })
-	// a previous revision only a fork reads: refused whatever the track
+	// the target asked, as a report reads it: the operation it decides is the one the apply runs
+	const asked = await reportTargetOf(tx, params)
+	// a previous revision only a fork reads, under that operation: refused whatever the track
 	assertRevisionBaseFits({
 		verb: params.verb,
-		scenario: params.scenario,
+		scenario: asked.scenario,
 		baseQuery: params.baseQuery,
 	})
 	// a report made for another target, or naming what the document no longer holds, is refused whatever the track
-	await assertReportFits(tx, { report, target: params, decisionMappings })
+	await assertReportFits(tx, { report, target: params, asked, decisionMappings })
+	// the operation the report's target decided, the one it was made for: everything written runs it
+	const resolved = { ...params, scenario: asked.scenario } as ResolvedApplyParams
 	// mapping choices the report cannot honour are refused before any write
 	if (decisionMappings)
 		assertMappingsCoherent({ reportMappings: report.mappings, decisionMappings })
@@ -161,7 +167,7 @@ async function applyReport(
 	assertNoAcceptedCollision({ groups, decisions })
 
 	try {
-		const { instances, warnings } = await writeReport(tx, { params, decisions, enter })
+		const { instances, warnings } = await writeReport(tx, { params: resolved, decisions, enter })
 		return { report: warnings ? withWarnings({ report, warnings }) : report, instances }
 	} catch (error) {
 		// the store is rolled back with the transaction: the report points at nothing it wrote
@@ -174,7 +180,8 @@ async function applyReport(
 async function writeReport(
 	tx: Core.Transaction<Config>,
 	context: {
-		params: LifecycleApplyParams
+		/** The apply's target with the operation its report target decided. */
+		params: ResolvedApplyParams
 		decisions: DecisionMap
 		enter: EnterPhase<ApplyProgressPhaseKey>
 	},

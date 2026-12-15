@@ -43,7 +43,8 @@ export type UpdateMode = 'template' | 'fork'
  *
  * Picked explicitly by the consumer (or auto-detected from the source↔target
  * relationship) — it cannot be inferred reliably (a same-version re-upload is a
- * valid duplicate). Defaults to `template` for back-compat.
+ * valid duplicate). When none is given, an ICD's IED with no `targetInstance` is `instantiate`, as
+ * `query.lifecycle.scenarioOf` answers; any other target is `template`.
  */
 export type LifecycleScenario = 'instantiate' | 'copy' | UpdateMode
 
@@ -65,7 +66,7 @@ export type LifecycleTarget =
 
 /**
  * An IED updated from a newer version of its device file, given the version of that file it was placed from
- * (`baseQuery`): the project's IED, that version and the newer one are paired, and an element the newer version
+ * (`baseQuery`, with `scenario: 'template'`, or a `targetInstance` for an ICD, whose default is otherwise a new IED): the project's IED, that version and the newer one are paired, and an element the newer version
  * dropped or the project deleted is told from one either side changed. Without it the update compares the project
  * with the newer version only.
  */
@@ -150,7 +151,9 @@ export type LifecycleVerbTarget =
 			/** The root of the project (or of the open ISD) the IED is placed under or updated in. */
 			anchor: Scl.Ref<'SCL'>
 			/**
-			 * Operation to perform. Defaults to `template`. `template`: the IED of the project placed from a template ISD or an
+			 * Operation to perform. When none is given, an ICD's IED follows `query.lifecycle.scenarioOf`:
+			 * `instantiate` (a new IED) with no `targetInstance`, `template` with one; any other source is `template`. A
+			 * `baseQuery` needs the update named (`template`). `template`: the IED of the project placed from a template ISD or an
 			 * ICD is updated from a newer version of it (found by lineage, else started from `targetInstance`, see
 			 * `ReportInstance.correlation`), or the IED placed when the project holds none.
 			 * `fork`: on an open ISD holding the source IED's uuid (another version of the same file), its IED is updated, its

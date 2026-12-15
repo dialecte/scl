@@ -571,8 +571,9 @@ export type ReportedElement = { tagName: string; id?: string }
 
 /**
  * The target a report was made for, as `query.lifecycle.report` reads it: the documents (their record ids), the
- * layer, the template element, where it lands, the operation (`template` when none was asked for), the instance
- * asked for, if any, and for an IED the type of file the source is, read from its extension.
+ * layer, the template element, where it lands, the operation (the one asked for; when none is, `instantiate` for an
+ * ICD's IED with no `targetInstance`, `template` otherwise), the instance asked for, if any, and
+ * for an IED the type of file the source is, read from its extension.
  */
 export type ReportTarget = {
 	document: string
@@ -582,12 +583,22 @@ export type ReportTarget = {
 	verb: LifecycleVerb
 	ref: ReportedElement
 	anchor: ReportedElement
+	/**
+	 * The operation the report ran: the one asked, else the default (an ICD's IED: `instantiate` with no
+	 * `targetInstance`, `template` with one; any other target `template`). `apply` runs the same.
+	 */
 	scenario: LifecycleScenario
 	targetInstance?: ReportedElement
 	/** The type of file the source is (`.isd`, `.icd`, `.iid`, or `.scd`, `.xml` and none for an SCD): an IED's report only. */
 	fileType?: SclFileType
 	/** What a first placement does with a taken name, asked or the scenario's default: an IED's report only. */
 	collisions?: IedCollisions
+	/**
+	 * An IED placed with no scenario asked, as a new IED (an ICD's, no `targetInstance`): the record ids of the IEDs the
+	 * project held placed from the source when the report was made. `apply` refuses the report once the project holds
+	 * another (`REPORT_STALE`).
+	 */
+	placedFrom?: string[]
 	/** Where the placed IED's connections land, as asked (an IED's report only), sorted by source connection. */
 	connectionLandings?: ReportedLanding[]
 	/** The source connections of the IED not placed, as asked (an IED's report only), sorted. */
