@@ -2,7 +2,6 @@ import { TITLE_FIELDS_OVERRIDE } from '../constants/title'
 import { describeRecords } from './describe-records'
 import { createInfoContext } from './info-context'
 
-import { Transaction } from '@dialecte/core'
 import { isRawRecord, isTrackedRecord, isTreeRecord, toRef } from '@dialecte/core/helpers'
 
 import { SIGNAL_TAG_NAMES } from '@/v2019C1/extensions/reference/constants/path-extraction'
@@ -55,7 +54,7 @@ async function readStoredWhereNeeded(params: {
 	options: InfoOptions
 }): Promise<DescribedRecord[]> {
 	const { query, refsOrRecords, options } = params
-	const inTransaction = query instanceof Transaction
+	const inTransaction = query.kind === 'transaction'
 	const records: DescribedRecord[] = []
 	const positions: number[] = []
 	const refs: Scl.Ref<Scl.ElementsOf>[] = []
