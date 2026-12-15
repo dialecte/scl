@@ -68,3 +68,9 @@ export type TargetInstanceRequiredParams = ResolveIedInstanceParams & {
 		'no-instance' | 'no-lineage' | 'not-an-instance' | 'several-instances'
 	>
 }
+
+/** The type of the file a fork reads, and of the open document. */
+export type UpdatesProjectIedParams = {
+	fileType: SclFileType | undefined
+	openFileType: SclFileType | undefined
+}

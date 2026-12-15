@@ -16,8 +16,11 @@ export type CheckIedVersionParams = {
 	openFileType?: SclFileType | undefined
 }
 
-/** Why the other file is not a version of the open ISD, as `NOT_A_VERSION_OF_FILE` tells it in `meta.reason`. */
-export type NotAVersionReason = 'other-file' | 'other-ied' | 'other-device'
+/**
+ * Why the other file is not a version of the open ISD or ICD, or an IID not one of the IED it updates, as
+ * `NOT_A_VERSION_OF_FILE` tells it in `meta.reason`.
+ */
+export type NotAVersionReason = 'other-file' | 'other-ied' | 'other-device' | 'other-name'
 
 /**
  * How an open ICD knows the other file is a version of it: `proven` by the file uuid both name (an edition giving the

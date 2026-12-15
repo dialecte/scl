@@ -1,0 +1,43 @@
+<!-- An IID without uuids (no uuid anywhere): an IED P1 naming neither its manufacturer nor its type, its content as North holds P1. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="C" release="5">
+	<Header id="P1-IID" fileType="IID" version="1" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS">
+			<BitRate unit="b/s" multiplier="M">100</BitRate>
+			<ConnectedAP iedName="P1" apName="AP1">
+				<Address><P type="IP">10.0.0.1</P></Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="P1" configVersion="1">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T">
+						<DataSet name="DS1">
+							<FCDA ldInst="LD1" lnClass="LLN0" doName="Beh" daName="stVal" fc="ST"/>
+							<FCDA ldInst="LD1" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST"/>
+						</DataSet>
+						<GSEControl name="GCB1" datSet="DS1" appID="P1GCB1" confRev="1">
+							<IEDName>SUB1</IEDName>
+						</GSEControl>
+					</LN0>
+					<LN lnClass="PTOC" inst="1" lnType="PTOC_T"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<IEDSourceFiles>
+			<SclFileReference fileType="ICD" fileName="P1.icd" version="1" revision="A"/>
+		</IEDSourceFiles>
+		<MinRequestedSCDFiles>
+			<MinRequestedSCDFile fileType="SCD" fileName="North" fileUuid="f5000000-0000-4000-8000-000000000101" version="1" revision="B"/>
+		</MinRequestedSCDFiles>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="PTOC_T" lnClass="PTOC"><DO name="Op" type="ACT_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="ACT_T" cdc="ACT"><DA name="general" fc="ST" bType="BOOLEAN"/></DOType>
+	</DataTypeTemplates>
+</SCL>

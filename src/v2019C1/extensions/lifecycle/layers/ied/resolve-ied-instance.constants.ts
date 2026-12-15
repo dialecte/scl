@@ -12,3 +12,9 @@ export const STARTED_FROM_FILE_TYPES: ReadonlySet<SclFileType> = new Set<SclFile
 
 /** The open documents a fork of another version of their file updates the IED of: an ISD, an ICD. */
 export const FORKED_FILE_TYPES: ReadonlySet<SclFileType> = new Set<SclFileType>(['ISD', 'ICD'])
+
+/**
+ * The files an update of an IED of a project forks from, the consumer naming the IED (`targetInstance`): an IID, the
+ * file of one IED of a project. It is checked to be that IED (see `checkIidUpdateTarget`).
+ */
+export const PROJECT_FORK_FILE_TYPES: ReadonlySet<SclFileType> = new Set<SclFileType>(['IID'])

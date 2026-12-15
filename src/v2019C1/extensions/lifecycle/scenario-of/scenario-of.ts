@@ -2,6 +2,7 @@ import { compareFileIdentity } from '@/v2019C1/extensions/lifecycle/file-identit
 import { instanceFileKind } from '@/v2019C1/extensions/lifecycle/layers/ied/instance-file'
 import { isIsdInstance } from '@/v2019C1/extensions/lifecycle/layers/ied/is-isd-instance'
 import { checkIedScenario } from '@/v2019C1/extensions/lifecycle/layers/ied/resolve-ied-instance'
+import { PROJECT_FORK_FILE_TYPES } from '@/v2019C1/extensions/lifecycle/layers/ied/resolve-ied-instance.constants'
 import { isRefused } from '@/v2019C1/extensions/lifecycle/refusal'
 import { IED_SOURCE_EXTENSIONS } from '@/v2019C1/extensions/lifecycle/report/report-target.constants'
 import {
@@ -27,7 +28,8 @@ import type * as Core from '@dialecte/core'
  * source IED.
  *  - placed: the IED of an instance file (an ISD instance, an IID) keeps its identity (`fork`), any other is a new IED
  *    (`instantiate`);
- *  - updated: on an open ISD, another version of its file or the IED of another ISD instance file is a `fork` of it,
+ *  - updated: an IID is a `fork` of the IED it names (checked to be its IED, or, on an open ISD or ICD, a version of
+ *    the file); on an open ISD, another version of its file or the IED of another ISD instance file is a `fork` of it,
  *    any other source is the template the IED was placed from (`template`); on an open ICD, every update is a `fork`
  *    (the other file is checked to be a version of it).
  *
@@ -65,6 +67,7 @@ export async function ied(
 		onOpenIsd: openFileType === 'ISD',
 		onOpenIcd: openFileType === 'ICD',
 		sameFile: identity.sameFile,
+		sourceForksIed: fileType !== undefined && PROJECT_FORK_FILE_TYPES.has(fileType),
 	})
 	const answer = await checkIedScenario(query, {
 		sourceQuery,
@@ -99,6 +102,8 @@ function pickIedScenario(params: PickIedScenarioParams): LifecycleScenario {
 	const { updates, sourceIsIsdInstance, sourceKeepsIdentity, onOpenIsd, onOpenIcd, sameFile } =
 		params
 	if (!updates) return sourceKeepsIdentity ? 'fork' : 'instantiate'
+	// an IID is the file of an IED of a project: it updates that IED as itself, never as a template
+	if (params.sourceForksIed) return 'fork'
 	// an ICD holds the vendor's IED, no template of it: another file is refused by the version check, not a template
 	if (onOpenIcd) return 'fork'
 	return onOpenIsd && (sameFile || sourceIsIsdInstance) ? 'fork' : 'template'
