@@ -1,5 +1,10 @@
 import { bindConnections } from './bind-connections'
-import { describeIedCommunication, placeIedCommunication } from './place-ied-communication'
+import {
+	describeIedCommunication,
+	placeIedCommunication,
+	readCommunicationOf,
+	readSourceSubNetworks,
+} from './place-ied-communication'
 
 import { describe, expect } from 'vitest'
 
@@ -161,6 +166,11 @@ async function copyP2AsP2One(params: {
 	const copySource: CopySource = testCase.targetXml ? 'other-document' : 'same-document'
 	const written = target ?? source
 	const anchor = target ? TARGET : PROJECT
+	// the source Communication read once, as the placement's callers read it
+	const description = await readCommunicationOf(source.query, { iedRef: P2 })
+	const sourceSubNetworks = await readSourceSubNetworks(source.query, {
+		descriptions: [description],
+	})
 	await written.transaction(async function placeTheCopy(tx) {
 		const placed = await deep(tx, {
 			sourceQuery: source.query,
@@ -176,6 +186,8 @@ async function copyP2AsP2One(params: {
 			matchKey: 'uuid',
 			iedName: 'P2_1',
 			copySource,
+			description,
+			sourceSubNetworks,
 		})
 		const cloneMappings = [...placed.cloneMappings, ...connections.cloneMappings]
 		await finalizeClonedIdentity(tx, {
@@ -314,6 +326,11 @@ describe('describeIedCommunication - an IED copied inside its document', () => {
 		testCase,
 		source,
 	}: SclTest.ActParams<DescribedCase>): Promise<SclTest.ActResult> {
+		// the source Communication read once, as the placement's callers read it
+		const description = await readCommunicationOf(source.query, { iedRef: P2 })
+		const sourceSubNetworks = await readSourceSubNetworks(source.query, {
+			descriptions: [description],
+		})
 		const described = await describeIedCommunication(source.query, {
 			sourceQuery: source.query,
 			iedRef: P2,
@@ -322,6 +339,8 @@ describe('describeIedCommunication - an IED copied inside its document', () => {
 			iedName: 'P2_1',
 			copySource: 'same-document',
 			diffPolicy: readDiffPolicy({ copySource: 'same-document' }),
+			description,
+			sourceSubNetworks,
 		})
 		expect(described ? addedConnectedAps(described.root) : []).toHaveLength(testCase.expectedAdded)
 		expect(described?.referencesNotPlaced ?? []).toEqual([])

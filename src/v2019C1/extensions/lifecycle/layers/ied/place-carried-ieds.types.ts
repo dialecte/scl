@@ -1,5 +1,6 @@
-import type { ConnectionLandings } from './connection-landings.types'
+import type { ConnectionLandings, SourceSubNetwork } from './connection-landings.types'
 import type { PlacedCarriedIed } from './follow-carried-names.types'
+import type { IedCommunicationDescription } from './read-ied-communication.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { KeepNameTypesFrom } from '@/v2019C1/extensions/data-model/transaction'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
@@ -30,6 +31,10 @@ export type CloneCarriedIedPlacementParams = {
 	sourceQuery: Core.Query<Config>
 	/** The IEDs of the template placed, in document order, with the names their copies take. */
 	ieds: readonly CarriedIed[]
+	/** The IEDs' slices of the source Communication, aligned with `ieds`, read by the caller. */
+	descriptions: readonly IedCommunicationDescription[]
+	/** The source Communication's subnetworks, read by the caller. */
+	sourceSubNetworks: ReadonlyMap<string, SourceSubNetwork>
 	/** The root of the project the IEDs are placed under. */
 	anchor: Scl.Ref<'SCL'>
 	/** The policy of the scenario the placement is made for: the parent's. */

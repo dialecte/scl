@@ -4,6 +4,10 @@ import { toRef } from '@dialecte/core/helpers'
 
 import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference-retargets'
 import { linkSpecificationBindings } from '@/v2019C1/extensions/lifecycle/layers/ied/link-specification-bindings'
+import {
+	readCommunicationOf,
+	readSourceSubNetworks,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
 import { readSsdIedInstances } from '@/v2019C1/extensions/lifecycle/layers/ied/ssd-ied-instances'
 
 import type {
@@ -55,9 +59,16 @@ export async function reportIedCopies(
 		target: query,
 	})
 	async function readCopy(copy: SsdIedCopy): Promise<ReportInstance> {
+		// the copy's slice of the source Communication, read once for its connections' report
+		const description = await readCommunicationOf(sourceQuery, { iedRef: copy.source })
+		const sourceSubNetworks = await readSourceSubNetworks(sourceQuery, {
+			descriptions: [description],
+		})
 		const { reportInstance } = await reportIedInstance(query, {
 			sourceQuery,
 			iedRef: copy.source,
+			description,
+			sourceSubNetworks,
 			anchor: projectRoot,
 			fileType: undefined,
 			diffPolicy: params.diffPolicy,

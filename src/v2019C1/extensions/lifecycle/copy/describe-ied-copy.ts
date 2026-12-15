@@ -53,7 +53,13 @@ export async function describeIedCopy(
 		copySource === 'same-document'
 			? destinationSection
 			: await createDataflowContext(sourceQuery).iedSection()
+	const communication = await readCopyCommunication(sourceQuery, {
+		iedRef: ref,
+		sourceName: claim.sourceName,
+	})
 	const communicationDiff = await describeIedCommunication(query, {
+		description: communication.description,
+		sourceSubNetworks: communication.sourceSubNetworks,
 		sourceQuery,
 		iedRef: ref,
 		anchor,
@@ -84,10 +90,6 @@ export async function describeIedCopy(
 		destinationSection,
 		iedId: ref.id ?? '',
 		rename: { from: claim.sourceName, to: claim.proposal },
-	})
-	const communication = await readCopyCommunication(sourceQuery, {
-		iedRef: ref,
-		sourceName: claim.sourceName,
 	})
 	const ownership = await planIedOwnership({
 		sourceQuery,

@@ -561,6 +561,8 @@ async function reconcileChildren(
 			})
 		)
 			continue
+		// what the caller left out is neither listed nor written, a container the project holds included
+		if (params.contributeOnly && params.notSelected?.has(sourceChild.id)) continue
 		// The SAME matcher the diff (report) side uses, so apply pairs children identically: lineage
 		// with the cross-type guard, reference identity (uuid then name), then positional fallback.
 		const match = await matchChild(sourceQuery, {

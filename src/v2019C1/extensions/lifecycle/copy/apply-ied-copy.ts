@@ -101,6 +101,7 @@ export async function applyIedCopy(
 		placeholderLineages: params.placeholderLineages,
 		iedName: claim.proposal,
 		description: description.communication.description,
+		sourceSubNetworks: description.communication.sourceSubNetworks,
 		copySource,
 	})
 	const placed = { tagName: 'IED', id: cloned.record.id } as const

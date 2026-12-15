@@ -24,6 +24,7 @@ import type {
 	IedCommunicationParams,
 	PlaceCreatedSubNetworkParams,
 	ReadCommunicationOfParams,
+	ReadSourceSubNetworksParams,
 } from './place-ied-communication.types'
 import type { IedCommunicationDescription } from './read-ied-communication.types'
 import type { Config, Scl } from '@/v2019C1/config'
@@ -47,16 +48,13 @@ export async function placeIedCommunication(
 	tx: Core.Transaction<Config>,
 	params: IedCommunicationParams,
 ): Promise<ContributeResult> {
-	const { sourceQuery, iedRef, anchor } = params
-	const description = params.description ?? (await readCommunicationOf(sourceQuery, { iedRef }))
+	const { sourceQuery, anchor, description, sourceSubNetworks } = params
 	const [communication] = description.satelliteRefs
 	if (!communication) return { cloneMappings: [], redirectMappings: [] }
 	const attributes = writtenConnectionAttributes({
 		connections: description.connections,
 		placement: params,
 	})
-	const sourceSubNetworks =
-		params.sourceSubNetworks ?? (await readSourceSubNetworks(sourceQuery, { communication }))
 	const planned = planConnectionLandings({
 		description,
 		sourceSubNetworks,
@@ -197,13 +195,8 @@ export async function assertConnectionLandings(
 	tx: Core.Query<Config>,
 	params: AssertConnectionLandingsParams,
 ): Promise<void> {
-	const { sourceQuery, iedRef, anchor, matchKey } = params
+	const { sourceQuery, anchor, matchKey, description, sourceSubNetworks } = params
 	if (!params.connectionLandings?.size && !params.leftOut?.size) return
-	const description = await readCommunicationOf(sourceQuery, { iedRef })
-	const [communication] = description.satelliteRefs
-	const sourceSubNetworks = communication
-		? await readSourceSubNetworks(sourceQuery, { communication })
-		: new Map<string, SourceSubNetwork>()
 	const records = await sourceQuery.getRecordsByTagName('ConnectedAP')
 	const connections = new Map(
 		records
@@ -257,12 +250,10 @@ export async function describeConnectionLandingWarnings(
 	query: Core.Query<Config>,
 	params: Omit<AssertConnectionLandingsParams, 'operation'>,
 ): Promise<ReportWarning[]> {
-	const { sourceQuery, iedRef, anchor, matchKey } = params
+	const { anchor, matchKey, description, sourceSubNetworks } = params
 	if (!params.connectionLandings?.size) return []
-	const description = await readCommunicationOf(sourceQuery, { iedRef })
 	const [communication] = description.satelliteRefs
 	if (!communication) return []
-	const sourceSubNetworks = await readSourceSubNetworks(sourceQuery, { communication })
 	const planned = planConnectionLandings({
 		description,
 		sourceSubNetworks,
@@ -318,15 +309,20 @@ async function readProjectSubNetworks(
 		})
 }
 
-/** The subnetworks of the source Communication, by record id, with their name and `type`. */
+/**
+ * The subnetworks of the source Communication the IEDs' slices belong to (one Communication per file), by record id,
+ * with their name and `type`: none read when no slice holds one.
+ */
 export async function readSourceSubNetworks(
 	sourceQuery: Core.Query<Config>,
-	params: { communication: Scl.Ref<Scl.ElementsOf> },
+	params: ReadSourceSubNetworksParams,
 ): Promise<ReadonlyMap<string, SourceSubNetwork>> {
+	const [communication] = params.descriptions.flatMap(({ satelliteRefs }) => satelliteRefs)
+	if (!communication) return new Map<string, SourceSubNetwork>()
 	const records = await sourceQuery.getRecordsByTagName('SubNetwork')
 	return new Map(
 		records
-			.filter((record) => record.parent?.id === params.communication.id)
+			.filter((record) => record.parent?.id === communication.id)
 			.map(function describeSubNetwork(record) {
 				const { name, type, uuid } = readAttributes({ record })
 				return [
@@ -351,12 +347,9 @@ export async function describeIedCommunication(
 	query: Core.Query<Config>,
 	params: DescribeIedCommunicationParams,
 ): Promise<InstanceDiff | undefined> {
-	const { sourceQuery, iedRef, anchor } = params
-	const description = params.description ?? (await readCommunicationOf(sourceQuery, { iedRef }))
+	const { sourceQuery, anchor, description, sourceSubNetworks } = params
 	const [communication] = description.satelliteRefs
 	if (!communication) return undefined
-	const sourceSubNetworks =
-		params.sourceSubNetworks ?? (await readSourceSubNetworks(sourceQuery, { communication }))
 	const planned = planConnectionLandings({
 		description,
 		sourceSubNetworks,

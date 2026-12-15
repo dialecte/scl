@@ -36,6 +36,8 @@ import {
 import { readInputProposals } from '@/v2019C1/extensions/lifecycle/layers/ied/input-proposals'
 import { addedOfTags } from '@/v2019C1/extensions/lifecycle/layers/ied/link-specification-bindings'
 import { SPECIFICATION_BINDING_TAGS } from '@/v2019C1/extensions/lifecycle/layers/ied/link-specification-bindings.constants'
+import { readSourceSubNetworks } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
+import { readIedCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-communication'
 import {
 	describePlacementMappings,
 	findDroppedPrimaries,
@@ -684,11 +686,18 @@ async function reportCarriedIeds(
 					ieds: carriedIeds.map(({ ied }) => ({ iedRef: ied })),
 				})
 			: []
+	// the source Communication, read once for every carried IED
+	const descriptions = await readIedCommunications(sourceQuery, {
+		ieds: carriedIeds.map(({ ied, name }) => ({ iedRef: ied, iedName: name })),
+	})
+	const sourceSubNetworks = await readSourceSubNetworks(sourceQuery, { descriptions })
 	const instances: ReportInstance[] = []
 	for (const [at, { ied }] of carriedIeds.entries()) {
 		const instanceDiff = await describeCarriedIedPlacement(query, {
 			sourceQuery,
 			iedRef: ied,
+			description: descriptions[at],
+			sourceSubNetworks,
 			anchor,
 			matchKey: params.matchKey,
 			diffPolicy: params.diffPolicy,

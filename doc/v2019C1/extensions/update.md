@@ -27,6 +27,9 @@ query.lifecycle.report({ verb, scenario, sourceQuery, baseQuery?, ref, anchor, r
 tx.lifecycle.apply({ verb, scenario, sourceQuery, baseQuery?, ref, anchor, report, resolution? }) // -> ApplyResult { report, instances }
 ```
 
+Given a `baseQuery` on an IED update, each IED's instance also carries `templateBase`, what its base was compared with:
+see [The base of an IED update](#the-base-of-an-ied-update).
+
 The parameter types are exported as `LifecycleReportParams` (`LifecycleTarget & { resolution?, decisionPolicy? }`), `LifecycleApplyParams` and `Resolution`; `LifecycleTarget` is a verb arm (`LifecycleVerbTarget`) and a scenario arm (`LifecycleRevisionBase`): `scenario: 'fork'` takes `baseQuery`, and so does an IED update from an ICD (`verb: 'ied'`, `scenario: 'template'`).
 
 - `verb`: `'fsd'` (then `ref` is a `Function` or a `FunctionTemplate` — `FsdFunctionRef` —, or a `SubFunction` for a copy), `'asd'` (then `ref` is an `Application`), `'ssd'` (then `ref` is the topology scope, `Substation`/`VoltageLevel`/`Bay` — see [the note below](#tx-lifecycle-update-ssd)), or `'ied'` (then `ref` is an `IED` and `anchor` the project's `SCL` — see [An IED](#an-ied-—-verb-ied)) — the **layer**;
@@ -67,7 +70,9 @@ with what it is asked for and, whatever the track and before anything is written
 
 A report applied a second time stays safe: a first placement finds its instance and writes nothing more (an ICD's new
 IED reported with no scenario is refused `REPORT_STALE`), an update finds nothing left to change. A report made with
-`scenario: 'instantiate'` given is the exception: it places a new IED each time it is applied.
+`scenario: 'instantiate'` given is the exception: it places a new IED each time it is applied. Applied again, it
+places the IED under the source name numbered (`TEMPLATE_1` for `TEMPLATE`) with the default `collisions`, and is
+refused with `IED_NAME_TAKEN` under `collisions: 'refuse'`.
 
 **An FSD whose function is a `FunctionTemplate`.** A function template has no parent level: it is placed where the consumer starts from, whichever level that is, as a `Function` — a `SubFunction` under a function or a subfunction — and each `SubFunctionTemplate` it holds as a `SubFunction`. Every element inside it takes the namespace the schema declares for it where it now sits. The instance carries the template's lineage, and an update finds it and reconciles it like any function.
 
@@ -96,7 +101,8 @@ again as a new instance.
 
 **Update** (`scenario: 'template'`, the default, but for an ICD named only by a `targetInstance`). An IED is updated from a template ISD or from a device's ICD. The
 report is the update of one IED of the project: one instance rooted at it, its tree compared with the source's.
-`ReportInstance.correlation` says how that IED was found:
+`ReportInstance.correlation` says how that IED was found (and, given a `baseQuery`, `ReportInstance.templateBase` what
+its base was compared with: see [The base of an IED update](#the-base-of-an-ied-update)):
 
 - `lineage`: the IED carries the source IED's uuid as its `templateUuid`. `targetInstance` names it, required when the
   project holds several; the only one when it holds one.
@@ -156,6 +162,11 @@ report is the update of one IED of the project: one instance rooted at it, its t
     nowhere, or elsewhere) is a group of its own, suggested accept, written only when accepted and not in `leftOut`;
   - a connection of an access point the update adds rides the group that adds the access point: it is written when
     that group is, and never when the access point is skipped.
+  - what the new version adds inside a connection the project holds (a `GSE`, an `SMV`, a `P`, an address) is a change of
+    its own, in a group of its own, suggested accept, skippable by its decision, whether or not the IED itself changed;
+    a skipped addition is not written, the held connection having one writer. A `GSE` or an `SMV` depends on the group
+    adding its control block: accepting it with that group skipped is refused with `DECISION_DEPENDENCY_SKIPPED`. The
+    reverse is valid: the control block alone is written.
 
   A subnetwork's own settings (its bit rate, text, private data) are the project's, never taken over, and the project's
   addresses are kept.
@@ -298,8 +309,9 @@ IED does; skipped, the other IED stays as it is. A group depending on a skipped 
   is). The report warns `min-requested-scd-not-met` (`instance`, `required: { fileUuid, version, revision }`, `named?`)
   when the IID names the project's file at another version or revision than the IED's own entry does, or not at all
   (that entry follows each configuration edit of the IED), and `process-section-not-placed` for a process part the IID
-  holds. The update writes the IED and the connections it adds: an existing connection, its address and its subnetwork's
-  settings stay the project's. Known limits:
+  holds. The update writes the IED and the connections it adds. What it adds inside a connection the project
+  holds is a change of its own, decided as any update's (see the connections above); the project's addresses and its
+  subnetwork's settings stay the project's. Known limits:
   - an IID exported before the project renamed the IED, with or without uuids, is refused `other-name`: rename it back,
     or export the IID again;
   - a connection the IID moves to a subnetwork the project lacks lands on the IED's connection of that access point:
@@ -321,8 +333,8 @@ file](./instantiate#the-root-of-a-template-file)).
 
 #### The base of an IED update
 
-Given a `baseQuery`, `report`, `apply` and `update.ied` first check, once per IED and before anything is written, that
-the base is the version of the device file the IED last records. The check compares the base's `Header` (file uuid,
+Given a `baseQuery`, `report`, `apply` and `update.ied` check, once per IED, after the device check and before anything
+is written, that the base is the version of the device file the IED last records. The check compares the base's `Header` (file uuid,
 `version`, `revision`) with the IED's last `SclFileReference` of the update's file type (`IEDSourceFiles`, the last one
 listed being the file the IED holds); the file name never decides, the base is the file picked now under any name. In
 this order:
@@ -1640,7 +1652,16 @@ left out is refused (`DECISION_REQUIRED`) before anything is written. Without th
 another IED with its cleanup included: run `report` first to see and decide what would. A report given runs this update
 only if made for it: an ICD reported with no scenario and no `targetInstance` places a new IED (`instantiate`), and is
 refused with `REPORT_TARGET_MISMATCH` (`meta: { field: 'scenario' }`) before anything is written; report with
-`scenario: 'template'` (or the `targetInstance` to update) instead. Returns the IED, `placed` or `reconciled`.
+`scenario: 'template'` (or the `targetInstance` to update) instead.
+
+A report given is compared whole, once, before anything is written, as `apply` compares it: `base`, `scenario`,
+`targetInstance`, `collisions`, `connectionLandings`, `leftOut` and every other field of its target
+(`REPORT_TARGET_MISMATCH`, `meta.field`), for an update of an IED the project holds as for a placement. Two behaviours a
+caller may see: `collisions` is compared on an update too, and a report carrying no target is refused with
+`field: 'report'`. A source with an extension no IED is placed from is refused with `OPTION_NOT_AVAILABLE`, as `apply`
+does.
+
+Returns the IED, `placed` or `reconciled`.
 
 ## Satellites
 

@@ -44,6 +44,8 @@ export async function describeCarriedIedPlacement(
 		matchKey: params.matchKey,
 		diffPolicy: params.diffPolicy,
 		placeholderLineages: params.placeholderLineages,
+		description: params.description,
+		sourceSubNetworks: params.sourceSubNetworks,
 		connectionLandings: params.connectionLandings,
 		leftOut: params.leftOut,
 	})

@@ -1,3 +1,4 @@
+import { readSourceSubNetworks } from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
 import { readIedCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-communication'
 
 import type { CopyCommunication } from './describe-ied-copy.types'
@@ -21,12 +22,18 @@ export async function readCopyCommunication(
 		tagName: 'ConnectedAP',
 		id,
 	}))
-	if (connections.length === 0) return { description, addressIds: new Set(), holders: [] }
+	const sourceSubNetworks = await readSourceSubNetworks(sourceQuery, {
+		descriptions: [description],
+	})
+	if (connections.length === 0) {
+		return { description, sourceSubNetworks, addressIds: new Set(), holders: [] }
+	}
 	const below = await sourceQuery.findDescendantsOfEach(connections, { collect: ['Address'] })
 	const addresses = below.flatMap(({ Address = [] }) => Address)
 	const addressIds = new Set(addresses.map(({ id }) => id))
 	return {
 		description: { ...description, leaveOut: new Set([...description.leaveOut, ...addressIds]) },
+		sourceSubNetworks,
 		addressIds,
 		holders: addresses.flatMap(({ parent }) =>
 			parent ? [{ tagName: parent.tagName, id: parent.id }] : [],

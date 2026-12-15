@@ -495,6 +495,8 @@ async function diffMatched(params: {
 			})
 		)
 			continue
+		// what the caller left out is neither listed nor written, a container the project holds included
+		if (contributeOnly && params.notSelected?.has(sourceChild.id)) continue
 		const match = await matchChild(sourceQuery, {
 			targetQuery,
 			sourceChild,

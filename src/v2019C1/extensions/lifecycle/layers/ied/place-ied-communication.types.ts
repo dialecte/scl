@@ -30,10 +30,10 @@ export type IedCommunicationParams = {
 	redirectedSourceUuids?: () => Promise<RedirectedSourceUuids>
 	/** The name the IED is placed under: its connections are written naming it. Absent: as the source names it. */
 	iedName?: string
-	/** The IED's slice of the source Communication, when the caller read it with others'; absent: read here. */
-	description?: IedCommunicationDescription
-	/** The source Communication's subnetworks, when the caller read them; absent: read here. */
-	sourceSubNetworks?: ReadonlyMap<string, SourceSubNetwork>
+	/** The IED's slice of the source Communication, read by the caller. */
+	description: IedCommunicationDescription
+	/** The source Communication's subnetworks, read by the caller. */
+	sourceSubNetworks: ReadonlyMap<string, SourceSubNetwork>
 	/**
 	 * The IED is copied from this source: its connections are new ones, never the project's of the same access point.
 	 * Absent: the IED is placed from a file.
@@ -43,6 +43,11 @@ export type IedCommunicationParams = {
 	connectionLandings?: ConnectionLandings
 	/** Source ids not placed: the IED's own connections among them are left out (other ids are not read here). */
 	leftOut?: ReadonlySet<string>
+}
+
+export type ReadSourceSubNetworksParams = {
+	/** The IEDs' slices of the one source Communication, read by the caller. */
+	descriptions: readonly IedCommunicationDescription[]
 }
 
 export type ReadCommunicationOfParams = {
@@ -63,7 +68,14 @@ export type PlaceCreatedSubNetworkParams = {
 
 export type AssertConnectionLandingsParams = Pick<
 	IedCommunicationParams,
-	'sourceQuery' | 'iedRef' | 'anchor' | 'matchKey' | 'connectionLandings' | 'leftOut'
+	| 'sourceQuery'
+	| 'iedRef'
+	| 'anchor'
+	| 'matchKey'
+	| 'connectionLandings'
+	| 'leftOut'
+	| 'description'
+	| 'sourceSubNetworks'
 > & {
 	/** The verb refusing, named in the error detail. */
 	operation: string
