@@ -85,7 +85,11 @@ export async function findDeletedDataReferrers(
 	const namesRetyped = [...entries, ...inputs].some((record) =>
 		targets.retyped.has(readAttribute({ record, name: 'lnUuid', defaults: 'none' })),
 	)
-	const types = namesRetyped ? await readValueTypes(params.sourceQuery) : undefined
+	const types = namesRetyped
+		? ((params.removalBase.kind === 'template-base'
+				? params.removalBase.pairing?.valueTypes.theirs
+				: undefined) ?? (await readValueTypes(params.sourceQuery)))
+		: undefined
 	const named = [...entries, ...inputs].flatMap((record) => {
 		if (targets.removedIds.has(record.id)) return []
 		const naming = deletedDataNamedBy({ record: record as AnyRawRecord, targets, types })

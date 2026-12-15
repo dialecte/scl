@@ -5,6 +5,7 @@ import { NO_THREE_WAY } from './three-way.constants'
 import { visibleAttributes } from './visible-attributes'
 
 import { readAttributes } from '@/v2019C1/helpers'
+import { rewriteObjectReference } from '@/v2019C1/hooks/shared'
 
 import type { EditDecision } from './not-permitted.types'
 import type {
@@ -12,6 +13,7 @@ import type {
 	AttributeVerdictsParams,
 	ReadThreeWayParams,
 	ThreeWayAttribute,
+	ThreeWayGroup,
 	ThreeWayDecisionOfParams,
 	ThreeWayItem,
 	ThreeWayOutcome,
@@ -19,12 +21,26 @@ import type {
 	ThreeWayView,
 } from './three-way.types'
 
+/** A text in the project's names, given the renames of one side: `undefined` when it names no renamed element. */
+function mapped(params: {
+	text: string
+	pairing: NonNullable<ReadThreeWayParams['basePairing']>
+	side: 'base' | 'theirs'
+}): string | undefined {
+	const { text, pairing, side } = params
+	const { iedId } = pairing.renames
+	return rewriteObjectReference({ value: text, renames: pairing.renames[side], iedId })
+}
+
 /** What one item comes to, given the value the base held and what the project and the newer version hold now. */
 export function threeWayOf(values: ThreeWayValues): ThreeWayOutcome {
-	const { base, mine, theirs } = values
-	const projectChanged = mine !== base
-	const theirsChanged = theirs !== base
-	if (mine === theirs) return 'none'
+	const { base, mine, theirs, baseMapped, theirsMapped } = values
+	function isBase(value: string | undefined): boolean {
+		return value === base || (baseMapped !== undefined && value === baseMapped)
+	}
+	const projectChanged = !isBase(mine)
+	const theirsChanged = !isBase(theirs) && !(theirsMapped !== undefined && isBase(theirsMapped))
+	if (mine === theirs || (theirsMapped !== undefined && mine === theirsMapped)) return 'none'
 	if (!projectChanged) return 'theirs'
 	if (!theirsChanged) return 'mine'
 	return 'conflict'
@@ -57,19 +73,53 @@ export function readThreeWay(params: ReadThreeWayParams): ThreeWayView {
 		if (!theirs || !project || theirs.tagName !== 'Val') continue
 		const base = baseTextOf({ pairing: basePairing, instanceNode: theirs })
 		if (base === undefined) continue
+		const written = theirs.value.trim()
+		const mappable = basePairing.mappableValues.has(theirsId)
+		const baseMapped = mappable
+			? mapped({ text: base, pairing: basePairing, side: 'base' })
+			: undefined
+		const theirsMapped = mappable
+			? mapped({ text: written, pairing: basePairing, side: 'theirs' })
+			: undefined
 		const outcome = threeWayOf({
 			base,
 			mine: project.value.trim(),
-			theirs: theirs.value.trim(),
+			theirs: written,
+			baseMapped,
+			theirsMapped,
 		})
-		values.set(theirsId, { outcome, base, projectId })
+		values.set(theirsId, {
+			outcome,
+			base: baseMapped ?? base,
+			projectId,
+			...(theirsMapped === undefined ? {} : { after: theirsMapped }),
+		})
 		if (
 			outcome === 'conflict' &&
 			threeWayDecision({ decisions, instanceId: projectId }) === undefined
 		)
 			undecided.add(projectId)
 	}
-	return { values, attributes, decisions, undecided }
+	const groups = new Map<string, ThreeWayGroup>()
+	for (const [projectId, fallback] of basePairing.groupFallbacks) {
+		const project = basePairing.projectById.get(projectId)
+		if (!project) continue
+		const mine = project.value.trim()
+		const outcome = threeWayOf({ base: fallback.base, mine, theirs: fallback.theirs })
+		groups.set(projectId, {
+			outcome,
+			base: fallback.base,
+			projectId,
+			mine,
+			theirs: fallback.theirs,
+		})
+		if (
+			outcome === 'conflict' &&
+			threeWayDecision({ decisions, instanceId: projectId }) === undefined
+		)
+			undecided.add(projectId)
+	}
+	return { values, groups, attributes, decisions, undecided }
 }
 
 /** What the consumer decided of the items of one project element, when it decided. */

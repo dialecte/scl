@@ -121,6 +121,8 @@ export type ReadOwnershipInputsParams = {
 	namesFollow: NamesFollow
 	/** Whether the project's supervision stays its own (see `keepsSupervision`). */
 	keepsSupervision?: boolean
+	/** The newer version's types, read already with the pairing: not read again. */
+	valueTypes?: ValueTypes
 }
 
 /** What `readOwnershipInputs` reads, once per update. */

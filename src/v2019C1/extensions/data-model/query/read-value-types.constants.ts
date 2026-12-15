@@ -11,3 +11,6 @@ export const ENUMERATION_TAGS = { type: 'EnumType', value: 'EnumVal' } as const
 
 /** The attribute of a data attribute (and of a data set entry naming it) giving its functional constraint. */
 export const FUNCTIONAL_CONSTRAINT_ATTRIBUTE = 'fc'
+
+/** The tags of the data attributes holding a default `Val`. */
+export const DEFAULT_HOLDER_TAGS: readonly string[] = ['DA', 'BDA']

@@ -29,9 +29,11 @@ export function baseRecordOf(params: BaseTextOfParams): AnyTreeRecord | undefine
 	return pairing.baseById.get(pairing.theirsToBase.get(instanceNode.id) ?? '')
 }
 
-/** The text of the base's `Val` of a pair, when the base holds one. */
+/** The text of the base's `Val` of a pair, when the base holds one; else the value the base's type gives an instance both sides added. */
 export function baseTextOf(params: BaseTextOfParams): string | undefined {
-	return baseRecordOf(params)?.value.trim()
+	return (
+		baseRecordOf(params)?.value.trim() ?? params.pairing.baseEffective.get(params.instanceNode.id)
+	)
 }
 
 /**

@@ -12,4 +12,6 @@ export type FollowSourceIedNameParams = {
 	added: readonly Scl.CloneMapping[]
 	/** The values the consumer took the source's for (`Resolution.takeOver`). */
 	takeOver: TakeOvers | undefined
+	/** The project's values the update wrote the newer version's text into, given the version the IED was placed from. */
+	writtenValueIds?: ReadonlySet<string>
 }
