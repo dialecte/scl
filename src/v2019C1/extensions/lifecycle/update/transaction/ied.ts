@@ -138,7 +138,7 @@ async function connectAccessPoints(
 			scope: params.description.scope,
 			matchKey,
 			contributedChildren: CONTRIBUTED_CHILDREN,
-			rewrittenTexts: ownFile ? CONNECTION_VALUE_TAGS : undefined,
+			rewrittenTexts: ownFile && params.decisions ? CONNECTION_VALUE_TAGS : undefined,
 			placeholderLineages: params.placeholderLineages,
 			redirectMappings,
 			landsRoot: false,
