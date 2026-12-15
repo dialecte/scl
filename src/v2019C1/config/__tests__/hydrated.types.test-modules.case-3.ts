@@ -14,6 +14,11 @@ export async function probe(tx: LocalTransaction) {
 	const relabelled = await tx.labels.relabel({ refs: [ref] })
 	expectTypeOf(relabelled).toBeNumber()
 	expectTypeOf(relabelled).not.toBeAny()
+
+	expectTypeOf(tx.info.of).not.toBeAny()
+	const info = await tx.info.of(ref)
+	expectTypeOf(info.title).toBeString()
+	expectTypeOf(tx.lifecycle.apply).toBeFunction()
 }
 
 /** The same groups inside `doc.transaction`. */
