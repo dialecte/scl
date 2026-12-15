@@ -60,11 +60,12 @@ with what it is asked for and, whatever the track and before anything is written
   element a mapping lands on, the element a mapping choice names — with `REPORT_STALE` (`meta: { element, kind:
   'instance' | 'mapping' }`): the project changed since, report again;
 - a report of a new IED (an ICD placed with no scenario: `report.target.placedFrom` lists the IEDs already placed from
-  its source) applied after another IED was placed from that source — the same report applied twice, or another
-  report of it applied first — with `REPORT_STALE` (`meta: { element, kind: 'placed' }`, the first such IED).
+  its source) applied after another IED of its lineage came into the project — the same report applied twice,
+  another report of it applied first, or a copy of an IED placed from it — with `REPORT_STALE` (`meta: { element, kind: 'placed' }`, the first such IED).
 
 A report applied a second time stays safe: a first placement finds its instance and writes nothing more (an ICD's new
-IED reported with no scenario is refused `REPORT_STALE`), an update finds nothing left to change.
+IED reported with no scenario is refused `REPORT_STALE`), an update finds nothing left to change. A report made with
+`scenario: 'instantiate'` given is the exception: it places a new IED each time it is applied.
 
 **An FSD whose function is a `FunctionTemplate`.** A function template has no parent level: it is placed where the consumer starts from, whichever level that is, as a `Function` — a `SubFunction` under a function or a subfunction — and each `SubFunctionTemplate` it holds as a `SubFunction`. Every element inside it takes the namespace the schema declares for it where it now sits. The instance carries the template's lineage, and an update finds it and reconciles it like any function.
 
@@ -269,7 +270,9 @@ IED does; skipped, the other IED stays as it is. A group depending on a skipped 
 - `apply` writes the first placement of the IED of an ISD or an ICD ([`instantiate.ied`](./instantiate#ied)), unless
   its group is skipped, or the update. A report of a first placement applied once its IED is in the project is refused
   rather than placing another: with `REPORT_STALE` (`kind: 'placed'`) for an ICD reported with no scenario, with
-  `REPORT_TARGET_MISMATCH` (`meta: { field: 'targetInstance' }`) otherwise.
+  `REPORT_TARGET_MISMATCH` (`meta: { field: 'targetInstance' }`) for one the `template` scenario offered (an ISD
+  reported with no scenario, or `scenario: 'template'` given). A report made
+  with `scenario: 'instantiate'` given places a new IED each time it is applied.
 
 `doc.query.lifecycle.sourceRoot.ied()` reads the IED a source file holds (see [the root of a template
 file](./instantiate#the-root-of-a-template-file)).

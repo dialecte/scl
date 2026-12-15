@@ -169,7 +169,7 @@ export async function ied(
 	const policy = scenarioPolicy({ scenario })
 	assertRevisionBaseFits({ verb: 'ied', scenario, baseQuery: params.baseQuery })
 	await assertReportBase({ report: params.report, baseQuery: params.baseQuery })
-	// a report made for another operation (an ICD reported with no scenario places a new IED) is not this update's
+	// a report made for another operation (an ICD reported with no scenario runs instantiate) is not this update's
 	assertReportScenario({ report: params.report, scenario })
 	// the decision `query.lifecycle.scenarioOf` reads too: the IED updated, or a placement offered
 	const { instance, correlation } = await resolveIedScenario(tx, {

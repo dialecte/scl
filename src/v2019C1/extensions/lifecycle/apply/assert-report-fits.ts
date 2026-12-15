@@ -96,8 +96,9 @@ export async function assertReportBase(params: AssertReportBaseParams): Promise<
 
 /**
  * Refuse, before anything is written, a report made for another operation than the update applying it
- * (`REPORT_TARGET_MISMATCH`, `meta: { field: 'scenario' }`): an ICD reported with no scenario places a new IED, which
- * `update.ied` does not. For the update that does not go through `assertReportFits`.
+ * (`REPORT_TARGET_MISMATCH`, `meta: { field: 'scenario' }`): an ICD reported with no scenario runs `instantiate`, a new
+ * IED beside those the project holds, which `update.ied` (`template`) does not. For the update that does not go through
+ * `assertReportFits`.
  */
 export function assertReportScenario(params: {
 	report: DiffReport | undefined
@@ -160,7 +161,7 @@ async function assertNonePlacedSince(
 	const element: ReportedElement = reportedElement(first ?? since[0])
 	throwDialecteError(SCL_ERRORS.REPORT_STALE, {
 		meta: { kind: 'placed', element },
-		detail: `the report places a new IED from its source, and <IED> "${element.id}" was placed from it since the report was made`,
+		detail: `the report places a new IED from its source, and <IED> "${element.id}" of its lineage came into the project since the report was made (placed from it, or a copy of one)`,
 	})
 }
 
