@@ -316,7 +316,8 @@ IED does; skipped, the other IED stays as it is. A group depending on a skipped 
   otherwise on a connection the project holds (a `P` of the connection's `Address`, or of a `GSE`'s or an `SMV`'s,
   paired by its `type`) is a group of its own (`modified P`, its `textChange`, `DiffNode.projectValue`): the value is
   the system tool's, suggested `skip`, written only when accepted: an update given no report, or a report and no
-  decisions, keeps the project's value. One the project lacks is offered, suggested `accept`; one the IID lacks stays. Under `decisionPolicy: 'every-change'` both wait for a decision. A change of a
+  decisions, keeps the project's value (one given no report still records the IID, as above). One the project lacks is offered, suggested
+  `accept`; one the IID lacks stays. Under `decisionPolicy: 'every-change'` both wait for a decision. A change of a
   `GSE`'s or an `SMV`'s address lists the IEDs subscribing that control block (`DecisionGroup.subscribedBy`: each IED,
   its inputs naming the block and the block's registrations of it), read once for the report, never by the apply. A
   physical connection (`PhysConn`), `MinTime`, `MaxTime` and the attributes are not compared, and the subnetwork's
