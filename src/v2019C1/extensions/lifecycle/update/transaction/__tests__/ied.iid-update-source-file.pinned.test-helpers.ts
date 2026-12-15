@@ -20,17 +20,6 @@ import type { Config, Scl } from '@/v2019C1/config'
 import type { DecisionMap, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type * as Core from '@dialecte/core'
 
-/** `xml` imported into `project` under `fileName` (its extension sets the open file type) and opened. */
-export async function importOpenDocument(params: {
-	project: PinProject
-	xml: string
-	fileName: string
-}) {
-	const { project, xml, fileName } = params
-	const { documentId } = await project.importFile(new File([xml], fileName, { type: 'text/xml' }))
-	return project.openDocument(documentId)
-}
-
 /** The update of the IED P1 of `query` from the IID `xml`, imported under `P1.iid`. */
 export async function iidUpdateOf(params: {
 	project: PinProject

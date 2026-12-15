@@ -87,6 +87,7 @@ export async function reconcileIedCopies(
 					decisionMappings: params.decisionMappings,
 					instance: copy.instance,
 					correlation: 'lineage',
+					updatesProjectIed: false,
 					policy,
 					removalBase,
 					placeholderLineages: params.placeholderLineages ?? new Set(),

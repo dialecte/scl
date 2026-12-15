@@ -5,7 +5,6 @@ import currentVersion2 from '../../integration/ied/fixtures/icd-p1-current-editi
 import {
 	forkOpenIcdAcceptingTheFirstGroup,
 	iidUpdateOf,
-	importOpenDocument,
 	listedFilesOf,
 	refusalOf,
 	reportAndApply,
@@ -39,6 +38,7 @@ import {
 	projectRoot,
 } from '@/v2019C1/extensions/lifecycle/apply/ied-placement-test-steps'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
+import { importIcd } from '@/v2019C1/extensions/lifecycle/layers/ied/icd-fork.test-helpers'
 import { runSclTestCases } from '@/v2019C1/test'
 
 import type {
@@ -147,7 +147,7 @@ describe('an IID of P1 forked onto an open ICD or ISD, every group accepted - th
 	): Promise<SclTest.ActResult> {
 		const { project, testCase } = params
 		const { sourceXml, openFileName, otherXml } = testCase
-		const open = await importOpenDocument({ project, xml: sourceXml, fileName: openFileName })
+		const open = await importIcd({ project, xml: sourceXml, fileName: openFileName })
 		const update = await iidUpdateOf({ project, query: open.query, xml: otherXml })
 		const uuidBefore = await uuidOf({ query: open.query, ied: update.targetInstance })
 		await reportAndApply({

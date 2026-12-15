@@ -120,8 +120,8 @@ async function checkIedInstance(
 	if (placementIdentity === 'keep') {
 		const forked = await forkedIed(query, { uuid, matchKey, iedName: name, openFileType })
 		// into a project, an IID updates the IED the consumer names, verified to be its IED
-		if (!forked.instance && targetInstance && updatesProjectIed({ fileType, openFileType }))
-			return checkIidUpdateTarget(query, {
+		if (!forked.instance && targetInstance && updatesProjectIed({ fileType, openFileType })) {
+			const target = await checkIidUpdateTarget(query, {
 				sourceQuery: params.sourceQuery,
 				iedRef: params.iedRef,
 				operation,
@@ -130,6 +130,8 @@ async function checkIedInstance(
 				iedName: name,
 				matchKey,
 			})
+			return isRefused(target) ? target : { ...target, updatesProjectIed: true }
+		}
 		return { ...forked, ...versionCheck }
 	}
 	const instances = await findInstancesByTemplateUuid(query, {

@@ -19,7 +19,8 @@ export async function openIcdFork(params: OpenIcdForkParams): Promise<IcdFork> {
 	}
 }
 
-async function importIcd(params: ImportIcdParams) {
+/** `xml` imported into `project` under `fileName` (its extension sets the open file type) and opened. */
+export async function importIcd(params: ImportIcdParams) {
 	const { project, xml, fileName } = params
 	const { documentId } = await project.importFile(new File([xml], fileName, { type: 'text/xml' }))
 	return project.openDocument(documentId)

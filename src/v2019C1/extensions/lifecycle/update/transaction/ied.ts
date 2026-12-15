@@ -290,7 +290,7 @@ export async function ied(
 		assertReportTarget({ made: params.report.target, asked })
 	}
 	// the decision `query.lifecycle.scenarioOf` reads too: the IED updated, or a placement offered
-	const { instance, correlation } = await resolveIedScenario(tx, {
+	const { instance, correlation, updatesProjectIed } = await resolveIedScenario(tx, {
 		sourceQuery,
 		iedRef,
 		scenario,
@@ -332,6 +332,7 @@ export async function ied(
 		...params,
 		instance,
 		correlation,
+		updatesProjectIed: updatesProjectIed === true,
 		policy,
 		removalBase,
 		placeholderLineages: new Set(),
@@ -468,8 +469,15 @@ export async function reconcileIed(
 
 	// when anything of the file is written (its specification included)
 	// (given the version the IED was placed from, it holds the newer one whatever its groups decided)
-	if (checkedBase || followsSource({ groups: report ? allGroups(report) : groups, decisions }))
-		await settleRevision(tx, { ...params, instanceRef, added, editViews })
+	const reported = report ? allGroups(report) : groups
+	if (checkedBase || followsSource({ groups: reported, decisions }))
+		await settleRevision(tx, {
+			...params,
+			instanceRef,
+			added,
+			editViews,
+			bringsChange: !report || reported.some((group) => group.change !== 'target-only'),
+		})
 	return [{ ref: instanceRef, placement: 'reconciled' }]
 }
 
@@ -546,7 +554,8 @@ async function settleRevision(
 				.map((item) => item.projectId),
 		),
 	})
-	if (params.policy.writesProvenance) await recordRevision(tx, params)
+	if (params.policy.writesProvenance || (params.updatesProjectIed && params.bringsChange))
+		await recordRevision(tx, params)
 }
 
 /**

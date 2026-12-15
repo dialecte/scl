@@ -86,6 +86,8 @@ export type ReconcileIedParams = Omit<UpdateIedParams, 'fileType' | 'targetInsta
 	instance: AnyTrackedRecord
 	/** How the IED was found (see `resolveIedScenario`): a started-from IED's root is held whatever its lineage says. */
 	correlation: InstanceCorrelation | undefined
+	/** An update from an IID of the project's own IED: the revision is recorded whatever the policy writes, when the update brings a change. */
+	updatesProjectIed: boolean
 	/** The scenario's policy, read once at the verb's entry. */
 	policy: ScenarioPolicy
 	removalBase: RemovalBase
@@ -125,6 +127,8 @@ export type ReconcileIedTreeParams = ReconcileIedParams & {
 export type SettleRevisionParams = ReconcileIedParams & {
 	instanceRef: Scl.Ref<'IED'>
 	added: readonly Scl.CloneMapping[]
+	/** Whether the update writes a change of the source (given no report, every change is written): an update from an IID records its file only then. */
+	bringsChange: boolean
 	/** The project's edits read at the entry: the values the update wrote the newer version's text into follow the IED's name. */
 	editViews?: EditViews | undefined
 }
