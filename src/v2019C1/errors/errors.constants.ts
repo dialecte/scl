@@ -219,6 +219,16 @@ export const SCL_ERRORS = defineErrors({
 		message: 'The element named to keep holds no not-permitted edit',
 	},
 	/**
+	 * A connection landing or left-out of a placed IED (`connectionLandings`, `leftOut`) the placement cannot apply,
+	 * refused before anything is written. `meta: { reason, connection?: { id }, subNetwork?: { tagName, id } | { name } }`
+	 * — `reason` one of `CONNECTION_LANDING_REFUSALS`, the rest naming the first refusal in the file's order: the
+	 * source connection, the subnetwork it lands on (a project one by its ref, a created one by its name).
+	 */
+	CONNECTION_LANDING_REFUSED: {
+		code: 'SCL2024',
+		message: 'A connection landing or left-out cannot be applied',
+	},
+	/**
 	 * An update of an IED the project holds several instances of, `targetInstance` naming none of them: an update changes
 	 * the one IED it starts from, never every instance of its template. `meta: { instances: [{ tagName, id }], named?:
 	 * { tagName, id } }` — `named` when the consumer named an element that is no instance.

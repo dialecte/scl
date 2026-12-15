@@ -1,3 +1,4 @@
+import type { ConnectionLandings } from './connection-landings.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type { DecisionGroup, InstanceDiff } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
@@ -15,6 +16,9 @@ export type CarriedIedPlacementParams = {
 	matchKey: MatchKey
 	diffPolicy: DiffPolicy
 	placeholderLineages?: PlaceholderLineages
+	/** Where the IED's connections land, and which are not placed (see `ConnectionLandings`). */
+	connectionLandings?: ConnectionLandings
+	leftOut?: ReadonlySet<string>
 }
 
 export type WithCompanionParams = {

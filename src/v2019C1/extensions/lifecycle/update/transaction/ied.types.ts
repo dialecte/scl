@@ -18,6 +18,7 @@ import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type { EditViews } from '@/v2019C1/extensions/lifecycle/engine/value-ownership.types'
 import type { PlacedIedFileType } from '@/v2019C1/extensions/lifecycle/instantiate/transaction'
+import type { ConnectionLandings } from '@/v2019C1/extensions/lifecycle/layers/ied/connection-landings.types'
 import type { FileCommunications } from '@/v2019C1/extensions/lifecycle/layers/ied/file-communication.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { MatchKey, ScenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
@@ -63,6 +64,10 @@ export type UpdateIedParams = {
 	 * refuses it by default, `number` numbers it; a name given in the decisions is placed (`values.name`).
 	 */
 	collisions?: IedCollisions
+	/** Where the IED's connections land, by the source `ConnectedAP`'s record id (see `ConnectionLandings`); the connections the project already holds for the IED ignore it. */
+	connectionLandings?: ConnectionLandings
+	/** The source `ConnectedAP`s (record ids) not placed. */
+	leftOut?: ReadonlySet<string>
 }
 
 export type ReconcileIedParams = Omit<UpdateIedParams, 'fileType' | 'targetInstance'> & {
@@ -108,6 +113,8 @@ export type ReconcileIedTreeParams = ReconcileIedParams & {
 export type SettleRevisionParams = ReconcileIedParams & {
 	instanceRef: Scl.Ref<'IED'>
 	added: readonly Scl.CloneMapping[]
+	/** The project's edits read at the entry: the values the update wrote the newer version's text into follow the IED's name. */
+	editViews?: EditViews | undefined
 }
 
 /** An IED update's parameters, the IED and its groups in the report: what gives way to the source is decided with them. */

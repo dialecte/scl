@@ -21,6 +21,10 @@ import { withNameClaim } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-nam
 import { planIedOwnership } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-ownership'
 import { linkSpecificationBindings } from '@/v2019C1/extensions/lifecycle/layers/ied/link-specification-bindings'
 import { markOtherIedBindings } from '@/v2019C1/extensions/lifecycle/layers/ied/mark-other-ied-bindings'
+import {
+	assertConnectionLandings,
+	describeConnectionLandingWarnings,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/place-ied-communication'
 import { planPlacementReferences } from '@/v2019C1/extensions/lifecycle/layers/ied/placement-references'
 import { readProcessSectionWarning } from '@/v2019C1/extensions/lifecycle/layers/ied/process-section-warning'
 import { readIedSpecification } from '@/v2019C1/extensions/lifecycle/layers/ied/read-ied-specification'
@@ -104,6 +108,25 @@ async function reportIedPlacement(
 	params: ReportIedParams & { scenario: LifecycleScenario },
 ): Promise<DiffReport> {
 	const { sourceQuery, iedRef, scenario, fileType } = params
+	const matchKey = scenarioPolicy({ scenario }).matchKey
+	// a landing the apply would refuse is refused here, before anything is listed
+	await assertConnectionLandings(query, {
+		sourceQuery,
+		iedRef,
+		anchor: params.anchor,
+		matchKey,
+		connectionLandings: params.connectionLandings,
+		leftOut: params.leftOut,
+		operation: 'report (ied)',
+	})
+	const landingWarnings = await describeConnectionLandingWarnings(query, {
+		sourceQuery,
+		iedRef,
+		anchor: params.anchor,
+		matchKey,
+		connectionLandings: params.connectionLandings,
+		leftOut: params.leftOut,
+	})
 	// what of its references and ownership the project does not take: what the apply leaves out is not listed
 	const placing = { sourceQuery, iedRef, fileType, destinationQuery: query }
 	const cut = await planPlacementReferences(placing)
@@ -115,6 +138,8 @@ async function reportIedPlacement(
 		matchKey: scenarioPolicy({ scenario }).matchKey,
 		diffPolicy: params.diffPolicy,
 		placeholderLineages: params.placeholderLineages,
+		connectionLandings: params.connectionLandings,
+		leftOut: params.leftOut,
 	})
 	const built = await buildReportInstance(query, {
 		instanceDiff: withoutLeftOut({ instanceDiff: placement, leaveOut: cut?.leaveOut }),
@@ -140,6 +165,7 @@ async function reportIedPlacement(
 			...(warning ? [warning] : []),
 			...(cut?.warnings ?? []),
 			...(ownership ? [ownership.warning] : []),
+			...landingWarnings,
 		]
 		return withNameDecision(warnings.length > 0 ? { ...report, warnings } : report)
 	}
@@ -153,8 +179,11 @@ async function reportIedPlacement(
 		diffPolicy: params.diffPolicy,
 		placeholderLineages: params.placeholderLineages,
 	})
+	const withSpec = withSpecification({ reportInstance, communicationInstances: [], specification })
 	return withNameDecision(
-		withSpecification({ reportInstance, communicationInstances: [], specification }),
+		landingWarnings.length > 0
+			? { ...withSpec, warnings: [...(withSpec.warnings ?? []), ...landingWarnings] }
+			: withSpec,
 	)
 }
 
@@ -194,6 +223,17 @@ async function reportIedUpdate(
 	params: ReportIedUpdateParams,
 ): Promise<DiffReport> {
 	const { sourceQuery, instance, policy } = params
+	// a landing the update refuses is refused here as well, with the same reason
+	await assertConnectionLandings(query, {
+		sourceQuery,
+		iedRef: params.iedRef,
+		anchor: params.anchor,
+		matchKey: policy.matchKey,
+		connectionLandings: params.connectionLandings,
+		leftOut: params.leftOut,
+		instanceRef: toRef(instance) as Scl.Ref<'IED'>,
+		operation: 'report (ied)',
+	})
 	// the specification beside the IED, read once: what of it the update leaves out is not what it holds
 	const iedSpecification = await readIedSpecification(query, {
 		sourceQuery,
@@ -229,7 +269,11 @@ async function reportIedUpdate(
 		anchor: params.anchor,
 		policy,
 	})
-	const { reportInstance: iedInstance, keyPairings } = await reportIedInstance(query, {
+	const {
+		reportInstance: iedInstance,
+		keyPairings,
+		warnings,
+	} = await reportIedInstance(query, {
 		...params,
 		removalBase,
 		fileCommunications,
@@ -244,7 +288,7 @@ async function reportIedUpdate(
 		fileCommunications,
 		keyPairings,
 	})
-	const forkWarnings =
+	const forkWarnings: ReportWarning[] =
 		policy.placementIdentity === 'keep'
 			? await readIcdForkWarnings(query, {
 					sourceQuery,
@@ -253,6 +297,7 @@ async function reportIedUpdate(
 					fileType: params.fileType,
 				})
 			: []
+	const instanceWarnings = [...forkWarnings, ...(warnings ?? [])]
 	const specification = await reportSpecificationUpdate(query, {
 		...params,
 		removalBase: specificationRemovalBase(held),
@@ -264,7 +309,7 @@ async function reportIedUpdate(
 				instances: [reportInstance, ...communicationInstances],
 				templateRoots: [reportInstance, ...communicationInstances],
 			}),
-			warnings: forkWarnings,
+			warnings: instanceWarnings,
 		})
 	}
 	// an LNode the specification gains goes with the logical node the IED gains for it
@@ -274,7 +319,7 @@ async function reportIedUpdate(
 	})
 	return withWarnings({
 		report: withSpecification({ reportInstance, communicationInstances, specification }),
-		warnings: forkWarnings,
+		warnings: instanceWarnings,
 	})
 }
 

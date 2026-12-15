@@ -65,8 +65,12 @@ export async function applyIed(
 		keepNameTypesFrom: target.resolution?.keepNameTypesFrom,
 		placeholderLineages: params.placeholderLineages,
 		decisionMappings: target.resolution?.mappings,
-		// what the consumer left out of the specification is not placed
-		leftOut: leftOutRefIds({ groups, decisions }).sourceIds,
+		connectionLandings: target.connectionLandings,
+		// what the consumer left out of the specification is not placed, nor the connections left out
+		leftOut: new Set([
+			...leftOutRefIds({ groups, decisions }).sourceIds,
+			...(target.leftOut ?? []),
+		]),
 		collisions: target.collisions,
 	})
 	// the IED and its specification are placed in one pass: every instance of the report is annotated from it
@@ -118,6 +122,8 @@ async function applyIedUpdate(
 		decisions,
 		removalBase: params.removalBase,
 		placeholderLineages: params.placeholderLineages,
+		connectionLandings: target.connectionLandings,
+		leftOut: target.leftOut,
 		keepNameTypesFrom: target.resolution?.keepNameTypesFrom,
 		takeOver: target.resolution?.takeOver,
 		notPermitted: target.resolution?.notPermitted,

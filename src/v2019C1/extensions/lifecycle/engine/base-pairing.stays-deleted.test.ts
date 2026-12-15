@@ -41,7 +41,7 @@ describe('staysDeletedIn - what stays deleted of what the project deleted', () =
 
 	it.each(testCases)('$name', ({ deviceOwned, fixedDataSets, expected }) => {
 		const stays = staysDeletedIn({
-			basePairing,
+			basePairing: { ...basePairing, consumedGroupLess: new Set() },
 			deviceOwned: new Set(deviceOwned),
 			fixedDataSets: new Set(fixedDataSets),
 		})
