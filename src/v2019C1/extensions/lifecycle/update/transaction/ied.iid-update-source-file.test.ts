@@ -199,7 +199,7 @@ describe('the reads of the IID by the apply of an update that records it', () =>
 					getRoot: 1,
 					getDocumentInfo: 3,
 				},
-				expectedTotal: 112,
+				expectedTotal: 96,
 			},
 	}
 
@@ -241,7 +241,7 @@ describe('the reads of the IID by update.ied when it records it', () => {
 					getRoot: 1,
 					getDocumentInfo: 1,
 				},
-				expectedTotal: 126,
+				expectedTotal: 110,
 			},
 	}
 
