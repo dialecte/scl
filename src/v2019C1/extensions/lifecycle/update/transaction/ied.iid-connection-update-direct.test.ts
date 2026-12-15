@@ -1,4 +1,5 @@
 import { updateP1Directly } from './__tests__/iid-direct-update-test-steps'
+import { updateP1DirectlySkippingAValue } from './__tests__/iid-direct-update-with-decisions-test-steps'
 import iidAddressed10009 from './fixtures/iid-connection-update/iid-p1-addressed-10-0-0-9.xml?raw'
 import projectNorth from './fixtures/iid-connection-update/project-north-with-p1-addressed-on-w1.xml?raw'
 
@@ -49,6 +50,35 @@ describe('tx.lifecycle.update.ied - P1 s IID updating P1 directly, without decis
 			target,
 			sourceXml: testCase.sourceXml,
 			withReport: testCase.withReport,
+		})
+		return { assertOn: 'target' }
+	}
+
+	runSclTestCases.withExport({ testCases, act })
+})
+
+// Asked directly with decisions and no report, a decision skipping an address value keeps the project's.
+describe('tx.lifecycle.update.ied - P1 s IID updating P1 directly, given decisions and no report', () => {
+	const testCases: SclTest.TestCases<SclTest.BaseXmlTestCase> = {
+		'a direct update.ied of that IID given no report and a decision skipping the address group → P1 still addressed 10.0.0.1':
+			{
+				sourceXml: iidAddressed10009,
+				targetXml: projectNorth,
+				expectedQueries: [P1_AT_10_0_0_1],
+				unexpectedQueries: [P1_AT_10_0_0_9],
+			},
+	}
+
+	async function act(
+		params: SclTest.ActParams<SclTest.BaseXmlTestCase>,
+	): Promise<SclTest.ActResult> {
+		const { project, target, testCase } = params
+		if (!target) throw new Error('target required')
+		await updateP1DirectlySkippingAValue({
+			project,
+			target,
+			sourceXml: testCase.sourceXml,
+			skippedValue: '10.0.0.9',
 		})
 		return { assertOn: 'target' }
 	}
