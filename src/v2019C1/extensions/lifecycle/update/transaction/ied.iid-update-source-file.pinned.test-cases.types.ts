@@ -35,6 +35,11 @@ export type RefusalPinCase = SclTest.BaseXmlTestCase & {
 /** A case on a project updated from an IID, its outcome asserted by queries only. */
 export type SourceFilePinCase = SclTest.BaseXmlTestCase
 
+/** A case on a project updated from an IID, every group of its report decided the same way. */
+export type DecidedPinCase = SclTest.BaseXmlTestCase & {
+	decision: 'accept' | 'skip'
+}
+
 /** A case on an open document (`sourceXml`), updated from another file. */
 export type OpenDocumentPinCase = SclTest.BaseXmlTestCase & {
 	/** The IID or the other version of the open document. */

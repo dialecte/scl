@@ -305,8 +305,8 @@ IED does; skipped, the other IED stays as it is. A group depending on a skipped 
   (`not-an-instance`). The changes are listed and decided as any fork's: no policy is forced
   (`decisionPolicy: 'every-change'` is the consumer's choice), an element the IID lacks is `target-only`, a binding to
   an IED the project lacks is listed as any change, never cut. An update from an IID records the file in the IED's
-  `IEDSourceFiles`, last, when it writes anything of the IID (a direct update given no report always does). The engineering right and the
-  owner stay the project's;
+  `IEDSourceFiles`, last, when it brings a change (an update that changes nothing, applied from its report, records
+  nothing; a direct update given no report always records it). The engineering right and the owner stay the project's;
   one the IID names otherwise is told by `ied-ownership-taken` (an owner equal to the IED's own is not, a partial right
   is). The report warns `min-requested-scd-not-met` (`instance`, `required: { fileUuid, version, revision }`, `named?`)
   when the IID names the project's file at another version or revision than the IED's own entry does, or not at all

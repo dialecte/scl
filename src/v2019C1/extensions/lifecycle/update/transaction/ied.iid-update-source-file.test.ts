@@ -17,6 +17,7 @@ import iidWithoutUuids from './fixtures/iid-update/iid-p1-gaining-ptoc2-without-
 import iidGainingPtoc2 from './fixtures/iid-update/iid-p1-gaining-ptoc2.xml?raw'
 import iidOwnerSouthDataflow from './fixtures/iid-update/iid-p1-owner-south-dataflow-gaining-ptoc2.xml?raw'
 import iidRevisionB from './fixtures/iid-update/iid-p1-revision-b-gaining-ptoc2.xml?raw'
+import iidChangingNothing from './fixtures/iid-update/iid-p1-without-owner.xml?raw'
 import projectRecordingRevisionA from './fixtures/iid-update/project-north-recording-iid-revision-a.xml?raw'
 import projectRecordingRevisionBThenA from './fixtures/iid-update/project-north-recording-iid-revision-b-then-a.xml?raw'
 import projectOwnedBySouth from './fixtures/iid-update/project-north-with-p1-owned-by-south.xml?raw'
@@ -27,6 +28,7 @@ import { everyGroup } from './ied-vendor-private-test-steps'
 import {
 	ICD_REFERENCE,
 	IID_FILE_UUID,
+	IID_REFERENCE_ELEMENT,
 	MINTED_HEADER_UUID,
 	P1_IED,
 	P1_OF_THE_PROJECT,
@@ -47,7 +49,7 @@ import type {
 } from './ied.iid-update-source-file.test-cases.types'
 import type { SclTest } from '@/v2019C1/test'
 
-// Red 2: an IID without uuids is found by its name; the reference names the file by the uuid its import minted.
+// An IID without uuids is found by its name; the reference names the file by the uuid its import minted.
 describe('tx.lifecycle.apply - P1 s IID without uuids, every group accepted', () => {
 	const testCases: SclTest.TestCases<RecordedCase> = {
 		'P1 s IID without any uuid, imported with its content hash, gaining PTOC2 → P1 keeping its uuid, the IID recorded last with the uuid its import minted for its Header and its file name':
@@ -81,7 +83,7 @@ describe('tx.lifecycle.apply - P1 s IID without uuids, every group accepted', ()
 	runSclTestCases.withExport({ testCases, act })
 })
 
-// Red 3: the history is ordered, the latest import last; a version already listed is moved, not repeated.
+// The history is ordered, the latest import last; a version already listed is moved, not repeated.
 describe('tx.lifecycle.apply - the IID s next revision on a project already recording the IID', () => {
 	const testCases: SclTest.TestCases<RecordedCase> = {
 		'the IID s revision B gaining PTOC2 on a project recording its revision A → the references in order the ICD, revision A, revision B':
@@ -127,7 +129,7 @@ describe('tx.lifecycle.apply - the IID s next revision on a project already reco
 	runSclTestCases.withExport({ testCases, act })
 })
 
-// Red 4: the file is recorded; the owner and the right the IID names are never taken, the report lists nothing on the file.
+// The file is recorded; the owner and the right the IID names are never taken, the report lists nothing on the file.
 describe('tx.lifecycle.apply - P1 s IID naming the owner South and the right dataflow, every group accepted', () => {
 	const testCases: SclTest.TestCases<SclTest.BaseXmlTestCase> = {
 		'the IID of owner South and right dataflow gaining PTOC2 on a North-owned P1 → the IID recorded, owner and right as before, no group on the references, the minimum files and the Header unchanged':
@@ -185,7 +187,7 @@ describe('tx.lifecycle.apply - P1 s IID naming the owner South and the right dat
 	runSclTestCases.withExport({ testCases, act })
 })
 
-// Red 5: the apply of the report records the IID; the record reads the IID four times (the calls of the record by name).
+// The apply of the report records the IID; the record reads the IID four times (the calls of the record by name).
 describe('the reads of the IID by the apply of an update that records it', () => {
 	const testCases: SclTest.TestCases<ReadsCase> = {
 		'the report of P1 s IID gaining PTOC2, every group accepted, applied → the IID recorded, the IID read as many times as without the record and four calls more, each named':
@@ -227,7 +229,7 @@ describe('the reads of the IID by the apply of an update that records it', () =>
 	runSclTestCases.withoutExport({ testCases, act })
 })
 
-// Red 5, second half: the verb on its own records the same reference, the IID read the same four more times.
+// The verb on its own records the same reference, the IID read the same four more times.
 describe('the reads of the IID by update.ied when it records it', () => {
 	const testCases: SclTest.TestCases<ReadsCase> = {
 		'update.ied of P1 s IID gaining PTOC2 → the IID recorded, the IID read as many times as without the record and four calls more, each named':
@@ -266,7 +268,7 @@ describe('the reads of the IID by update.ied when it records it', () => {
 	runSclTestCases.withoutExport({ testCases, act })
 })
 
-// Red 6: a specification IED updated from an IID is a real device: recorded, classified as one, left by the template update.
+// A specification IED updated from an IID is a real device: recorded, classified as one, left by the template update.
 describe('tx.lifecycle.apply - P1 s IID applied to a specification P1, every group accepted', () => {
 	const testCases: SclTest.TestCases<SpecificationCase> = {
 		'P1 s IID gaining PTOC2 on a specification P1 → the IID recorded, P1 read as implemented, and the update of its bay template leaving P1 s copy and writing nothing to it':
@@ -321,3 +323,45 @@ describe('tx.lifecycle.apply - P1 s IID applied to a specification P1, every gro
 function isAboutReferences(tag: string): boolean {
 	return tag === 'IEDSourceFiles' || tag === 'SclFileReference'
 }
+
+// An IID that changes nothing, given to the verb with no report to hold it back: the file is recorded, nothing else written.
+describe('tx.lifecycle.update.ied - P1 s IID that changes nothing, given no report', () => {
+	const testCases: SclTest.TestCases<SclTest.BaseXmlTestCase> = {
+		'update.ied of an IID that changes nothing, given no report → the IID recorded, nothing else written':
+			{
+				// the IID of P1 exactly as North holds it
+				sourceXml: iidChangingNothing,
+				targetXml: projectNorth,
+			},
+	}
+
+	async function act(params: SclTest.ActParams<SclTest.BaseXmlTestCase>): Promise<void> {
+		const { project, target, testCase } = params
+		if (!target) throw new Error('target required')
+		const update = await iidUpdateOf({ project, query: target.query, xml: testCase.sourceXml })
+		const exportedBefore = await project.export({ documentId: target.documentId, indent: false })
+		await target.transaction(async function updateWithoutReport(tx) {
+			await tx.lifecycle.update.ied({
+				sourceQuery: update.sourceQuery,
+				iedRef: update.ref,
+				anchor: update.anchor,
+				fileType: 'IID',
+				scenario: 'fork',
+				targetInstance: update.targetInstance,
+			})
+		})
+		const exportedAfter = await project.export({ documentId: target.documentId, indent: false })
+		const textBefore = await exportedBefore.file.text()
+		const textAfter = await exportedAfter.file.text()
+		const references = await referencesOf({ query: target.query })
+		expect({
+			references,
+			otherwiseUnchanged: textAfter.replace(IID_REFERENCE_ELEMENT, '') === textBefore,
+		}).toEqual({
+			references: [ICD_REFERENCE, iidReference(IID_FILE_UUID, 'A')],
+			otherwiseUnchanged: true,
+		})
+	}
+
+	runSclTestCases.withoutExport({ testCases, act })
+})

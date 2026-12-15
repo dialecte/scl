@@ -12,6 +12,7 @@ import {
 } from './__tests__/ied.iid-update-source-file.pinned.test-helpers'
 import icdOfP1 from './fixtures/iid-update/icd-of-p1-device-iid-version.xml?raw'
 import iidGainingPtoc2 from './fixtures/iid-update/iid-p1-gaining-ptoc2.xml?raw'
+import iidWithoutGcb1 from './fixtures/iid-update/iid-p1-without-gcb1.xml?raw'
 import iidP2WithoutUuids from './fixtures/iid-update/iid-p2-without-uuids.xml?raw'
 import isdOfP1 from './fixtures/iid-update/isd-of-p1-iid-file.xml?raw'
 import projectNorth from './fixtures/iid-update/project-north-with-p1-sending-ptoc1-op-to-sub1.xml?raw'
@@ -42,6 +43,7 @@ import { importIcd } from '@/v2019C1/extensions/lifecycle/layers/ied/icd-fork.te
 import { runSclTestCases } from '@/v2019C1/test'
 
 import type {
+	DecidedPinCase,
 	NamedOpenDocumentPinCase,
 	OpenDocumentPinCase,
 	RefusalPinCase,
@@ -50,7 +52,7 @@ import type {
 } from './ied.iid-update-source-file.pinned.test-cases.types'
 import type { SclTest } from '@/v2019C1/test'
 
-// Pin 1: an IID that changes nothing writes nothing: the file is not recorded.
+// An IID that changes nothing writes nothing: the file is not recorded.
 describe('an IID of P1 read back unchanged, applied on P1 - the pin on the files P1 lists', () => {
 	// the round trip of ied.iid-round-trip.test.ts, asked here for the files P1 lists
 	const testCases: SclTest.TestCases<RoundTripPinCase> = {
@@ -117,7 +119,7 @@ describe('an IID of P1 read back unchanged, applied on P1 - the pin on the files
 	runSclTestCases.withoutExport({ testCases, act })
 })
 
-// Pin 2: the IID forked onto an open ICD or ISD is no update of a project IED: it records nothing and writes no uuid.
+// The IID forked onto an open ICD or ISD is no update of a project IED: it records nothing and writes no uuid.
 describe('an IID of P1 forked onto an open ICD or ISD, every group accepted - the pin on the open document s IED', () => {
 	const testCases: SclTest.TestCases<NamedOpenDocumentPinCase> = {
 		'P1 s IID gaining PTOC2 onto an open ICD of P1 s device holding no uuid → PTOC2 written, only the ICD reference the IID s IED carries and no IID reference, P1 keeping the uuid its import gave it and no IED carrying the IID s IED uuid':
@@ -166,7 +168,7 @@ describe('an IID of P1 forked onto an open ICD or ISD, every group accepted - th
 	runSclTestCases.withExport({ testCases, act })
 })
 
-// Pin 3: a fork of another version of the open ICD records nothing.
+// A fork of another version of the open ICD records nothing.
 describe('a fork of another version of the open ICD, one group accepted - the pin on the files the IED lists', () => {
 	const testCases: SclTest.TestCases<OpenDocumentPinCase> = {
 		'2007 B 4, no uuid, v2 gaining LPHD1 and a faster bus, the group adding LPHD1 accepted and the others skipped → LPHD1 written, the bus kept, no IEDSourceFiles written':
@@ -201,7 +203,7 @@ describe('a fork of another version of the open ICD, one group accepted - the pi
 	runSclTestCases.withExport({ testCases, act })
 })
 
-// Pin 3, second half: an IID of another IED is no version of P1: refused, nothing written.
+// An IID of another IED is no version of P1: refused, nothing written.
 describe('an IID of P2 without uuids applied on P1 - the pin on the refusal', () => {
 	const testCases: SclTest.TestCases<RefusalPinCase> = {
 		'an IID without uuids, its IED named P2, targetInstance P1 → report and apply refused NOT_A_VERSION_OF_FILE other-name, nothing written':
@@ -250,7 +252,7 @@ describe('an IID of P2 without uuids applied on P1 - the pin on the refusal', ()
 	runSclTestCases.withExport({ testCases, act })
 })
 
-// Pin 4: every change declined writes nothing, so records nothing.
+// Every change declined writes nothing, so records nothing.
 describe('an IID of P1 gaining PTOC2, every group declined - the pin on the files P1 lists', () => {
 	const testCases: SclTest.TestCases<SourceFilePinCase> = {
 		'P1 s IID gaining PTOC2 on North under every-change, every group skipped → no PTOC2, P1 listing the ICD only':
@@ -275,6 +277,48 @@ describe('an IID of P1 gaining PTOC2, every group declined - the pin on the file
 			return expect.fail(`the apply was refused: ${String(error)}`)
 		})
 		expect(allGroups(report).length).toBeGreaterThan(0)
+		return { assertOn: 'target' }
+	}
+
+	runSclTestCases.withExport({ testCases, act })
+})
+
+// A report holding only what the project has and the IID lacks brings no change: the file is not recorded, whatever is decided.
+describe('an IID of P1 without a control block the project holds, applied from its report - the files P1 lists', () => {
+	const testCases: SclTest.TestCases<DecidedPinCase> = {
+		'P1 s IID without the control block GCB1 of North, its only group the target-only one, accepted → no reference written, P1 listing the ICD only':
+			{
+				// the IID of P1 as North holds it, without the control block GCB1: its report holds that one target-only group
+				sourceXml: iidWithoutGcb1,
+				targetXml: projectNorth,
+				decision: 'accept',
+				expectedQueries: [P1_LISTS_THE_ICD_ONLY],
+				unexpectedQueries: [NO_IID_REFERENCE],
+			},
+		'P1 s IID without the control block GCB1 of North, its only group the target-only one, skipped → no reference written, P1 listing the ICD only':
+			{
+				// the same IID, the group skipped
+				sourceXml: iidWithoutGcb1,
+				targetXml: projectNorth,
+				decision: 'skip',
+				expectedQueries: [P1_LISTS_THE_ICD_ONLY],
+				unexpectedQueries: [NO_IID_REFERENCE],
+			},
+	}
+
+	async function act(params: SclTest.ActParams<DecidedPinCase>): Promise<SclTest.ActResult> {
+		const { project, target, testCase } = params
+		if (!target) throw new Error('target required')
+		const update = await iidUpdateOf({ project, query: target.query, xml: testCase.sourceXml })
+		const report = await reportAndApply({
+			target,
+			update,
+			decide: (reported) => everyGroup({ report: reported, decision: testCase.decision }),
+		}).catch(function refused(error: unknown): never {
+			return expect.fail(`the apply was refused: ${String(error)}`)
+		})
+		const changes = allGroups(report).map((group) => group.change)
+		expect(changes).toEqual(['target-only'])
 		return { assertOn: 'target' }
 	}
 

@@ -32,3 +32,6 @@ export const IID_FILE_NAME = 'P1.iid'
 
 /** The file name the template of the substation is imported under. */
 export const TEMPLATE_FILE_NAME = 'Q01.ssd'
+
+/** The reference element to the IID of P1 as an export writes it, wherever it stands. */
+export const IID_REFERENCE_ELEMENT = /<SclFileReference [^>]*fileType="IID"[^>]*\/>/
