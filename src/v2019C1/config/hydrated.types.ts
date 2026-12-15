@@ -14,6 +14,16 @@ export namespace Scl {
 		GenericCustomModules extends Core.ExtensionModules = Record<never, never>,
 	> = Core.ExtendedDocument<Config, SclModules & GenericCustomModules>
 
+	/** The query a verb of a local extension module receives: core's verbs, the SCL groups and the local modules, typed. */
+	export type ExtendedQuery<
+		GenericCustomModules extends Core.ExtensionModules = Record<never, never>,
+	> = Core.ExtendedQuery<Config, SclModules & GenericCustomModules>
+
+	/** The transaction a local transaction verb receives: the query and transaction groups of every module, typed. */
+	export type ExtendedTransaction<
+		GenericCustomModules extends Core.ExtensionModules = Record<never, never>,
+	> = Core.ExtendedTransaction<Config, SclModules & GenericCustomModules>
+
 	export type Context = Core.Context<Config>
 
 	export type Query = Core.Query<Config> & Core.QueryExtensions<SclExtensions>

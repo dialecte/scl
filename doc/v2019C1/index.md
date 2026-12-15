@@ -62,7 +62,7 @@ const { runTestCases, createTestProject } = createTestHelpers({ dialecte: SCL_DI
 
 ## Adding custom extensions
 
-Pass your own extension modules via the `extensions` parameter. They are merged on top of the SCL built-ins — no direct core dependency needed.
+Pass your own extension modules via the `extensions` parameter. They are merged with the SCL built-ins; a module key naming a query or transaction member, or a method two modules define under one key, is refused. Install `@dialecte/core` beside scl (it is a peer dependency); the modules import nothing from it.
 
 ```ts
 import { myFeature } from './extensions/my-feature'
@@ -82,6 +82,27 @@ const result = await doc.query.myFeature.doSomething()
 ```
 
 Each entry in `extensions` must follow the `{ query?, transaction? }` shape. See [Writing Extensions](https://dialecte.github.io/core/guide/extensions/) for the authoring guide.
+
+### Typing a local verb
+
+A Document the app was handed takes `doc.extend(LOCAL_MODULES)`. A verb that calls another module types its first parameter `Scl.ExtendedQuery<LocalModules>`, a transaction verb `Scl.ExtendedTransaction<LocalModules>`:
+
+```ts
+import type { Scl } from '@dialecte/scl/v2019C1'
+
+export const LOCAL_MODULES = {
+	labels: { query: { describe } },
+}
+type LocalModules = typeof LOCAL_MODULES
+type LocalQuery = Scl.ExtendedQuery<LocalModules>
+
+async function describe(query: LocalQuery, params: { ref: Scl.Ref<'LNode'> }) {
+	const { title } = await query.info.of(params.ref) // an SCL group, typed
+	return `LNode ${title}`
+}
+```
+
+See core's guide on [typing a local verb](https://dialecte.github.io/core/guide/extensions/#typing-a-local-verb).
 
 ## Extensions
 

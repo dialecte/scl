@@ -12,7 +12,7 @@ import type { Scl } from '@dialecte/scl/v2019C1'
 function processFunction(record: Scl.TrackedRecord<'Function'>) { ... }
 ```
 
-`@dialecte/scl` is built on `@dialecte/core` 0.21 and on the definition `@dialecte/create` 0.3 writes.
+`@dialecte/scl` is built on `@dialecte/core` 0.23 (a peer dependency the app installs) and on the definition `@dialecte/create` 0.3 writes.
 
 ## Type table
 
@@ -21,6 +21,8 @@ function processFunction(record: Scl.TrackedRecord<'Function'>) { ... }
 | `Scl.Project<Custom?>`                    | `Core.Project<Config, Modules>`                      | The project `createSclProject` returns, with the SCL extension modules and the custom ones passed as `extensions`.                                                                        |
 | `Scl.Document`                            | `Core.Document<Config, Extensions>`                  | A document opened with `project.openDocument`, with the SCL extensions.                                                                                                                   |
 | `Scl.ExtendedDocument<Custom?>`           | `Core.ExtendedDocument<Config, Modules>`             | The same, with custom extension modules merged in.                                                                                                                                        |
+| `Scl.ExtendedQuery<Custom?>`              | `Core.ExtendedQuery<Config, Modules>`                | The query a verb of a local extension module receives: core's verbs, the SCL groups and the custom modules, typed.                                                                        |
+| `Scl.ExtendedTransaction<Custom?>`        | `Core.ExtendedTransaction<Config, Modules>`          | The transaction a local transaction verb receives: the query and transaction groups of every module, typed.                                                                               |
 | `Scl.Query`                               | `Core.Query<Config> & Core.QueryExtensions<...>`     | Read-only accessor, SCL query extensions included. Passed as first arg to query extensions.                                                                                               |
 | `Scl.Transaction`                         | `Core.Transaction<Config> & Core.AllExtensions<...>` | Staged mutation accessor, SCL extensions included. Passed as first arg to transaction extensions. Also extends `Query` — all read methods are available.                                  |
 | `Scl.TransactionHooks`                    | `Core.TransactionHooks<Config>`                      | The record hooks of a transaction.                                                                                                                                                        |
