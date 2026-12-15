@@ -587,7 +587,7 @@
 				"states of many LNodes or signals",
 				"instead of calling info.of in a loop"
 			],
-			"declaredAt": "src/v2019C1/extensions/info/query/of-each.ts:33"
+			"declaredAt": "src/v2019C1/extensions/info/query/of-each.ts:32"
 		},
 		{
 			"path": "doc.query.info.search",

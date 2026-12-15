@@ -15,7 +15,7 @@ export const BROWSER_ONLY_TEST_FILES: readonly DeclaredTestFile[] = [
 	},
 ]
 
-/** The test files that read the package from disk: never in a browser. */
+/** The test files that read the package from disk or evaluate it a second time: never in a browser. */
 export const NODE_ONLY_TEST_FILES: readonly DeclaredTestFile[] = [
 	{
 		path: 'scripts/test-tiers/test-tiers.test.ts',
@@ -24,6 +24,10 @@ export const NODE_ONLY_TEST_FILES: readonly DeclaredTestFile[] = [
 	{
 		path: 'scripts/packaging/main-entry-tree-shake.test.ts',
 		why: 'bundles the package with vite in node',
+	},
+	{
+		path: 'src/v2019C1/extensions/info/query/of-each.copies.test.ts',
+		why: 'evaluates scl and core a second time (resetModules and a dynamic import), which only the node tier does',
 	},
 ]
 

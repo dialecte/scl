@@ -33,6 +33,11 @@ const SETUP_FILES = [
 const ACTIVE_MUTANT_DEFINE = {
 	__STRYKER_ACTIVE_MUTANT__: JSON.stringify(process.env.__STRYKER_ACTIVE_MUTANT__ ?? ''),
 }
+/**
+ * What the node tier has vite evaluate itself instead of loading it from `node_modules`: with core evaluated by vite,
+ * `vi.resetModules()` then a dynamic import gives a test a second copy of core.
+ */
+const INLINED_DEPENDENCIES: string[] = ['@dialecte/core']
 /** A corpus file is the slowest case: the largest SSD imports, exports and validates twice. */
 const CORPUS_TEST_TIMEOUT = 120_000
 
@@ -137,6 +142,7 @@ export function nodeTierProject(params: { name: string }) {
 			],
 			root: ROOT,
 			setupFiles: [IN_MEMORY_STORAGE_SETUP, ...SETUP_FILES],
+			server: { deps: { inline: INLINED_DEPENDENCIES } },
 		},
 	}
 }
