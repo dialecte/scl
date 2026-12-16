@@ -88,6 +88,15 @@ describe('update from the same template - what stays as it is for a placeholder 
 		})
 		expect(moved.groups).toEqual(REMOVED_AND_ADDED)
 	})
+
+	it('a newer template that clears the resource → no group, the project keeps its resource', async () => {
+		const update = await groupsAfter({
+			sourceXml: namingFirst,
+			editTemplate: (edit) => nameTheResource({ edit, name: undefined }),
+		})
+		expect(update.groups).toEqual([])
+		expect(update.after).toContain('resourceName="PR1"')
+	})
 })
 
 describe('update from the same template - what stays as it is for a data object naming a path', () => {
