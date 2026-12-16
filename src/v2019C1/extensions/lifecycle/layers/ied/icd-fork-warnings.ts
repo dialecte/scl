@@ -29,7 +29,12 @@ export async function readIcdForkWarnings(
 ): Promise<ReportWarning[]> {
 	const { sourceQuery, instance, version, fileType } = params
 	if (fileType && PROJECT_FORK_FILE_TYPES.has(fileType))
-		return readIidUpdateWarnings(query, { sourceQuery, instance, fileType })
+		return readIidUpdateWarnings(query, {
+			sourceQuery,
+			instance,
+			fileType,
+			projectFileUuid: params.projectFileUuid,
+		})
 	if (fileType !== 'ICD') return []
 	const process = await readProcessSectionWarning(sourceQuery, { fileType })
 	const notProven = version === 'not-proven' ? [await versionNotProven(query, { instance })] : []
@@ -53,7 +58,12 @@ async function readIidUpdateWarnings(
 	const process = await readProcessSectionWarning(sourceQuery, { fileType })
 	if (!ied) return process ? [process] : []
 	const sourceIed: Scl.Ref<'IED'> = { tagName: IED_ROOT_TAG, id: ied.id }
-	const notMet = await readMinRequestedScdNotMet(query, { sourceQuery, sourceIed, instance })
+	const notMet = await readMinRequestedScdNotMet(query, {
+		sourceQuery,
+		sourceIed,
+		instance,
+		projectFileUuid: params.projectFileUuid,
+	})
 	const owner = readAttribute({ record: ied, name: OWNER_ATTRIBUTE, defaults: 'none' })
 	const keptOwner = owner
 		? await query.getAttribute(instance, { name: OWNER_ATTRIBUTE, defaults: 'none' })

@@ -1,0 +1,40 @@
+<!-- The IID of P1 naming no project file: P1 as North holds it, with no MinRequestedSCDFiles. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" version="2007" revision="C" release="5">
+	<Header id="P1-IID" fileType="IID" uuid="a5000000-0000-4000-8000-000000000001" version="1" revision="A"/>
+	<Communication>
+		<SubNetwork name="W1" type="8-MMS" uuid="c5000000-0000-4000-8000-000000000001">
+			<BitRate unit="b/s" multiplier="M">100</BitRate>
+			<ConnectedAP iedName="P1" apName="AP1" apUuid="d5000000-0000-4000-8000-000000000002">
+				<Address><P type="IP">10.0.0.1</P></Address>
+			</ConnectedAP>
+		</SubNetwork>
+	</Communication>
+	<IED name="P1" manufacturer="ACME" type="P1" configVersion="1" uuid="d5000000-0000-4000-8000-000000000001">
+		<AccessPoint name="AP1" uuid="d5000000-0000-4000-8000-000000000002">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" uuid="d5000000-0000-4000-8000-000000000003">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T" uuid="d5000000-0000-4000-8000-000000000004">
+						<DataSet name="DS1" uuid="d5000000-0000-4000-8000-000000000005">
+							<FCDA ldInst="LD1" lnClass="LLN0" doName="Beh" daName="stVal" fc="ST" lnUuid="d5000000-0000-4000-8000-000000000004"/>
+							<FCDA ldInst="LD1" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" lnUuid="d5000000-0000-4000-8000-000000000007"/>
+						</DataSet>
+						<GSEControl name="GCB1" datSet="DS1" appID="P1GCB1" confRev="1" uuid="d5000000-0000-4000-8000-000000000006">
+							<IEDName>SUB1</IEDName>
+						</GSEControl>
+					</LN0>
+					<LN lnClass="PTOC" inst="1" lnType="PTOC_T" uuid="d5000000-0000-4000-8000-000000000007"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<IEDSourceFiles>
+			<SclFileReference fileType="ICD" fileName="P1.icd" version="1" revision="A"/>
+		</IEDSourceFiles>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Beh" type="ENS_T"/></LNodeType>
+		<LNodeType id="PTOC_T" lnClass="PTOC"><DO name="Op" type="ACT_T"/></LNodeType>
+		<DOType id="ENS_T" cdc="ENS"><DA name="stVal" fc="ST" bType="INT32"/></DOType>
+		<DOType id="ACT_T" cdc="ACT"><DA name="general" fc="ST" bType="BOOLEAN"/></DOType>
+	</DataTypeTemplates>
+</SCL>

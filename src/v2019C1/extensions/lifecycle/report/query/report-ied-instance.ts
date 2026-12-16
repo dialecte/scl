@@ -5,6 +5,7 @@ import { toRef } from '@dialecte/core/helpers'
 
 import { diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { groupChanges } from '@/v2019C1/extensions/lifecycle/engine/group'
+import { projectFileUuidReader } from '@/v2019C1/extensions/lifecycle/engine/project-file-entries'
 import { withCompanion } from '@/v2019C1/extensions/lifecycle/layers/ied/carried-ied-placement'
 import { withConnectionSubscribers } from '@/v2019C1/extensions/lifecycle/layers/ied/connection-subscribers'
 import { readInstanceRedirects } from '@/v2019C1/extensions/lifecycle/layers/ied/instance-redirects'
@@ -53,6 +54,8 @@ export async function reportIedInstance(
 		// an IED the update starts from is the source IED's counterpart by decision
 		pinnedRoot: startsFromNamedIed({ correlation }),
 		guard: params.guard,
+		// the IED's entry for the project's own file is the project's
+		projectFileUuid: params.projectFileUuid ?? projectFileUuidReader(query),
 	})
 	// a connection of an access point the IED holds is the project's, as its lineage or the walk's key pass pairs it: the
 	// template's lands on it (read only when the IED's connections are described, not for a fork's own Communication)

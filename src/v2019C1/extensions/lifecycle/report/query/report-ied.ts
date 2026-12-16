@@ -7,6 +7,7 @@ import { toRef } from '@dialecte/core/helpers'
 
 import { withBasePairing } from '@/v2019C1/extensions/lifecycle/engine/base-pairing'
 import { assembleReport, diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
+import { projectFileUuidReader } from '@/v2019C1/extensions/lifecycle/engine/project-file-entries'
 import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference-retargets'
 import { specificationRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { checkTemplateBase } from '@/v2019C1/extensions/lifecycle/engine/template-base-check'
@@ -289,6 +290,8 @@ async function reportIedUpdate(
 		anchor: params.anchor,
 		policy,
 	})
+	// the project's own file, read once for the report: the walk's and the warning's
+	const projectFileUuid = projectFileUuidReader(query)
 	const {
 		reportInstance: iedInstance,
 		keyPairings,
@@ -299,6 +302,7 @@ async function reportIedUpdate(
 		sourceSubNetworks,
 		removalBase,
 		fileCommunications,
+		projectFileUuid,
 	})
 	// given a base, the IED's instance says what it was compared with
 	const reportInstance = checked.templateBase
@@ -317,6 +321,7 @@ async function reportIedUpdate(
 					instance: toRef(instance) as Scl.Ref<'IED'>,
 					version: params.version,
 					fileType: params.fileType,
+					projectFileUuid,
 				})
 			: []
 	const instanceWarnings = [...forkWarnings, ...(warnings ?? [])]

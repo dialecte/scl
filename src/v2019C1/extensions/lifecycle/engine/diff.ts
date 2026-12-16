@@ -31,6 +31,7 @@ import { pairByKeyOnLineageMiss } from './pair-by-key'
 import { createPairingMemo } from './pairing-memo'
 import { opaqueWrappersOf, walkedChildrenOf } from './private-wrapper-walk'
 import { diffPrivateWrappers, readOwnerTypes } from './private-wrappers'
+import { isOwnEntry, isOwnWrapper, ownEntriesIn } from './project-file-entries'
 import { projectOwnedAttributes } from './project-owned-attributes'
 import {
 	indexRedirectedSourceUuids,
@@ -82,6 +83,7 @@ import type {
 import type { PinnedMatches } from './match-child.types'
 import type { NotPermittedEdit } from './not-permitted.types'
 import type { PlaceholderLineages } from './placeholder-lineages.types'
+import type { ProjectFileUuid } from './project-file-entries.types'
 import type { ProjectOwnedAttributes } from './project-owned-attributes.types'
 import type { RedirectedSourceUuids } from './reference-match.types'
 import type { RemovalBase } from './removal-base.types'
@@ -211,6 +213,11 @@ export async function diff(params: {
 	diffPolicy?: DiffPolicy
 	/** The source is the project itself (a copy): a uuid both name is one element, never a reference this walk wrote. */
 	sourceIsProject?: boolean
+	/**
+	 * An update of an IED the project holds: the IED's `MinRequestedSCDFile` entry for the project's own file is the
+	 * project's, on either side never listed (see `ProjectFileUuid`). Default: every entry compared as any element.
+	 */
+	projectFileUuid?: ProjectFileUuid
 	/**
 	 * The instance root is the source root's counterpart by decision (an update started from the IED the consumer names):
 	 * the walk starts from the pair as given, and an instance element carrying no lineage (the project made it) never
@@ -342,6 +349,7 @@ export async function diff(params: {
 		valueOwnership,
 		placeholderLineages: params.placeholderLineages ?? new Set(),
 		sourceIsProject: params.sourceIsProject ?? false,
+		projectFileUuid: params.projectFileUuid,
 	})
 	// a move's old parent named as the walk sees it, not the wrapper it was held in; what moved out of a removal, or out
 	// of an element listed as the project's own, is not also listed there
@@ -433,6 +441,8 @@ async function diffMatched(params: {
 	valueOwnership: ValueOwnership
 	placeholderLineages: PlaceholderLineages
 	sourceIsProject: boolean
+	/** The project's own file, whose entries are the project's: see `diff`. */
+	projectFileUuid?: ProjectFileUuid
 }): Promise<DiffNode> {
 	const {
 		sourceQuery,
@@ -496,6 +506,8 @@ async function diffMatched(params: {
 	for (const sourceChild of walkedChildrenOf({ node: sourceNode })) {
 		// a boundary tag is covered by another report - exclude its subtree
 		if (omit?.includes(sourceChild.tagName)) continue
+		// the entry for the project's own file is the project's: the newer version's is never compared
+		if (await isOwnEntry({ node: sourceChild, projectFileUuid: params.projectFileUuid })) continue
 		// below a container the project holds, a contribution brings only the children it is told to
 		if (
 			contributeOnly &&
@@ -579,6 +591,7 @@ async function diffMatched(params: {
 				valueOwnership: params.valueOwnership,
 				placeholderLineages: params.placeholderLineages,
 				sourceIsProject: params.sourceIsProject,
+				projectFileUuid: params.projectFileUuid,
 			})
 			// paired with an element under another parent: the source moved it there, one change
 			// (the children the walk sees through transparent wrappers: a child inside a wrapper is in place)
@@ -594,7 +607,21 @@ async function diffMatched(params: {
 			children.push(matchedNode)
 			renamed.push({ node: matchedNode, child: matched })
 		} else if (!params.notSelected?.has(sourceChild.id)) {
-			let node = addedNode({ node: sourceChild, omit, notSelected: params.notSelected })
+			// entries for the project's own file only, where the IED holds none: nothing of them is added
+			if (await isOwnWrapper({ node: sourceChild, projectFileUuid: params.projectFileUuid }))
+				continue
+			const ownEntries = await ownEntriesIn({
+				node: sourceChild,
+				projectFileUuid: params.projectFileUuid,
+			})
+			let node = addedNode({
+				node: sourceChild,
+				omit,
+				notSelected:
+					ownEntries.length > 0
+						? new Set([...(params.notSelected ?? []), ...ownEntries])
+						: params.notSelected,
+			})
 			// the project deleted it and the newer version changed it: the project's deletion is not the user's to lose
 			node = deletedNodeOf({ node, sourceId: sourceChild.id, params })
 			// what the added subtree holds that the instance holds elsewhere moves into it, never cloned a second time
@@ -658,6 +685,8 @@ async function diffMatched(params: {
 		if (matchedInstanceIds.has(instanceChild.id)) continue
 		// a boundary tag is covered by another report - never flag it here
 		if (omit?.includes(instanceChild.tagName)) continue
+		// the entry for the project's own file is the project's: never listed
+		if (await isOwnEntry({ node: instanceChild, projectFileUuid: params.projectFileUuid })) continue
 		const lineage = readAttribute({ record: instanceChild, name: matchKey, defaults: 'none' })
 		const isEntry = entryOfDataSet({ child: instanceChild, dataSet: sourceNode })
 		// the device's supervision limits: a logical node the project made that they do not admit goes, whatever the
