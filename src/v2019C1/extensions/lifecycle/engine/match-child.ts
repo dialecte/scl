@@ -1,5 +1,5 @@
 import { instanceTagOf } from './instance-tag'
-import { VENDOR_PRIVATE_KEY_FIELDS } from './match-child.constants'
+import { PATH_FIRST_TAGS, VENDOR_PRIVATE_KEY_FIELDS } from './match-child.constants'
 import { createPairingMemo } from './pairing-memo'
 import { walkedChildrenOf } from './private-wrapper-walk'
 import {
@@ -251,8 +251,11 @@ async function matchReferenceByIdentity(
 	if (sourceIdentity === undefined) {
 		if (pairedByNames)
 			return matchTupleNames(sourceQuery, { targetQuery, sourceChild, siblings, candidates, memo })
-		// a reference naming nothing by uuid: by its key, else by the path it names
-		if (keyFieldsOf(sourceChild.tagName).length > 0)
+		// a reference naming nothing by uuid: by its key; a placeholder writing a path pairs by that path first
+		if (
+			keyFieldsOf(sourceChild.tagName).length > 0 &&
+			!(PATH_FIRST_TAGS.has(sourceChild.tagName) && (await writesPath(sourceQuery, sourceChild)))
+		)
 			return matchByKey(sourceQuery, { targetQuery, sourceChild, siblings, candidates, memo })
 		return matchByPath(sourceQuery, { targetQuery, sourceChild, candidates, memo })
 	}
@@ -542,6 +545,11 @@ async function matchByPath(
 		},
 	})
 	return record && { record }
+}
+
+/** Whether a uuid-pair reference writes a path. */
+async function writesPath(reader: Reader, record: AnyTreeRecord): Promise<boolean> {
+	return (await pathOf(reader, { record })) !== undefined
 }
 
 /** The paths a uuid-pair reference writes, as one string: undefined when it writes none. */

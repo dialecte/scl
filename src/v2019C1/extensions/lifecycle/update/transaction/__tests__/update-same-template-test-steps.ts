@@ -5,22 +5,66 @@ import { createSclTestProject } from '@/v2019C1/test'
 
 import type {
 	SameFileUpdate,
+	TemplateUnit,
 	UpdateFromSameFileParams,
 } from './update-same-template-test-steps.types'
 import type { Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 
-/** The lifecycle target of the template's unit, for the verb the case updates through. */
-function targetOf(params: {
-	verb: UpdateFromSameFileParams['verb']
+/** The first placement of the template's unit. */
+async function placementOf(params: {
+	unit: TemplateUnit
 	sourceQuery: Core.Query<Config>
-	unitId: string
-	anchor: UpdateFromSameFileParams['anchor']
+	targetQuery: Core.Query<Config>
 }) {
-	const { verb, sourceQuery, unitId, anchor } = params
-	if (verb === 'asd')
-		return { verb, sourceQuery, ref: { tagName: 'Application', id: unitId }, anchor } as const
-	return { verb, sourceQuery, ref: { tagName: 'Function', id: unitId }, anchor } as const
+	const { unit, sourceQuery, targetQuery } = params
+	if (unit.verb === 'ied') {
+		const [ied] = await sourceQuery.getRecordsByTagName('IED')
+		const root = await targetQuery.getRoot()
+		if (!ied) throw new Error('the template holds no IED')
+		return {
+			verb: 'ied',
+			sourceQuery,
+			ref: { tagName: 'IED', id: ied.id },
+			anchor: { tagName: 'SCL', id: root.id },
+			scenario: 'instantiate',
+		} as const
+	}
+	if (unit.verb === 'asd')
+		return {
+			verb: 'asd',
+			sourceQuery,
+			ref: { tagName: 'Application', id: unit.unitId },
+			anchor: { tagName: 'Substation', id: unit.anchorId },
+			scenario: 'instantiate',
+		} as const
+	return {
+		verb: 'fsd',
+		sourceQuery,
+		ref: { tagName: 'Function', id: unit.unitId },
+		anchor: { tagName: 'Bay', id: unit.anchorId },
+		scenario: 'instantiate',
+	} as const
+}
+
+/** The update of what the first placement put in the project: the same unit, its instance named for an IED. */
+async function updateOf(params: {
+	unit: TemplateUnit
+	sourceQuery: Core.Query<Config>
+	targetQuery: Core.Query<Config>
+}) {
+	const { targetQuery } = params
+	const placement = await placementOf(params)
+	if (placement.verb === 'ied') {
+		const [instance] = await targetQuery.getRecordsByTagName('IED')
+		if (!instance) throw new Error('the placement wrote no IED')
+		return {
+			...placement,
+			scenario: 'template',
+			targetInstance: { tagName: 'IED', id: instance.id },
+		} as const
+	}
+	return { ...placement, scenario: 'template' } as const
 }
 
 /**
@@ -30,31 +74,33 @@ function targetOf(params: {
 export async function updateFromSameFile(
 	params: UpdateFromSameFileParams,
 ): Promise<SameFileUpdate> {
-	const { verb, sourceXml, targetXml, unitId, anchor, editProject, editTemplate } = params
+	const { unit, sourceXml, targetXml, editProject, editTemplate } = params
+	const isTemplateIed = unit.verb === 'ied'
 	const { project, source, target } = await createSclTestProject({
-		sourceXml,
+		// an IED template is read from its own file (an ISD), imported beside the project below
+		sourceXml: isTemplateIed ? targetXml : sourceXml,
 		targetXml,
 		allowIncoherentReferences: 'a placeholder names a process resource the case does not hold',
 	})
 	if (!target) throw new Error('target required')
 	const targetDocument = target.document
-	const lifecycle = targetOf({ verb, sourceQuery: source.document.query, unitId, anchor })
+	const imported = isTemplateIed
+		? await project.importFile(new File([sourceXml], 'Template.isd', { type: 'text/xml' }))
+		: undefined
+	const sourceDocument = imported ? project.openDocument(imported.documentId) : source.document
 	async function exportOf(): Promise<string> {
 		const exported = await project.export({ documentId: targetDocument.documentId, indent: false })
 		return exported.file.text()
 	}
 
-	const placement = await targetDocument.query.lifecycle.report({
-		...lifecycle,
-		scenario: 'instantiate',
+	const placement = await placementOf({
+		unit,
+		sourceQuery: sourceDocument.query,
+		targetQuery: targetDocument.query,
 	})
+	const placed = await targetDocument.query.lifecycle.report(placement)
 	await targetDocument.transaction(async function place(tx) {
-		await tx.lifecycle.apply({
-			...lifecycle,
-			scenario: 'instantiate',
-			report: placement,
-			resolution: { decisions: new Map() },
-		})
+		await tx.lifecycle.apply({ ...placement, report: placed, resolution: { decisions: new Map() } })
 	})
 	if (editProject) {
 		await targetDocument.transaction(async function editTheProject(tx) {
@@ -62,24 +108,25 @@ export async function updateFromSameFile(
 		})
 	}
 	if (editTemplate) {
-		await source.document.transaction(async function editTheTemplate(tx) {
-			await editTemplate({ query: source.document.query, tx })
+		await sourceDocument.transaction(async function editTheTemplate(tx) {
+			await editTemplate({ query: sourceDocument.query, tx })
 		})
 	}
 	const before = await exportOf()
 
-	const report = await targetDocument.query.lifecycle.report({
-		...lifecycle,
-		scenario: 'template',
+	const update = await updateOf({
+		unit,
+		sourceQuery: sourceDocument.query,
+		targetQuery: targetDocument.query,
 	})
+	const report = await targetDocument.query.lifecycle.report(update)
 	const groups = allGroups(report)
 	let operations = 0
 	let error: string | undefined
 	try {
-		await targetDocument.transaction(async function update(tx) {
+		await targetDocument.transaction(async function applyUpdate(tx) {
 			await tx.lifecycle.apply({
-				...lifecycle,
-				scenario: 'template',
+				...update,
 				report,
 				resolution: {
 					decisions: new Map(params.acceptEvery ? groups.map((group) => [group.id, 'accept']) : []),

@@ -13,20 +13,17 @@ const FIXTURES: Readonly<Record<string, string>> = import.meta.glob<string>(
 	{ query: '?raw', import: 'default', eager: true },
 )
 
-const bay = { tagName: 'Bay', id: 'bay' } as const
 const projectXml = FIXTURES['./fixtures/same-template/a-project-holding-one-empty-bay.xml'] ?? ''
 
 describe('update from the same template - what already holds before the same-file fix', () => {
 	it("a template renaming a placeholder's inputName while keeping its pLN, updated from that template → the old placeholder removed and the new one added", async () => {
 		const update = await updateFromSameFile({
-			verb: 'fsd',
+			unit: { verb: 'fsd', unitId: 'function', anchorId: 'bay' },
 			sourceXml:
 				FIXTURES[
 					'./fixtures/same-template/a-function-whose-logical-node-names-a-process-placeholder.xml'
 				] ?? '',
 			targetXml: projectXml,
-			unitId: 'function',
-			anchor: bay,
 			editTemplate: async function renameTheInput({ query, tx }) {
 				const [placeholder] = await query.getRecordsByTagName('SubscriberLNode')
 				if (!placeholder) throw new Error('no placeholder')
@@ -39,14 +36,12 @@ describe('update from the same template - what already holds before the same-fil
 	it("a behaviour description whose InputVar repeats the uuid of another LNode than its input's → refused when instantiated", async () => {
 		await expect(
 			updateFromSameFile({
-				verb: 'fsd',
+				unit: { verb: 'fsd', unitId: 'function', anchorId: 'bay' },
 				sourceXml:
 					FIXTURES[
 						'./fixtures/same-template/a-function-whose-input-variable-repeats-another-logical-nodes-uuid.xml'
 					] ?? '',
 				targetXml: projectXml,
-				unitId: 'function',
-				anchor: bay,
 			}),
 		).rejects.toThrow('groups-together')
 	})

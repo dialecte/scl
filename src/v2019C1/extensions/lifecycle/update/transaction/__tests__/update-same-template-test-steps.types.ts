@@ -7,15 +7,28 @@ export type DocumentEdit = (params: {
 	tx: Core.Transaction<Config>
 }) => Promise<void>
 
+/** What is placed and where: a function or an application in the project's bay, or the IED of the template file. */
+export type TemplateUnit =
+	| {
+			verb: 'fsd'
+			/** The record id of the template's function. */
+			unitId: string
+			/** The project's bay the function is placed in. */
+			anchorId: string
+	  }
+	| {
+			verb: 'asd'
+			/** The record id of the template's application. */
+			unitId: string
+			/** The project's substation the application is placed in. */
+			anchorId: string
+	  }
+	| { verb: 'ied' }
+
 export type UpdateFromSameFileParams = {
-	/** The kind of template: a function placed in a bay, or an application placed in a bay. */
-	verb: 'fsd' | 'asd'
+	unit: TemplateUnit
 	sourceXml: string
 	targetXml: string
-	/** The record id of the template's function or application. */
-	unitId: string
-	/** Where the template is placed in the project: the bay for a function, the substation for an application. */
-	anchor: { tagName: 'Bay' | 'Substation'; id: string }
 	/** Edits the project after the first placement, before the update. */
 	editProject?: DocumentEdit
 	/** Edits the template after the first placement: the newer revision the update reads. */
