@@ -1,4 +1,5 @@
-import { readAttribute, readAttributes } from '@/v2019C1/helpers'
+import { projectFileUuidReader } from '@/v2019C1/extensions/lifecycle/engine/project-file-entries'
+import { readAttributes } from '@/v2019C1/helpers'
 
 import type {
 	EntryOfParams,
@@ -15,16 +16,16 @@ import type * as Core from '@dialecte/core'
  * at the Header's version and revision of the IED's last configuration edit) against the IID's IED's entry for that
  * file, at another version or revision (`named`), or none. Equality only, never ordered. `undefined` when they are
  * equal, when the IED of the project holds no entry for the project's file, or when the project's Header gives no
- * uuid. One read of the project's Header, one of each IED's entries, the IID's read only when the project's IED holds
- * one. The hooks' `planMinRequestedScdFiles` writes the entries; this only compares them, between two documents.
+ * uuid. One read of the project's Header (the caller's reader when given, read once for the report), one of each IED's
+ * entries, the IID's read only when the project's IED holds one. The hooks' `planMinRequestedScdFiles` writes the entries; this only compares them, between two documents.
  */
 export async function readMinRequestedScdNotMet(
 	query: Core.Query<Config>,
 	params: ReadMinRequestedScdNotMetParams,
 ): Promise<MinRequestedScdNotMet | undefined> {
 	const { sourceQuery, sourceIed, instance } = params
-	const [header] = await query.getRecordsByTagName('Header')
-	const fileUuid = header ? readAttribute({ record: header, name: 'uuid', defaults: 'none' }) : ''
+	const projectFileUuid = params.projectFileUuid ?? projectFileUuidReader(query)
+	const fileUuid = await projectFileUuid()
 	if (!fileUuid) return undefined
 	const required = await entryOf({ query, ied: instance, fileUuid })
 	if (!required) return undefined

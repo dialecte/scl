@@ -21,6 +21,7 @@ import { pairByKeyOnLineageMiss } from './pair-by-key'
 import { createPairingMemo } from './pairing-memo'
 import { walkedChildrenOf } from './private-wrapper-walk'
 import { readOwnerTypes, reconcilePrivateWrappers } from './private-wrappers'
+import { isOwnEntry, isOwnWrapper, ownEntriesIn } from './project-file-entries'
 import { projectOwnedAttributes } from './project-owned-attributes'
 import { indexRedirectedSourceUuids } from './reference-match'
 import { acceptsRemoval, classifyUnmatched, classifyUnpairedReference } from './removal-base'
@@ -56,6 +57,7 @@ import type { TextChange } from './diff.types'
 import type { ChildMatch, PinnedMatches } from './match-child.types'
 import type { PendingMove } from './moved.types'
 import type { PlaceholderLineages } from './placeholder-lineages.types'
+import type { ProjectFileUuid } from './project-file-entries.types'
 import type { ReconcileBeforeRemovals } from './reconcile.types'
 import type { ReconcileAdditions, ReconcileResult } from './reconcile.types'
 import type { RedirectedSourceUuids } from './reference-match.types'
@@ -187,6 +189,11 @@ export async function reconcile(
 		placeholderLineages?: PlaceholderLineages
 		/** The source is the project itself (a copy): a uuid both name is one element, never a reference this walk wrote. */
 		sourceIsProject?: boolean
+		/**
+		 * An update of an IED the project holds: the IED's `MinRequestedSCDFile` entry for the project's own file is the
+		 * project's, never written nor removed (see `ProjectFileUuid`). Default: every entry reconciled as any element.
+		 */
+		projectFileUuid?: ProjectFileUuid
 		/**
 		 * Run once the walk has added and moved what it writes, before the removals: what a later pass moves out of a
 		 * removed element (a primary of a process section) goes first, given what the walk added (a level it lands in).
@@ -410,6 +417,7 @@ export async function reconcile(
 		writtenAttributes: params.writtenAttributes,
 		landedOn,
 		sourceIsProject: params.sourceIsProject ?? false,
+		projectFileUuid: params.projectFileUuid,
 		moves,
 	})
 	// the moves, once what the walk adds is there to move into, before the removals: a removed parent never takes them
@@ -526,6 +534,8 @@ async function reconcileChildren(
 		/** The accepted moves the walk finds, written once it is done (`writeMoves`). */
 		moves: PendingMove[]
 		sourceIsProject: boolean
+		/** The project's own file, whose entries are the project's: see `reconcile`. */
+		projectFileUuid: ProjectFileUuid | undefined
 	},
 ): Promise<void> {
 	const {
@@ -559,6 +569,8 @@ async function reconcileChildren(
 	for (const sourceChild of walkedChildrenOf({ node: sourceNode })) {
 		// a boundary tag is owned by another pass (e.g. fn/app cascade) - leave it untouched
 		if (omit?.includes(sourceChild.tagName)) continue
+		// the entry for the project's own file is the project's: the newer version's is never written
+		if (await isOwnEntry({ node: sourceChild, projectFileUuid: params.projectFileUuid })) continue
 		// below a container the project holds, a contribution brings only the children it is told to
 		if (
 			params.contributeOnly &&
@@ -687,6 +699,7 @@ async function reconcileChildren(
 				writtenAttributes: params.writtenAttributes,
 				landedOn: params.landedOn,
 				sourceIsProject: params.sourceIsProject,
+				projectFileUuid: params.projectFileUuid,
 				moves: params.moves,
 			})
 			// paired with an element under another parent: the source moved it here, written after the walk
@@ -708,6 +721,8 @@ async function reconcileChildren(
 		// what the instance's selection of variants leaves out is not added, nor what it consumed below an addition
 		if (params.notSelected?.has(sourceChild.id)) continue
 		if (accepted && !accepted.sourceIds.has(sourceChild.id)) continue
+		// entries for the project's own file only, where the IED holds none: nothing of them is added
+		if (await isOwnWrapper({ node: sourceChild, projectFileUuid: params.projectFileUuid })) continue
 
 		// what the source holds in a wrapper lands in the instance's wrapper of its type
 		const targetParent = await landingParent(tx, { sourceQuery, sourceChild, instanceParent })
@@ -718,9 +733,18 @@ async function reconcileChildren(
 			omit,
 			notSelected: params.notSelected,
 		})
+		// nor the entries for the project's own file it holds
+		const ownEntries = await ownEntriesIn({
+			node: sourceChild,
+			projectFileUuid: params.projectFileUuid,
+		})
 		const leaveOut =
-			movedInside.length > 0
-				? new Set([...(params.notSelected ?? []), ...movedInside.map((moved) => moved.source.id)])
+			movedInside.length > 0 || ownEntries.length > 0
+				? new Set([
+						...(params.notSelected ?? []),
+						...movedInside.map((moved) => moved.source.id),
+						...ownEntries,
+					])
 				: params.notSelected
 		const { cloneMappings } = await deep(tx, {
 			sourceQuery,
@@ -830,6 +854,8 @@ async function reconcileChildren(
 		if (matchedInstanceIds.has(instanceChild.id)) continue
 		// a boundary tag is owned by another pass - never delete it here
 		if (omit?.includes(instanceChild.tagName)) continue
+		// the entry for the project's own file is the project's: never removed
+		if (await isOwnEntry({ node: instanceChild, projectFileUuid: params.projectFileUuid })) continue
 		// a value of a setting group the newer version gives every group one value for: its value is written when it comes to
 		// that (`threeWay.groups`)
 		const groupText = params.valueOwnership.threeWay.groups.get(instanceChild.id)

@@ -24,8 +24,8 @@ type AppliesCase = SclTest.BaseXmlTestCase & {
 	projectXml: string
 }
 
-// The report of an update from an IID reads the project 17 times through its own methods, 146 with its `any`, when no
-// address value changes. A changed connection address reads its connection and its subnetwork; a changed GSE or SMV
+// The report of an update from an IID reads the project 17 times through its own methods, 144 with its `any`, when no
+// address value changes (the IED's entry for the project's own file is not paired, so not read for it). A changed connection address reads its connection and its subnetwork; a changed GSE or SMV
 // address reads also the IED section of the project once, for the IEDs subscribing the control block.
 describe('the reads of the report of an IID changing an address value of a connection the project holds', () => {
 	const testCases: SclTest.TestCases<ReadsCase> = {
@@ -33,22 +33,22 @@ describe('the reads of the report of an IID changing an address value of a conne
 			{
 				sourceXml: iidAddressed10009,
 				targetXml: projectNorth,
-				// the base's 17 and 146, then the connection and its subnetwork
-				expected: { own: 19, document: 148 },
+				// the base's 17 and 144, then the connection and its subnetwork
+				expected: { own: 19, document: 146 },
 			},
 		'the report of P1 s IID giving GCB1 another MAC address → exactly four more reads than the base under both counters':
 			{
 				sourceXml: iidGcb1OnAnotherMac,
 				targetXml: projectNorth,
-				// the base's 17 and 146, the connection and its subnetwork, then the IED section's two reads
-				expected: { own: 21, document: 150 },
+				// the base's 17 and 144, the connection and its subnetwork, then the IED section's two reads
+				expected: { own: 21, document: 148 },
 			},
 		'the report of P1 s IID giving MSVCB1 another APPID → exactly four more reads than the base under both counters':
 			{
 				sourceXml: iidMsvcb1OnAnotherAppid,
 				targetXml: projectNorth,
-				// the base's 17 and 146, the connection and its subnetwork, then the IED section's two reads
-				expected: { own: 21, document: 150 },
+				// the base's 17 and 144, the connection and its subnetwork, then the IED section's two reads
+				expected: { own: 21, document: 148 },
 			},
 	}
 

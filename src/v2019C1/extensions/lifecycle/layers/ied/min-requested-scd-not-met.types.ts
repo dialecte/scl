@@ -1,4 +1,5 @@
 import type { Config, Scl } from '@/v2019C1/config'
+import type { ProjectFileUuid } from '@/v2019C1/extensions/lifecycle/engine/project-file-entries.types'
 import type * as Core from '@dialecte/core'
 
 /** A version and revision of a project file, as an IED's `MinRequestedSCDFile` entry names it. */
@@ -26,6 +27,8 @@ export type ReadMinRequestedScdNotMetParams = {
 	sourceIed: Scl.Ref<'IED'>
 	/** The IED of the project the update changes. */
 	instance: Scl.Ref<'IED'>
+	/** The project's Header uuid, read once by the caller for the report (default: read here). */
+	projectFileUuid?: ProjectFileUuid
 }
 
 export type EntryOfParams = {

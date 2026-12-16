@@ -25,6 +25,7 @@ import {
 } from '@/v2019C1/extensions/lifecycle/engine/decide'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { undecidedEditIds } from '@/v2019C1/extensions/lifecycle/engine/not-permitted'
+import { projectFileUuidReader } from '@/v2019C1/extensions/lifecycle/engine/project-file-entries'
 import { reconcile } from '@/v2019C1/extensions/lifecycle/engine/reconcile'
 import { withUpdateHolds } from '@/v2019C1/extensions/lifecycle/engine/reference-retargets'
 import {
@@ -444,6 +445,8 @@ export async function reconcileIed(
 		guard,
 		editViews,
 		checkedBase,
+		// the IED's entry for the project's own file is the project's, read when the walk meets an entry
+		projectFileUuid: projectFileUuidReader(tx),
 	})
 	const connections = await reconcileConnections(tx, {
 		...params,
@@ -543,6 +546,7 @@ async function reconcileIedTree(
 		checkedBase: params.checkedBase,
 		supervision: params.supervision,
 		guard: params.guard,
+		projectFileUuid: params.projectFileUuid,
 	})
 }
 

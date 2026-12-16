@@ -15,6 +15,7 @@ import type {
 } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { KeyPairings } from '@/v2019C1/extensions/lifecycle/engine/pair-by-key.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
+import type { ProjectFileUuid } from '@/v2019C1/extensions/lifecycle/engine/project-file-entries.types'
 import type { RedirectedSourceUuids } from '@/v2019C1/extensions/lifecycle/engine/reference-match.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type {
@@ -98,6 +99,8 @@ export type ReportIedInstanceParams = ReportIedUpdateParams & {
 	sourceSubNetworks: ReadonlyMap<string, SourceSubNetwork>
 	removalBase: RemovalBase
 	fileCommunications: FileCommunications | undefined
+	/** The project's own file uuid, read once for the report (default: read here when the walk meets an entry). */
+	projectFileUuid?: ProjectFileUuid
 }
 
 /** The report instance of the IED an update changes, and the pairings its walk's key pass made. */
