@@ -6,6 +6,7 @@ import {
 	TEXT_NAMED_REFERRER_TAGS,
 } from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'
 import { REFERRER_DISCRIMINATORS } from '@/v2019C1/extensions/reference/constants/referrer-discriminators.constants'
+import { strayLNodeUuidOf } from '@/v2019C1/hooks/shared/stray-lnode-uuid'
 
 import type { PlaceholderLineages } from './placeholder-lineages.types'
 import type { RedirectedSourceUuids, ReferenceIdentitySide } from './reference-match.types'
@@ -38,10 +39,13 @@ export async function referenceIdentity(
 	const references = REFERENCE_UUIDS_BY_TAG.get(node.tagName)
 	if (!references) return undefined
 	const attributes = await query.any.getAttributes(node)
+	// a behaviour variable repeating the LNode of its input or output: the commit drops that `lnodeUuid`, so on either
+	// side it is no part of what the variable names
+	const strayRemoved = strayLNodeUuidOf({ record: node })?.removed
 	const parts: string[] = []
 	for (const reference of references) {
 		const uuidValue = attributes[reference.uuid]
-		if (!uuidValue) continue
+		if (!uuidValue || strayRemoved?.includes(reference.uuid)) continue
 		const identity = identityOf({ uuidValue, targetTags: reference.target, options })
 		if (identity === undefined) return undefined
 		parts.push(`${reference.uuid}=${identity}`)

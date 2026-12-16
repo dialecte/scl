@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A project holding the function placed from a template whose variables naming no logical node, its own variables repeating the uuid of their logical node; its file reference names that template. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="p-root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+    <Header id="project" version="0" revision="1" dev:db-id="p-header"/>
+    <Substation name="B" dev:db-id="p-substation">
+        <VoltageLevel name="B" dev:db-id="p-level">
+            <Bay name="B" dev:db-id="p-bay">
+                <Function name="Prot" uuid="b0000000-0000-4000-8000-000000000001" templateUuid="a0000000-0000-4000-8000-000000000001" dev:db-id="p-function">
+                    <Private type="eIEC61850-6-100" dev:db-id="p-function-private">
+                        <eIEC61850-6-100:BehaviorDescription name="Logic" uuid="b0000000-0000-4000-8000-000000000060" templateUuid="a0000000-0000-4000-8000-000000000060" dev:db-id="p-behaviour">
+                            <eIEC61850-6-100:InputVar inputName="Prot/GAPC1.IN" inputUuid="b0000000-0000-4000-8000-000000000011" lnodeUuid="b0000000-0000-4000-8000-000000000111" varName="V1" dev:db-id="p-input"/>
+                            <eIEC61850-6-100:OutputVar outputName="Prot/GAPC1.OUT" outputUuid="b0000000-0000-4000-8000-000000000012" lnodeUuid="b0000000-0000-4000-8000-000000000111" varName="V2" dev:db-id="p-output"/>
+                        </eIEC61850-6-100:BehaviorDescription>
+                        <eIEC61850-6-100:FunctionSclRef dev:db-id="p-function-ref">
+                            <eIEC61850-6-100:SclFileReference fileName="source.xml" fileType="FSD" fileUuid="357db4a8-f58a-54bf-927c-35dd770d49eb" revision="1" version="0" dev:db-id="p-file-reference"/>
+                        </eIEC61850-6-100:FunctionSclRef>
+                    </Private>
+                    <LNode iedName="None" lnClass="GAPC" lnInst="1" lnType="GAPC_Type" uuid="b0000000-0000-4000-8000-000000000111" templateUuid="a0000000-0000-4000-8000-000000000111" dev:db-id="p-lnode-1">
+                        <Private type="eIEC61850-6-100" dev:db-id="p-lnode-1-private">
+                            <eIEC61850-6-100:LNodeInputs dev:db-id="p-inputs"><eIEC61850-6-100:SourceRef input="IN" inputInst="1" pLN="XCBR" service="GOOSE" uuid="b0000000-0000-4000-8000-000000000011" templateUuid="a0000000-0000-4000-8000-000000000011" dev:db-id="p-source-ref"/></eIEC61850-6-100:LNodeInputs>
+                            <eIEC61850-6-100:LNodeOutputs dev:db-id="p-outputs"><eIEC61850-6-100:ControlRef output="OUT" outputInst="1" pLN="IHMI" uuid="b0000000-0000-4000-8000-000000000012" templateUuid="a0000000-0000-4000-8000-000000000012" dev:db-id="p-control-ref"/></eIEC61850-6-100:LNodeOutputs>
+                        </Private>
+                    </LNode>
+                    <LNode iedName="None" lnClass="GAPC" lnInst="2" lnType="GAPC_Type" uuid="b0000000-0000-4000-8000-000000000112" templateUuid="a0000000-0000-4000-8000-000000000112" dev:db-id="p-lnode-2"></LNode>
+                </Function>
+            </Bay>
+        </VoltageLevel>
+    </Substation>
+    <DataTypeTemplates dev:db-id="p-types">
+        <LNodeType id="GAPC_Type" lnClass="GAPC" dev:db-id="p-gapc-type"><DO name="Op" type="ACT_Type" dev:db-id="p-gapc-op"/></LNodeType>
+        <DOType id="ACT_Type" cdc="ACT" dev:db-id="p-act-type"><DA name="general" bType="BOOLEAN" fc="ST" dev:db-id="p-act-general"/></DOType>
+    </DataTypeTemplates>
+</SCL>
