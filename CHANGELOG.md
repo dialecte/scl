@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `CONNECTION_LANDING_REFUSED` (`SCL2024`), raised before anything is written, with `meta.reason` (`name-taken`, `not-a-subnetwork`, `not-a-connection`, `landed-and-left-out`, `access-point-landed-twice`, `types-differ`).
 - Report warnings `connection-landing-type-differs` (a connection landed on a subnetwork of another type, written as asked) and `connection-landing-ignored` (a landing or a left-out naming a connection the project already holds).
 - A subnetwork the placement adds under a landed name lists its rename (and a type change) in `attributeChanges`.
-- An IED of a project is updated from its IID: `report`, `apply` and `update.ied` given `scenario: 'fork'` and a `targetInstance` on a project check the IID is that IED's file, by its uuid (`correlation: 'lineage'`) or, under another uuid, by its name and device (`correlation: 'name'`, read as `started-from`, the project's uuids kept), and list its changes as any fork's. `scenarioOf.ied` answers `fork` for an update from an IID.
+- An IED of a project is updated from its IID: `report`, `apply` and `update.ied` given `scenario: 'fork'` and a `targetInstance` on a project check the IID is that IED's file, by its uuid (`correlation: 'lineage'`) or, under another uuid, by its name and device (`correlation: 'name'`, read as `started-from`, the project's uuids kept), and list its changes as any fork's, except the IED's entry for the project's own file. `scenarioOf.ied` answers `fork` for an update from an IID.
 - The refusal reason `other-name` (`NOT_A_VERSION_OF_FILE`, `meta: { iedName, otherIedName }`): an IID of another name than the IED it names, carrying its uuid or not (an IID never renames the IED); `other-ied` and `other-device` also refuse an IID of another IED or device.
 - The report warning `min-requested-scd-not-met` (`instance`, `required: { fileUuid, version, revision }`, `named?`): an IID naming the project's file at another version or revision than the IED's own entry, or not at all.
 - An update from an IID tells the engineering right or owner it names that the project keeps (`ied-ownership-taken`), and a process part it holds (`process-section-not-placed`).
@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `TUPLE_REFERENCE_PAIRS`: `via: { accessPoint: 'apRef' }` on the `ClientLN`, `Association` and `ExtCtrl` pairs, the access point their logical node is reached through.
 - `Scl.ExtendedQuery<Custom>` and `Scl.ExtendedTransaction<Custom>`: the query and the transaction a verb of an app's
   own extension module receives, with core's verbs, the SCL groups (`info.of` included) and the custom modules typed.
+- An IED updated from its IID leaves its entry for the project's own file (the `MinRequestedSCDFile` whose `fileUuid` is the project's `Header` uuid) to the project: it is never listed nor written, and it is stamped when the update writes a configuration change.
 
 ### Changed
 
@@ -77,6 +78,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `scenarioOf.ied` for an IID given a `targetInstance` answered `{ refused }` with `OPTION_NOT_AVAILABLE` (`meta: { option: 'source', value: 'iid' }`), on a project and on an open ISD alike; it now answers `fork`, refused `NOT_A_VERSION_OF_FILE` (`other-file`) on an open ISD of another file.
 - `commitPrune().notFollowed` and `commitPrune().fixedKept` compare, for each by-name reference a rename touched, the element it named before the transaction (or at its creation, or at its last write by the caller) with the element it names at the end: a reference naming the same element is not listed, whatever the renames between; a reference the hook followed and a later rename left naming another element is. A record renamed away and back is read too.
 - `commitPrune().notFollowed` lists in the order of each record's first rename, then the registry order of the referrer tags (`Association`, `ClientLN`, `ConnectedAP`, `ExtCtrl`, `IEDName`, ...; an IED rename's list starts with its `LNodeSpecNaming`), then the lookup's order; `attribute` is `'value'` for an `IEDName` named by its text; an element is listed once per attribute a rename touched.
+- An update of an IED from its ICD or ISD, and of an IED copy a template update carries, no longer lists nor writes the IED's entry for the project's own file when given no base version.
 
 ### Fixed
 
