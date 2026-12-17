@@ -28,6 +28,7 @@ export { NO_VARIANT_SELECTION } from './variant-selection.constants'
 export { resolveScopedSelections } from './scoped-selection'
 export type { ScopedSelection } from './scoped-selection.types'
 export {
+	linkToAddedCategories,
 	readCategoryLinks,
 	readComposedFunctionCategories,
 	resolveCategoryLinkRedirects,

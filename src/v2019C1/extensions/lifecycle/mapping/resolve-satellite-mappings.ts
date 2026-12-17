@@ -61,6 +61,7 @@ export async function resolveSatelliteMappings(
 		decisionMappings,
 		matchKey,
 		sourceReads: params.sourceReads,
+		pairsTheOnlyLeft: params.pairsTheOnlyLeft,
 	})
 
 	const resolvedMappings = new Map<string, ResolvedMapping>()

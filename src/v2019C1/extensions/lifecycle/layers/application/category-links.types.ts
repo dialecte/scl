@@ -1,4 +1,5 @@
 import type { Config, Scl } from '@/v2019C1/config'
+import type { VariantSelection } from '@/v2019C1/extensions/lifecycle/layers/application/variant-selection.types'
 import type { TemplateLevel } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type {
@@ -20,6 +21,8 @@ export type LinkedCategory = {
 /** A function the template application composes, and the categories classifying it. */
 export type ComposedFunctionCategories = {
 	uuid: string
+	/** The record ids of the application's references to it: what a selection of variants may leave out. */
+	referenceIds: readonly string[]
 	/** The categories classifying it or its subfunctions, as the function layer reads them. */
 	categories: Scl.Ref<Scl.ElementsOf>[]
 }
@@ -34,6 +37,10 @@ export type CategoryLinks = {
 	namedRoots: StoredRef[]
 	/** The uuid and name of each category on a chain of `named`, by record id. */
 	identities: ReadonlyMap<string, CategoryIdentity>
+	/** The record ids of the application's links, by the uuid of the category each names. */
+	linkIdsByUuid: ReadonlyMap<string, readonly string[]>
+	/** The record ids of the application's references to each function it composes, by the function's uuid. */
+	functionReferenceIds: ReadonlyMap<string, readonly string[]>
 	/** The uuids of the functions the application composes, in the order it names them. */
 	functionUuids: readonly string[]
 	/** The functions the template composes, with their categories: empty until `readComposedFunctionCategories`. */
@@ -59,11 +66,17 @@ export type ResolveCategoryLinkRedirectsParams = {
 	decisionMappings?: DecisionMappings
 	/** The template's levels, read once per operation: see `readTemplateLevels`. */
 	templateLevels: readonly TemplateLevel[]
+	/** What the instance's selection of functional variants leaves out of the template. */
+	selection?: VariantSelection
 }
 
 /** Where the categories the links name land for one instance. */
 export type CategoryLinkRedirects = {
 	redirectMappings: RedirectMapping[]
+	/** The template's links to a category only a left-out function classifies that landed on nothing: not compared. */
+	setAsideLinkIds: ReadonlySet<string>
+	/** The instance's own links standing in their place: kept, never listed as removed. */
+	keptInstanceLinkIds: ReadonlySet<string>
 }
 
 export type RedirectLinkedCategoriesParams = {

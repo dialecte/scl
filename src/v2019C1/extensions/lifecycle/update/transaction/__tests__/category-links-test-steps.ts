@@ -1,3 +1,4 @@
+import { toDialecteError } from '@dialecte/core'
 import { expect } from 'vitest'
 
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
@@ -210,9 +211,11 @@ export async function updateApplicationFromSameFile(
 	let groups: string[] = []
 	let secondGroups: string[] = []
 	let warnings: string[] = []
+	let linkDependencies: string[][] = []
 	let updateMappedNames: string[] = []
 	let operations = 0
 	let error: string | undefined
+	let errorCode: string | undefined
 	if (!params.placeOnly) {
 		try {
 			const report = await targetDocument.query.lifecycle.report({
@@ -222,6 +225,11 @@ export async function updateApplicationFromSameFile(
 			})
 			groups = allGroups(report).map((group) => `${group.primary.change} ${group.primary.tagName}`)
 			warnings = (report.warnings ?? []).map((warning) => warning.code)
+			linkDependencies = allGroups(report)
+				.filter(
+					(group) => group.change === 'added' && group.primary.tagName === 'FunctionCategoryRef',
+				)
+				.map((group) => group.dependsOn)
 			updateMappedNames = await mappedNamesOf({
 				report,
 				sourceQuery: sourceDocument.query,
@@ -246,6 +254,7 @@ export async function updateApplicationFromSameFile(
 			)
 		} catch (caught) {
 			error = caught instanceof Error ? caught.message : String(caught)
+			errorCode = toDialecteError(caught)?.code
 		}
 	}
 	const after = await exportOf()
@@ -253,11 +262,13 @@ export async function updateApplicationFromSameFile(
 		placedLinks: linkNamesOf(placedXml),
 		placedMappedNames,
 		groups,
+		linkDependencies,
 		warnings,
 		updateMappedNames,
 		secondGroups,
 		operations,
 		error,
+		errorCode,
 		linkedRootNames: await linkedRootNamesOf(targetDocument.query),
 		links: linkNamesOf(after),
 		danglingLinks: uuidsNamingNoCategoryIn(after),

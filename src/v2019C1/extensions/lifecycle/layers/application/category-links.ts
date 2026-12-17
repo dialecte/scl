@@ -2,16 +2,20 @@ import { CATEGORY_LINK, CATEGORY_TAG, COMPOSED_FUNCTION_LINK } from './category-
 
 import { toRef } from '@dialecte/core/helpers'
 
-import { FUNCTION_REFERENCE_BY_CONTAINER } from '@/v2019C1/extensions/lifecycle/layers/function/satellites.constants'
+import {
+	addDependency,
+	addedNodes,
+} from '@/v2019C1/extensions/lifecycle/engine/link-placement-dependencies'
+import { resolveFunctionSatellitesOfEach } from '@/v2019C1/extensions/lifecycle/layers/function'
 import { landAt, landLevels } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import { resolveSatelliteMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import { readAttribute } from '@/v2019C1/helpers'
-import { sortInDocumentOrder } from '@/v2019C1/helpers/document-order'
 
 import type {
 	CategoryIdentity,
 	CategoryLinkRedirects,
 	CategoryLinks,
+	ComposedFunctionCategories,
 	FlattenedTree,
 	LinkedCategory,
 	ReadCategoryLinksParams,
@@ -20,6 +24,7 @@ import type {
 	ResolveCategoryLinkRedirectsParams,
 } from './category-links.types'
 import type { Config, Scl } from '@/v2019C1/config'
+import type { DecisionGroup } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { ResolvedMapping } from '@/v2019C1/extensions/lifecycle/mapping'
 import type {
 	MappingReader,
@@ -69,7 +74,23 @@ export async function readCategoryLinks(
 	const roots = new Map(named.map((link) => [link.chain[0]?.id ?? '', link.chain[0]] as const))
 	const namedRoots = [...roots.values()].flatMap((root) => (root ? [root] : []))
 	const functionUuids = uuidsNamedBy({ nodes, link: COMPOSED_FUNCTION_LINK })
-	return { ...none, named, namedRoots, identities, functionUuids }
+	const linkIdsByUuid = groupIdsByUuid({
+		nodes: nodes.filter((node) => node.tagName === CATEGORY_LINK.refTag),
+		attribute: CATEGORY_LINK.uuidAttr,
+	})
+	const functionReferenceIds = groupIdsByUuid({
+		nodes: nodes.filter((node) => node.tagName === COMPOSED_FUNCTION_LINK.refTag),
+		attribute: COMPOSED_FUNCTION_LINK.uuidAttr,
+	})
+	return {
+		...none,
+		named,
+		namedRoots,
+		identities,
+		functionUuids,
+		linkIdsByUuid,
+		functionReferenceIds,
+	}
 }
 
 /**
@@ -104,6 +125,7 @@ export async function readComposedFunctionCategories(
 	})
 	const functions = composed.map(({ uuid }, index) => ({
 		uuid,
+		referenceIds: links.functionReferenceIds.get(uuid) ?? [],
 		categories: categories[index] ?? [],
 	}))
 	return { ...links, functions }
@@ -113,15 +135,23 @@ export async function readComposedFunctionCategories(
  * Where the categories the application's links name land for one instance, as the function layer reads them: function by
  * function, each template function paired with the function the instance holds of it (`resolveSatelliteMappings` over
  * `resolveFunctionSatellites`, the levels landing where that function sits), the answers merged, a locked one winning.
- * A link to a category classifying no function of the application is left as it is. Returns the redirect of each
- * template link onto the category it landed on.
+ * The categories of a function the instance's selection of functional variants leaves out are paired apart, against the
+ * categories the instance's own links name that classify none of the functions it holds, by lineage, a shared reference
+ * or name, never "the only one left": a link nothing proves is set aside (not compared) and the instance's own link
+ * standing in its place is kept. A link to a
+ * category classifying no function of the application is left as it is. Returns the redirect of each template link onto
+ * the category it landed on, and what is left to decide.
  */
 export async function resolveCategoryLinkRedirects(
 	query: MappingReader,
 	params: ResolveCategoryLinkRedirectsParams,
 ): Promise<CategoryLinkRedirects> {
 	const { sourceQuery, links, instance, matchKey } = params
-	const none: CategoryLinkRedirects = { redirectMappings: [] }
+	const none: CategoryLinkRedirects = {
+		redirectMappings: [],
+		setAsideLinkIds: new Set(),
+		keptInstanceLinkIds: new Set(),
+	}
 	if (links.named.length === 0) return none
 
 	const tree = await query.any.getTree(toRef(instance))
@@ -152,7 +182,10 @@ export async function resolveCategoryLinkRedirects(
 	let mappings: ReadonlyMap<string, ResolvedMapping> = new Map()
 	// one function at a time: the update rule pairs each composed function on its own, and one pairing for all would change
 	// the answer when the functions sit on different levels
-	for (const composed of links.functions) {
+	const classifyingIds = new Set<string>()
+	const landings = [...applicationLandings]
+	const [kept, leftOut] = partitionFunctions({ links, selection: params.selection })
+	for (const composed of kept) {
 		const instanceFunction = heldFunctions.get(composed.uuid)
 		if (composed.categories.length === 0 && !instanceFunction) continue
 		// the function the instance holds of it, where it sits; a function the template gained lands as the application does
@@ -167,6 +200,35 @@ export async function resolveCategoryLinkRedirects(
 			sourceReads: links.sourceReads,
 		})
 		mappings = mergeMappings({ merged: mappings, next: answer })
+		for (const ref of held?.categories ?? []) if (ref.id) classifyingIds.add(ref.id)
+		landings.push(...(held?.landings ?? applicationLandings))
+	}
+
+	// a category only a left-out function classifies still classifies a function of the template
+	const keptIds = new Set(kept.flatMap((composed) => composed.categories.map((ref) => ref.id)))
+	const leftOutCategories = [
+		...new Map(
+			leftOut
+				.flatMap((composed) => composed.categories)
+				.filter(
+					(ref) => !keptIds.has(ref.id) && links.namedRoots.some((root) => root.id === ref.id),
+				)
+				.map((ref) => [ref.id, ref] as const),
+		).values(),
+	]
+	if (leftOutCategories.length > 0) {
+		const candidates = await findUnclassifyingInstanceCategories(query, { nodes, classifyingIds })
+		const answer = await resolveSatelliteMappings(query, {
+			sourceQuery,
+			satelliteRefs: leftOutCategories,
+			instanceSatelliteRefs: candidates,
+			decisionMappings: params.decisionMappings,
+			matchKey,
+			landings,
+			sourceReads: links.sourceReads,
+			pairsTheOnlyLeft: false,
+		})
+		mappings = mergeMappings({ merged: mappings, next: answer })
 	}
 
 	const targets = new Map<string, Scl.Ref<Scl.ElementsOf>>()
@@ -175,7 +237,62 @@ export async function resolveCategoryLinkRedirects(
 		if (existing) targets.set(root.id, toRef(existing) as Scl.Ref<Scl.ElementsOf>)
 	}
 	const redirectMappings = await redirectLinkedCategories(query, { links, targets, matchKey })
-	return { redirectMappings }
+	const setAsideLinkIds = findSetAsideLinks({
+		links,
+		leftOutCategories: leftOutCategories.flatMap(toStoredId),
+		redirectMappings,
+	})
+	if (setAsideLinkIds.size === 0) return { ...none, redirectMappings }
+	const keptInstanceLinkIds = await findStandInLinks(query, { links, nodes, redirectMappings })
+	return { redirectMappings, setAsideLinkIds, keptInstanceLinkIds }
+}
+
+/**
+ * The template links to a category only left-out functions classify (or to a sub-category of one) that landed on nothing:
+ * nothing proves the project's category, so the link is set aside: not compared, nothing listed nor written for it.
+ */
+function findSetAsideLinks(params: {
+	links: CategoryLinks
+	leftOutCategories: readonly string[]
+	redirectMappings: readonly RedirectMapping[]
+}): ReadonlySet<string> {
+	const { links, leftOutCategories, redirectMappings } = params
+	const leftOutIds = new Set(leftOutCategories)
+	const redirected = new Set(redirectMappings.map((redirect) => redirect.sourceUuid))
+	const open = links.named.filter(
+		(named) => leftOutIds.has(named.chain[0]?.id ?? '') && !redirected.has(named.uuid),
+	)
+	return new Set(open.flatMap((named) => links.linkIdsByUuid.get(named.uuid) ?? []))
+}
+
+/**
+ * The instance's own links that no template link pairs: what stands in place of a set-aside link. They are kept, never
+ * listed as removed: one such link or several, none is lost (a link the user wanted gone may stay).
+ */
+async function findStandInLinks(
+	query: MappingReader,
+	params: {
+		links: CategoryLinks
+		nodes: FlattenedTree
+		redirectMappings: readonly RedirectMapping[]
+	},
+): Promise<ReadonlySet<string>> {
+	const { links, nodes, redirectMappings } = params
+	const instanceLinks = nodes.filter((node) => node.tagName === CATEGORY_LINK.refTag)
+	const uuids = uuidsNamedBy({ nodes, link: CATEGORY_LINK })
+	const found = uuids.length > 0 ? await findCategories(query, { uuids }) : []
+	const idByUuid = new Map(
+		found.map(
+			(record) => [readAttribute({ record, name: 'uuid', defaults: 'none' }), record.id] as const,
+		),
+	)
+	const templateUuids = new Set(links.named.map((named) => named.uuid))
+	const pairedIds = new Set(redirectMappings.map((redirect) => redirect.target.id))
+	const standIns = instanceLinks.filter(function isUnpaired(link) {
+		const uuid = readAttribute({ record: link, name: CATEGORY_LINK.uuidAttr, defaults: 'none' })
+		return !templateUuids.has(uuid) && !pairedIds.has(idByUuid.get(uuid) ?? '')
+	})
+	return new Set(standIns.map((link) => link.id))
 }
 
 /**
@@ -222,61 +339,54 @@ async function redirectLinkedCategories(
 }
 
 /**
- * The categories classifying each function (or one of its subfunctions), for several functions at once, in the order
- * given: the functions, their subfunctions, the references naming them, those references' ancestors and the document
- * order each read once for all of them, whatever their number.
+ * Make each added link to a category depend on the group adding that category (or the sub-category it names, with the
+ * category it sits in): accepting the link while that group is skipped is refused before anything is written
+ * (`assertDecisionsCoherent`), where it would write a link naming no element. The group adding the category depends in
+ * turn on the one adding a function it classifies, so a link never outlives the category or the function.
  */
-async function resolveFunctionSatellitesOfEach(
-	query: Core.Query<Config>,
-	params: { primaryRefs: readonly Scl.Ref<'Function'>[] },
-): Promise<Scl.Ref<Scl.ElementsOf>[][]> {
-	const { primaryRefs } = params
-	if (primaryRefs.length === 0) return []
-
-	const primaries = await query.any.getRecords([...primaryRefs])
-	const descendants = await query.findDescendantsOfEach([...primaryRefs], {
-		collect: 'SubFunction',
-	})
-	const uuidsByFunction = primaries.map(function uuidsOf(primary, index) {
-		const subFunctions = descendants[index]?.SubFunction ?? []
-		return new Set(
-			[primary, ...subFunctions].flatMap(function uuidOf(record) {
-				const uuid = record ? readAttribute({ record, name: 'uuid' }) : undefined
-				return uuid ? [uuid] : []
-			}),
+export async function linkToAddedCategories(
+	sourceQuery: Core.Query<Config>,
+	params: { groups: readonly DecisionGroup[] },
+): Promise<void> {
+	const { groups } = params
+	const links = groups.filter(function addsALink(group) {
+		return (
+			group.primary.change === 'added' &&
+			group.primary.tagName === CATEGORY_LINK.refTag &&
+			group.primary.sourceRef !== undefined
 		)
 	})
-	const uuids = [...new Set(uuidsByFunction.flatMap((byFunction) => [...byFunction]))]
-	if (uuids.length === 0) return primaryRefs.map(() => [])
+	if (links.length === 0) return
+	const linkRecords = await sourceQuery.any.getRecords(
+		links.map((group) => toRef(group.primary.sourceRef!) as Scl.Ref<Scl.ElementsOf>),
+	)
+	const addedCategories = groups.flatMap(function categoriesAdded(group) {
+		return [...addedNodes(group)]
+			.filter(
+				(node) =>
+					(CATEGORY_LINK.targetTags as readonly string[]).includes(node.tagName) && node.sourceRef,
+			)
+			.map((node) => ({ group, ref: toRef(node.sourceRef!) as Scl.Ref<Scl.ElementsOf> }))
+	})
+	const categoryRecords = await sourceQuery.any.getRecords(addedCategories.map(({ ref }) => ref))
+	const addingGroupByUuid = new Map<string, DecisionGroup>()
+	categoryRecords.forEach(function holdByUuid(record, index) {
+		const uuid = record ? readAttribute({ record, name: 'uuid', defaults: 'none' }) : undefined
+		const group = addedCategories[index]?.group
+		if (uuid && group && !addingGroupByUuid.has(uuid)) addingGroupByUuid.set(uuid, group)
+	})
+	links.forEach(function dependOnTheCategory(link, index) {
+		const record = linkRecords[index]
+		const uuid = record
+			? readAttribute({ record, name: CATEGORY_LINK.uuidAttr, defaults: 'none' })
+			: undefined
+		const dependency = uuid ? addingGroupByUuid.get(uuid) : undefined
+		if (dependency && dependency !== link) addDependency({ group: link, dependency })
+	})
+}
 
-	const referrers = await query.any.findByAttributes({
-		tagName: FUNCTION_REFERENCE_BY_CONTAINER.FunctionCategory,
-		attributes: { functionUuid: uuids },
-	})
-	const ancestries = referrers.length > 0 ? await query.any.findAncestorsOfEach(referrers) : []
-
-	const held = new Map<string, AnyTrackedRecord>()
-	const containerIdsByUuid = new Map<string, Set<string>>()
-	referrers.forEach(function holdContainer(referrer, index) {
-		const container = (ancestries[index] ?? []).find(function isContainer(ancestor) {
-			return ancestor.tagName === 'FunctionCategory'
-		})
-		const uuid = readAttribute({ record: referrer, name: 'functionUuid' })
-		if (!container || !uuid) return
-		held.set(container.id, container)
-		const ids = containerIdsByUuid.get(uuid) ?? new Set<string>()
-		ids.add(container.id)
-		containerIdsByUuid.set(uuid, ids)
-	})
-	const ordered = await sortInDocumentOrder(query, { records: [...held.values()] })
-	return uuidsByFunction.map(function satellitesOf(byFunction) {
-		const ids = new Set(
-			[...byFunction].flatMap((uuid) => [...(containerIdsByUuid.get(uuid) ?? [])]),
-		)
-		return ordered
-			.filter((container) => ids.has(container.id))
-			.map((container) => toRef(container) as Scl.Ref<Scl.ElementsOf>)
-	})
+function toStoredId(ref: { id?: string }): string[] {
+	return ref.id ? [ref.id] : []
 }
 
 function emptyLinks(): CategoryLinks {
@@ -286,6 +396,8 @@ function emptyLinks(): CategoryLinks {
 		namedRoots: [],
 		identities: new Map(),
 		functionUuids: [],
+		linkIdsByUuid: new Map(),
+		functionReferenceIds: new Map(),
 		functions: [],
 		sourceReads,
 	}
@@ -339,6 +451,24 @@ async function findHeldFunctions(
 	return held
 }
 
+/** The categories the instance's own links name that classify none of the functions it holds. */
+async function findUnclassifyingInstanceCategories(
+	query: MappingReader,
+	params: { nodes: FlattenedTree; classifyingIds: ReadonlySet<string> },
+): Promise<StoredRef[]> {
+	const uuids = uuidsNamedBy({ nodes: params.nodes, link: CATEGORY_LINK })
+	if (uuids.length === 0) return []
+	const found = await findCategories(query, { uuids })
+	const ancestries = await query.any.findAncestorsOfEach(found)
+	const roots = new Map<string, StoredRef>()
+	found.forEach(function rootOf(record, index) {
+		const root =
+			record.tagName === CATEGORY_TAG ? record : (ancestries[index] ?? []).find(isCategory)
+		if (root && !params.classifyingIds.has(root.id)) roots.set(root.id, toStoredRef(root))
+	})
+	return [...roots.values()]
+}
+
 /** The categories and sub-categories carrying one of the uuids: one read per tag a link may name. */
 async function findCategories(
 	query: MappingReader | Core.Query<Config>,
@@ -376,6 +506,26 @@ function pairSubCategory(params: {
 			readAttribute({ record: candidate, name: 'name', defaults: 'none' }) === identity?.name,
 	)
 	return byName.length === 1 ? byName[0] : undefined
+}
+
+/** The composed functions the instance keeps, and those its selection of functional variants leaves out. */
+function partitionFunctions(params: {
+	links: CategoryLinks
+	selection: ResolveCategoryLinkRedirectsParams['selection']
+}): [ComposedFunctionCategories[], ComposedFunctionCategories[]] {
+	const { links, selection } = params
+	return [
+		links.functions.filter((composed) => !isLeftOut(composed)),
+		links.functions.filter(isLeftOut),
+	]
+
+	function isLeftOut(composed: ComposedFunctionCategories): boolean {
+		return (
+			selection !== undefined &&
+			composed.referenceIds.length > 0 &&
+			composed.referenceIds.every((id) => selection.leftOut.has(id))
+		)
+	}
 }
 
 /** The uuids a link names among the nodes of a tree, each once. */
@@ -416,4 +566,15 @@ function readCategoryIdentity(record: AnyTrackedRecord): CategoryIdentity {
 		uuid: readAttribute({ record, name: 'uuid', defaults: 'none' }),
 		name: readAttribute({ record, name: 'name', defaults: 'none' }),
 	}
+}
+
+/** The record ids of the nodes, by the uuid one of their attributes holds. */
+function groupIdsByUuid(params: {
+	nodes: FlattenedTree
+	attribute: string
+}): ReadonlyMap<string, readonly string[]> {
+	const grouped = Map.groupBy(params.nodes, (node) =>
+		readAttribute({ record: node, name: params.attribute, defaults: 'none' }),
+	)
+	return new Map([...grouped].map(([uuid, nodes]) => [uuid, nodes.map((node) => node.id)] as const))
 }

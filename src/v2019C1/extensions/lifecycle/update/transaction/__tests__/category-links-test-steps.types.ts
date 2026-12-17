@@ -44,6 +44,8 @@ export type ApplicationUpdate = {
 	placedMappedNames: string[]
 	/** One `<change> <tag>` entry per decision group the update reported. */
 	groups: string[]
+	/** What each added link of the update's report depends on, one list of group ids per link. */
+	linkDependencies: string[][]
 	/** The codes of the warnings the update's report carried. */
 	warnings: string[]
 	/** The name of the project category the update's report gives each category a link names. */
@@ -54,6 +56,8 @@ export type ApplicationUpdate = {
 	operations: number
 	/** The refusal the update raised, when it did. */
 	error: string | undefined
+	/** The code of that refusal. */
+	errorCode: string | undefined
 	/** The name of the category each link of the project names after the update, or of the one holding the sub-category it names. */
 	linkedRootNames: string[]
 	/** The name of the category each link names after the update, `NOTHING` when it names none. */

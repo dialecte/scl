@@ -25,6 +25,7 @@ import { findComposedFunctionRefs } from '@/v2019C1/extensions/lifecycle/instanc
 import { resolveTargetStructure } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/resolve-target-structure'
 import {
 	findDroppedComposedFunctions,
+	linkToAddedCategories,
 	NO_VARIANT_SELECTION,
 	readCategoryLinks,
 	readComposedFunctionCategories,
@@ -424,6 +425,12 @@ export async function reportAsd(
 	// the references to it may sit in several instances: each removal comes first
 	const referenceGroups = reportInstances.flatMap((reportInstance) => reportInstance.groups)
 	await linkToReferenceRemovals(query, { groups: droppedGroups, referenceGroups })
+	// an added link goes with the group adding the category it names
+	await linkToAddedCategories(sourceQuery, {
+		groups: [...reportInstances, ...composedFunctions.instances].flatMap(
+			(instance) => instance.groups,
+		),
+	})
 
 	const report = assembleReport({
 		instances: [...reportInstances, ...composedFunctions.instances],
@@ -536,9 +543,11 @@ async function reportApplicationInstance(
 					matchKey: params.matchKey ?? 'templateUuid',
 					decisionMappings: params.decisionMappings,
 					templateLevels: params.templateLevels,
+					selection: params.selection,
 				})
 			: undefined
 	const categoryRedirects = categoryLanding?.redirectMappings ?? []
+	const notComparedIds = new Set([...notSelected, ...(categoryLanding?.setAsideLinkIds ?? [])])
 	const applicationReport = await diff({
 		sourceQuery,
 		targetQuery: query,
@@ -550,7 +559,10 @@ async function reportApplicationInstance(
 		diffPolicy: params.diffPolicy,
 		placeholderLineages: params.placeholderLineages,
 		namesFollow: params.namesFollow,
-		notSelected,
+		notSelected: notComparedIds,
+		foreignInstanceIds: categoryLanding?.keptInstanceLinkIds.size
+			? categoryLanding.keptInstanceLinkIds
+			: undefined,
 	})
 
 	async function resolveForeignScope(): Promise<ReadonlySet<string>> {

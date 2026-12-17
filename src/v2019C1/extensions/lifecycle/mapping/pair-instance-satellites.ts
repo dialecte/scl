@@ -174,7 +174,9 @@ export async function pairInstanceSatellites(
 		{ qualifies: carriesLineage, projectOwned: false, sharedOnly: false },
 		{ qualifies: sharesReferencedTarget, projectOwned: true, sharedOnly: false, readsTrees: true },
 		{ qualifies: sharesKey, projectOwned: true, sharedOnly: true },
-		{ qualifies: isLeft, projectOwned: true, sharedOnly: true },
+		...(params.pairsTheOnlyLeft === false
+			? []
+			: [{ qualifies: isLeft, projectOwned: true, sharedOnly: true } as PairingStep]),
 	]
 
 	for (const { qualifies, projectOwned, sharedOnly, readsTrees } of steps) {

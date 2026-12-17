@@ -861,7 +861,11 @@ async function reconcileChildren(
 				})
 			: undefined
 	for (const instanceChild of instanceParent.tree) {
-		if (matchedInstanceIds.has(instanceChild.id)) continue
+		if (
+			matchedInstanceIds.has(instanceChild.id) ||
+			params.foreignInstanceIds?.has(instanceChild.id)
+		)
+			continue
 		// a boundary tag is owned by another pass - never delete it here
 		if (omit?.includes(instanceChild.tagName)) continue
 		// the entry for the project's own file is the project's: never removed

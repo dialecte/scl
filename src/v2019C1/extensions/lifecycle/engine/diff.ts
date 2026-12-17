@@ -694,7 +694,11 @@ async function diffMatched(params: {
 				})
 			: undefined
 	for (const instanceChild of walkedChildrenOf({ node: instanceNode })) {
-		if (matchedInstanceIds.has(instanceChild.id)) continue
+		if (
+			matchedInstanceIds.has(instanceChild.id) ||
+			params.foreignInstanceIds?.has(instanceChild.id)
+		)
+			continue
 		// a boundary tag is covered by another report - never flag it here
 		if (omit?.includes(instanceChild.tagName)) continue
 		// the entry for the project's own file is the project's: never listed

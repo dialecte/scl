@@ -314,6 +314,7 @@ export async function asd(
 			matchKey,
 			decisionMappings: params.decisionMappings,
 			templateLevels,
+			selection,
 		})
 		const redirectMappings = [...reading.redirectMappings, ...categoryLanding.redirectMappings]
 		// a shared element nothing is decided for: nothing is written until the consumer chose
@@ -346,7 +347,10 @@ export async function asd(
 			namesFollow,
 			placeholderLineages: params.placeholderLineages,
 			redirectMappings,
-			notSelected: selection.leftOut,
+			notSelected: new Set([...selection.leftOut, ...categoryLanding.setAsideLinkIds]),
+			foreignInstanceIds: categoryLanding.keptInstanceLinkIds.size
+				? categoryLanding.keptInstanceLinkIds
+				: undefined,
 		})
 		const foreignScope = new Set([
 			...(foreignScopes.get(instance.id) ?? []),

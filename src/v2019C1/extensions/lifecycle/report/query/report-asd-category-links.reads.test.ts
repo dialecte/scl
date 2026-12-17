@@ -13,8 +13,8 @@ import { countDocumentQueryReads } from '@/v2019C1/test/count-query-reads'
 describe('query.lifecycle.report - the reads the links of an application make, 21 categories', () => {
 	for (const { instances, expected } of [
 		{ instances: 1, expected: { template: 493, project: 519 } },
-		{ instances: 3, expected: { template: 1377, project: 2644 } },
-		{ instances: 6, expected: { template: 3018, project: 7945 } },
+		{ instances: 3, expected: { template: 1251, project: 2266 } },
+		{ instances: 6, expected: { template: 2388, project: 6055 } },
 	]) {
 		it(`${instances} instance${instances === 1 ? '' : 's'} → ${expected.template} calls on the template and ${expected.project} on the project`, async () => {
 			const { source, target } = await createSclTestProject({

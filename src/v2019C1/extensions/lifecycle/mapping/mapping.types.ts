@@ -113,6 +113,8 @@ export type ResolveSatelliteMappingsParams = {
 	copy?: CopyMappingScope
 	/** See `PairInstanceSatellitesParams.sourceReads`. */
 	sourceReads?: SourcePairingReads
+	/** See `PairInstanceSatellitesParams.pairsTheOnlyLeft`. */
+	pairsTheOnlyLeft?: boolean
 }
 
 export type ResolveSatelliteRemovalsParams = {
@@ -176,6 +178,8 @@ export type SourcePairingReads = {
 }
 
 export type PairInstanceSatellitesParams = {
+	/** Pair the only source element left with the only project element left (default true): the last step. */
+	pairsTheOnlyLeft?: boolean
 	/** The reads of the source elements an earlier pairing of the same elements made. */
 	sourceReads?: SourcePairingReads
 	sourceQuery: Core.Query<Config>
