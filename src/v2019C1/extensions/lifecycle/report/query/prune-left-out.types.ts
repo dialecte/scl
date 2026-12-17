@@ -21,6 +21,11 @@ export type PrunedNodeParams = PruneNodeParams & {
 	pruned?: Map<DiffNode, DiffNode>
 }
 
+/** A node pruned as the tree's own object when the prune of the tree made one, else as a copy. */
+export type PrunedOfParams = PrunedNodeParams & {
+	pruned: Map<DiffNode, DiffNode>
+}
+
 export type CountAddedParams = PruneNodeParams & {
 	/** The node sits below one left out: it goes with it. */
 	below: boolean

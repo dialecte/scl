@@ -2,6 +2,7 @@ import type {
 	CountAddedParams,
 	PruneNodeParams,
 	PrunedNodeParams,
+	PrunedOfParams,
 	WithoutAddedParams,
 	WithoutLeftOutParams,
 } from './prune-left-out.types'
@@ -44,7 +45,7 @@ export function withoutLeftOut(params: WithoutLeftOutParams): InstanceDiff {
 }
 
 /** The pruned node of `node` when the prune of the tree made one, else `node` pruned as a copy. */
-function prunedOf(params: PrunedNodeParams & { pruned: Map<DiffNode, DiffNode> }): DiffNode {
+function prunedOf(params: PrunedOfParams): DiffNode {
 	return (
 		params.pruned.get(params.node) ?? prunedNode({ node: params.node, leaveOut: params.leaveOut })
 	)

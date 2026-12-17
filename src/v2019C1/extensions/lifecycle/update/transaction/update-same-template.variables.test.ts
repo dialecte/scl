@@ -74,6 +74,26 @@ describe('update from the same template - behaviour variables repeating their lo
 		}
 	})
 
+	it('the uuid of another logical node in the template, the uuid of their own logical node in the project → a difference: the variables added and target-only, the default apply refused, nothing written', async () => {
+		const update = await updatePlacedFunction(pair({ template: 'other', project: 'redundant' }))
+		expect({
+			groups: [...update.groups].sort(),
+			operations: update.operations,
+			errorCode: update.errorCode,
+			unchanged: update.after === update.before,
+		}).toEqual({
+			groups: [
+				'added InputVar',
+				'added OutputVar',
+				'target-only InputVar',
+				'target-only OutputVar',
+			],
+			operations: 0,
+			errorCode: 'SCL1010',
+			unchanged: true,
+		})
+	})
+
 	it('the uuid of another logical node in the template and in the project → the same variables, nothing offered', async () => {
 		const update = await updatePlacedFunction(pair({ template: 'other', project: 'other' }))
 		expectNothingOffered(update)
