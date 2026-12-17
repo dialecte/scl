@@ -1,5 +1,5 @@
 import { instanceTagOf } from './instance-tag'
-import { VENDOR_PRIVATE_KEY_FIELDS } from './match-child.constants'
+import { PATH_FIRST_TAGS, VENDOR_PRIVATE_KEY_FIELDS } from './match-child.constants'
 import { createPairingMemo } from './pairing-memo'
 import { walkedChildrenOf } from './private-wrapper-walk'
 import {
@@ -21,7 +21,7 @@ import { isOwnTransparentElement } from '@/v2019C1/helpers/transparent-elements'
 import type { ChildMatch, PinnedMatches, ReferenceIdentityOf } from './match-child.types'
 import type { PairingMemo } from './pairing-memo.types'
 import type { PlaceholderLineages } from './placeholder-lineages.types'
-import type { RedirectedSourceUuids } from './reference-match.types'
+import type { RedirectedSourceUuids, RepeatedLNodeIds } from './reference-match.types'
 import type { TargetLineages } from './target-lineages.types'
 import type { Config } from '@/v2019C1/config'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
@@ -84,6 +84,8 @@ export async function matchChild(
 		matchKey: MatchKey
 		/** The lineage of what the candidates name, read once for the walk: see `readTargetLineages`. */
 		targetLineages: TargetLineages
+		/** The behaviour variables whose `lnodeUuid` repeats their own logical node, read once for the walk: see `readRepeatedLNodeIds`. */
+		repeatedLNodeIds?: RepeatedLNodeIds
 		refsAlwaysAdded?: boolean
 		redirectedSourceUuids?: RedirectedSourceUuids
 		matchContainersByName?: boolean
@@ -154,6 +156,7 @@ export async function matchChild(
 			candidates,
 			redirectedSourceUuids: params.redirectedSourceUuids,
 			sourceIsProject: params.sourceIsProject,
+			repeatedLNodeIds: params.repeatedLNodeIds,
 			memo,
 		})
 	}
@@ -167,6 +170,7 @@ export async function matchChild(
 			matchKey: params.matchKey,
 			redirectedSourceUuids: params.redirectedSourceUuids,
 			targetLineages: params.targetLineages,
+			repeatedLNodeIds: params.repeatedLNodeIds,
 			placeholderLineages: params.placeholderLineages ?? new Set(),
 			memo,
 		})
@@ -175,7 +179,14 @@ export async function matchChild(
 	// an element with no key of its own is the one there is, else the next in order
 	if (pairingKeyFieldsOf({ record: sourceChild, tagName: instanceTag }).length === 0)
 		return { record: candidates[0] }
-	return matchByKey(sourceQuery, { targetQuery, sourceChild, siblings, candidates, memo })
+	return matchByKey(sourceQuery, {
+		targetQuery,
+		sourceChild,
+		siblings,
+		candidates,
+		repeatedLNodeIds: params.repeatedLNodeIds,
+		memo,
+	})
 }
 
 /**
@@ -190,6 +201,7 @@ async function matchByKey(
 		sourceChild: AnyTreeRecord
 		siblings: readonly AnyTreeRecord[]
 		candidates: readonly AnyTreeRecord[]
+		repeatedLNodeIds: RepeatedLNodeIds | undefined
 		memo: PairingMemo
 	},
 ): Promise<ChildMatch | undefined> {
@@ -209,7 +221,16 @@ async function matchByKey(
 		identity: sourceKey,
 		identityOf: instanceKeyOf,
 	})
-	return record && withTwins({ record, siblings, keyOf: instanceKeyOf })
+	if (!record) return undefined
+	// a placeholder naming a resource by uuid is the one that resource tells apart: no twin of a placeholder naming none
+	const twinCandidates = PATH_FIRST_TAGS.has(sourceChild.tagName)
+		? await candidatesNamingNoUuid(targetQuery, {
+				candidates: siblings,
+				repeatedLNodeIds: params.repeatedLNodeIds,
+				memo,
+			})
+		: siblings
+	return withTwins({ record, siblings: twinCandidates, keyOf: instanceKeyOf })
 }
 
 /** An element's key as one string: each of its key fields `name=value`, an absent one empty. */
@@ -238,23 +259,51 @@ async function matchReferenceByIdentity(
 		matchKey: MatchKey
 		redirectedSourceUuids: RedirectedSourceUuids | undefined
 		targetLineages: TargetLineages
+		repeatedLNodeIds: RepeatedLNodeIds | undefined
 		placeholderLineages: PlaceholderLineages
 		memo: PairingMemo
 	},
 ): Promise<ChildMatch | undefined> {
 	const { targetQuery, sourceChild, siblings, candidates, matchKey, targetLineages, memo } = params
+	const { repeatedLNodeIds } = params
 	const pairedByNames = UUIDLESS_TUPLE_REFERRER_TAGS.has(sourceChild.tagName)
 	// The source ref's target uuid is read as it is (do not normalize it — an extracted template may
 	// carry its own `templateUuid`). The candidate ref's target uuid is brought back to the source by
 	// the scenario's key so the two compare equal.
-	const sourceIdentity = await referenceIdentity(sourceQuery, sourceChild, { side: 'source' })
+	const sourceIdentity = await referenceIdentity(sourceQuery, sourceChild, {
+		side: 'source',
+		repeatedLNodeIds,
+	})
 	if (sourceIdentity === undefined) {
 		if (pairedByNames)
-			return matchTupleNames(sourceQuery, { targetQuery, sourceChild, siblings, candidates, memo })
-		// a reference naming nothing by uuid: by its key, else by the path it names
-		if (keyFieldsOf(sourceChild.tagName).length > 0)
-			return matchByKey(sourceQuery, { targetQuery, sourceChild, siblings, candidates, memo })
-		return matchByPath(sourceQuery, { targetQuery, sourceChild, candidates, memo })
+			return matchTupleNames(sourceQuery, {
+				targetQuery,
+				sourceChild,
+				siblings,
+				candidates,
+				repeatedLNodeIds,
+				memo,
+			})
+		// a reference naming nothing by uuid: by its key; a placeholder writing a path pairs by that path first
+		if (
+			keyFieldsOf(sourceChild.tagName).length > 0 &&
+			!(PATH_FIRST_TAGS.has(sourceChild.tagName) && (await writesPath(sourceQuery, sourceChild)))
+		)
+			return matchByKey(sourceQuery, {
+				targetQuery,
+				sourceChild,
+				siblings,
+				candidates,
+				repeatedLNodeIds,
+				memo,
+			})
+		return matchByPath(sourceQuery, {
+			targetQuery,
+			sourceChild,
+			candidates,
+			repeatedLNodeIds,
+			memo,
+		})
 	}
 	const byUuid = await firstOfIdentity({
 		candidates,
@@ -269,6 +318,7 @@ async function matchReferenceByIdentity(
 						matchKey,
 						redirectedSourceUuids: params.redirectedSourceUuids,
 						targetLineages,
+						repeatedLNodeIds,
 					})
 				},
 			})
@@ -281,18 +331,23 @@ async function matchReferenceByIdentity(
 			siblings,
 			// twins name the very same elements: their own uuids, not the template element those stand for
 			keyOf: function ownIdentityOfSibling(sibling) {
-				return ownIdentityOf(targetQuery, { candidate: sibling, memo })
+				return ownIdentityOf(targetQuery, { candidate: sibling, repeatedLNodeIds, memo })
 			},
 		})
 	}
 	// a reference of the project written without its uuid is the one giving the same names
 	if (pairedByNames) {
-		const namingNoUuid = await candidatesNamingNoUuid(targetQuery, { candidates, memo })
+		const namingNoUuid = await candidatesNamingNoUuid(targetQuery, {
+			candidates,
+			repeatedLNodeIds,
+			memo,
+		})
 		const byNames = await matchTupleNames(sourceQuery, {
 			targetQuery,
 			sourceChild,
 			siblings,
 			candidates: namingNoUuid,
+			repeatedLNodeIds,
 			memo,
 		})
 		if (byNames) return byNames
@@ -313,14 +368,22 @@ async function matchReferenceByIdentity(
  */
 async function ownIdentityOf(
 	targetQuery: Reader,
-	params: { candidate: AnyTreeRecord; memo: PairingMemo },
+	params: {
+		candidate: AnyTreeRecord
+		repeatedLNodeIds: RepeatedLNodeIds | undefined
+		memo: PairingMemo
+	},
 ): Promise<string | undefined> {
 	const { candidate, memo } = params
 	return memo.read({
 		kind: 'own',
 		record: candidate,
 		read: async function readOwnIdentity() {
-			const byUuid = await rawIdentityOf(targetQuery, { candidate, memo })
+			const byUuid = await rawIdentityOf(targetQuery, {
+				candidate,
+				repeatedLNodeIds: params.repeatedLNodeIds,
+				memo,
+			})
 			return byUuid ?? namesIdentityOf(targetQuery, { candidate, memo })
 		},
 	})
@@ -329,14 +392,21 @@ async function ownIdentityOf(
 /** The uuids a reference of the instance names, as written (with its discriminators): read once per parent. */
 function rawIdentityOf(
 	targetQuery: Reader,
-	params: { candidate: AnyTreeRecord; memo: PairingMemo },
+	params: {
+		candidate: AnyTreeRecord
+		repeatedLNodeIds: RepeatedLNodeIds | undefined
+		memo: PairingMemo
+	},
 ): Promise<string | undefined> {
 	const { candidate } = params
 	return params.memo.read({
 		kind: 'raw',
 		record: candidate,
 		read: function readRawIdentity() {
-			return referenceIdentity(targetQuery, candidate, { side: 'source' })
+			return referenceIdentity(targetQuery, candidate, {
+				side: 'source',
+				repeatedLNodeIds: params.repeatedLNodeIds,
+			})
 		},
 	})
 }
@@ -402,11 +472,16 @@ async function matchReferenceNamingTheSame(
 		candidates: readonly AnyTreeRecord[]
 		redirectedSourceUuids: RedirectedSourceUuids | undefined
 		sourceIsProject: boolean
+		repeatedLNodeIds: RepeatedLNodeIds | undefined
 		memo: PairingMemo
 	},
 ): Promise<ChildMatch | undefined> {
 	const { targetQuery, sourceChild, candidates, redirectedSourceUuids, sourceIsProject } = params
-	const sourceIdentity = await referenceIdentity(sourceQuery, sourceChild, { side: 'source' })
+	const { repeatedLNodeIds } = params
+	const sourceIdentity = await referenceIdentity(sourceQuery, sourceChild, {
+		side: 'source',
+		repeatedLNodeIds,
+	})
 	if (sourceIdentity === undefined) return undefined
 	const record = await firstOfIdentity({
 		candidates,
@@ -420,6 +495,7 @@ async function matchReferenceNamingTheSame(
 						side: 'project',
 						redirectedSourceUuids,
 						readsSourceUuids: !sourceIsProject,
+						repeatedLNodeIds,
 					})
 				},
 			})
@@ -482,6 +558,7 @@ async function matchTupleNames(
 		sourceChild: AnyTreeRecord
 		siblings: readonly AnyTreeRecord[]
 		candidates: readonly AnyTreeRecord[]
+		repeatedLNodeIds: RepeatedLNodeIds | undefined
 		memo: PairingMemo
 	},
 ): Promise<ChildMatch | undefined> {
@@ -502,7 +579,11 @@ async function matchTupleNames(
 			record: byNames,
 			siblings: params.siblings,
 			keyOf: function ownIdentityOfSibling(sibling) {
-				return ownIdentityOf(targetQuery, { candidate: sibling, memo })
+				return ownIdentityOf(targetQuery, {
+					candidate: sibling,
+					repeatedLNodeIds: params.repeatedLNodeIds,
+					memo,
+				})
 			},
 		})
 	)
@@ -518,6 +599,7 @@ async function matchByPath(
 		targetQuery: Reader
 		sourceChild: AnyTreeRecord
 		candidates: readonly AnyTreeRecord[]
+		repeatedLNodeIds: RepeatedLNodeIds | undefined
 		memo: PairingMemo
 	},
 ): Promise<ChildMatch | undefined> {
@@ -526,6 +608,7 @@ async function matchByPath(
 	if (sourcePath === undefined) return undefined
 	const namingNoUuid = await candidatesNamingNoUuid(targetQuery, {
 		candidates: params.candidates,
+		repeatedLNodeIds: params.repeatedLNodeIds,
 		memo,
 	})
 	const record = await firstOfIdentity({
@@ -542,6 +625,11 @@ async function matchByPath(
 		},
 	})
 	return record && { record }
+}
+
+/** Whether a uuid-pair reference writes a path. */
+async function writesPath(reader: Reader, record: AnyTreeRecord): Promise<boolean> {
+	return (await pathOf(reader, { record })) !== undefined
 }
 
 /** The paths a uuid-pair reference writes, as one string: undefined when it writes none. */
@@ -562,11 +650,19 @@ async function pathOf(
 /** The candidates naming nothing by uuid: only their names say what they name. */
 async function candidatesNamingNoUuid(
 	targetQuery: Reader,
-	params: { candidates: readonly AnyTreeRecord[]; memo: PairingMemo },
+	params: {
+		candidates: readonly AnyTreeRecord[]
+		repeatedLNodeIds: RepeatedLNodeIds | undefined
+		memo: PairingMemo
+	},
 ): Promise<AnyTreeRecord[]> {
 	const uuidless: AnyTreeRecord[] = []
 	for (const candidate of params.candidates) {
-		const identity = await rawIdentityOf(targetQuery, { candidate, memo: params.memo })
+		const identity = await rawIdentityOf(targetQuery, {
+			candidate,
+			repeatedLNodeIds: params.repeatedLNodeIds,
+			memo: params.memo,
+		})
 		if (identity === undefined) uuidless.push(candidate)
 	}
 	return uuidless

@@ -6,13 +6,19 @@ import {
 	TEXT_NAMED_REFERRER_TAGS,
 } from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'
 import { REFERRER_DISCRIMINATORS } from '@/v2019C1/extensions/reference/constants/referrer-discriminators.constants'
+import { readRepeatedLNodes, strayLNodeUuidOf } from '@/v2019C1/hooks/shared/stray-lnode-uuid'
 
 import type { PlaceholderLineages } from './placeholder-lineages.types'
-import type { RedirectedSourceUuids, ReferenceIdentitySide } from './reference-match.types'
+import type {
+	RedirectedSourceUuids,
+	ReferenceIdentitySide,
+	RepeatedLNodeIds,
+} from './reference-match.types'
 import type { TargetLineages } from './target-lineages.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
+import type { StrayLNodeUuid } from '@/v2019C1/hooks/shared/stray-lnode-uuid.types'
 import type * as Core from '@dialecte/core'
 import type { AnyTreeRecord } from '@dialecte/core'
 
@@ -38,10 +44,15 @@ export async function referenceIdentity(
 	const references = REFERENCE_UUIDS_BY_TAG.get(node.tagName)
 	if (!references) return undefined
 	const attributes = await query.any.getAttributes(node)
+	// a behaviour variable repeating its own LNode beside its input or output: the commit drops that `lnodeUuid`, so on
+	// either side it is no part of what the variable names; one naming another LNode stays a difference
+	const strayRemoved = options.repeatedLNodeIds?.has(node.id)
+		? strayLNodeUuidOf({ record: node })?.removed
+		: undefined
 	const parts: string[] = []
 	for (const reference of references) {
 		const uuidValue = attributes[reference.uuid]
-		if (!uuidValue) continue
+		if (!uuidValue || strayRemoved?.includes(reference.uuid)) continue
 		const identity = identityOf({ uuidValue, targetTags: reference.target, options })
 		if (identity === undefined) return undefined
 		parts.push(`${reference.uuid}=${identity}`)
@@ -51,6 +62,41 @@ export async function referenceIdentity(
 		parts.sort().join('|'),
 		...discriminatorParts({ tagName: node.tagName, attributes }),
 	].join('|')
+}
+
+/**
+ * The ids of the behaviour variables in the trees of `nodes` whose `lnodeUuid` only repeats their own logical node: the
+ * candidates of every tree judged in one `readRepeatedLNodes`, so a walk reads once however many variables it holds.
+ */
+export async function readRepeatedLNodeIds(
+	query: Reader,
+	params: { nodes: readonly AnyTreeRecord[] },
+): Promise<RepeatedLNodeIds> {
+	const candidates: StrayLNodeUuid[] = []
+	const pending = [...params.nodes]
+	while (pending.length > 0) {
+		const node = pending.pop()
+		if (!node) break
+		pending.push(...node.tree)
+		const stray = REFERENCE_UUIDS_BY_TAG.has(node.tagName)
+			? strayLNodeUuidOf({ record: node })
+			: undefined
+		if (stray) candidates.push(stray)
+	}
+	const confirmed = await readRepeatedLNodes(query, { candidates })
+	return new Set(candidates.flatMap(({ record }, index) => (confirmed[index] ? [record.id] : [])))
+}
+
+/** `readRepeatedLNodeIds` for a source tree and the project's tree a walk pairs, as one set of record ids. */
+export async function readRepeatedLNodeIdsOfWalk(params: {
+	source: { query: Reader; nodes: readonly AnyTreeRecord[] }
+	target: { query: Reader; nodes: readonly AnyTreeRecord[] }
+}): Promise<RepeatedLNodeIds> {
+	const [inSource, inTarget] = await Promise.all([
+		readRepeatedLNodeIds(params.source.query, { nodes: params.source.nodes }),
+		readRepeatedLNodeIds(params.target.query, { nodes: params.target.nodes }),
+	])
+	return new Set([...inSource, ...inTarget])
 }
 
 /** What tells apart two referrers of a tag naming one target, as `name=value` parts: see `REFERRER_DISCRIMINATORS`. */

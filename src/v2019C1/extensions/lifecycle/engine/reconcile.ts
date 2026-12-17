@@ -23,7 +23,7 @@ import { walkedChildrenOf } from './private-wrapper-walk'
 import { readOwnerTypes, reconcilePrivateWrappers } from './private-wrappers'
 import { isOwnEntry, isOwnWrapper, ownEntriesIn } from './project-file-entries'
 import { projectOwnedAttributes } from './project-owned-attributes'
-import { indexRedirectedSourceUuids } from './reference-match'
+import { indexRedirectedSourceUuids, readRepeatedLNodeIdsOfWalk } from './reference-match'
 import { acceptsRemoval, classifyUnmatched, classifyUnpairedReference } from './removal-base'
 import { readTargetLineages } from './target-lineages'
 import { attributeVerdictsOf } from './three-way'
@@ -60,7 +60,7 @@ import type { PlaceholderLineages } from './placeholder-lineages.types'
 import type { ProjectFileUuid } from './project-file-entries.types'
 import type { ReconcileBeforeRemovals } from './reconcile.types'
 import type { ReconcileAdditions, ReconcileResult } from './reconcile.types'
-import type { RedirectedSourceUuids } from './reference-match.types'
+import type { RedirectedSourceUuids, RepeatedLNodeIds } from './reference-match.types'
 import type { RemovalBase } from './removal-base.types'
 import type { TargetLineages } from './target-lineages.types'
 import type { TypeFollowing } from './type-change.types'
@@ -288,6 +288,11 @@ export async function reconcile(
 		matchKey,
 		referrerTags: DISPOSABLE_REFERENCE_TAGS,
 	})
+	// the behaviour variables repeating their own logical node, judged once on each side before the first write
+	const repeatedLNodeIds = await readRepeatedLNodeIdsOfWalk({
+		source: { query: sourceQuery, nodes: [sourceTree] },
+		target: { query: tx, nodes: [instanceTree] },
+	})
 	// the matched elements whose type the template changed, brought in one import once the walk is done
 	const typeFollowing: TypeFollowing = { comparison: createTypeComparison(), followers: [] }
 	// a reference naming data the update deletes is written as its decision says, before the walk removes the data
@@ -376,6 +381,7 @@ export async function reconcile(
 		keepNameTypesFrom,
 		matchKey,
 		targetLineages,
+		repeatedLNodeIds,
 		identityMode,
 		bumpsCollisions,
 		namesFollow: params.namesFollow,
@@ -487,6 +493,8 @@ async function reconcileChildren(
 		matchKey: MatchKey
 		/** The lineage of what the instance's references name, read once before the reconcile writes. */
 		targetLineages: TargetLineages
+		/** The behaviour variables repeating their own logical node, judged once before the reconcile writes. */
+		repeatedLNodeIds: RepeatedLNodeIds
 		/** The identity written on what is added; none on a contribution, finalized by the placement it is part of. */
 		identityMode: ScenarioPolicy['identityMode'] | undefined
 		bumpsCollisions: boolean
@@ -593,6 +601,7 @@ async function reconcileChildren(
 			matchedInstanceIds,
 			matchKey,
 			targetLineages: params.targetLineages,
+			repeatedLNodeIds: params.repeatedLNodeIds,
 			redirectedSourceUuids,
 			matchContainersByName: withinProjectOwned,
 			pinnedMatches: params.pinnedMatches,
@@ -674,6 +683,7 @@ async function reconcileChildren(
 				keepNameTypesFrom,
 				matchKey,
 				targetLineages: params.targetLineages,
+				repeatedLNodeIds: params.repeatedLNodeIds,
 				identityMode,
 				bumpsCollisions,
 				namesFollow,

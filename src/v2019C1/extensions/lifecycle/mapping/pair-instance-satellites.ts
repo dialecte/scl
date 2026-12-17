@@ -1,5 +1,8 @@
 import { REFERENCE_TAG_NAMES, UUID_REFERENCE_PAIRS } from '@/v2019C1/constants/reference-pairs'
-import { referenceIdentity } from '@/v2019C1/extensions/lifecycle/engine/reference-match'
+import {
+	readRepeatedLNodeIds,
+	referenceIdentity,
+} from '@/v2019C1/extensions/lifecycle/engine/reference-match'
 import { readTargetLineages } from '@/v2019C1/extensions/lifecycle/engine/target-lineages'
 
 import type {
@@ -46,6 +49,11 @@ export async function pairInstanceSatellites(
 		matchKey,
 		referrerTags: REFERENCE_TAG_NAMES,
 	})
+	// the variables repeating their own logical node: the project's judged once, a source's once when it is first read
+	const repeatedInInstances = await readRepeatedLNodeIds(reader, {
+		nodes: [...instanceTrees.values()],
+	})
+	const repeatedInSources = new Map<string, ReadonlySet<string>>()
 
 	async function carriesLineage({
 		source,
@@ -65,10 +73,14 @@ export async function pairInstanceSatellites(
 		const instanceTree = instanceTrees.get(instanceRef.id)
 		if (!sourceTree || !instanceTree) return false
 
+		const repeatedInSource =
+			repeatedInSources.get(source.ref.id) ??
+			(await readRepeatedLNodeIds(sourceQuery, { nodes: [sourceTree] }))
+		repeatedInSources.set(source.ref.id, repeatedInSource)
 		const sourceIdentities = new Set<string>()
 		await collectReferenceIdentities(sourceQuery, {
 			node: sourceTree,
-			side: { side: 'source' },
+			side: { side: 'source', repeatedLNodeIds: repeatedInSource },
 			identities: sourceIdentities,
 		})
 		if (sourceIdentities.size === 0) return false
@@ -76,7 +88,12 @@ export async function pairInstanceSatellites(
 		const instanceIdentities = new Set<string>()
 		await collectReferenceIdentities(reader, {
 			node: instanceTree,
-			side: { side: 'instance', matchKey, targetLineages },
+			side: {
+				side: 'instance',
+				matchKey,
+				targetLineages,
+				repeatedLNodeIds: repeatedInInstances,
+			},
 			identities: instanceIdentities,
 		})
 		return [...sourceIdentities].some((identity) => instanceIdentities.has(identity))

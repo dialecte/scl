@@ -37,6 +37,7 @@ import {
 	indexRedirectedSourceUuids,
 	placeholderLineageOf,
 	referenceIdentity,
+	readRepeatedLNodeIdsOfWalk,
 	referenceNameIdentity,
 } from './reference-match'
 import { unresolvedRetargets } from './reference-retargets'
@@ -85,7 +86,7 @@ import type { NotPermittedEdit } from './not-permitted.types'
 import type { PlaceholderLineages } from './placeholder-lineages.types'
 import type { ProjectFileUuid } from './project-file-entries.types'
 import type { ProjectOwnedAttributes } from './project-owned-attributes.types'
-import type { RedirectedSourceUuids } from './reference-match.types'
+import type { RedirectedSourceUuids, RepeatedLNodeIds } from './reference-match.types'
 import type { RemovalBase } from './removal-base.types'
 import type { TargetLineages } from './target-lineages.types'
 import type { TypeComparison } from './type-change.types'
@@ -287,6 +288,11 @@ export async function diff(params: {
 		matchKey,
 		referrerTags: DISPOSABLE_REFERENCE_TAGS,
 	})
+	// the behaviour variables repeating their own logical node, judged once on each side
+	const repeatedLNodeIds = await readRepeatedLNodeIdsOfWalk({
+		source: { query: sourceQuery, nodes: [sourceTree] },
+		target: { query: targetQuery, nodes: [instanceTree] },
+	})
 
 	const diffPolicy = params.diffPolicy ?? readDiffPolicy({})
 	// the types read on each side, once for the whole diff (the walk and the deleted data alike)
@@ -320,6 +326,7 @@ export async function diff(params: {
 		refsAlwaysAdded,
 		matchKey,
 		targetLineages,
+		repeatedLNodeIds,
 		removalBase,
 		ownerTypes,
 		namesFollow,
@@ -405,6 +412,8 @@ async function diffMatched(params: {
 	matchKey: MatchKey
 	/** The lineage of what the instance's references name, read once for the diff. */
 	targetLineages: TargetLineages
+	/** The behaviour variables repeating their own logical node, judged once for the diff. */
+	repeatedLNodeIds: RepeatedLNodeIds
 	removalBase: RemovalBase
 	/** The `type`s of the wrappers the newer version's IED holds, read once for the diff. */
 	ownerTypes: ReadonlySet<string>
@@ -528,6 +537,7 @@ async function diffMatched(params: {
 			matchedInstanceIds,
 			matchKey,
 			targetLineages: params.targetLineages,
+			repeatedLNodeIds: params.repeatedLNodeIds,
 			refsAlwaysAdded,
 			redirectedSourceUuids: params.redirectedSourceUuids,
 			matchContainersByName: withinProjectOwned,
@@ -565,6 +575,7 @@ async function diffMatched(params: {
 				refsAlwaysAdded,
 				matchKey,
 				targetLineages: params.targetLineages,
+				repeatedLNodeIds: params.repeatedLNodeIds,
 				removalBase,
 				ownerTypes,
 				namesFollow,
@@ -667,6 +678,7 @@ async function diffMatched(params: {
 		sourceQuery,
 		sourceNode,
 		byName: params.placeholderLineages.size > 0,
+		repeatedLNodeIds: params.repeatedLNodeIds,
 	})
 	// what the device says of the project's entries the newer version drops (a version of the IED given, the pairing tells)
 	const entryRule =
@@ -812,6 +824,7 @@ async function diffMatched(params: {
 						sourceRefIdentities,
 						matchKey,
 						targetLineages: params.targetLineages,
+						repeatedLNodeIds: params.repeatedLNodeIds,
 						placeholderLineages: params.placeholderLineages,
 					})
 			const keep = sibling.sibling
@@ -1010,12 +1023,16 @@ async function collectSourceRefIdentities(params: {
 	sourceQuery: Core.Query<Config>
 	sourceNode: AnyTreeRecord
 	byName: boolean
+	repeatedLNodeIds: RepeatedLNodeIds
 }): Promise<SourceRefIdentities> {
 	const { sourceQuery } = params
 	const identities: SourceRefIdentities = { uuids: new Set(), names: new Set() }
 	for (const child of params.sourceNode.tree) {
 		if (!DISPOSABLE_REFERENCE_TAGS.has(child.tagName)) continue
-		const uuidIdentity = await referenceIdentity(sourceQuery, child, { side: 'source' })
+		const uuidIdentity = await referenceIdentity(sourceQuery, child, {
+			side: 'source',
+			repeatedLNodeIds: params.repeatedLNodeIds,
+		})
 		if (uuidIdentity) identities.uuids.add(uuidIdentity)
 		if (!params.byName) continue
 		const nameIdentity = await referenceNameIdentity(sourceQuery, child)
@@ -1034,6 +1051,7 @@ async function readMultiInstanceSibling(params: {
 	sourceRefIdentities: SourceRefIdentities
 	matchKey: MatchKey
 	targetLineages: TargetLineages
+	repeatedLNodeIds: RepeatedLNodeIds
 	placeholderLineages: PlaceholderLineages
 }): Promise<MultiInstanceSibling> {
 	const { targetQuery, instanceChild, sourceRefIdentities, matchKey, placeholderLineages } = params
@@ -1044,6 +1062,7 @@ async function readMultiInstanceSibling(params: {
 		side: 'instance',
 		matchKey,
 		targetLineages: params.targetLineages,
+		repeatedLNodeIds: params.repeatedLNodeIds,
 	})
 	if (uuidIdentity && sourceRefIdentities.uuids.has(uuidIdentity)) return { sibling: true }
 	if (sourceRefIdentities.names.size === 0) return { sibling: false }

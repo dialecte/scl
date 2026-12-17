@@ -15,4 +15,6 @@ export const STRUCTURAL_IDENTITY_FIELDS: ReadonlyMap<string, readonly string[]> 
 		['fileType', 'fileName', 'fileUuid'] satisfies Scl.AttributesOf<'SclFileReference'>[],
 	],
 	['DOS', ['name'] satisfies Scl.AttributesOf<'DOS'>[]],
+	['SubscriberLNode', ['inputName', 'pLN'] satisfies Scl.AttributesOf<'SubscriberLNode'>[]],
+	['ControllingLNode', ['outputName', 'pLN'] satisfies Scl.AttributesOf<'ControllingLNode'>[]],
 ])
