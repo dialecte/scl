@@ -26,10 +26,13 @@ import { resolveTargetStructure } from '@/v2019C1/extensions/lifecycle/instantia
 import {
 	findDroppedComposedFunctions,
 	NO_VARIANT_SELECTION,
+	readCategoryLinks,
+	readComposedFunctionCategories,
 	readVariantSelection,
 	readVariantTemplate,
 	resolveApplicationSatellites,
 	resolveApplicationScope,
+	resolveCategoryLinkRedirects,
 	resolveComposedFunctions,
 	resolveRoleSatellites,
 	resolveScopedSelections,
@@ -71,7 +74,10 @@ import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type { StandingPlacement } from '@/v2019C1/extensions/lifecycle/engine/standing'
 import type { ScopeCache, TemplateScope } from '@/v2019C1/extensions/lifecycle/instance'
-import type { VariantSelection } from '@/v2019C1/extensions/lifecycle/layers/application'
+import type {
+	CategoryLinks,
+	VariantSelection,
+} from '@/v2019C1/extensions/lifecycle/layers/application'
 import type { PlacementLevel, TemplateLevel } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import type {
 	CopyMappingScope,
@@ -318,6 +324,11 @@ export async function reportAsd(
 			scope,
 			scopeCache,
 		})
+		const namedLinks = await readCategoryLinks(sourceQuery, { applicationRef })
+		const categoryLinks = await readComposedFunctionCategories(sourceQuery, {
+			applicationRef,
+			links: namedLinks,
+		})
 		for (const instance of applicationInstances) {
 			const { selection, referencesNotPlaced } = scopedSelections.get(instance.id) ?? {
 				selection: NO_VARIANT_SELECTION,
@@ -326,6 +337,7 @@ export async function reportAsd(
 			selections.set(instance.id, selection)
 			const { instanceDiff } = await reportApplicationInstance(query, {
 				templateLevels,
+				categoryLinks,
 				pass: params.pass,
 				sourceQuery,
 				applicationRef,
@@ -430,6 +442,8 @@ async function reportApplicationInstance(
 	params: {
 		/** The template's levels, read once per report: see `readTemplateLevels`. */
 		templateLevels: readonly TemplateLevel[]
+		/** The categories the template application's links name, read once per report: see `readCategoryLinks`. */
+		categoryLinks?: CategoryLinks
 		sourceQuery: Core.Query<Config>
 		applicationRef: Scl.Ref<'Application'>
 		instance: AnyTrackedRecord | undefined
@@ -513,13 +527,26 @@ async function reportApplicationInstance(
 		...(params.selection?.leftOut ?? []),
 		...(roleSatellites?.unplacedReferenceIds ?? []),
 	])
+	// its links to a category the instance already holds are the template's links to that category
+	const categoryLanding =
+		instance && params.categoryLinks
+			? await resolveCategoryLinkRedirects(query, {
+					sourceQuery,
+					links: params.categoryLinks,
+					instance,
+					matchKey: params.matchKey ?? 'templateUuid',
+					decisionMappings: params.decisionMappings,
+					templateLevels: params.templateLevels,
+				})
+			: undefined
+	const categoryRedirects = categoryLanding?.redirectMappings ?? []
 	const applicationReport = await diff({
 		sourceQuery,
 		targetQuery: query,
 		sourceRootRef: applicationRef,
 		instanceRootRef: instance,
 		matchKey: params.matchKey,
-		redirectMappings: reading.redirectMappings,
+		redirectMappings: [...reading.redirectMappings, ...categoryRedirects],
 		removalBase: params.removalBase,
 		diffPolicy: params.diffPolicy,
 		placeholderLineages: params.placeholderLineages,

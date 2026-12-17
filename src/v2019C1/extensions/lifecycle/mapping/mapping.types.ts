@@ -111,6 +111,8 @@ export type ResolveSatelliteMappingsParams = {
 	landings: readonly RedirectMapping[]
 	/** A copy inside the document it reads: see `ResolveMappingParams.copy`. */
 	copy?: CopyMappingScope
+	/** See `PairInstanceSatellitesParams.sourceReads`. */
+	sourceReads?: SourcePairingReads
 }
 
 export type ResolveSatelliteRemovalsParams = {
@@ -156,9 +158,26 @@ export type Qualifies = (params: {
 }) => Promise<boolean>
 
 /** One kind of evidence an instance's element stands for a source satellite, and whether it is read for shared elements only. */
-export type PairingStep = { qualifies: Qualifies; projectOwned: boolean; sharedOnly: boolean }
+export type PairingStep = {
+	qualifies: Qualifies
+	projectOwned: boolean
+	sharedOnly: boolean
+	/** The step compares the references the project elements hold: their subtrees are read for it, once. */
+	readsTrees?: boolean
+}
+
+/**
+ * What the pairing read of the source elements, kept to read it once for several instances paired with the same
+ * source elements: the source holds still while they are.
+ */
+export type SourcePairingReads = {
+	attributes: Map<string, Promise<string | undefined>>
+	identities: Map<string, Promise<ReadonlySet<string>>>
+}
 
 export type PairInstanceSatellitesParams = {
+	/** The reads of the source elements an earlier pairing of the same elements made. */
+	sourceReads?: SourcePairingReads
 	sourceQuery: Core.Query<Config>
 	sourceSatellites: readonly SourceSatellite[]
 	instanceSatelliteRefs: readonly StoredRef[]

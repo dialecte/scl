@@ -41,10 +41,13 @@ import { placeApplication } from '@/v2019C1/extensions/lifecycle/instantiate/tra
 import {
 	findDroppedComposedFunctions,
 	NO_VARIANT_SELECTION,
+	readCategoryLinks,
+	readComposedFunctionCategories,
 	readVariantSelection,
 	readVariantTemplate,
 	resolveApplicationSatellites,
 	resolveApplicationScope,
+	resolveCategoryLinkRedirects,
 	resolveScopedSelections,
 } from '@/v2019C1/extensions/lifecycle/layers/application'
 import { landLevels, readTemplateLevels } from '@/v2019C1/extensions/lifecycle/layers/topology'
@@ -248,6 +251,12 @@ export async function asd(
 	for (const instance of matched.readOnly) {
 		selections.set(instance.id, readSelections.get(instance.id) ?? NO_VARIANT_SELECTION)
 	}
+	// the categories the template application's links name, read once for every instance
+	const namedLinks = await readCategoryLinks(sourceQuery, { applicationRef })
+	const categoryLinks = await readComposedFunctionCategories(sourceQuery, {
+		applicationRef,
+		links: namedLinks,
+	})
 	for (const instance of instances) {
 		// gate THIS instance by only its own groups (source ids are unique within one instance)
 		const instanceGroups = groupsForInstance(report, instance.id)
@@ -297,7 +306,17 @@ export async function asd(
 			matchKey,
 			landings,
 		})
-		const { resolvedMappings, removals, redirectMappings } = reading
+		const { resolvedMappings, removals } = reading
+		// its links to a category the instance already holds are the template's links to that category: as the report read
+		const categoryLanding = await resolveCategoryLinkRedirects(tx, {
+			sourceQuery,
+			links: categoryLinks,
+			instance,
+			matchKey,
+			decisionMappings: params.decisionMappings,
+			templateLevels,
+		})
+		const redirectMappings = [...reading.redirectMappings, ...categoryLanding.redirectMappings]
 		// a shared element nothing is decided for: nothing is written until the consumer chose
 		assertMappingsDecided({ satelliteRefs, resolvedMappings })
 		droppedFunctions.push({ dropped: droppedByInstance.get(instance.id) ?? [], accepted })

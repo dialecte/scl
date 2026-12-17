@@ -9,6 +9,8 @@ export type DocumentEdit = (params: {
 }) => Promise<void>
 
 export type UpdateApplicationParams = {
+	/** What is placed: an application at the project's substation (default), or a substation's cascade at a level. */
+	verb?: 'asd' | 'ssd'
 	/** The template: a whole document holding the application `application` the project places. */
 	sourceXml: string
 	/** The project the application is placed in, at its substation. */
@@ -35,6 +37,12 @@ export type ApplicationUpdate = {
 	placedMappedNames: string[]
 	/** One `<change> <tag>` entry per decision group the update reported. */
 	groups: string[]
+	/** The codes of the warnings the update's report carried. */
+	warnings: string[]
+	/** The name of the project category the update's report gives each category a link names. */
+	updateMappedNames: string[]
+	/** The groups a second report of the same update lists once the first was applied. */
+	secondGroups: string[]
 	/** How many operations the update staged. */
 	operations: number
 	/** The refusal the update raised, when it did. */

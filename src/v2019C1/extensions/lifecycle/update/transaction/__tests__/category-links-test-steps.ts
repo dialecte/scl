@@ -1,3 +1,5 @@
+import { expect } from 'vitest'
+
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { createSclTestProject } from '@/v2019C1/test'
 
@@ -104,12 +106,20 @@ export async function updateApplicationFromSameFile(
 		return exported.file.text()
 	}
 
-	const placement = {
-		verb: 'asd',
-		sourceQuery: sourceDocument.query,
-		ref: { tagName: 'Application', id: 'application' },
-		anchor: { tagName: 'Substation', id: 'substation' },
-	} as const
+	const placement =
+		params.verb === 'ssd'
+			? ({
+					verb: 'ssd',
+					sourceQuery: sourceDocument.query,
+					ref: { tagName: 'Substation', id: 'substation' },
+					anchor: { tagName: 'VoltageLevel', id: 'level' },
+				} as const)
+			: ({
+					verb: 'asd',
+					sourceQuery: sourceDocument.query,
+					ref: { tagName: 'Application', id: 'application' },
+					anchor: { tagName: 'Substation', id: 'substation' },
+				} as const)
 	const placed = await targetDocument.query.lifecycle.report({
 		...placement,
 		scenario: 'instantiate',
@@ -142,6 +152,9 @@ export async function updateApplicationFromSameFile(
 	const before = await exportOf()
 
 	let groups: string[] = []
+	let secondGroups: string[] = []
+	let warnings: string[] = []
+	let updateMappedNames: string[] = []
 	let operations = 0
 	let error: string | undefined
 	if (!params.placeOnly) {
@@ -152,6 +165,12 @@ export async function updateApplicationFromSameFile(
 				resolution: { mappings: updateMappings },
 			})
 			groups = allGroups(report).map((group) => `${group.primary.change} ${group.primary.tagName}`)
+			warnings = (report.warnings ?? []).map((warning) => warning.code)
+			updateMappedNames = await mappedNamesOf({
+				report,
+				sourceQuery: sourceDocument.query,
+				targetQuery: targetDocument.query,
+			})
 			await targetDocument.transaction(async function applyUpdate(tx) {
 				await tx.lifecycle.apply({
 					...placement,
@@ -161,6 +180,14 @@ export async function updateApplicationFromSameFile(
 				})
 				operations = tx.getStagedOperations().length
 			})
+			const again = await targetDocument.query.lifecycle.report({
+				...placement,
+				scenario: 'template',
+				resolution: { mappings: updateMappings },
+			})
+			secondGroups = allGroups(again).map(
+				(group) => `${group.primary.change} ${group.primary.tagName}`,
+			)
 		} catch (caught) {
 			error = caught instanceof Error ? caught.message : String(caught)
 		}
@@ -170,10 +197,42 @@ export async function updateApplicationFromSameFile(
 		placedLinks: linkNamesOf(placedXml),
 		placedMappedNames,
 		groups,
+		warnings,
+		updateMappedNames,
+		secondGroups,
 		operations,
 		error,
 		links: linkNamesOf(after),
 		danglingLinks: uuidsNamingNoCategoryIn(after),
 		unchanged: after === before,
 	}
+}
+
+/**
+ * What an application update offers when the instance already holds the categories its links name: no group, no
+ * operation, no warning, no change, no link naming nothing, a second update offering nothing, and every link naming
+ * the category the report maps for it.
+ */
+export function expectLinksHeld(params: { update: ApplicationUpdate; links: string[] }): void {
+	const { update, links } = params
+	expect({
+		groups: update.groups,
+		operations: update.operations,
+		warnings: update.warnings,
+		error: update.error,
+		unchanged: update.unchanged,
+		danglingLinks: update.danglingLinks,
+		secondGroups: update.secondGroups,
+		links: update.links,
+	}).toEqual({
+		groups: [],
+		operations: 0,
+		warnings: [],
+		error: undefined,
+		unchanged: true,
+		danglingLinks: [],
+		secondGroups: [],
+		links,
+	})
+	for (const name of new Set(update.updateMappedNames)) expect(update.links).toContain(name)
 }

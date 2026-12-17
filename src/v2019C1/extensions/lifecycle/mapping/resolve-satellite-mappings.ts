@@ -60,6 +60,7 @@ export async function resolveSatelliteMappings(
 		instanceSatelliteRefs: storedInstanceRefs,
 		decisionMappings,
 		matchKey,
+		sourceReads: params.sourceReads,
 	})
 
 	const resolvedMappings = new Map<string, ResolvedMapping>()
