@@ -2,18 +2,16 @@ import { CATEGORY_LINK, CATEGORY_TAG, COMPOSED_FUNCTION_LINK } from './category-
 
 import { toRef } from '@dialecte/core/helpers'
 
-import { findComposedFunctionRefs } from '@/v2019C1/extensions/lifecycle/instance'
-import { resolveFunctionSatellites } from '@/v2019C1/extensions/lifecycle/layers/function'
-import { landAt } from '@/v2019C1/extensions/lifecycle/layers/topology'
+import { FUNCTION_REFERENCE_BY_CONTAINER } from '@/v2019C1/extensions/lifecycle/layers/function/satellites.constants'
+import { landAt, landLevels } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import { resolveSatelliteMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import { readAttribute } from '@/v2019C1/helpers'
+import { sortInDocumentOrder } from '@/v2019C1/helpers/document-order'
 
 import type {
 	CategoryIdentity,
 	CategoryLinkRedirects,
 	CategoryLinks,
-	CategoryMappingReading,
-	ComposedFunctionCategories,
 	FlattenedTree,
 	LinkedCategory,
 	ReadCategoryLinksParams,
@@ -28,6 +26,7 @@ import type {
 	SourcePairingReads,
 	StoredRef,
 } from '@/v2019C1/extensions/lifecycle/mapping/mapping.types'
+import type { TargetStructure } from '@/v2019C1/extensions/lifecycle/transplant/transaction'
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 import type * as Core from '@dialecte/core'
 import type { AnyTrackedRecord, AnyTreeRecord } from '@dialecte/core'
@@ -43,7 +42,8 @@ export async function readCategoryLinks(
 	const none = emptyLinks()
 	const tree = await query.any.getTree(params.applicationRef)
 	if (!tree) return none
-	const uuids = uuidsNamedBy({ nodes: flattenTree({ root: tree }), link: CATEGORY_LINK })
+	const nodes = flattenTree({ root: tree })
+	const uuids = uuidsNamedBy({ nodes, link: CATEGORY_LINK })
 	if (uuids.length === 0) return none
 
 	const found = await findCategories(query, { uuids })
@@ -63,16 +63,13 @@ export async function readCategoryLinks(
 			},
 		]
 	})
-	const linkNodes = flattenTree({ root: tree }).filter(
-		(node) => node.tagName === CATEGORY_LINK.refTag,
-	)
-	const linkIdsByUuid = groupIdsByUuid({ nodes: linkNodes, attribute: CATEGORY_LINK.uuidAttr })
 	const identities = new Map(
 		chains.flat().map((record) => [record.id, readCategoryIdentity(record)] as const),
 	)
 	const roots = new Map(named.map((link) => [link.chain[0]?.id ?? '', link.chain[0]] as const))
 	const namedRoots = [...roots.values()].flatMap((root) => (root ? [root] : []))
-	return { ...none, named, namedRoots, identities, linkIdsByUuid }
+	const functionUuids = uuidsNamedBy({ nodes, link: COMPOSED_FUNCTION_LINK })
+	return { ...none, named, namedRoots, identities, functionUuids }
 }
 
 /**
@@ -84,14 +81,31 @@ export async function readComposedFunctionCategories(
 	query: Core.Query<Config>,
 	params: ReadComposedFunctionCategoriesParams,
 ): Promise<CategoryLinks> {
-	const { applicationRef, links } = params
-	if (links.named.length === 0) return links
-	const tree = await query.any.getTree(applicationRef)
-	if (!tree) return links
-	const functionRefs = await findComposedFunctionRefs(query, applicationRef)
-	const functions = await Promise.all(
-		functionRefs.map((functionRef) => readComposedFunction({ query, functionRef })),
-	)
+	const { links } = params
+	if (links.named.length === 0 || links.functionUuids.length === 0) return links
+	// the functions the application composes, found by their uuids in one read, in the order the application names them
+	const found = await query.any.findByAttributes({
+		tagName: 'Function',
+		attributes: { uuid: [...links.functionUuids] },
+	})
+	const byUuid = new Map<string, AnyTrackedRecord>()
+	for (const record of found) {
+		const uuid = readAttribute({ record, name: 'uuid', defaults: 'none' })
+		if (!byUuid.has(uuid)) byUuid.set(uuid, record)
+	}
+	const composed = links.functionUuids.flatMap((uuid) => {
+		const record = byUuid.get(uuid)
+		return record
+			? [{ uuid, ref: { tagName: 'Function', id: record.id } as Scl.Ref<'Function'> }]
+			: []
+	})
+	const categories = await resolveFunctionSatellitesOfEach(query, {
+		primaryRefs: composed.map(({ ref }) => ref),
+	})
+	const functions = composed.map(({ uuid }, index) => ({
+		uuid,
+		categories: categories[index] ?? [],
+	}))
 	return { ...links, functions }
 }
 
@@ -116,23 +130,43 @@ export async function resolveCategoryLinkRedirects(
 	const heldFunctions = await findHeldFunctions(query, { nodes, matchKey })
 	const applicationLandings = await landAt(query, { levels: params.templateLevels, at: instance })
 
+	// what the instance holds of each function: where each sits and the categories classifying it, read for all of them
+	const heldRecords = links.functions.map((composed) => heldFunctions.get(composed.uuid))
+	const present = heldRecords.filter((record): record is AnyTrackedRecord => record !== undefined)
+	const heldAncestries = present.length > 0 ? await query.any.findAncestorsOfEach(present) : []
+	const heldCategories = await resolveFunctionSatellitesOfEach(query, {
+		primaryRefs: present.map((record) => toRef(record) as Scl.Ref<'Function'>),
+	})
+	const heldByFunction = new Map(
+		present.map((record, index) => [
+			record.id,
+			{
+				landings: landLevels({
+					levels: params.templateLevels,
+					structure: structureOf({ record, ancestors: heldAncestries[index] ?? [] }),
+				}),
+				categories: heldCategories[index] ?? [],
+			},
+		]),
+	)
 	let mappings: ReadonlyMap<string, ResolvedMapping> = new Map()
-	const classifyingIds = new Set<string>()
-	const landings = [...applicationLandings]
+	// one function at a time: the update rule pairs each composed function on its own, and one pairing for all would change
+	// the answer when the functions sit on different levels
 	for (const composed of links.functions) {
-		const reading = await readFunctionMappings(query, {
+		const instanceFunction = heldFunctions.get(composed.uuid)
+		if (composed.categories.length === 0 && !instanceFunction) continue
+		// the function the instance holds of it, where it sits; a function the template gained lands as the application does
+		const held = instanceFunction ? heldByFunction.get(instanceFunction.id) : undefined
+		const answer = await resolveSatelliteMappings(query, {
 			sourceQuery,
-			links,
-			composed,
-			instanceFunction: heldFunctions.get(composed.uuid),
-			applicationLandings,
-			templateLevels: params.templateLevels,
-			matchKey,
+			satelliteRefs: composed.categories,
+			instanceSatelliteRefs: held?.categories ?? [],
 			decisionMappings: params.decisionMappings,
+			matchKey,
+			landings: held?.landings ?? applicationLandings,
+			sourceReads: links.sourceReads,
 		})
-		mappings = mergeMappings({ merged: mappings, next: reading.mappings })
-		for (const id of reading.heldIds) classifyingIds.add(id)
-		landings.push(...reading.landings)
+		mappings = mergeMappings({ merged: mappings, next: answer })
 	}
 
 	const targets = new Map<string, Scl.Ref<Scl.ElementsOf>>()
@@ -140,12 +174,7 @@ export async function resolveCategoryLinkRedirects(
 		const existing = mappings.get(root.id)?.existing
 		if (existing) targets.set(root.id, toRef(existing) as Scl.Ref<Scl.ElementsOf>)
 	}
-	const redirectMappings = await redirectLinkedCategories(query, {
-		sourceQuery,
-		links,
-		targets,
-		matchKey,
-	})
+	const redirectMappings = await redirectLinkedCategories(query, { links, targets, matchKey })
 	return { redirectMappings }
 }
 
@@ -154,7 +183,7 @@ export async function resolveCategoryLinkRedirects(
  * (`targets`, by the root's record id), and, below it, of each sub-category onto the one of the mapped category created
  * from it, else the one of its name. A sub-category with no counterpart is left: it is added, and its links follow.
  */
-export async function redirectLinkedCategories(
+async function redirectLinkedCategories(
 	query: MappingReader,
 	params: RedirectLinkedCategoriesParams,
 ): Promise<RedirectMapping[]> {
@@ -192,68 +221,88 @@ export async function redirectLinkedCategories(
 	return redirects
 }
 
+/**
+ * The categories classifying each function (or one of its subfunctions), for several functions at once, in the order
+ * given: the functions, their subfunctions, the references naming them, those references' ancestors and the document
+ * order each read once for all of them, whatever their number.
+ */
+async function resolveFunctionSatellitesOfEach(
+	query: Core.Query<Config>,
+	params: { primaryRefs: readonly Scl.Ref<'Function'>[] },
+): Promise<Scl.Ref<Scl.ElementsOf>[][]> {
+	const { primaryRefs } = params
+	if (primaryRefs.length === 0) return []
+
+	const primaries = await query.any.getRecords([...primaryRefs])
+	const descendants = await query.findDescendantsOfEach([...primaryRefs], {
+		collect: 'SubFunction',
+	})
+	const uuidsByFunction = primaries.map(function uuidsOf(primary, index) {
+		const subFunctions = descendants[index]?.SubFunction ?? []
+		return new Set(
+			[primary, ...subFunctions].flatMap(function uuidOf(record) {
+				const uuid = record ? readAttribute({ record, name: 'uuid' }) : undefined
+				return uuid ? [uuid] : []
+			}),
+		)
+	})
+	const uuids = [...new Set(uuidsByFunction.flatMap((byFunction) => [...byFunction]))]
+	if (uuids.length === 0) return primaryRefs.map(() => [])
+
+	const referrers = await query.any.findByAttributes({
+		tagName: FUNCTION_REFERENCE_BY_CONTAINER.FunctionCategory,
+		attributes: { functionUuid: uuids },
+	})
+	const ancestries = referrers.length > 0 ? await query.any.findAncestorsOfEach(referrers) : []
+
+	const held = new Map<string, AnyTrackedRecord>()
+	const containerIdsByUuid = new Map<string, Set<string>>()
+	referrers.forEach(function holdContainer(referrer, index) {
+		const container = (ancestries[index] ?? []).find(function isContainer(ancestor) {
+			return ancestor.tagName === 'FunctionCategory'
+		})
+		const uuid = readAttribute({ record: referrer, name: 'functionUuid' })
+		if (!container || !uuid) return
+		held.set(container.id, container)
+		const ids = containerIdsByUuid.get(uuid) ?? new Set<string>()
+		ids.add(container.id)
+		containerIdsByUuid.set(uuid, ids)
+	})
+	const ordered = await sortInDocumentOrder(query, { records: [...held.values()] })
+	return uuidsByFunction.map(function satellitesOf(byFunction) {
+		const ids = new Set(
+			[...byFunction].flatMap((uuid) => [...(containerIdsByUuid.get(uuid) ?? [])]),
+		)
+		return ordered
+			.filter((container) => ids.has(container.id))
+			.map((container) => toRef(container) as Scl.Ref<Scl.ElementsOf>)
+	})
+}
+
 function emptyLinks(): CategoryLinks {
 	const sourceReads: SourcePairingReads = { attributes: new Map(), identities: new Map() }
 	return {
 		named: [],
 		namedRoots: [],
 		identities: new Map(),
-		linkIdsByUuid: new Map(),
+		functionUuids: [],
 		functions: [],
 		sourceReads,
 	}
 }
 
-/** A function the template composes and the categories classifying it. */
-async function readComposedFunction(params: {
-	query: Core.Query<Config>
-	functionRef: Scl.Ref<'Function'>
-}): Promise<ComposedFunctionCategories> {
-	const { query, functionRef } = params
-	const uuid = (await query.any.getAttribute(functionRef, { name: 'uuid' })) ?? ''
-	const categories = await resolveFunctionSatellites(query, { primaryRef: functionRef })
-	return { uuid, ref: functionRef, categories }
-}
-
-/** What one template function maps its categories onto for one instance, read as the function layer reads it. */
-async function readFunctionMappings(
-	query: MappingReader,
-	params: {
-		sourceQuery: Core.Query<Config>
-		links: CategoryLinks
-		composed: ComposedFunctionCategories
-		instanceFunction: AnyTrackedRecord | undefined
-		applicationLandings: readonly RedirectMapping[]
-		templateLevels: ResolveCategoryLinkRedirectsParams['templateLevels']
-		matchKey: ResolveCategoryLinkRedirectsParams['matchKey']
-		decisionMappings: ResolveCategoryLinkRedirectsParams['decisionMappings']
-	},
-): Promise<CategoryMappingReading> {
-	const { sourceQuery, links, composed, instanceFunction } = params
-	const empty: CategoryMappingReading = { mappings: new Map(), heldIds: [], landings: [] }
-	if (composed.categories.length === 0 && !instanceFunction) return empty
-	// the function the instance holds of it, where it sits; a function the template gained lands as the application does
-	const landings = instanceFunction
-		? await landAt(query, { levels: params.templateLevels, at: instanceFunction })
-		: params.applicationLandings
-	const held = instanceFunction
-		? await resolveFunctionSatellites(query, {
-				primaryRef: {
-					tagName: instanceFunction.tagName,
-					id: instanceFunction.id,
-				} as Scl.Ref<'Function'>,
-			})
-		: []
-	const mappings = await resolveSatelliteMappings(query, {
-		sourceQuery,
-		satelliteRefs: composed.categories,
-		instanceSatelliteRefs: held,
-		decisionMappings: params.decisionMappings,
-		matchKey: params.matchKey,
-		landings,
-		sourceReads: links.sourceReads,
-	})
-	return { mappings, heldIds: held.flatMap((ref) => (ref.id ? [ref.id] : [])), landings }
+/** The levels a function sits in: the nearest of each of its ancestors, as the placement reads them. */
+function structureOf(params: {
+	record: AnyTrackedRecord
+	ancestors: readonly AnyTrackedRecord[]
+}): TargetStructure {
+	const chain = [params.record, ...params.ancestors]
+	const structure: TargetStructure = {}
+	for (const tagName of ['Substation', 'VoltageLevel', 'Bay'] as const) {
+		const level = chain.find((record) => record.tagName === tagName)
+		if (level) structure[tagName] = level as never
+	}
+	return structure
 }
 
 /** An answer joins the merged one: a locked mapping stays, one naming an element is kept over one naming none. */
@@ -367,15 +416,4 @@ function readCategoryIdentity(record: AnyTrackedRecord): CategoryIdentity {
 		uuid: readAttribute({ record, name: 'uuid', defaults: 'none' }),
 		name: readAttribute({ record, name: 'name', defaults: 'none' }),
 	}
-}
-
-/** The record ids of the nodes, by the uuid one of their attributes holds. */
-function groupIdsByUuid(params: {
-	nodes: FlattenedTree
-	attribute: string
-}): ReadonlyMap<string, readonly string[]> {
-	const grouped = Map.groupBy(params.nodes, (node) =>
-		readAttribute({ record: node, name: params.attribute, defaults: 'none' }),
-	)
-	return new Map([...grouped].map(([uuid, nodes]) => [uuid, nodes.map((node) => node.id)] as const))
 }

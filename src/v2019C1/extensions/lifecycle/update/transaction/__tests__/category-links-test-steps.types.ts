@@ -1,4 +1,5 @@
-import type { Config } from '@/v2019C1/config'
+import type { Config, Scl } from '@/v2019C1/config'
+import type { DecisionMap, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping/mapping.types'
 import type * as Core from '@dialecte/core'
 
@@ -15,6 +16,12 @@ export type UpdateApplicationParams = {
 	sourceXml: string
 	/** The project the application is placed in, at its substation. */
 	targetXml: string
+	/** Where the update is reported and applied (default: the project's substation); the placement lands there too. */
+	anchor?: Scl.Ref<Scl.ElementsOf>
+	/** Where the application is placed, one instance each, before the update (default: the update's anchor). */
+	placeAt?: Scl.Ref<Scl.ElementsOf>[]
+	/** The decision given to each group of the update, by group id (default: none given). */
+	decide?: (report: DiffReport) => DecisionMap
 	/** The choices of category given when the application is first placed. */
 	placementMappings?: DecisionMappings
 	/** The choices of category given when it is updated. */
@@ -47,10 +54,22 @@ export type ApplicationUpdate = {
 	operations: number
 	/** The refusal the update raised, when it did. */
 	error: string | undefined
+	/** The name of the category each link of the project names after the update, or of the one holding the sub-category it names. */
+	linkedRootNames: string[]
 	/** The name of the category each link names after the update, `NOTHING` when it names none. */
 	links: string[]
 	/** The uuids a link names that no category or SubCategory of the project holds, after the update. */
 	danglingLinks: string[]
 	/** Whether the project's export after the update is the one it was before. */
 	unchanged: boolean
+}
+
+/** What a fork of an application into the project reported and wrote. */
+export type ForkedApplication = {
+	/** One `<change> <tag>` entry per decision group the fork reported. */
+	groups: string[]
+	/** The name of the category each link of the project names after the fork, `NOTHING` when it names none. */
+	links: string[]
+	/** The uuids a link names that no category or SubCategory of the project holds, after the fork. */
+	danglingLinks: string[]
 }

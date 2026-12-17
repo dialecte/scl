@@ -1,12 +1,18 @@
 import { expect } from 'vitest'
 
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
+import { readAttribute } from '@/v2019C1/helpers'
 import { createSclTestProject } from '@/v2019C1/test'
 
-import type { ApplicationUpdate, UpdateApplicationParams } from './category-links-test-steps.types'
+import type {
+	ApplicationUpdate,
+	ForkedApplication,
+	UpdateApplicationParams,
+} from './category-links-test-steps.types'
 import type { Config } from '@/v2019C1/config'
 import type { DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type * as Core from '@dialecte/core'
+import type { AnyTrackedRecord } from '@dialecte/core'
 
 const CATEGORY_TAGS = /<[^>]*:(?:FunctionCategory|SubCategory) [^>]*>/g
 const NOTHING = 'NOTHING'
@@ -43,22 +49,53 @@ function uuidsNamingNoCategoryIn(xml: string): string[] {
 	return linkedUuidsOf(xml).filter((uuid): uuid is string => uuid !== undefined && !names.has(uuid))
 }
 
-/** The name of the project category the report maps each category a link of the template names onto. */
+/** The `FunctionCategory` each category or sub-category carrying one of the uuids sits in or is, by uuid. */
+async function rootCategoriesOf(params: {
+	query: Core.Query<Config>
+	uuids: string[]
+}): Promise<Map<string, AnyTrackedRecord>> {
+	const { query, uuids } = params
+	if (uuids.length === 0) return new Map()
+	const [categories, subCategories] = await Promise.all(
+		['FunctionCategory', 'SubCategory'].map((tagName) =>
+			query.any.findByAttributes({ tagName, attributes: { uuid: uuids } }),
+		),
+	)
+	const found = [...(categories ?? []), ...(subCategories ?? [])]
+	const ancestries = await query.any.findAncestorsOfEach(found)
+	return new Map(
+		found.flatMap((record, index) => {
+			const root =
+				record.tagName === 'FunctionCategory'
+					? record
+					: (ancestries[index] ?? []).find((ancestor) => ancestor.tagName === 'FunctionCategory')
+			return root
+				? [[readAttribute({ record, name: 'uuid', defaults: 'none' }), root] as const]
+				: []
+		}),
+	)
+}
+
+/** The uuid every link of a document names. */
+async function linkedUuidsIn(query: Core.Query<Config>): Promise<string[]> {
+	const links = await query.getRecordsByTagName('FunctionCategoryRef')
+	const attributes = await Promise.all(links.map((link) => query.any.getAttributes(link)))
+	return [...new Set(attributes.map((link) => String(link.functionCategoryUuid)))]
+}
+
+/**
+ * The name of the project category the report maps each category a link of the template names onto: for a link to a
+ * sub-category, the category it sits in, the report mapping categories.
+ */
 async function mappedNamesOf(params: {
 	report: DiffReport
 	sourceQuery: Core.Query<Config>
 	targetQuery: Core.Query<Config>
 }): Promise<string[]> {
 	const { report, sourceQuery, targetQuery } = params
-	const linkedIds = new Set<string>()
-	for (const link of await sourceQuery.getRecordsByTagName('FunctionCategoryRef')) {
-		const { functionCategoryUuid } = await sourceQuery.any.getAttributes(link)
-		const categories = await sourceQuery.any.findByAttributes({
-			tagName: 'FunctionCategory',
-			attributes: { uuid: functionCategoryUuid },
-		})
-		for (const category of categories) linkedIds.add(category.id)
-	}
+	const linkedUuids = await linkedUuidsIn(sourceQuery)
+	const roots = await rootCategoriesOf({ query: sourceQuery, uuids: linkedUuids })
+	const linkedIds = new Set([...roots.values()].map((root) => root.id))
 	const mappings = [
 		...report.mappings,
 		...report.instances.flatMap((instance) => instance.mappings),
@@ -75,6 +112,19 @@ async function mappedNamesOf(params: {
 		names.push(String(name))
 	}
 	return names
+}
+
+/** The name of the category each link of the project names, or the category holding the sub-category it names. */
+async function linkedRootNamesOf(query: Core.Query<Config>): Promise<string[]> {
+	const linkedUuids = await linkedUuidsIn(query)
+	const roots = await rootCategoriesOf({ query, uuids: linkedUuids })
+	return [
+		...new Set(
+			[...roots.values()].map((root) =>
+				readAttribute({ record: root, name: 'name', defaults: 'none' }),
+			),
+		),
+	]
 }
 
 /**
@@ -118,21 +168,27 @@ export async function updateApplicationFromSameFile(
 					verb: 'asd',
 					sourceQuery: sourceDocument.query,
 					ref: { tagName: 'Application', id: 'application' },
-					anchor: { tagName: 'Substation', id: 'substation' },
+					anchor: params.anchor ?? { tagName: 'Substation', id: 'substation' },
 				} as const)
-	const placed = await targetDocument.query.lifecycle.report({
-		...placement,
-		scenario: 'instantiate',
-		resolution: { mappings: placementMappings },
-	})
-	await targetDocument.transaction(async function place(tx) {
-		await tx.lifecycle.apply({
-			...placement,
+	let placed: DiffReport | undefined
+	for (const anchor of params.placeAt ?? [placement.anchor]) {
+		const placingAt = { ...placement, anchor }
+		const report = await targetDocument.query.lifecycle.report({
+			...placingAt,
 			scenario: 'instantiate',
-			report: placed,
-			resolution: { decisions: new Map(), mappings: placementMappings },
+			resolution: { mappings: placementMappings },
 		})
-	})
+		placed ??= report
+		await targetDocument.transaction(async function place(tx) {
+			await tx.lifecycle.apply({
+				...placingAt,
+				scenario: 'instantiate',
+				report,
+				resolution: { decisions: new Map(), mappings: placementMappings },
+			})
+		})
+	}
+	if (!placed) throw new Error('nothing placed')
 	const placedXml = await exportOf()
 	const placedMappedNames = await mappedNamesOf({
 		report: placed,
@@ -176,7 +232,7 @@ export async function updateApplicationFromSameFile(
 					...placement,
 					scenario: 'template',
 					report,
-					resolution: { decisions: new Map(), mappings: updateMappings },
+					resolution: { decisions: params.decide?.(report) ?? new Map(), mappings: updateMappings },
 				})
 				operations = tx.getStagedOperations().length
 			})
@@ -202,10 +258,59 @@ export async function updateApplicationFromSameFile(
 		secondGroups,
 		operations,
 		error,
+		linkedRootNames: await linkedRootNamesOf(targetDocument.query),
 		links: linkNamesOf(after),
 		danglingLinks: uuidsNamingNoCategoryIn(after),
 		unchanged: after === before,
 	}
+}
+
+/**
+ * Forks the template's application into the project's substation twice in a row, each fork reported and applied as
+ * one: what the groups, the links and the links naming nothing are after each.
+ */
+export async function forkApplicationTwice(params: {
+	sourceXml: string
+	targetXml: string
+}): Promise<ForkedApplication[]> {
+	const { project, source, target } = await createSclTestProject({
+		sourceXml: params.sourceXml,
+		targetXml: params.targetXml,
+		allowIncoherentReferences: 'a link names the category the case leaves out',
+	})
+	if (!target) throw new Error('target required')
+	const fork = {
+		verb: 'asd',
+		sourceQuery: source.document.query,
+		ref: { tagName: 'Application', id: 'application' },
+		anchor: { tagName: 'Substation', id: 'substation' },
+		scenario: 'fork',
+	} as const
+	const forks: ForkedApplication[] = []
+	for (let count = 0; count < 2; count++) {
+		const report = await target.document.query.lifecycle.report(fork)
+		await target.document.transaction(async function applyFork(tx) {
+			await tx.lifecycle.apply({
+				...fork,
+				report,
+				resolution: { decisions: new Map() },
+			})
+		})
+		const exported = await project.export({ documentId: target.document.documentId, indent: false })
+		const xml = await exported.file.text()
+		forks.push({
+			groups: allGroups(report).map((group) => `${group.primary.change} ${group.primary.tagName}`),
+			links: linkNamesOf(xml),
+			danglingLinks: uuidsNamingNoCategoryIn(xml),
+		})
+	}
+	return forks
+}
+
+/** The categories the report maps the template's linked categories onto are those the project's links name or sit in. */
+export function expectMappedAsLinked(update: ApplicationUpdate): void {
+	expect(update.updateMappedNames).not.toEqual([])
+	expect(new Set(update.updateMappedNames)).toEqual(new Set(update.linkedRootNames))
 }
 
 /**
@@ -234,5 +339,5 @@ export function expectLinksHeld(params: { update: ApplicationUpdate; links: stri
 		secondGroups: [],
 		links,
 	})
-	for (const name of new Set(update.updateMappedNames)) expect(update.links).toContain(name)
+	expectMappedAsLinked(update)
 }

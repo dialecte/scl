@@ -30,7 +30,6 @@ export type { ScopedSelection } from './scoped-selection.types'
 export {
 	readCategoryLinks,
 	readComposedFunctionCategories,
-	redirectLinkedCategories,
 	resolveCategoryLinkRedirects,
 } from './category-links'
 export type { CategoryLinks, LinkedCategory } from './category-links.types'

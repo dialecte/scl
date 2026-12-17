@@ -1,6 +1,6 @@
 import type { Config, Scl } from '@/v2019C1/config'
 import type { TemplateLevel } from '@/v2019C1/extensions/lifecycle/layers/topology'
-import type { DecisionMappings, ResolvedMapping } from '@/v2019C1/extensions/lifecycle/mapping'
+import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type {
 	SourcePairingReads,
 	StoredRef,
@@ -20,7 +20,6 @@ export type LinkedCategory = {
 /** A function the template application composes, and the categories classifying it. */
 export type ComposedFunctionCategories = {
 	uuid: string
-	ref: Scl.Ref<'Function'>
 	/** The categories classifying it or its subfunctions, as the function layer reads them. */
 	categories: Scl.Ref<Scl.ElementsOf>[]
 }
@@ -33,10 +32,10 @@ export type CategoryLinks = {
 	named: LinkedCategory[]
 	/** The categories the named elements sit in or are. */
 	namedRoots: StoredRef[]
-	/** The record ids of the application's links, by the uuid of the category each names. */
-	linkIdsByUuid: ReadonlyMap<string, readonly string[]>
 	/** The uuid and name of each category on a chain of `named`, by record id. */
 	identities: ReadonlyMap<string, CategoryIdentity>
+	/** The uuids of the functions the application composes, in the order it names them. */
+	functionUuids: readonly string[]
 	/** The functions the template composes, with their categories: empty until `readComposedFunctionCategories`. */
 	functions: ComposedFunctionCategories[]
 	/** What pairing the categories with an instance's read of the template: read once for every instance. */
@@ -48,7 +47,6 @@ export type ReadCategoryLinksParams = {
 }
 
 export type ReadComposedFunctionCategoriesParams = {
-	applicationRef: Scl.Ref<'Application'>
 	links: CategoryLinks
 }
 
@@ -69,18 +67,10 @@ export type CategoryLinkRedirects = {
 }
 
 export type RedirectLinkedCategoriesParams = {
-	sourceQuery: Core.Query<Config>
 	links: CategoryLinks
 	/** The project category each named category lands on, by the record id of the named category. */
 	targets: ReadonlyMap<string, Scl.Ref<Scl.ElementsOf>>
 	matchKey: MatchKey
-}
-
-export type CategoryMappingReading = {
-	mappings: ReadonlyMap<string, ResolvedMapping>
-	/** The categories of the project classifying the function the instance holds, by record id. */
-	heldIds: readonly string[]
-	landings: readonly RedirectMapping[]
 }
 
 export type FlattenedTree = readonly AnyTreeRecord[]

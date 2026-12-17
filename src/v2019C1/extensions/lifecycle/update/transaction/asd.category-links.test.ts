@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import {
 	expectLinksHeld,
+	expectMappedAsLinked,
 	updateApplicationFromSameFile,
 } from './__tests__/category-links-test-steps'
 
@@ -208,5 +209,6 @@ describe('an application updated from the template it was placed from - its link
 			danglingLinks: [],
 			secondLinkGroups: [],
 		})
+		expectMappedAsLinked(update)
 	})
 })

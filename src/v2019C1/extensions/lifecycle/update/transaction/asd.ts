@@ -254,7 +254,6 @@ export async function asd(
 	// the categories the template application's links name, read once for every instance
 	const namedLinks = await readCategoryLinks(sourceQuery, { applicationRef })
 	const categoryLinks = await readComposedFunctionCategories(sourceQuery, {
-		applicationRef,
 		links: namedLinks,
 	})
 	for (const instance of instances) {

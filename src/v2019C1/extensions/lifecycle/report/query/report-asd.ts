@@ -326,7 +326,6 @@ export async function reportAsd(
 		})
 		const namedLinks = await readCategoryLinks(sourceQuery, { applicationRef })
 		const categoryLinks = await readComposedFunctionCategories(sourceQuery, {
-			applicationRef,
 			links: namedLinks,
 		})
 		for (const instance of applicationInstances) {
