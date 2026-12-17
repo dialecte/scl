@@ -64,6 +64,8 @@ identity.query.resolveIdentity(
 | `fields`     | no `uuid`, but the schema declares `identityFields` | by that field tuple, preserved across a clone (e.g. `DataTypeTemplates` types by their `id`).   |
 | `positional` | neither                                             | by position among siblings (leaf / config elements).                                            |
 
+Two placeholders of a template carry no uuid and are matched by a key of two fields: a `SubscriberLNode` by its `inputName` and `pLN`, a `ControllingLNode` by its `outputName` and `pLN`. An update pairs these two by the process resource path they write first, then by that key; every other tag keeps its key first.
+
 This is the single, schema-driven answer to "is this the same element?" — there is **no name fallback**. A same-name element that shares no lineage is never adopted as an instance. A project whose lineage was hand-authored with a placeholder `templateUuid` is a data defect surfaced by the `checkTemplateUuids` warning, not silently recovered here.
 
 Whether an element carries a `uuid` is read from the schema via core's `getAttributeRules(...).isDefined` (`@dialecte/core/utils`) — one source of truth, no hardcoded tag lists.
