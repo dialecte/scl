@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A function template holding two process resources, PR1 and PR2, and a controlling placeholder that names PR1. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+    <Header id="template" version="0" revision="1" dev:db-id="header"/>
+    <Substation name="TEMPLATE" dev:db-id="substation">
+        <VoltageLevel name="TEMPLATE" dev:db-id="level"><Bay name="TEMPLATE" dev:db-id="bay"/></VoltageLevel>
+        <Function name="Prot" uuid="a0000000-0000-4000-8000-000000000001" dev:db-id="function">
+            <Private type="eIEC61850-6-100" dev:db-id="function-private">
+                <eIEC61850-6-100:ProcessResources dev:db-id="resources">
+                    <eIEC61850-6-100:ProcessResource name="PR1" uuid="a0000000-0000-4000-8000-000000000050" dev:db-id="resource-1"/>
+                    <eIEC61850-6-100:ProcessResource name="PR2" uuid="a0000000-0000-4000-8000-000000000051" dev:db-id="resource-2"/>
+                </eIEC61850-6-100:ProcessResources>
+            </Private>
+            <LNode iedName="None" lnClass="PTOC" lnInst="1" lnType="PTOC_Type" uuid="a0000000-0000-4000-8000-000000000111" dev:db-id="lnode">
+                <Private type="eIEC61850-6-100" dev:db-id="lnode-private">
+                    <eIEC61850-6-100:DOS name="Op" dev:db-id="dos-1"><eIEC61850-6-100:DAS name="general" dev:db-id="das-1"><eIEC61850-6-100:ControllingLNode outputName="Cmd" pLN="IHMI" resourceUuid="a0000000-0000-4000-8000-000000000050" resourceName="Prot/PR1" dev:db-id="controlling-1"/></eIEC61850-6-100:DAS></eIEC61850-6-100:DOS>
+                </Private>
+            </LNode>
+        </Function>
+    </Substation>
+    <DataTypeTemplates dev:db-id="types">
+        <LNodeType id="PTOC_Type" lnClass="PTOC" dev:db-id="ptoc-type"><DO name="Op" type="ACT_Type" dev:db-id="ptoc-op"/></LNodeType>
+        <DOType id="ACT_Type" cdc="ACT" dev:db-id="act-type"><DA name="general" bType="BOOLEAN" fc="ST" dev:db-id="act-general"/></DOType>
+    </DataTypeTemplates>
+</SCL>

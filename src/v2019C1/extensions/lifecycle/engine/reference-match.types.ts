@@ -9,6 +9,13 @@ import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.ty
 export type RedirectedSourceUuids = ReadonlyMap<string, string>
 
 /**
+ * The record ids of the behaviour variables whose `lnodeUuid` only repeats their own logical node, judged once for a
+ * walk (`readRepeatedLNodeIds`). A variable not in it keeps its `lnodeUuid` in its identity, one naming another logical
+ * node included. Absent: no variable is confirmed.
+ */
+export type RepeatedLNodeIds = ReadonlySet<string>
+
+/**
  * The side a reference identity is read on. The source side reads the uuids a reference names as they are; the
  * instance side brings each back to the source: by the lineage its target carries under the scenario's key (a
  * target's `templateUuid`, or under `uuid` the target's uuid itself), or through the source element a project element
@@ -17,7 +24,7 @@ export type RedirectedSourceUuids = ReadonlyMap<string, string>
  * earlier placement made names it by its own uuid, never the source's; one naming the source's uuid was written by
  * this placement.
  */
-export type ReferenceIdentitySide =
+export type ReferenceIdentitySide = { repeatedLNodeIds?: RepeatedLNodeIds } & (
 	| { side: 'source' }
 	| {
 			side: 'instance'
@@ -32,3 +39,4 @@ export type ReferenceIdentitySide =
 			/** A uuid the source and the project both name is the source's element: false when the source is the project. */
 			readsSourceUuids: boolean
 	  }
+)

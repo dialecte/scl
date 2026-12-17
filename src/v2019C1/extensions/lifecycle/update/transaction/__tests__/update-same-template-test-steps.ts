@@ -1,3 +1,4 @@
+import { toDialecteError } from '@dialecte/core'
 import { expect } from 'vitest'
 
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
@@ -123,25 +124,28 @@ export async function updateFromSameFile(
 	const groups = allGroups(report)
 	let operations = 0
 	let error: string | undefined
+	let errorCode: string | undefined
 	try {
 		await targetDocument.transaction(async function applyUpdate(tx) {
 			await tx.lifecycle.apply({
 				...update,
 				report,
 				resolution: {
-					decisions: new Map(params.acceptEvery ? groups.map((group) => [group.id, 'accept']) : []),
+					decisions: new Map(),
 				},
 			})
 			operations = tx.getStagedOperations().length
 		})
 	} catch (caught) {
 		error = caught instanceof Error ? caught.message : String(caught)
+		errorCode = toDialecteError(caught)?.code
 	}
 	return {
 		groups: groups.map((group) => `${group.primary.change} ${group.primary.tagName}`),
 		warnings: (report.warnings ?? []).map((warning) => warning.code),
 		operations,
 		error,
+		errorCode,
 		before,
 		after: await exportOf(),
 	}

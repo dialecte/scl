@@ -5,7 +5,7 @@ import {
 	updateFromSameFile,
 } from './__tests__/update-same-template-test-steps'
 
-import { describe, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 /** The fixtures of this file, whole documents read as they are. */
 const FIXTURES: Readonly<Record<string, string>> = import.meta.glob<string>(
@@ -50,11 +50,33 @@ describe('update from the same template - behaviour variables repeating their lo
 		expectNothingOffered(inProject)
 	})
 
-	it('the uuid of another logical node on either side → passes silently, nothing offered', async () => {
+	it('the uuid of another logical node on one side only → a difference: the variables added and target-only, the default apply refused, nothing written', async () => {
 		const inTemplate = await updatePlacedFunction(pair({ template: 'other', project: 'clean' }))
-		expectNothingOffered(inTemplate)
 		const inProject = await updatePlacedFunction(pair({ template: 'clean', project: 'other' }))
-		expectNothingOffered(inProject)
+		for (const update of [inTemplate, inProject]) {
+			expect({
+				groups: [...update.groups].sort(),
+				operations: update.operations,
+				errorCode: update.errorCode,
+				unchanged: update.after === update.before,
+			}).toEqual({
+				groups: [
+					'added InputVar',
+					'added OutputVar',
+					'target-only InputVar',
+					'target-only OutputVar',
+				],
+				operations: 0,
+				// the default apply is refused: the template's variable and the project's share their name
+				errorCode: 'SCL1010',
+				unchanged: true,
+			})
+		}
+	})
+
+	it('the uuid of another logical node in the template and in the project → the same variables, nothing offered', async () => {
+		const update = await updatePlacedFunction(pair({ template: 'other', project: 'other' }))
+		expectNothingOffered(update)
 	})
 
 	it('a function holding placeholders and variables repeating their logical node, updated from its own file → nothing offered', async () => {

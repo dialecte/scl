@@ -105,6 +105,63 @@ describe('update from the same template - a placeholder naming a logical node on
 		expectNothingOffered(update)
 	})
 
+	it('a placeholder whose pLN changes in a newer template → the old one removed and the new one added, for either kind', async () => {
+		async function changePLN({ query, tx }: Parameters<DocumentEdit>[0]) {
+			const [subscriber] = await query.getRecordsByTagName('SubscriberLNode')
+			const [controller] = await query.getRecordsByTagName('ControllingLNode')
+			if (!subscriber || !controller) throw new Error('no placeholder')
+			await tx.update(subscriber, { attributes: { pLN: 'XSWI' } })
+			await tx.update(controller, { attributes: { pLN: 'ITCI' } })
+		}
+		const update = await updateFromSameFile({
+			unit: functionUnit,
+			sourceXml: fixture(
+				'a-function-holding-a-subscriber-and-a-controller-named-by-logical-node-only',
+			),
+			targetXml: projectXml,
+			editTemplate: changePLN,
+		})
+		expect([...update.groups].sort()).toEqual([
+			'added ControllingLNode',
+			'added SubscriberLNode',
+			'removed ControllingLNode',
+			'removed SubscriberLNode',
+		])
+	})
+
+	it('two controlling placeholders of one name on one logical node → paired in order, each told of, nothing else offered', async () => {
+		const update = await updateFromSameFile({
+			unit: functionUnit,
+			sourceXml: fixture('a-function-holding-two-identical-controlling-placeholders'),
+			targetXml: projectXml,
+		})
+		expect({
+			groups: update.groups,
+			operations: update.operations,
+			error: update.error,
+			unchanged: update.after === update.before,
+			warnings: update.warnings,
+		}).toEqual({
+			groups: [],
+			operations: 0,
+			error: undefined,
+			unchanged: true,
+			warnings: ['identical-references-paired-in-order', 'identical-references-paired-in-order'],
+		})
+	})
+
+	it('two subscriber placeholders of one name, one naming a process resource and one naming none → told apart by the resource, nothing offered, no warning', async () => {
+		const update = await updateFromSameFile({
+			unit: functionUnit,
+			sourceXml: fixture(
+				'a-function-holding-two-identical-subscriber-placeholders-one-naming-a-resource',
+			),
+			targetXml: projectXml,
+		})
+		expectNothingOffered(update)
+		expect(update.after.match(/SubscriberLNode/g)).toHaveLength(2)
+	})
+
 	it('an ISD whose logical node holds a placeholder, an IED updated from the same ISD → nothing offered', async () => {
 		const placeholder =
 			'<eIEC61850-6-100:DOS name="Op"><eIEC61850-6-100:DAS name="general"><eIEC61850-6-100:SubscriberLNode inputName="Trip" pLN="XCBR" service="GOOSE"/></eIEC61850-6-100:DAS></eIEC61850-6-100:DOS>'

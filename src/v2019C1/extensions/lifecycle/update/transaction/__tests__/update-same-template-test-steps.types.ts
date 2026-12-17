@@ -33,8 +33,6 @@ export type UpdateFromSameFileParams = {
 	editProject?: DocumentEdit
 	/** Edits the template after the first placement: the newer revision the update reads. */
 	editTemplate?: DocumentEdit
-	/** Applies the update with every group accepted, instead of the default decisions. */
-	acceptEvery?: boolean
 }
 
 /** What a placement then an update from the same file reported and wrote. */
@@ -47,6 +45,8 @@ export type SameFileUpdate = {
 	operations: number
 	/** The refusal the apply raised, when it did. */
 	error: string | undefined
+	/** The code of that refusal. */
+	errorCode: string | undefined
 	/** The project's export after the placement and any edit, before the update was applied. */
 	before: string
 	/** The project's export after the update was applied. */

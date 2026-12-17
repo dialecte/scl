@@ -1,3 +1,5 @@
+import { toDialecteError } from '@dialecte/core'
+
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { createSclTestProject } from '@/v2019C1/test'
 
@@ -37,6 +39,7 @@ export async function updatePlacedFunction(params: {
 	const groups = allGroups(report)
 	let operations = 0
 	let error: string | undefined
+	let errorCode: string | undefined
 	try {
 		await target.document.transaction(async function applyUpdate(tx) {
 			await tx.lifecycle.apply({ ...lifecycle, report, resolution: { decisions: new Map() } })
@@ -44,12 +47,14 @@ export async function updatePlacedFunction(params: {
 		})
 	} catch (caught) {
 		error = caught instanceof Error ? caught.message : String(caught)
+		errorCode = toDialecteError(caught)?.code
 	}
 	return {
 		groups: groups.map((group) => `${group.primary.change} ${group.primary.tagName}`),
 		warnings: (report.warnings ?? []).map((warning) => warning.code),
 		operations,
 		error,
+		errorCode,
 		before,
 		after: await exportOf(),
 	}

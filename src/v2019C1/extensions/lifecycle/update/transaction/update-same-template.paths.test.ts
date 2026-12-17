@@ -99,6 +99,40 @@ describe('update from the same template - what stays as it is for a placeholder 
 	})
 })
 
+describe('update from the same template - what stays as it is for a controlling placeholder naming a resource', () => {
+	const controllerNamingFirst = fixture(
+		'a-function-with-two-process-resources-and-a-controller-naming-the-first',
+	)
+
+	/** Gives the document's controlling placeholder the process resource `name`, or none. */
+	async function nameTheControllerResource(params: {
+		edit: Edit
+		name: string | undefined
+	}): Promise<void> {
+		const { edit, name } = params
+		const [placeholder] = await edit.query.getRecordsByTagName('ControllingLNode')
+		if (!placeholder) throw new Error('no placeholder')
+		const resourceUuid = name ? await resourceUuidOf({ edit, name }) : undefined
+		await edit.tx.update(placeholder, {
+			attributes: { resourceUuid, resourceName: name ? `Prot/${name}` : undefined },
+		})
+	}
+
+	it('a project that re-pointed the resource → the placeholder removed and added; a newer template that clears it → no group, the project keeps its resource', async () => {
+		const repointed = await groupsAfter({
+			sourceXml: controllerNamingFirst,
+			editProject: (edit) => nameTheControllerResource({ edit, name: 'PR2' }),
+		})
+		expect(repointed.groups).toEqual(['added ControllingLNode', 'removed ControllingLNode'])
+		const cleared = await groupsAfter({
+			sourceXml: controllerNamingFirst,
+			editTemplate: (edit) => nameTheControllerResource({ edit, name: undefined }),
+		})
+		expect(cleared.groups).toEqual([])
+		expect(cleared.after).toContain('resourceName="PR1"')
+	})
+})
+
 describe('update from the same template - what stays as it is for a data object naming a path', () => {
 	async function renamePath(params: { edit: Edit; path: string | undefined }): Promise<void> {
 		const [object] = await params.edit.query.getRecordsByTagName('DOS')
