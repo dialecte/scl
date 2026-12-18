@@ -93,7 +93,7 @@ Steps:
 
 ### `ssd`
 
-Extracts a `Substation`, `VoltageLevel` or `Bay` and its content into a new SSD template document. A voltage level or a bay is the template's unit: the element another project instantiates from it. A substation is the template's top element, named `TEMPLATE`: each of its voltage levels is a unit (a project instantiating the file names one of them when there are several, or gets `SSD_SCOPE_AMBIGUOUS` listing them). What the substation holds outside its voltage levels (its own functions, power transformers, equipment) is written with the `TEMPLATE` substation and is part of no unit: an instantiation brings it only when an application of the unit composes it.
+Extracts a `Substation`, `VoltageLevel` or `Bay` and its content into a new SSD template document. A voltage level or a bay is the template's unit: the element another project instantiates from it. A substation is the template's top element, named `TEMPLATE`: each of its voltage levels is a unit (a project instantiating the file gets them all placed together, or names one of them to place that voltage level alone). What the substation holds outside its voltage levels (its own functions, power transformers, equipment) is written with the `TEMPLATE` substation and is part of no unit: an instantiation brings it only when an application of the unit composes it.
 
 ```ts
 tx.lifecycle.extract.ssd(params: {
