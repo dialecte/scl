@@ -42,7 +42,9 @@ export function namesRemovedTarget(params: NamesRemovedTargetParams): boolean {
  * this update: it carries the lineage of an element the document lacks and holds a reference naming an element of the
  * instance. A satellite another template placed carries a lineage this document never held too, but serves nothing of
  * this instance: the project's link to it is its own. What the document holds of each satellite tag is read once,
- * whatever the number of references; an element of the project's own (no lineage) is never retired.
+ * whatever the number of references; an element of the project's own (no lineage) is never retired. A category another
+ * template placed that the project also classifies a function of the instance under reads as made for the instance:
+ * nothing in a satellite records the template that placed it.
  */
 async function retiredSatellites(params: ReadRemovedTargetsParams): Promise<string[]> {
 	const candidates = [...params.targetLineages].filter(([, carriers]) =>

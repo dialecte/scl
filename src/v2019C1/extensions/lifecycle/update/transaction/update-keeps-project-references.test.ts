@@ -157,6 +157,32 @@ describe('an application updated from a newer template - the links the project a
 		expect(update.groups).toEqual(['target-only FunctionCategoryRef', 'added SubFunction'])
 		expect(update.links).toEqual(['CAT', 'PX'])
 	})
+
+	it('a category another template placed, under which the project also classifies a function of the instance, its own role linking to it → the update reads it as made for the instance and lists its references removed', async () => {
+		const update = await updateApplicationFromSameFile({
+			sourceXml: catTemplate,
+			targetXml: otherCategoryProject,
+			editProject: async function classifyTheFunctionUnderPx(context) {
+				await linkTheProjectsCategory({ name: 'PX', index: 0 })(context)
+				const [placed] = await context.query.getRecordsByTagName('Function')
+				const functionUuid = placed?.attributes.find(
+					(attribute) => attribute.name === 'uuid',
+				)?.value
+				if (!functionUuid) throw new Error('no placed function')
+				await context.tx.addChild(
+					{ tagName: 'FunctionCategory', id: 'category-px' },
+					{ tagName: 'FunctionCatRef', attributes: { function: 'S1/Prot', functionUuid } },
+				)
+			},
+			editTemplate: gainTheSubFunction,
+		})
+		expect([...update.groups].sort()).toEqual([
+			'added SubFunction',
+			'removed FunctionCatRef',
+			'removed FunctionCategoryRef',
+		])
+		expect(update.links).toEqual(['CAT'])
+	})
 })
 
 const roleTemplate = fixtureOf('a-template-application-allocated-to-the-role-hmi-pc')

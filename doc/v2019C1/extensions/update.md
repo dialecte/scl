@@ -1389,7 +1389,9 @@ accepted by default; the consumer accepts their removal when the template meant 
 and the roles, categories, variables and behaviour descriptions the template made for the instance (each holds a
 reference naming an element of the instance). A primary element outside those, one the template drops from another part
 of the project, is not among them, and neither is a satellite that holds no reference naming the instance: a reference
-to it is kept and listed as the project's own, as above.
+to it is kept and listed as the project's own, as above. A category another template placed, under which the project
+also classifies a function of the instance, reads as made for the instance, and its references go unless the consumer
+keeps them: nothing tells it from one the template made and retired.
 
 ### Multiple instances of one template
 
