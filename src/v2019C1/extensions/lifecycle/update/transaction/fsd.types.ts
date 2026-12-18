@@ -23,6 +23,8 @@ export type ReconcileFsdParams = {
 	scenario?: LifecycleScenario
 	/** Placed afresh by a larger operation: a new instance whatever the project holds. */
 	placesFresh?: boolean
+	/** A function the template gained is matched with the project's own of its name under `targetParent`, as the report offered. */
+	matchesGainedByName?: boolean
 	/** The previous revision of the file, for a fork: see {@link LifecycleRevisionBase}. Refused by another scenario. */
 	baseQuery?: Core.Query<Config>
 	/** What tells a dropped element from the project's own, when the caller read it already (once per apply). */

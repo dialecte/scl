@@ -1,7 +1,7 @@
 import type { TargetIndexes } from './pair-by-target.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping/mapping.types'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
-import type { AnyTreeRecord } from '@dialecte/core'
+import type { AnyTrackedRecord, AnyTreeRecord } from '@dialecte/core'
 
 /**
  * What the key pass decided for an IED walk (`pairByKeyOnLineageMiss`): each source element paired by key with the
@@ -38,9 +38,9 @@ export type NameMatchOffer = {
 	/** Record id of the instance the offer is made for. */
 	placedForId: string
 	/** The project elements of the same tag, name and parent holding no lineage that it may be matched with. */
-	candidates: readonly AnyTreeRecord[]
+	candidates: readonly AnyTrackedRecord[]
 	/** The element it is paired with: the only candidate by default, else the one the consumer chose. */
-	paired?: AnyTreeRecord
+	paired?: AnyTrackedRecord
 	/** Several candidates qualify and the consumer chose none: nothing is paired. */
 	ambiguous: boolean
 	/** The consumer chose to create the element beside the project's: nothing is paired. */

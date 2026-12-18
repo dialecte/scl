@@ -15,7 +15,7 @@ import type {
 	PairByKeyParams,
 } from './pair-by-key.types'
 import type { ReferenceReader } from './pair-by-target.types'
-import type { AnyTreeRecord } from '@dialecte/core'
+import type { AnyTrackedRecord, AnyTreeRecord } from '@dialecte/core'
 
 /**
  * In an IED, the elements whose lineage misses — the template holds no element of the uuid their lineage names, as
@@ -246,9 +246,35 @@ function nameCounterpartOf(params: {
 	nameMatch: NameMatchParams
 }): KeyCounterpart | undefined {
 	const { sourceChild, tagName, nameMatch } = params
-	if (!nameMatch.tags.has(tagName)) return undefined
 	const name = readAttribute({ record: sourceChild, name: 'name', defaults: 'none' })
-	if (!name) return undefined
+	const offer = offerByName({
+		sourceId: sourceChild.id,
+		name,
+		tagName,
+		candidates: params.candidates,
+		nameMatch,
+	})
+	if (!offer) return undefined
+	const paired = offer.paired && params.candidates.find((child) => child.id === offer.paired?.id)
+	if (offer.declined) return { nameOffer: offer }
+	return { record: paired, key: `name=${name}`, nameOffer: offer }
+}
+
+/**
+ * What the name mode offers for a source element of a tag and a name: the project's elements of that tag and name among
+ * `candidates` that hold no lineage (neither `templateUuid` nor `originUuid`). One: the default pairing; several: none,
+ * left to the consumer; the consumer's choice, an element of the project or a creation, wins. None, or a tag the mode
+ * does not pair: no offer.
+ */
+export function offerByName(params: {
+	sourceId: string
+	name: string
+	tagName: string
+	candidates: readonly AnyTrackedRecord[]
+	nameMatch: NameMatchParams
+}): NameMatchOffer | undefined {
+	const { sourceId, name, tagName, nameMatch } = params
+	if (!nameMatch.tags.has(tagName) || !name) return undefined
 	const candidates = params.candidates.filter(
 		(child) =>
 			readAttribute({ record: child, name: 'name', defaults: 'none' }) === name &&
@@ -256,26 +282,15 @@ function nameCounterpartOf(params: {
 			!readAttribute({ record: child, name: 'originUuid', defaults: 'none' }),
 	)
 	if (candidates.length === 0) return undefined
-	const offer = {
-		sourceId: sourceChild.id,
-		tagName,
-		placedForId: nameMatch.placedForId,
-		candidates,
-	}
-	const decision = nameMatch.decisions.get(`${nameMatch.placedForId}::${sourceChild.id}`)
-	if (decision && 'create' in decision) {
-		return { nameOffer: { ...offer, declined: true, ambiguous: false } }
-	}
+	const offer = { sourceId, tagName, placedForId: nameMatch.placedForId, candidates }
+	const decision = nameMatch.decisions.get(`${nameMatch.placedForId}::${sourceId}`)
+	if (decision && 'create' in decision) return { ...offer, declined: true, ambiguous: false }
 	const chosen =
 		decision && 'existing' in decision
 			? candidates.find((candidate) => candidate.id === decision.existing.id)
 			: undefined
 	const paired = chosen ?? (candidates.length === 1 ? candidates[0] : undefined)
-	return {
-		record: paired,
-		key: `name=${name}`,
-		nameOffer: { ...offer, declined: false, paired, ambiguous: paired === undefined },
-	}
+	return { ...offer, declined: false, paired, ambiguous: paired === undefined }
 }
 
 /**

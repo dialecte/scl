@@ -5,12 +5,16 @@ import { toRef } from '@dialecte/core/helpers'
 
 import { resolveContributionScope } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope'
 import { diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
+import { nameMatchingOf } from '@/v2019C1/extensions/lifecycle/engine/name-match-of'
 import { foreignScopeResolver } from '@/v2019C1/extensions/lifecycle/instance'
 import { landAt } from '@/v2019C1/extensions/lifecycle/layers/topology'
 
 import type { PlacementListing } from './placement-listing.types'
 import type { Config, Scl } from '@/v2019C1/config'
-import type { SourceFunctionRef } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type {
+	LifecycleScenario,
+	SourceFunctionRef,
+} from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type { InstanceDiff } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
@@ -60,6 +64,8 @@ export async function reportFunction(
 		selection?: VariantSelection
 		/** The first placement the function is part of: see `PlacementListing`. */
 		placementListing?: PlacementListing
+		/** What the report is for: an update from a newer template pairs what it adds with what the project holds by name. */
+		scenario?: LifecycleScenario
 		/** The template's levels, read once per report: see `readTemplateLevels`. */
 		templateLevels: readonly TemplateLevel[]
 		/** On a first placement of its own, what of it is not written (record ids): see `collectUndeclaredNodeReferences`. */
@@ -80,6 +86,11 @@ export async function reportFunction(
 		diffPolicy: params.diffPolicy,
 		placeholderLineages: params.placeholderLineages,
 		namesFollow: params.namesFollow,
+		nameMatching: nameMatchingOf({
+			scenario: params.scenario,
+			instance,
+			decisionMappings: params.decisionMappings,
+		}),
 		// on a first placement, what the function carries is scoped as its clone is
 		notSelected: readNotSelected({
 			leftOut: params.selection?.leftOut,

@@ -5,9 +5,25 @@ import { toRef } from '@dialecte/core/helpers'
 import type { DescribeMatchMappingParams } from './describe-match-mapping.types'
 import type { DecisionMapping, ReportMapping } from './mapping.types'
 import type { Config, Scl } from '@/v2019C1/config'
-import type { NameMatchOffer } from '@/v2019C1/extensions/lifecycle/engine/pair-by-key.types'
+import type {
+	KeyPairings,
+	NameMatchOffer,
+} from '@/v2019C1/extensions/lifecycle/engine/pair-by-key.types'
 import type { AnyRefOrRecord } from '@dialecte/core'
 import type * as Core from '@dialecte/core'
+
+/** The match mappings of what the key pass of a walk paired by name, for the instance it walked: none when it made none. */
+export async function describeKeyPassMatches(
+	query: Core.Query<Config>,
+	params: { keyPairings: KeyPairings | undefined; placedFor: AnyRefOrRecord | undefined },
+): Promise<ReportMapping[]> {
+	const { keyPairings, placedFor } = params
+	if (!placedFor || !keyPairings?.nameMatches) return []
+	return describeMatchMappings(query, {
+		offers: [...keyPairings.nameMatches.values()],
+		placedFor,
+	})
+}
 
 /** The match mappings of the offers the key pass made for one instance. */
 export async function describeMatchMappings(

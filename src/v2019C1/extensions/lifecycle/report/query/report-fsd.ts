@@ -7,6 +7,8 @@ import { copyMappingScope } from '@/v2019C1/extensions/lifecycle/copy/copy-mappi
 import { scopeFunctionCarried } from '@/v2019C1/extensions/lifecycle/cross-cutting/carried-satellites'
 import { withReferencesNotPlaced } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope'
 import { assembleReport } from '@/v2019C1/extensions/lifecycle/engine/diff'
+import { nameMatchingOf } from '@/v2019C1/extensions/lifecycle/engine/name-match-of'
+import { offerRootByName } from '@/v2019C1/extensions/lifecycle/engine/name-match-root'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { resolveFsdInstances, scopeOfInstance } from '@/v2019C1/extensions/lifecycle/instance'
 import { resolveTargetStructure } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/resolve-target-structure'
@@ -17,6 +19,10 @@ import {
 	resolvePrimaryPlacement,
 } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import { readTemplateLevels } from '@/v2019C1/extensions/lifecycle/layers/topology'
+import {
+	describeKeyPassMatches,
+	describeMatchMapping,
+} from '@/v2019C1/extensions/lifecycle/mapping/describe-match-mapping'
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 
 import type { PlacementListing } from './placement-listing.types'
@@ -30,7 +36,11 @@ import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type { ScopeCache, TemplateScope } from '@/v2019C1/extensions/lifecycle/instance'
 import type { PlacementLevel } from '@/v2019C1/extensions/lifecycle/layers/topology'
-import type { DecisionMappings, ReportPass } from '@/v2019C1/extensions/lifecycle/mapping'
+import type {
+	DecisionMappings,
+	ReportMapping,
+	ReportPass,
+} from '@/v2019C1/extensions/lifecycle/mapping'
 import type * as Core from '@dialecte/core'
 import type { AnyTrackedRecord } from '@dialecte/core'
 
@@ -78,6 +88,11 @@ export async function reportFsd(
 		diffPolicy: DiffPolicy
 		/** The lineages a reference of the project may pair by name on: see `PlaceholderLineages`. */
 		placeholderLineages?: PlaceholderLineages
+		/**
+		 * A function the template gained is offered to be matched with the project's own of its name under `targetParent`:
+		 * an update of a substation, whose functions its frame leaves to their own pass.
+		 */
+		matchesGainedByName?: boolean
 		/** On a first placement, the larger one it is part of (a unit of a substation template): see `PlacementListing`. */
 		placementListing?: PlacementListing
 	},
@@ -102,7 +117,22 @@ export async function reportFsd(
 	})
 	// an element of the project carrying the function's own uuid is reported where it sits, even outside the scope
 	if (found.kind === 'kept') return reportWhereKept(query, { params, elements: found.elements })
-	const instances = found.kind === 'matched' ? found.instances : []
+	// a function the template gained: the project's own of its name under its parent is offered as a match, the one
+	// matched (by default, or as chosen) taking the update as its instance
+	const gainedOffer =
+		found.kind === 'first-placement' && params.matchesGainedByName && !params.resolvePlacement
+			? await offerRootByName(query, {
+					sourceQuery,
+					rootRef: functionRef,
+					parent: targetParent,
+					nameMatching: nameMatchingOf({ scenario, instance: targetParent, decisionMappings }),
+				})
+			: undefined
+	const rootMatches = gainedOffer
+		? [await describeMatchMapping(query, { offer: gainedOffer, placedFor: targetParent })]
+		: []
+	const instances: readonly AnyTrackedRecord[] =
+		found.kind === 'matched' ? found.instances : gainedOffer?.paired ? [gainedOffer.paired] : []
 
 	// no instance yet -> first-time = fast track
 	if (instances.length === 0) {
@@ -179,6 +209,7 @@ export async function reportFsd(
 		})
 
 		const report = assembleReport({ instances: [placed], templateRoots: [placed] })
+		report.mappings = [...report.mappings, ...rootMatches]
 		report.offLevel = placement.offLevel
 		// a level nothing is decided for is the consumer's to choose before anything is written
 		if (placement.levels.some((level) => level.undecided)) report.needsDecisions = true
@@ -186,8 +217,11 @@ export async function reportFsd(
 	}
 
 	const reportInstances: ReportInstance[] = []
+	// the match choices the instances offer: the report's own, no instance lists them
+	const matchChoices: ReportMapping[] = []
 	for (const instance of instances) {
 		const instanceDiff = await reportFunction(query, {
+			scenario,
 			templateLevels,
 			pass: params.pass,
 			sourceQuery,
@@ -208,8 +242,15 @@ export async function reportFsd(
 			sourceRef: functionRef,
 		})
 		reportInstances.push(reportInstance)
+		const matches = await describeKeyPassMatches(query, {
+			keyPairings: instanceDiff.keyPairings,
+			placedFor: instance,
+		})
+		matchChoices.push(...matches)
 	}
-	return assembleReport({ instances: reportInstances, templateRoots: reportInstances })
+	const report = assembleReport({ instances: reportInstances, templateRoots: reportInstances })
+	report.mappings = [...report.mappings, ...rootMatches, ...matchChoices]
+	return report
 }
 
 /** Report the elements of the project carrying the function's uuid where each sits, as {@link reportFsd} from its parent. */
@@ -219,6 +260,7 @@ async function reportWhereKept(
 ): Promise<DiffReport> {
 	const { params, elements } = context
 	const reportInstances: ReportInstance[] = []
+	const mappings: ReportMapping[] = []
 	for (const element of elements) {
 		if (!element.parent) continue
 		const where = await reportFsd(query, {
@@ -229,8 +271,11 @@ async function reportWhereKept(
 			resolvePlacement: false,
 		})
 		reportInstances.push(...where.instances)
+		mappings.push(...where.mappings)
 	}
-	return assembleReport({ instances: reportInstances, templateRoots: reportInstances })
+	const report = assembleReport({ instances: reportInstances, templateRoots: reportInstances })
+	report.mappings = [...report.mappings, ...mappings]
+	return report
 }
 
 /**

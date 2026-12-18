@@ -8,6 +8,7 @@ import { ALL_XMLNS_NAMESPACES, CUSTOM_RECORD_ID_ATTRIBUTE, runSclTestCases } fro
 
 import type { Scl } from '@/v2019C1/config'
 import type { GroupDecision } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping/mapping.types'
 import type { SclTest } from '@/v2019C1/test'
 
 // Slice 3 (add) — when a template update ADDS a new child onto an existing instance,
@@ -120,11 +121,25 @@ describe('lifecycle scenario — reconcile resolves a added element name collisi
 
 		// update via the surface: the new SubFunction is added onto the instance and its
 		// collision resolved; a user override rides on the added group's decision `values`
+		// rule B: a same-named lineage-less project sibling is offered as a match; the row declines it, so the
+		// add and its rename stay what is pinned here
+		const offered = await report(target.query, {
+			verb: 'fsd',
+			sourceQuery: source.query,
+			ref: functionRef,
+			anchor: bayRef,
+		})
+		const mappings: DecisionMappings = new Map(
+			offered.mappings
+				.filter((mapping) => mapping.kind === 'match')
+				.map((mapping) => [mapping.id, { create: {} }]),
+		)
 		const rep = await report(target.query, {
 			verb: 'fsd',
 			sourceQuery: source.query,
 			ref: functionRef,
 			anchor: bayRef,
+			resolution: { mappings },
 		})
 		const decisions = new Map<string, GroupDecision>()
 		if (testCase.overrideName) {
@@ -141,7 +156,7 @@ describe('lifecycle scenario — reconcile resolves a added element name collisi
 				ref: functionRef,
 				anchor: bayRef,
 				report: rep,
-				resolution: { decisions },
+				resolution: { decisions, mappings },
 			})
 		})
 

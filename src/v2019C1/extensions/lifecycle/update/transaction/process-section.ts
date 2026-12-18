@@ -84,6 +84,7 @@ export async function updateProcessSection(
 	const { additions: frameAdditions, instanceLevelsList } = await reconcileTopologyFrame(tx, {
 		sourceQuery,
 		scopeRef: root,
+		scenario,
 		matchKey,
 		identityMode,
 		bumpsCollisions,
@@ -215,6 +216,8 @@ export async function updateProcessSection(
 				placedFor,
 				scenario,
 				placesFresh: placement.gained,
+				// a function the template gained is matched with the project's own of its name, as the report offered
+				matchesGainedByName: true,
 				removalBase,
 				placeholderLineages: params.placeholderLineages,
 				partOfTemplate: true,

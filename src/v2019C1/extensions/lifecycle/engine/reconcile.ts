@@ -95,7 +95,7 @@ import type { WrittenAttributes } from '@/v2019C1/extensions/lifecycle/transplan
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
-import type { AnyRefOrRecord, AnyTreeRecord, OmitEntry } from '@dialecte/core'
+import type { AnyRefOrRecord, AnyTrackedRecord, AnyTreeRecord, OmitEntry } from '@dialecte/core'
 
 /**
  * Engine apply-core: reconcile an updated template subtree
@@ -1294,9 +1294,9 @@ async function nameApart(
  * Write the template element's uuid as the lineage of the instance element paired with it by key. Paired by name
  * (`withOrigin`), the element also takes the template element's origin: its `originUuid`, else its `templateUuid`.
  */
-async function restampLineage(
+export async function restampLineage(
 	tx: Core.Transaction<Config>,
-	params: { sourceChild: AnyTreeRecord; matched: AnyTreeRecord; withOrigin: boolean },
+	params: { sourceChild: AnyTrackedRecord; matched: AnyTrackedRecord; withOrigin: boolean },
 ): Promise<void> {
 	const sourceUuid = readAttribute({ record: params.sourceChild, name: 'uuid', defaults: 'none' })
 	if (!sourceUuid) return
