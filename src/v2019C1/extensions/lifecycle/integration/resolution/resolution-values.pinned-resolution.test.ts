@@ -1,4 +1,8 @@
-import { placedThenUpdated, refusalFrom } from './__tests__/resolution-values-steps'
+import {
+	invalidResolution,
+	placedThenUpdated,
+	refusalFrom,
+} from './__tests__/resolution-values-steps'
 
 import { describe, expect, it } from 'vitest'
 
@@ -15,7 +19,7 @@ describe('report: a resolution that was valid at base stays as it is', () => {
 		const { document, update } = await placedThenUpdated()
 
 		const refusal = await refusalFrom(
-			document.query.lifecycle.report({ ...update, resolution: resolution ?? undefined }),
+			document.query.lifecycle.report({ ...update, resolution: invalidResolution(resolution) }),
 		)
 
 		expect(refusal.key).toBeUndefined()
