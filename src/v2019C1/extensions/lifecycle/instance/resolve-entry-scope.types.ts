@@ -1,4 +1,6 @@
 import type { SsdEvidence } from '../layers/topology/resolve-ssd-evidence.types'
+import type { SsdScope } from '../layers/topology/resolve-ssd-scope.types'
+import type { MatchKey } from '../scenario-policy.types'
 import type { ScenarioPolicy } from '../scenario-policy.types'
 import type { ScopeCache, ScopeMiss, TemplateScope } from './template-scope.types'
 import type { Scl } from '@/v2019C1/config'
@@ -50,4 +52,17 @@ export type FindInstancesParams = {
 	scopeCache: Map<string, boolean>
 	policy: ScenarioPolicy
 	sourceUuid: string | undefined
+	/** The ssd scope, read once at the entry. */
+	ssdScope?: SsdScope
+}
+
+/** What the refusal of a template placed twice reads: the scope, the start, and the lineage key of the scenario. */
+export type RefuseGroupPlacedTwiceParams = {
+	sourceQuery: Core.Query<Config>
+	ssdScope: SsdScope
+	scope: TemplateScope
+	scopeCache: ScopeCache
+	matchKey: MatchKey
+	operation: string
+	targetInstance: Scl.Ref<Scl.ElementsOf> | undefined
 }

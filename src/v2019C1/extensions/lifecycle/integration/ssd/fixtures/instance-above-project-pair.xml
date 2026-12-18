@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" release="5" revision="C" version="2007" dev:db-id="project">
+    <Header id="project" uuid="project-file-uuid" dev:db-id="project-header"/>
+    <Substation name="S1" dev:db-id="project-substation">
+        <VoltageLevel name="V1" dev:db-id="project-voltage-level-v1">
+            <Bay name="B1" templateUuid="b1-uuid" dev:db-id="project-bay-1">
+                <ConductingEquipment name="QA1" type="CBR" templateUuid="qa1-uuid" dev:db-id="project-equipment-1"/>
+                <ConnectivityNode name="L1" pathName="S1/V1/B1/L1" templateUuid="node-l1-uuid" dev:db-id="project-node-1"/>
+            </Bay>
+            <Bay name="B2" templateUuid="b2-uuid" dev:db-id="project-bay-2">
+                <ConductingEquipment name="QA1" type="CBR" templateUuid="qa2-uuid" dev:db-id="project-equipment-2">
+                    <Terminal name="T1" connectivityNode="S1/V1/B1/L1" substationName="S1" voltageLevelName="V1" bayName="B1" cNodeName="L1" dev:db-id="project-terminal-2"/>
+                </ConductingEquipment>
+            </Bay>
+        </VoltageLevel>
+    </Substation>
+</SCL>

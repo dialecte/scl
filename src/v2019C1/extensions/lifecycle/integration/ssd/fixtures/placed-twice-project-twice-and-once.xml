@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" release="5" revision="C" version="2007" dev:db-id="project">
+    <Header id="project" uuid="project-file-uuid" dev:db-id="project-header"/>
+    <Substation name="S1" dev:db-id="project-substation">
+        <VoltageLevel name="V1" dev:db-id="project-voltage-level-v1">
+            <Bay name="B1" uuid="p-b1" templateUuid="b1-uuid" dev:db-id="bay-v1-b1-first"/>
+            <Bay name="B1_2" uuid="p-b1s" templateUuid="b1-uuid" dev:db-id="bay-v1-b1-second"/>
+            <Bay name="B2" uuid="p-b2" templateUuid="b2-uuid" dev:db-id="bay-v1-b2"/>
+        </VoltageLevel>
+        <VoltageLevel name="V2" dev:db-id="project-voltage-level-v2">
+            <Bay name="B1" uuid="p-b1v" templateUuid="b1-uuid" dev:db-id="bay-v2-b1"/>
+            <Bay name="B2" uuid="p-b2v" templateUuid="b2-uuid" dev:db-id="bay-v2-b2"/>
+        </VoltageLevel>
+    </Substation>
+</SCL>

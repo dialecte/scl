@@ -1332,7 +1332,16 @@ to that scope only (`REPORT_TARGET_MISMATCH`, `meta: { field: 'targetInstance' }
 - An `ssd` target below the template's frame root does not reconcile that frame, and places nothing the frame gained:
   only the primaries under the target are reconciled. A consumer that wants the frame updated names the template's own
   level as `ref`. A target inside a frame instance that holds no primary of the template is refused (`no-instance`):
-  the frame is evidence of an instance for a fork only, never for a template update.
+  the frame is evidence of an instance for a fork only, never for a template update. The refusal names the project
+  element above the start (`meta.instanceAbove`).
+- A `template` update of an `ssd` that starts below the level its unit (or its linked group) sits on, in a project
+  that holds the placement once, reconciles what the start holds and reports the warning `template-part-not-updated`
+  (`reason: 'started-below-frame'`, `template`: the template's level, `instance`: the project level above the start):
+  the level above and what it holds outside the start are neither compared nor changed. A fork is never warned. When
+  such an update writes nothing, the Header lists no new revision of the file, since the project was not brought to it.
+- A `template` update of an `ssd` of several units under a `TEMPLATE` scaffolding, in a project that holds one unit
+  twice under one parent the update reaches, is refused `several-instances` (`meta.instances`: every unit placed
+  twice, units in template order, instances in document order). Name one level as `targetInstance`, or remove the copy.
 - Instantiate is not scoped: a `targetInstance` it is given is not read. Fork behaves as before.
 - A copy takes no `targetInstance`.
 - A scoped `template` update that finds no instance in scope is refused with `TARGET_INSTANCE_REQUIRED`
