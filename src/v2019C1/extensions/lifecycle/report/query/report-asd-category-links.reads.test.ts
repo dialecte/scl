@@ -12,9 +12,9 @@ import { countDocumentQueryReads } from '@/v2019C1/test/count-query-reads'
 // the query and its `any`. Each instance reads the categories of the project and of the template it pairs.
 describe('query.lifecycle.report - the reads the links of an application make, 21 categories', () => {
 	for (const { instances, expected } of [
-		{ instances: 1, expected: { template: 493, project: 519 } },
-		{ instances: 3, expected: { template: 1251, project: 2266 } },
-		{ instances: 6, expected: { template: 2388, project: 6055 } },
+		{ instances: 1, expected: { template: 490, project: 518 } },
+		{ instances: 3, expected: { template: 1246, project: 2263 } },
+		{ instances: 6, expected: { template: 2380, project: 6049 } },
 	]) {
 		it(`${instances} instance${instances === 1 ? '' : 's'} → ${expected.template} calls on the template and ${expected.project} on the project`, async () => {
 			const { source, target } = await createSclTestProject({
