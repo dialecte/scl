@@ -2,6 +2,7 @@ import { COPY_OWNERSHIP_FILE_TYPE } from './copy-ied.constants'
 import { COPY_REFERENCE_GROUP_PREFIX } from './copy.constants'
 import { planCopyIdentifiers } from './plan-copy-identifiers'
 import { keptFamilies, planIedCopy } from './plan-ied-copy'
+import { planOtherProjectEntries } from './plan-other-project-entries'
 import { readCopyCommunication } from './read-copy-communication'
 import { readCopyRegistrations } from './read-copy-registrations'
 
@@ -79,10 +80,11 @@ export async function describeIedCopy(
 		sourceSection,
 		destinationSection,
 	})
+	const otherProjectEntries = await planOtherProjectEntries(query, { sourceQuery, ref })
 	const plan = await withFallback(query, {
 		...params,
 		claim,
-		plan: planned,
+		plan: { ...planned, leaveOut: new Set([...planned.leaveOut, ...otherProjectEntries]) },
 		fallback: new Set([...registrations.fallback, ...registrations.fallbackSupervisions]),
 	})
 	const renewals = await planCopyIdentifiers(query, {

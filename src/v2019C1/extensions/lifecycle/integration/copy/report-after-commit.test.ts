@@ -110,9 +110,8 @@ describe('copy - the report committed names no missing record', () => {
 })
 
 // ieds-to-copy.scd.xml into another-scd-of-the-project.xml: the target's Header uuid (...070) differs from the source's
-// (...029), so the entry the clone holds names the source project and nothing folds. Today the copied IED holds that entry
-// and the one the sync staged for the target's file (the target held none); after the stamp lot (provisional) it holds
-// the target's alone, the copy leaving the source's out.
+// (...029). The copy leaves out the entry naming the source project, so the copied IED holds the one the sync staged for
+// the target's file (the target held none): the target's alone.
 describe('copy into another document - the report committed names no missing record', () => {
 	type IntoTargetCase = SclTest.BaseXmlTestCase & {
 		copy: CopyCase
@@ -120,14 +119,15 @@ describe('copy into another document - the report committed names no missing rec
 	}
 
 	const testCases: SclTest.TestCases<IntoTargetCase> = {
-		"IED P2 into another document, inputs dropped → none, the copy holding the source project's entry and the target's":
+		// P2 lists the source project's file (…029); the target's Header uuid is …070
+		"IED P2 into another document, inputs dropped → none, the copy holding the target's entry alone":
 			{
 				sourceXml: iedsXml,
 				targetXml: anotherXml,
 				copy: P2_TO_TARGET,
 				decisions: { input: 'skip' },
 				expectedQueries: [
-					'//default:IED[default:MinRequestedSCDFiles[count(default:MinRequestedSCDFile)=2]/default:MinRequestedSCDFile[@fileUuid="a0000000-0000-4000-8000-000000000029"][@version="1"][@revision="A"]][default:MinRequestedSCDFiles/default:MinRequestedSCDFile[@fileUuid="a0000000-0000-4000-8000-000000000070"][@version="1"][@revision="A"]]',
+					'//default:IED[default:MinRequestedSCDFiles[count(default:MinRequestedSCDFile)=1]/default:MinRequestedSCDFile[@fileUuid="a0000000-0000-4000-8000-000000000070"][@version="1"][@revision="A"]]',
 				],
 			},
 	}
