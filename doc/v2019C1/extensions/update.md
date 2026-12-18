@@ -215,8 +215,10 @@ the same report and the same apply: its instances follow the IED's, decided grou
   writes nothing.
 
 **A change to another IED waits for a decision.** What accepting a group would change in another IED is listed in
-`report.otherIedImpacts` before the decision (`{ ied, element, effect: 'deleted' | 'cleared' | 'renamed', groupId, kept? }`,
-type `OtherIedImpact`), once per group bringing it:
+`report.otherIedImpacts` before the decision
+(`{ ied, iedRef?, element, effect: 'deleted' | 'cleared' | 'renamed', groupId, kept? }`, type `OtherIedImpact`),
+once per group bringing it. `ied` is the name of the IED; `iedRef` is that IED of the project, found without
+another read per instance, and is absent when the name an element is bound to names no IED of the project:
 
 - `deleted`: an input of it naming what the update removes, holding no internal address;
 - `cleared`: an input naming what the update removes, its source cleared and its internal address kept; an input
@@ -667,7 +669,8 @@ was found (`lineage`, `started-from` or `name`, see [An IED](#an-ied-—-verb-ie
 `update.ied` throw for that scenario, with the same key and `meta`, as they read the same checks (a source extension no
 IED is read from is the report's to refuse: `apply` and `update.ied` are given the file type). `reason` is one word per
 situation. Placing an ISD instance on an open ISD of the same file holding its IED is a fork that updates it, as the
-verbs run it.
+verbs run it. An error thrown by `report`, `apply` and `update.ied` for one of these situations carries the same word as
+`meta.reason`, beside the other keys of its `meta`; the `refused` answer holds `reason` beside its `meta`.
 
 | `code`                     | `reason`                                                                                                                                                  |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1222,6 +1225,7 @@ type ReportMapping = {
 	reason: MappingReason // 'decision' | 'lineage' | 'name' | 'anchor' | 'only' | 'none'
 	ambiguous: boolean // something qualified and nothing was picked
 	locked: boolean // the instance being updated already carries this mapping, or a copy landing inside the level holding the element reuses it: shown, not changeable
+	canCreate: boolean // `{ create }` may be decided for it: false when locked, and for rows a copy creates none of
 	candidates: MappingCandidate[]
 	dependsOn?: string // the mapping this one follows from (the level above)
 	appliedRef?: AnyRefOrRecord // filled by `apply`: the element it became, or was mapped onto
@@ -1238,6 +1242,20 @@ type DecisionMappings = ReadonlyMap<string, DecisionMapping> // keyed by `Report
 ```
 
 `ReportMapping`, `MappingKind`, `MappingReason`, `MappingCandidate`, `DecisionMapping` and `DecisionMappings` are exported from `@dialecte/scl/v2019C1`.
+
+`canCreate` tells a consumer whether to offer "create" for a row. It is `false` for:
+
+- a **locked** row, on a placement, an update or a copy: the element is the instance's own or the copy's own, and
+  `mapping` says where it lands (on an update, `{ existing }`). A `{ create }` choice for it is refused by `report` and
+  `apply`;
+- a **role** row of a function copy: a copied function joins the roles allocating the original and creates none. The
+  row can still read `mapping: { create }`, as the report resolved it when the project holds no such role: nothing is
+  created and the function joins none;
+- a **level** row of an application copy over several levels: a copy creates no level.
+
+Every other row has `canCreate: true`. An application move (see [Move](./move)) lists no mapping, so its report carries
+no `canCreate`; a level to create given to a move is refused with `OPTION_NOT_AVAILABLE` by the same level check a copy
+uses.
 
 - **Resolved by default**, first answer wins: the one project element created from this source element by an earlier placement, whatever it is named now (`reason: 'lineage'`); else the project element of the same name when there is exactly one (`'name'`); else a new element (`'none'`). Where several elements qualify equally, none is picked (`ambiguous: true`): the mapping is left **undecided** — `mapping` is absent, the report sets `needsDecisions`, and `apply` refuses (`MAPPING_UNDECIDED`, before anything is written) until the consumer passed a choice, an existing element or `{ create: {} }` — for a level, a choice for a level above it it follows from is enough; a mapping decided for one instance (`placedFor`) whose every change is skipped is not asked for.
 - **`candidates`**: every project element of that tag, listed from the placement outwards — the anchor's own level, each level above it, then the rest of the project. For an SSD, the anchor is where its unit lands (the deepest level of the project it sits on), not the element the consumer started from. For a `locked` mapping, the one element it is mapped onto.

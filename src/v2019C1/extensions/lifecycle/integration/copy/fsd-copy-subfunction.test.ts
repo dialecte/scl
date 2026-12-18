@@ -390,7 +390,7 @@ describe('fsd copy of a SubFunction - a role created, refused', () => {
 		const refused = refusalOf(reportCopy({ document: source, copy: toAnchor(F2), resolution }))
 		await expect(refused).resolves.toEqual({
 			key: 'OPTION_NOT_AVAILABLE',
-			meta: { option: 'mappings', value: 'create', sourceId: 'r2' },
+			meta: { option: 'mappings', value: 'create', sourceId: 'r2', reason: 'copy-not-offered' },
 		})
 	}
 

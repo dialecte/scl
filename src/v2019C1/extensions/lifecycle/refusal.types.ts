@@ -56,8 +56,8 @@ export type LifecycleRefusalReason =
 	| 'copy-not-offered'
 
 /**
- * A lifecycle operation refused, as data: the error's key (`code`), why (`reason`), the error's `meta` exactly as the
- * verb throws it, and its `detail`, naming the operation that refused.
+ * A lifecycle operation refused, as data: the error's key (`code`), why (`reason`), the error's `meta` without the
+ * `reason` the thrown error adds to it, and its `detail`, naming the operation that refused.
  */
 export type LifecycleRefusal = {
 	code: LifecycleRefusalCode

@@ -220,7 +220,7 @@ describe('copy from another document - a role created, refused', () => {
 		)
 		await expect(refused).resolves.toEqual({
 			key: 'OPTION_NOT_AVAILABLE',
-			meta: { option: 'mappings', value: 'create', sourceId: 'r' },
+			meta: { option: 'mappings', value: 'create', sourceId: 'r', reason: 'copy-not-offered' },
 		})
 	}
 

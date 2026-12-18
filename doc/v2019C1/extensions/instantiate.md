@@ -89,6 +89,10 @@ A `Variable` and a `BehaviorDescription` do not: they configure the instance pla
 
 A `FunctionCategory` follows the same rule, for a function, an application's composed functions and an SSD alike: mapped onto the category of that name where its own level lands, its classifications (`FunctionCatRef`) are added to it — inside the project's `SubCategory` of the same name when the source nests them — and an application's `FunctionCategoryRef` points at the project's category or sub-category.
 
+Each row of `report.mappings` carries `canCreate`: `true` where the consumer may decide `{ create }` for the row,
+`false` for a locked row (the element is the placed instance's own). See
+[Shared-element mappings](./update#shared-element-mappings) for the rows of a copy.
+
 On a first placement each is resolved once, before the placement writes anything: what the placement creates for one application or function is never what another one's role or category of the same name maps onto. A role made from the same template element by an earlier placement (it carries the element's uuid as `templateUuid`) is matched the same way, only where its level lands: a template element may be instantiated several times, so a bay typical placed twice gives each bay its own role. On an update, a role or category the template gained is written in the level its instance sits in, and found by name or lineage there only. `report` resolves the mapping the same way, so the review shows the role as a companion matched onto the project role, with only the contributed references added. It also lists the mapping, with every project role as a candidate, and the consumer may choose another one or a new role — see [Shared-element mappings](./update#shared-element-mappings).
 
 ```ts

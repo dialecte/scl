@@ -207,7 +207,7 @@ describe('extract IED source type, for a source the import does not read', () =>
 			const reported = toDialecteError(outcome.refused)
 			expect({ key: reported?.key, meta: reported?.meta }).toEqual({
 				key: 'OPTION_NOT_AVAILABLE',
-				meta: { option: 'sourceExtension', value: '.bogus' },
+				meta: { option: 'sourceExtension', value: '.bogus', reason: 'source-extension' },
 			})
 			expect(outcome.stagedAfter).toEqual(outcome.stagedBefore)
 			return { assertOn: 'target' }

@@ -5,6 +5,7 @@ export {
 } from './assert-mapping-decided'
 export { assertMappingsCoherent } from './assert-mappings-coherent'
 export { createReportPass, describeMapping } from './describe-mapping'
+export { copyCreatesNone } from './mapping-creation'
 export { findMappingPolicy } from './mapping-policies'
 export { resolveMapping } from './resolve-mapping'
 export { resolveSatelliteMappings, toRedirectMappings } from './resolve-satellite-mappings'

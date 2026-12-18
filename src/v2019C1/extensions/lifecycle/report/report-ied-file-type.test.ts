@@ -59,7 +59,7 @@ describe('query.lifecycle.report - the type of file an IED is placed from', () =
 				expected: {
 					refused: {
 						key: 'OPTION_NOT_AVAILABLE',
-						meta: { option: 'source', value: 'isd-instance' },
+						meta: { option: 'source', value: 'isd-instance', reason: 'instance-file-not-fork' },
 					},
 				},
 			},
@@ -74,7 +74,10 @@ describe('query.lifecycle.report - the type of file an IED is placed from', () =
 			targetXml: projectXml,
 			sourceFileName: 'P1.iid',
 			expected: {
-				refused: { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'source', value: 'iid' } },
+				refused: {
+					key: 'OPTION_NOT_AVAILABLE',
+					meta: { option: 'source', value: 'iid', reason: 'instance-file-not-fork' },
+				},
 			},
 		},
 		'.xml source → SCD, refused: an SCD keeps its identity, not placed yet': {
@@ -82,7 +85,10 @@ describe('query.lifecycle.report - the type of file an IED is placed from', () =
 			targetXml: projectXml,
 			sourceFileName: 'P1.xml',
 			expected: {
-				refused: { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'source', value: 'scd' } },
+				refused: {
+					key: 'OPTION_NOT_AVAILABLE',
+					meta: { option: 'source', value: 'scd', reason: 'source-not-read' },
+				},
 			},
 		},
 		'.scd source → SCD, refused: an SCD keeps its identity, not placed yet': {
@@ -90,7 +96,10 @@ describe('query.lifecycle.report - the type of file an IED is placed from', () =
 			targetXml: projectXml,
 			sourceFileName: 'P1.scd',
 			expected: {
-				refused: { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'source', value: 'scd' } },
+				refused: {
+					key: 'OPTION_NOT_AVAILABLE',
+					meta: { option: 'source', value: 'scd', reason: 'source-not-read' },
+				},
 			},
 		},
 		'.ssd source → refused, no IED is placed from a specification of the substation': {
@@ -100,7 +109,7 @@ describe('query.lifecycle.report - the type of file an IED is placed from', () =
 			expected: {
 				refused: {
 					key: 'OPTION_NOT_AVAILABLE',
-					meta: { option: 'sourceExtension', value: '.ssd' },
+					meta: { option: 'sourceExtension', value: '.ssd', reason: 'source-extension' },
 				},
 			},
 		},
@@ -140,7 +149,10 @@ describe('query.lifecycle.report - an IED placed from a source without an extens
 			sourceXml: /* xml */ `<SCL ${ns} ${id}="unused-runner-source"/>`,
 			targetXml: projectXml,
 			expected: {
-				refused: { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'source', value: 'scd' } },
+				refused: {
+					key: 'OPTION_NOT_AVAILABLE',
+					meta: { option: 'source', value: 'scd', reason: 'source-not-read' },
+				},
 			},
 		},
 	}

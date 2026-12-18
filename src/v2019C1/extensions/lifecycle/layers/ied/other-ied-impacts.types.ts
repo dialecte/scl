@@ -1,4 +1,4 @@
-import type { Config } from '@/v2019C1/config'
+import type { Config, Scl } from '@/v2019C1/config'
 import type {
 	DecisionGroup,
 	DiffReport,
@@ -10,7 +10,7 @@ import type { AnyRawRecord } from '@dialecte/core'
 import type { AnyTreeRecord } from '@dialecte/core'
 
 /** An element of another IED the update may change, with the group bringing it, before its IED is known. */
-export type Candidate = Omit<OtherIedImpact, 'ied'>
+export type Candidate = Omit<OtherIedImpact, 'ied' | 'iedRef'>
 
 /** A data set entry an update removes: what it sends and the uuids of the control blocks sending its data set. */
 export type DataSetEntry = {
@@ -47,10 +47,12 @@ export type MovedOutsideParams = {
 export type OwningIedsParams = {
 	records: readonly AnyRawRecord[]
 	updated: string
+	/** The IEDs of the project, read once for the report: where a name an LNode is bound to is looked up. */
+	ieds: () => Promise<readonly AnyRawRecord[]>
 }
 
 /** The IED a record of another IED sits in, or names through its LNode: its name, and whether it holds the fix right. */
-export type OwningIed = { name: string; fixed: boolean }
+export type OwningIed = { name: string; fixed: boolean; ref?: Scl.Ref<'IED'> }
 
 /** What `listOtherIedImpacts` takes: the report and the verb it is for. */
 export type ListOtherIedImpactsParams = {

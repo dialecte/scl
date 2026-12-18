@@ -55,7 +55,10 @@ type RefusedCase = SclTest.BaseXmlTestCase & {
 
 const SUBFUNCTION_SF1 = ref('SubFunction', 'sf1')
 const BAY_B2 = ref('Bay', 'b2')
-const NOT_A_COPY = { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'scenario', value: 'copy' } }
+const NOT_A_COPY = {
+	key: 'OPTION_NOT_AVAILABLE',
+	meta: { option: 'scenario', value: 'copy', reason: 'copy-not-offered' },
+}
 
 // What a copy cannot do yet is refused at its entry, by the report and by the apply alike, before anything is read or
 // written: another verb than fsd, asd and ied, a root other than a Function, a SubFunction, an Application or an IED, an
@@ -88,7 +91,10 @@ describe('copy - refused at its entry', () => {
 				}
 				return instantiated
 			},
-			expected: { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'ref', value: 'SubFunction' } },
+			expected: {
+				key: 'OPTION_NOT_AVAILABLE',
+				meta: { option: 'ref', value: 'SubFunction', reason: 'copy-root-only' },
+			},
 		},
 		// an application is copied from an Application only
 		'SF1 copied with the asd verb → OPTION_NOT_AVAILABLE, a SubFunction is no Application': {
@@ -100,7 +106,10 @@ describe('copy - refused at its entry', () => {
 					ref: ref('SubFunction', 'sf1') as never,
 					anchor: ref('Bay', 'b2'),
 				}),
-			expected: { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'ref', value: 'SubFunction' } },
+			expected: {
+				key: 'OPTION_NOT_AVAILABLE',
+				meta: { option: 'ref', value: 'SubFunction', reason: 'copy-not-offered' },
+			},
 		},
 		'a FunctionTemplate copied → OPTION_NOT_AVAILABLE, a FunctionTemplate is no copy root': {
 			sourceXml: functionTemplateXml,
@@ -111,7 +120,10 @@ describe('copy - refused at its entry', () => {
 					ref: ref('FunctionTemplate', 'ft'),
 					anchor: ref('Bay', 'b1'),
 				}),
-			expected: { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'ref', value: 'FunctionTemplate' } },
+			expected: {
+				key: 'OPTION_NOT_AVAILABLE',
+				meta: { option: 'ref', value: 'FunctionTemplate', reason: 'copy-not-offered' },
+			},
 		},
 		// A1 composes F1 and F2 in B1
 		'A1 copied merging its functions onto those it composes → OPTION_NOT_AVAILABLE': {
@@ -127,7 +139,7 @@ describe('copy - refused at its entry', () => {
 			}),
 			expected: {
 				key: 'OPTION_NOT_AVAILABLE',
-				meta: { option: 'sharedFunctions', value: 'merge' },
+				meta: { option: 'sharedFunctions', value: 'merge', reason: 'copy-not-offered' },
 			},
 		},
 	}
@@ -173,7 +185,7 @@ describe('tx.lifecycle.update.fsd - a SubFunction root outside a copy', () => {
 			.then(() => 'updated', refusedWith)
 		await expect(refused).resolves.toEqual({
 			key: 'OPTION_NOT_AVAILABLE',
-			meta: { option: 'ref', value: 'SubFunction' },
+			meta: { option: 'ref', value: 'SubFunction', reason: 'copy-root-only' },
 		})
 	}
 

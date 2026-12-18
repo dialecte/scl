@@ -37,7 +37,11 @@ import { resolveEntryScope, ssdScopeOf } from '@/v2019C1/extensions/lifecycle/in
 import { markChangeOwnership } from '@/v2019C1/extensions/lifecycle/layers/ied/change-ownership'
 import { assertInputProposalsOffered } from '@/v2019C1/extensions/lifecycle/layers/ied/input-proposals'
 import { listOtherIedImpacts } from '@/v2019C1/extensions/lifecycle/layers/ied/other-ied-impacts'
-import { assertMappingsCoherent, createReportPass } from '@/v2019C1/extensions/lifecycle/mapping'
+import {
+	assertMappingsCoherent,
+	copyCreatesNone,
+	createReportPass,
+} from '@/v2019C1/extensions/lifecycle/mapping'
 import {
 	assertRevisionBaseFits,
 	scenarioPolicy,
@@ -243,6 +247,16 @@ export async function report(
 			sourceQuery: target.sourceQuery,
 		})
 		if (implementationConflicts) report.implementationConflicts = implementationConflicts
+	}
+
+	// what a copy never creates is not offered as a creation: the mapping objects themselves say so, the instance's
+	// and the report's list being the same ones (the apply writes `appliedRef` on them)
+	for (const instance of report.instances) {
+		for (const mapping of instance.mappings) {
+			if (copyCreatesNone({ scenario: target.scenario, verb: target.verb, mapping })) {
+				mapping.canCreate = false
+			}
+		}
 	}
 
 	// a mapping nothing is decided for is the consumer's to choose before anything is written

@@ -37,7 +37,10 @@ describe('tx.lifecycle.update.ied - an update of an IED frozen by its engineerin
 				sourceFileName: 'P1.icd',
 				fileType: 'ICD',
 				updates: 'bay1-p1',
-				expected: { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'engRight', value: 'fix' } },
+				expected: {
+					key: 'OPTION_NOT_AVAILABLE',
+					meta: { option: 'engRight', value: 'fix', reason: 'ied-frozen' },
+				},
 				expectedQueries: [
 					'/default:SCL/default:IED[@name="BAY1_P1"][@engRight="fix"][@configVersion="1"][@templateUuid="a2000000-0000-4000-8000-000000000001"]//default:LN[@lnClass="PTRC"][@uuid="b1000000-0000-4000-8000-000000000008"]',
 				],
@@ -51,7 +54,10 @@ describe('tx.lifecycle.update.ied - an update of an IED frozen by its engineerin
 				sourceFileName: 'BCU_Template.isd',
 				fileType: 'ISD',
 				updates: 'bcu1',
-				expected: { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'engRight', value: 'fix' } },
+				expected: {
+					key: 'OPTION_NOT_AVAILABLE',
+					meta: { option: 'engRight', value: 'fix', reason: 'ied-frozen' },
+				},
 				expectedQueries: [
 					'/default:SCL/default:IED[@name="BCU1"][@engRight="fix"]//default:LN[@lnClass="PTRC"][@uuid="b0000000-0000-4000-8000-000000000024"]',
 				],
@@ -65,7 +71,10 @@ describe('tx.lifecycle.update.ied - an update of an IED frozen by its engineerin
 				sourceFileName: 'P1.icd',
 				fileType: 'ICD',
 				updates: 'bay1-p1',
-				expected: { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'engRight', value: 'dataflow' } },
+				expected: {
+					key: 'OPTION_NOT_AVAILABLE',
+					meta: { option: 'engRight', value: 'dataflow', reason: 'ied-frozen' },
+				},
 				expectedQueries: [
 					'/default:SCL/default:IED[@name="BAY1_P1"][@engRight="dataflow"][@configVersion="1"]//default:LN[@lnClass="PTRC"][@uuid="b1000000-0000-4000-8000-000000000008"]',
 				],

@@ -38,6 +38,7 @@ export type {
 	SupervisionRefusal,
 } from './engine/public'
 export { baseVersionVerdict, namesBaseVersion } from './engine/public'
+export { findComposedFunctionRefs } from './instance/composed-functions'
 export type { InputProposal } from './engine/diff.types'
 
 export type {

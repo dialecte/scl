@@ -48,7 +48,7 @@ const placedIntoTheIcd: SclTest.TestCases<RefusalCase> = {
 	'the IED of another ICD placed into the open ICD → refused OPTION_NOT_AVAILABLE': {
 		sourceXml: currentVersion1,
 		otherXml: currentOtherFile,
-		expected: { key: 'OPTION_NOT_AVAILABLE' },
+		expected: { key: 'OPTION_NOT_AVAILABLE', reason: 'target-holds-one-ied' },
 	},
 }
 

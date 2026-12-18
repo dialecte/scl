@@ -11,6 +11,7 @@ import type { KeyPairings } from './pair-by-key.types'
 import type { RemovalBase } from './removal-base.types'
 import type { SupervisionFinding, SupervisionRefusal } from './supervision-admission.types'
 import type { ValueOwnership } from './value-ownership.types'
+import type { Scl } from '@/v2019C1/config'
 import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-key-taken.types'
 import type { CopyUnbind } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
 import type { RevisionRefusal } from '@/v2019C1/extensions/lifecycle/layers/ied/conf-rev.types'
@@ -479,6 +480,8 @@ export type OutsideReference = {
 export type OtherIedImpact = {
 	/** The name of the IED changed. */
 	ied: string
+	/** The IED changed, when the project holds one of that name: absent when an element names an IED the project does not hold. */
+	iedRef?: Scl.Ref<'IED'>
 	element: { tagName: string; id: string }
 	effect: 'deleted' | 'cleared' | 'renamed'
 	groupId: string

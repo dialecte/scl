@@ -279,6 +279,13 @@ export type ReportMapping = {
 	 */
 	locked: boolean
 	/**
+	 * Whether the consumer may decide `{ create }` for it: the apply refuses a creation it does not offer, as it does for a
+	 * locked mapping and for what a copy never creates (a role of a copied function, a level of a copied application). A
+	 * role row of a function copy can read `mapping: { create }` with `canCreate: false`: nothing is created and the
+	 * function joins none.
+	 */
+	canCreate: boolean
+	/**
 	 * Every project element this source element could be mapped onto — for a locked mapping, the one
 	 * it is mapped onto.
 	 */

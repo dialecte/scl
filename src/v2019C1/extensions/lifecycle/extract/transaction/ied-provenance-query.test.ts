@@ -131,7 +131,7 @@ describe('extract IED refuses a provenance document of an unknown type', () => {
 		const reported = toDialecteError(refused)
 		expect({ key: reported?.key, meta: reported?.meta }).toEqual({
 			key: 'OPTION_NOT_AVAILABLE',
-			meta: { option: 'sourceExtension', value: '.icd' },
+			meta: { option: 'sourceExtension', value: '.icd', reason: 'source-extension' },
 		})
 		return { assertOn: 'target' }
 	}

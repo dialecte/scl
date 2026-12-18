@@ -1,3 +1,4 @@
+// dialecte-allow test-file-long: the file was over the limit before this change, which only adds canCreate to the mapping shapes and turns arrow helpers into functions
 import { describe, expect } from 'vitest'
 
 import { TOPOLOGY_STRUCTURAL_TAGS } from '@/v2019C1/constants'
@@ -153,6 +154,7 @@ const voltageLevelTypicalLevels: ReportMapping[] = [
 		reason: 'anchor',
 		ambiguous: false,
 		locked: false,
+		canCreate: true,
 		candidates: [substation],
 	},
 	{
@@ -165,6 +167,7 @@ const voltageLevelTypicalLevels: ReportMapping[] = [
 		reason: 'none',
 		ambiguous: false,
 		locked: false,
+		canCreate: true,
 		candidates: [sameNameVoltageLevel],
 		dependsOn: 'substation-s',
 	},
@@ -178,6 +181,7 @@ const voltageLevelTypicalLevels: ReportMapping[] = [
 		reason: 'none',
 		ambiguous: false,
 		locked: false,
+		canCreate: true,
 		candidates: [],
 		dependsOn: 'voltage-level-s',
 	},
@@ -210,6 +214,7 @@ const fromTheClickedVoltageLevel: ReportMapping[] = [
 		reason: 'anchor',
 		ambiguous: false,
 		locked: false,
+		canCreate: true,
 		candidates: [substation],
 	},
 	{
@@ -221,6 +226,7 @@ const fromTheClickedVoltageLevel: ReportMapping[] = [
 		reason: 'anchor',
 		ambiguous: false,
 		locked: false,
+		canCreate: true,
 		candidates: [voltageLevel],
 		dependsOn: 'substation-s',
 	},
@@ -233,6 +239,7 @@ const fromTheClickedVoltageLevel: ReportMapping[] = [
 		reason: 'none',
 		ambiguous: false,
 		locked: false,
+		canCreate: true,
 		candidates: [bay],
 		dependsOn: 'voltage-level-s',
 	},
@@ -786,7 +793,8 @@ describe('placement mapping — where the levels of an SSD land', () => {
 
 		async function pathsOf(tagName: 'Bay' | 'Function'): Promise<string[]> {
 			const paths: string[] = []
-			for (const record of await target!.query.getRecordsByTagName(tagName)) {
+			const records = await target!.query.getRecordsByTagName(tagName)
+			for (const record of records) {
 				const elementPath = await buildElementPath(target!.query, {
 					tagName,
 					id: record.id,
@@ -795,8 +803,10 @@ describe('placement mapping — where the levels of an SSD land', () => {
 			}
 			return paths.sort()
 		}
-		expect(await pathsOf('Bay'), 'apply').toEqual(testCase.expected.bays)
-		expect(await pathsOf('Function'), 'apply').toEqual(testCase.expected.functions)
+		const bayPaths = await pathsOf('Bay')
+		expect(bayPaths, 'apply').toEqual(testCase.expected.bays)
+		const functionPaths = await pathsOf('Function')
+		expect(functionPaths, 'apply').toEqual(testCase.expected.functions)
 
 		const equipment: string[] = []
 		for (const record of await target.query.getRecordsByTagName('ConductingEquipment')) {
@@ -833,7 +843,7 @@ const CREATED = '<created>'
 const createdBayRef = { tagName: 'Bay', id: CREATED } as Scl.Ref<'Bay'>
 
 /** The template's bay gains a second disconnector. */
-const gainDisconnector = async (tx: Scl.Transaction): Promise<void> => {
+async function gainDisconnector(tx: Scl.Transaction): Promise<void> {
 	await tx.addChild({ tagName: 'Bay', id: 'bay-s' } as Scl.Ref<'Bay'>, {
 		tagName: 'ConductingEquipment',
 		attributes: { name: 'QC2', type: 'DIS', uuid: 'second-disconnector-source-uuid' },
@@ -856,12 +866,13 @@ function heldLevel(
 		parentPath: undefined,
 		reason: 'lineage',
 		locked: true,
+		canCreate: false,
 		candidates: [candidate],
 	}
 }
 
 /** The template's bay gains a function. */
-const gainFunction = async (tx: Scl.Transaction): Promise<void> => {
+async function gainFunction(tx: Scl.Transaction): Promise<void> {
 	await tx.addChild({ tagName: 'Bay', id: 'bay-s' } as Scl.Ref<'Bay'>, {
 		tagName: 'Function',
 		attributes: { name: 'Ctrl', uuid: 'control-source-uuid' },
@@ -869,7 +880,7 @@ const gainFunction = async (tx: Scl.Transaction): Promise<void> => {
 }
 
 /** The template's voltage level gains a bay "Q2" holding a function. */
-const gainBay = async (tx: Scl.Transaction): Promise<void> => {
+async function gainBay(tx: Scl.Transaction): Promise<void> {
 	const gainedBay = await tx.addChild(
 		{ tagName: 'VoltageLevel', id: 'voltage-level-s' } as Scl.Ref<'VoltageLevel'>,
 		{ tagName: 'Bay', attributes: { name: 'Q2', uuid: 'second-bay-source-uuid' } },
@@ -1088,8 +1099,9 @@ describe('placement mapping — an update finds where the instance was placed', 
 				levelsAtStart.add(record.id)
 			}
 		}
-		const nameCreated = (ref: Scl.Ref<Scl.ElementsOf>): Scl.Ref<Scl.ElementsOf> =>
-			ref.id && levelsAtStart.has(ref.id) ? ref : { ...ref, id: CREATED }
+		function nameCreated(ref: Scl.Ref<Scl.ElementsOf>): Scl.Ref<Scl.ElementsOf> {
+			return ref.id && levelsAtStart.has(ref.id) ? ref : { ...ref, id: CREATED }
+		}
 
 		// 1. first instantiate, with the consumer's choices
 		const decisionMappings = new Map(testCase.chosenAtInstantiate ?? [])
@@ -1244,8 +1256,11 @@ describe('placement mapping — a level the template gains on an update is a cho
 			ref: sourceSubstationRef,
 			anchor: substationRef,
 		}
-		const pathOf = async (ref: Scl.Ref<Scl.ElementsOf>) =>
-			(await buildElementPath(target.query, ref))?.path ?? ''
+		const targetQuery = target.query
+		async function pathOf(ref: Scl.Ref<Scl.ElementsOf>): Promise<string> {
+			const elementPath = await buildElementPath(targetQuery, ref)
+			return elementPath?.path ?? ''
+		}
 
 		// 1. placed on the project's voltage level and bay of the same names
 		const placedOnto = new Map<string, DecisionMapping>([
@@ -1321,19 +1336,22 @@ describe('placement mapping — a level the template gains on an update is a cho
 			: undefined
 		expect(landedOn, 'apply').toBe(testCase.expected.landedOn)
 
-		const pathsOf = async (tagName: 'Bay' | 'Function') => {
+		async function pathsOf(tagName: 'Bay' | 'Function'): Promise<string[]> {
+			const records = await targetQuery.getRecordsByTagName(tagName)
 			const paths: string[] = []
-			for (const record of await target.query.getRecordsByTagName(tagName)) {
-				paths.push(await pathOf({ tagName, id: record.id } as Scl.Ref<Scl.ElementsOf>))
+			for (const record of records) {
+				const path = await pathOf({ tagName, id: record.id } as Scl.Ref<Scl.ElementsOf>)
+				paths.push(path)
 			}
 			return paths.sort()
 		}
-		expect(await pathsOf('Bay'), 'apply').toEqual(testCase.expected.bays)
-		expect(await pathsOf('Function'), 'apply').toEqual(testCase.expected.functions)
+		const bayPaths = await pathsOf('Bay')
+		expect(bayPaths, 'apply').toEqual(testCase.expected.bays)
+		const functionPaths = await pathsOf('Function')
+		expect(functionPaths, 'apply').toEqual(testCase.expected.functions)
 		// the project's own bay keeps what it is: its description, no lineage of the template
-		expect(await target.query.getAttribute(ownBayRef, { name: 'desc' }), 'apply').toBe(
-			'Project bay 2',
-		)
+		const ownDescription = await target.query.getAttribute(ownBayRef, { name: 'desc' })
+		expect(ownDescription, 'apply').toBe('Project bay 2')
 		const ownLineage = await target.query.getAttribute(ownBayRef, { name: 'templateUuid' })
 		expect(ownLineage || undefined, 'apply').toBeUndefined()
 

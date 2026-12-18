@@ -19,11 +19,12 @@ import { findComposedFunctionRefs } from '@/v2019C1/extensions/lifecycle/instanc
 import { readApplicationSourceLevels } from '@/v2019C1/extensions/lifecycle/layers/application'
 import { placedFunctionTag } from '@/v2019C1/extensions/lifecycle/layers/function/placed-function-tag'
 import { resolveFunctionSatellites } from '@/v2019C1/extensions/lifecycle/layers/function/satellites'
-import { FUNCTION_ROLE_CONTAINERS } from '@/v2019C1/extensions/lifecycle/layers/function/satellites.constants'
 import {
 	claimPlacedIedNames,
 	resolveIedCollisions,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
+import { copyCreatesNone } from '@/v2019C1/extensions/lifecycle/mapping/mapping-creation'
+import { COPY_CREATES_NONE } from '@/v2019C1/extensions/lifecycle/mapping/mapping-creation.constants'
 import { throwRefusal } from '@/v2019C1/extensions/lifecycle/refusal'
 import { isTopologyLevel } from '@/v2019C1/helpers'
 
@@ -249,6 +250,9 @@ export async function assertLevelChoicesFit(params: {
 		if (!level) continue
 		const { tagName } = level.sourceRef
 		if (!('existing' in decision)) {
+			// `copyCreatesNone` is the one gate of this refusal: a created level is refused where it says the copy creates none
+			if (!copyCreatesNone({ scenario: 'copy', verb: 'asd', mapping: { kind: 'level', tagName } }))
+				continue
 			return throwRefusal({
 				code: 'OPTION_NOT_AVAILABLE',
 				reason: 'copy-not-offered',
@@ -283,8 +287,9 @@ export async function assertLevelChoicesFit(params: {
 
 /**
  * A copied function joins the roles allocating the original, it creates none: a choice creating one in place of such a
- * role is refused with `OPTION_NOT_AVAILABLE` (`meta: { option: 'mappings', value: 'create', sourceId }`). One read of
- * the roles, only when a choice creates something.
+ * role is refused with `OPTION_NOT_AVAILABLE` (`meta: { option: 'mappings', value: 'create', sourceId }`). The roles are the
+ * containers `COPY_CREATES_NONE` names, the rows the report marks `canCreate: false`. One read of the roles, only when a choice
+ * creates something.
  */
 async function assertNoRoleCreated(params: {
 	sourceQuery: Core.Query<Config>
@@ -297,7 +302,7 @@ async function assertNoRoleCreated(params: {
 	if (created.length === 0) return
 	const roleRefs = await resolveFunctionSatellites(sourceQuery, {
 		primaryRef: functionRef,
-		containers: FUNCTION_ROLE_CONTAINERS,
+		containers: COPY_CREATES_NONE.fsd.tagNames,
 	})
 	const roleIds = new Set(roleRefs.map((roleRef) => roleRef.id))
 	const createdRole = created.find(([sourceId]) => roleIds.has(sourceId))

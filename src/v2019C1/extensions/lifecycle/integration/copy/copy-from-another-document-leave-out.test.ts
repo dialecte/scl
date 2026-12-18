@@ -27,7 +27,7 @@ const F7_LEFT_OUT: DecisionMap = new Map([['Function:f7', 'skip']])
 /** The refusal of a decision leaving F7 out. */
 const LEAVE_OUT_REFUSED = {
 	key: 'OPTION_NOT_AVAILABLE',
-	meta: { option: 'leave-out', value: 'Function', sourceId: 'f7' },
+	meta: { option: 'leave-out', value: 'Function', sourceId: 'f7', reason: 'copy-not-offered' },
 }
 
 type LeftOutCase = SclTest.BaseXmlTestCase & { targetXml: string }

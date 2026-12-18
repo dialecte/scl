@@ -48,6 +48,7 @@ export async function describePlacementMappings(
 			reason: resolved.reason,
 			ambiguous: resolved.ambiguous,
 			locked: resolved.locked,
+			canCreate: !resolved.locked,
 			candidates,
 			...(parentSourceId ? { dependsOn: parentSourceId } : {}),
 		})
@@ -141,6 +142,7 @@ export async function describeHeldPlacement(
 			reason: 'lineage',
 			ambiguous: false,
 			locked: true,
+			canCreate: false,
 			candidates: [candidate],
 			...(parentSourceId ? { dependsOn: parentSourceId } : {}),
 		})
@@ -193,6 +195,7 @@ export async function describeGainedLevels(
 			reason: decision ? 'decision' : 'none',
 			ambiguous: false,
 			locked: false,
+			canCreate: true,
 			candidates: candidates.sort(byPath),
 		})
 	}

@@ -219,7 +219,7 @@ describe('copy of a SubFunction from another document - a role created, refused'
 		)
 		await expect(refused).resolves.toEqual({
 			key: 'OPTION_NOT_AVAILABLE',
-			meta: { option: 'mappings', value: 'create', sourceId: 'r2' },
+			meta: { option: 'mappings', value: 'create', sourceId: 'r2', reason: 'copy-not-offered' },
 		})
 	}
 

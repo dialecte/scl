@@ -66,7 +66,7 @@ describe('an IID of an IED the project holds, placed without the IED it updates'
 		)
 		const alreadyInProject = {
 			key: 'OPTION_NOT_AVAILABLE',
-			meta: { option: 'scenario', value: 'fork' },
+			meta: { option: 'scenario', value: 'fork', reason: 'already-in-project' },
 		}
 		expect({ reported, updated }).toEqual({ reported: alreadyInProject, updated: alreadyInProject })
 		return { assertOn: 'target' }
