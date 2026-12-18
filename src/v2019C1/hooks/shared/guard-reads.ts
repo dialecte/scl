@@ -1,15 +1,17 @@
 import { createDataflowWriteJudge } from './dataflow-writes'
+import { scdFileOfHeader } from './min-requested-scd-file/sync-min-requested-scd-files'
 import { readGuardedIedRights } from './received-dataflow-ieds'
 
 import { IED_TAG } from '@/v2019C1/constants/element-tags.constants'
 import { readIedSectionRecords } from '@/v2019C1/extensions/dataflow/query/ied-section'
-import { readProjectId } from '@/v2019C1/extensions/dataflow/query/own-fix-ied'
+import { readAttribute } from '@/v2019C1/helpers'
 
 import type { DataflowWriteJudge, IedContents, RawRecord } from './dataflow-writes.types'
 import type { FixedIed, IedRightsRead } from './fixed-ied-writes.types'
 import type { GuardMemo, GuardReads } from './guard-reads.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
+import type { AnyRawRecord } from '@dialecte/core'
 
 /**
  * The reads of the guard over one reader, each made once per state of the reader and only when asked
@@ -31,10 +33,13 @@ export function createGuardReads(
 		transaction: function transactionOperations() {
 			return params.transaction ?? stagedOperationsOf(query)
 		},
-		projectId: function readHeaderId() {
-			const reading = currentMemo()
-			reading.projectId ??= readProjectId(query)
-			return reading.projectId
+		projectId: async function readHeaderId() {
+			const header = await readHeader()
+			return header && readAttribute({ record: header, name: 'id', defaults: 'none' })
+		},
+		scdFile: async function readScdFile() {
+			const header = await readHeader()
+			return header ? scdFileOfHeader({ header }) : null
 		},
 		rights: readRights,
 		received: async function readReceived() {
@@ -65,6 +70,13 @@ export function createGuardReads(
 		},
 	}
 	return reads
+
+	// the Header, one read for the project id and the SCD it names
+	function readHeader(): Promise<AnyRawRecord | undefined> {
+		const reading = currentMemo()
+		reading.header ??= query.getRecordsByTagName('Header').then(([header]) => header)
+		return reading.header
+	}
 
 	// the guarded and the received IEDs, one read for both
 	function readRights(): Promise<IedRightsRead> {

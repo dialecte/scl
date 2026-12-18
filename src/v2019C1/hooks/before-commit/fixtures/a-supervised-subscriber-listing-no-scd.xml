@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- This project is "Project" (Header uuid set); no IED lists a MinRequestedSCDFile. P publishes the GSEControl gcb (registering S by an IEDName); S supervises it by the GoCBRef value of its LGOS1 and receives it by the ExtRef in1. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" release="5" revision="C" version="2007" dev:db-id="project">
+    <Header id="Project" uuid="11111111-2222-3333-4444-555555555555" version="2" revision="B" dev:db-id="header"/>
+    <IED name="P" manufacturer="ACME" type="P" dev:db-id="p">
+        <AccessPoint name="AP1" dev:db-id="p-ap1">
+            <Server dev:db-id="p-server">
+                <Authentication dev:db-id="p-authentication"/>
+                <LDevice inst="LD0" dev:db-id="p-ld0">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="p-ln0">
+                        <GSEControl name="gcb" appID="gcb" confRev="1" dev:db-id="p-gcb">
+                            <IEDName apRef="AP1" dev:db-id="p-gcb-s">S</IEDName>
+                        </GSEControl>
+                    </LN0>
+                    <LN lnClass="PTOC" inst="1" lnType="PTOC_T" dev:db-id="p-ptoc1"/>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <IED name="S" manufacturer="ACME" type="S" dev:db-id="s">
+        <AccessPoint name="AP1" dev:db-id="s-ap1">
+            <Server dev:db-id="s-server">
+                <Authentication dev:db-id="s-authentication"/>
+                <LDevice inst="LD0" dev:db-id="s-ld0">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="s-ln0">
+                        <Inputs dev:db-id="s-inputs">
+                            <ExtRef intAddr="in1" iedName="P" ldInst="LD0" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcb" dev:db-id="s-in1"/>
+                        </Inputs>
+                    </LN0>
+                    <LN lnClass="LGOS" inst="1" lnType="LGOS_T" dev:db-id="s-lgos1">
+                        <DOI name="GoCBRef" dev:db-id="s-lgos1-gocbref"><DAI name="setSrcRef" dev:db-id="s-lgos1-setsrcref"><Val dev:db-id="s-supervision-value">PLD0/LLN0.gcb</Val></DAI></DOI>
+                    </LN>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <DataTypeTemplates dev:db-id="data-type-templates">
+        <LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lln0-type"><DO name="Beh" type="ENS_T" dev:db-id="lln0-beh"/></LNodeType>
+        <LNodeType id="PTOC_T" lnClass="PTOC" dev:db-id="ptoc-type"><DO name="Op" type="ACT_T" dev:db-id="ptoc-op"/></LNodeType>
+        <LNodeType id="LGOS_T" lnClass="LGOS" dev:db-id="lgos-type"><DO name="GoCBRef" type="ORG_T" dev:db-id="lgos-gocbref"/></LNodeType>
+        <DOType id="ENS_T" cdc="ENS" dev:db-id="ens-type"><DA name="stVal" fc="ST" bType="INT32" dev:db-id="ens-stval"/></DOType>
+        <DOType id="ACT_T" cdc="ACT" dev:db-id="act-type"><DA name="general" fc="ST" bType="BOOLEAN" dev:db-id="act-general"/></DOType>
+        <DOType id="ORG_T" cdc="ORG" dev:db-id="org-type"><DA name="setSrcRef" fc="SP" bType="ObjRef" dev:db-id="org-setsrcref"/></DOType>
+    </DataTypeTemplates>
+</SCL>

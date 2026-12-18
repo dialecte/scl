@@ -1,8 +1,10 @@
 import type { DataflowWriteJudge, IedContents, RawRecord } from './dataflow-writes.types'
 import type { FixedIed, FixedIeds, GuardedIedRights, IedRightsRead } from './fixed-ied-writes.types'
+import type { ScdFileReference } from './min-requested-scd-file/min-requested-scd-file.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { CollectedWithAncestry } from '@/v2019C1/extensions/reference/query/find/collect-with-ancestry.types'
 import type * as Core from '@dialecte/core'
+import type { AnyRawRecord } from '@dialecte/core'
 
 /**
  * What the guard of the IEDs with an engineering right reads, once each per state of one reader whatever the batches
@@ -15,6 +17,8 @@ export type GuardReads = {
 	/** The transaction's operations so far, in order: where each record stood before the transaction. */
 	transaction: () => readonly Scl.Operation[]
 	projectId: () => Promise<string | undefined>
+	/** The SCD the Header names, read with the project id in one Header read; `null` without a Header uuid. */
+	scdFile: () => Promise<ScdFileReference | null>
 	rights: () => Promise<GuardedIedRights>
 	/** The IEDs with the `fix` or `dataflow` right received from another project, read with {@link GuardReads.rights}. */
 	received: () => Promise<FixedIeds>
@@ -26,7 +30,7 @@ export type GuardReads = {
 
 /** The guard's reads of the reader in one state, each made when first asked. */
 export type GuardMemo = {
-	projectId?: Promise<string | undefined>
+	header?: Promise<AnyRawRecord | undefined>
 	rights?: Promise<IedRightsRead>
 	ieds?: Promise<readonly RawRecord[]>
 	iedSection?: Promise<CollectedWithAncestry>

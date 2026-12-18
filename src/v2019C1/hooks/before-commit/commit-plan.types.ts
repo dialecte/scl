@@ -31,6 +31,7 @@ export type CommitStepName =
 	| 'unusedTypes'
 	| 'emptiedTypeContainers'
 	| 'noChildLeftBehind'
+	| 'minRequestedScdFiles'
 	| 'receivedIedSections'
 	| 'fixedIeds'
 

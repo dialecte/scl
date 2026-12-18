@@ -45,6 +45,7 @@ describe('planCommit - the commit runs its steps in one order', () => {
 			'unusedTypes true',
 			'emptiedTypeContainers true',
 			'noChildLeftBehind true',
+			'minRequestedScdFiles true',
 			'receivedIedSections true',
 			'fixedIeds true',
 		])

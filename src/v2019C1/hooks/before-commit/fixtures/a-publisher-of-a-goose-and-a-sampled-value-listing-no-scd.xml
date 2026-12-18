@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- This project is "Project" (Header uuid set); no IED lists a MinRequestedSCDFile. P1 holds LD0 with the GSEControl gcb and LD1 with the SampledValueControl smv, neither with a data set; the SubNetwork SN1 gives their addresses (GSE, SMV) by logical device and control block. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" release="5" revision="C" version="2007" dev:db-id="project">
+    <Header id="Project" uuid="11111111-2222-3333-4444-555555555555" version="2" revision="B" dev:db-id="header"/>
+    <IED name="P1" manufacturer="ACME" type="P" dev:db-id="p1">
+        <AccessPoint name="AP1" dev:db-id="p1-ap1">
+            <Server dev:db-id="p1-server">
+                <Authentication dev:db-id="p1-authentication"/>
+                <LDevice inst="LD0" dev:db-id="p1-ld0">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="p1-ld0-ln0">
+                        <GSEControl name="gcb" appID="gcb" confRev="1" dev:db-id="p1-gcb"/>
+                    </LN0>
+                </LDevice>
+                <LDevice inst="LD1" dev:db-id="p1-ld1">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="p1-ld1-ln0">
+                        <SampledValueControl name="smv" smvID="smv" smpMod="SmpPerPeriod" smpRate="80" nofASDU="1" confRev="1" dev:db-id="p1-smv"/>
+                    </LN0>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <Communication dev:db-id="communication">
+        <SubNetwork name="SN1" type="8-MMS" dev:db-id="sn1">
+            <ConnectedAP iedName="P1" apName="AP1" dev:db-id="cap-p1">
+                <GSE ldInst="LD0" cbName="gcb" dev:db-id="gse1"><Address dev:db-id="gse1-address"><P type="MAC-Address">01-0C-CD-01-00-01</P></Address></GSE>
+                <SMV ldInst="LD1" cbName="smv" dev:db-id="smv1"><Address dev:db-id="smv1-address"><P type="MAC-Address">01-0C-CD-04-00-01</P></Address></SMV>
+            </ConnectedAP>
+        </SubNetwork>
+    </Communication>
+    <DataTypeTemplates dev:db-id="data-type-templates">
+        <LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lln0-type"><DO name="Beh" type="ENS_T" dev:db-id="lln0-beh"/></LNodeType>
+        <DOType id="ENS_T" cdc="ENS" dev:db-id="ens-type"><DA name="stVal" fc="ST" bType="INT32" dev:db-id="ens-stval"/></DOType>
+    </DataTypeTemplates>
+</SCL>

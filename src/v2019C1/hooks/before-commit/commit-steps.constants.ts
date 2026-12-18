@@ -15,6 +15,7 @@ import {
 	uuidReferences,
 } from './commit-steps'
 import { fixedIeds } from './fixed-ieds'
+import { minRequestedScdFiles } from './min-requested-scd-files'
 import { receivedIedSections } from './received-ied-sections'
 import { subscriptionBookkeeping } from './subscription-bookkeeping'
 
@@ -47,6 +48,8 @@ export const COMMIT_STEPS: readonly CommitStep[] = [
 	{ name: 'unusedTypes', readsEarlier: true, run: unusedTypes },
 	{ name: 'emptiedTypeContainers', readsEarlier: true, run: emptiedTypeContainers },
 	{ name: 'noChildLeftBehind', readsEarlier: true, run: noChildLeftBehind },
+	// the IEDs the follow-up writes above reach are stamped with the current SCD, once each
+	{ name: 'minRequestedScdFiles', readsEarlier: true, run: minRequestedScdFiles },
 	// the LN links and addresses of a received IED: refused, or taken back from the steps above
 	{ name: 'receivedIedSections', readsEarlier: true, run: receivedIedSections },
 	// last: it reads every write of the commit, and takes back what the steps above would write inside a fix IED

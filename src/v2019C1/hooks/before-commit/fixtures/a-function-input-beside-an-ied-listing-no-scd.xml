@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- This project is "Project" (Header uuid set). The function F1 of S1 holds a logical node whose first input Trip is named by a behaviour variable; P1 is an IED listing no file, with no relation to the function. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:dev="http://dialecte.dev/XML/DEV" release="5" revision="C" version="2007" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1" dev:db-id="project">
+    <Header id="Project" uuid="11111111-2222-3333-4444-555555555555" version="2" revision="B" dev:db-id="header"/>
+    <Substation name="S1" dev:db-id="s1">
+        <Function name="F1" dev:db-id="f1">
+            <LNode lnClass="PTRC" lnInst="1" iedName="None" dev:db-id="owner">
+                <eIEC61850-6-100:LNodeInputs dev:db-id="inputs">
+                    <eIEC61850-6-100:SourceRef input="Trip" uuid="uuid-first" dev:db-id="first"/>
+                </eIEC61850-6-100:LNodeInputs>
+                <eIEC61850-6-100:BehaviorDescription name="BD1" dev:db-id="bd1">
+                    <eIEC61850-6-100:InputVar varName="v" inputName="Trip" inputUuid="uuid-first" dev:db-id="var"/>
+                </eIEC61850-6-100:BehaviorDescription>
+            </LNode>
+        </Function>
+    </Substation>
+    <IED name="P1" manufacturer="ACME" type="P1" dev:db-id="p1">
+        <AccessPoint name="AP1" dev:db-id="p1-ap1">
+            <Server dev:db-id="p1-server">
+                <Authentication dev:db-id="p1-authentication"/>
+                <LDevice inst="LD1" dev:db-id="p1-ld1">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="p1-ln0"/>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <DataTypeTemplates>
+        <LNodeType id="LLN0_T" lnClass="LLN0"/>
+    </DataTypeTemplates>
+</SCL>
