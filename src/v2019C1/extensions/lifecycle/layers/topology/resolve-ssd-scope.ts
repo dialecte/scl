@@ -25,10 +25,11 @@ import type * as Core from '@dialecte/core'
 
 /**
  * What an SSD operation acts on: {@link readSsdScope} read as the verbs need it, refusing what the read reports as
- * data. Several elements at the first named level are refused with `SSD_SCOPE_AMBIGUOUS`, listing one candidate per
- * element (a unit, with the units linked to it), so the consumer asks again naming one; an element named the file does
- * not hold is refused with `TEMPLATE_ROOT_NOT_FOUND`; a level holding several elements named `TEMPLATE` with
- * `SSD_TEMPLATE_NOT_UNIQUE`, naming the element holding them and each of them.
+ * data. Several named substations with no `TEMPLATE` above them are refused with `SSD_SCOPE_AMBIGUOUS`, listing one
+ * candidate per substation, so the consumer asks again naming one; an element named the file does not hold is refused
+ * with `TEMPLATE_ROOT_NOT_FOUND`; a level holding several elements named `TEMPLATE` with `SSD_TEMPLATE_NOT_UNIQUE`,
+ * and one holding named elements and an element named `TEMPLATE` beside them with `SSD_TEMPLATE_BESIDE_NAMED`, each
+ * naming the element holding them and the elements in question.
  *
  * Returns `undefined` when nothing is named and the file holds no substation.
  */
@@ -47,20 +48,19 @@ export async function resolveSsdScope(
 }
 
 /**
- * What an SSD operation acts on, read as data and never refusing: the scope, the candidates when several elements
- * could be instantiated, nothing, the element named that the file does not hold, or a level of the scaffolding holding
- * several elements named `TEMPLATE`.
+ * What an SSD operation acts on, read as data and never refusing: the scope, the candidates when several named
+ * substations have no `TEMPLATE` above them, nothing, the element named that the file does not hold, or a level of the
+ * scaffolding that is not clear: several elements named `TEMPLATE`, or named elements beside one.
  *
- * The first level of the template holding a named element holds the units to instantiate. Units joined by a reference
- * (a terminal of one on a connectivity node of the other, an input of one fed by the other) are one element: they are
- * placed together, rooted at the `TEMPLATE` scaffolding holding them, which lands on the project's level of its kind.
- *
- * A named level the consumer names is the scope, with the units it is linked to (a unit of a linked group selects the
- * group). The `TEMPLATE` scaffolding — named, or the file's substations when nothing is named — is walked down
- * `Substation -> VoltageLevel -> Bay` to that first level: one element there is the scope; several are `ambiguous`,
- * one candidate per element. A scaffolding with no named element below it is its deepest `TEMPLATE` level. A level
- * of the scaffolding holding several `TEMPLATE` elements is read as such (`duplicate-templates`), whatever is named:
- * names are unique among siblings, and nothing tells which scaffolding goes on.
+ * The first level of the template holding a named element holds the units to instantiate. Under a `TEMPLATE`
+ * scaffolding they are one template, placed whole, linked by a reference or not: they are rooted at the scaffolding
+ * holding them, which lands on the project's level of its kind. A named level the consumer names is a partial
+ * placement: that unit alone, with the units it is linked to (a terminal of one on a connectivity node of the other, an
+ * input of one fed by the other). The `TEMPLATE` scaffolding — named, or the file's substations when nothing is
+ * named — is walked down `Substation -> VoltageLevel -> Bay` to that first level. A scaffolding with no named element
+ * below it is its deepest `TEMPLATE` level. A level of the scaffolding holding several `TEMPLATE` elements is read as
+ * such (`duplicate-templates`), and one holding named elements beside a `TEMPLATE` one as `mixed-template`, whatever
+ * is named: names are unique among siblings, and nothing tells which scaffolding or which named elements go on.
  *
  * @intent read the scope of an SSD template without refusing, which unit of an SSD template file is instantiated
  */

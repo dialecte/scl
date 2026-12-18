@@ -15,7 +15,8 @@ export type SourceRootRef<GenericVerb extends SourceRootVerb> = Extract<
 
 /**
  * One element the consumer can choose when a file holds several: its name, and the elements linked to it
- * (placed together with it), each with its name. Empty `linked` where the verb links nothing.
+ * (placed together with it), each with its name. Empty `linked` where the verb links nothing, and always for `ssd`,
+ * where it is kept for compatibility.
  */
 export type SourceRootCandidate<GenericVerb extends SourceRootVerb> = {
 	ref: SourceRootRef<GenericVerb>

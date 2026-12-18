@@ -3,6 +3,7 @@ import { findByName, reportAndApply } from '../integration-helpers'
 import { toDialecteError } from '@dialecte/core'
 import { describe, expect } from 'vitest'
 
+import { ssd as updateSsd } from '@/v2019C1/extensions/lifecycle/update/transaction'
 import { ALL_XMLNS_NAMESPACES, CUSTOM_RECORD_ID_ATTRIBUTE, runSclTestCases } from '@/v2019C1/test'
 
 import type { Scl } from '@/v2019C1/config'
@@ -134,6 +135,50 @@ describe('ssd: a template placed whole', () => {
 			(error: unknown) => toDialecteError(error)?.key,
 		)
 		expect(refusal).toBeUndefined()
+		return { assertOn: 'target' }
+	}
+
+	runSclTestCases.withExport({ testCases, act })
+})
+
+// The update verb run on its own, naming no element of the template: the scope is the whole template, the first
+// placement places every unit of it, not the first one alone.
+describe('update.ssd: a template placed for the first time, no element of it named', () => {
+	type FirstPlacementCase = SclTest.BaseXmlTestCase & { targetXml: string }
+
+	const testCases: SclTest.TestCases<FirstPlacementCase> = {
+		'two bays with no reference between them: both placed, each terminal on its own node': {
+			sourceXml: unlinkedBaysXml,
+			targetXml: projectXml,
+			expectedQueries: [
+				'//default:VoltageLevel[@name="V1"]/default:Bay[@name="B1"][@templateUuid="b1-uuid"]',
+				'//default:VoltageLevel[@name="V1"]/default:Bay[@name="B2"][@templateUuid="b2-uuid"]',
+			],
+			unexpectedQueries: ['//default:VoltageLevel[@name="TEMPLATE"]'],
+		},
+		'two linked bays: both placed, the terminal on the node of the other': {
+			sourceXml: linkedBaysXml,
+			targetXml: projectXml,
+			expectedQueries: [
+				'//default:VoltageLevel[@name="V1"]/default:Bay[@name="B1"][@templateUuid="b1-uuid"]',
+				'//default:VoltageLevel[@name="V1"]/default:Bay[@name="B2"][@templateUuid="b2-uuid"]',
+			],
+			unexpectedQueries: ['//default:VoltageLevel[@name="TEMPLATE"]'],
+		},
+	}
+
+	async function act({
+		source,
+		target,
+	}: SclTest.ActParams<FirstPlacementCase>): Promise<SclTest.ActResult> {
+		if (!target) throw new Error('target required')
+		await target.transaction(async function placeFirstTime(tx) {
+			await updateSsd(tx, {
+				sourceQuery: source.query,
+				targetParent: projectVoltageLevel,
+				scenario: 'template',
+			})
+		})
 		return { assertOn: 'target' }
 	}
 

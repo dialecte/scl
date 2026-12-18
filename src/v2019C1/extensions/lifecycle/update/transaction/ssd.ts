@@ -31,12 +31,7 @@ import {
 import { writeProvenance } from '@/v2019C1/extensions/reference/transaction'
 
 import type { WrittenApplications } from './asd.types'
-import type {
-	AcceptedCarriedIedsParams,
-	PlaceFirstTimeParams,
-	ReconcileSsdParams,
-	WrittenSsd,
-} from './ssd.types'
+import type { AcceptedCarriedIedsParams, ReconcileSsdParams, WrittenSsd } from './ssd.types'
 import type { Scl, Config } from '@/v2019C1/config'
 import type {
 	AppliedFunction,
@@ -58,7 +53,8 @@ import type * as Core from '@dialecte/core'
  *    (which cascades to its composed Functions) and each standalone Function via `tx.lifecycle.update.fsd`.
  *
  * `report` + `decisions` gate every write, partitioned per instance by the sub-verbs. The scope is the element
- * the consumer names, the unit its `TEMPLATE` scaffolding holds when it names that (see `resolveSsdScope`).
+ * the consumer names, a whole template when it names its scaffolding or nothing, one unit when it names that (see
+ * `resolveSsdScope`).
  *
  * Returns its applications and functions, each `placed` or `reconciled`, as `update.asd` and `update.fsd` return
  * them: given decisions only those written to, without decisions every one it placed or matched.
@@ -72,8 +68,6 @@ export async function ssd(
 	const scope = await resolveSsdScope(sourceQuery, { ref: scopeRef })
 	if (!scope) return { applications: [], functions: [], ieds: [] }
 	const { root } = scope
-	// a unit of the scope: it resolves, as the scope's own ref does, to the same units
-	const [scopeUnit] = scope.units
 
 	const { applications: applicationRefs, standaloneFunctions } = await resolveTopologyReconcilables(
 		sourceQuery,
@@ -111,7 +105,7 @@ export async function ssd(
 			})))
 	const firstTime = !evidence || evidence.firstPlacement
 
-	if (firstTime) return placeFirstTime(tx, { ...params, scopeUnit })
+	if (firstTime) return placeFirstTime(tx, params)
 
 	// an update of the template reconciles the IED copy of each instance it covers first: what an instance gains then
 	// binds to its own copy as it now stands, so each instance is updated on its own
@@ -160,9 +154,9 @@ export async function ssd(
  */
 async function placeFirstTime(
 	tx: Core.Transaction<Config>,
-	params: PlaceFirstTimeParams,
+	params: ReconcileSsdParams,
 ): Promise<WrittenSsd> {
-	const { sourceQuery, targetParent, scenario, report, decisions, scopeUnit } = params
+	const { sourceQuery, targetParent, scenario, report, decisions } = params
 	const groups = report ? allGroups(report) : []
 	const overrides = decisions ? collisionOverrides({ groups, decisions }) : undefined
 	// what the consumer left out is not placed; the report made what it holds and what refers to
@@ -170,8 +164,8 @@ async function placeFirstTime(
 	const leftOut = decisions ? leftOutRefIds({ groups, decisions }).sourceIds : undefined
 	const { cloneMappings, ieds } = await instantiateSsd(tx, {
 		sourceQuery,
-		// the consumer's ref resolves to the same scope: a unit of a whole template would resolve to itself alone
-		scopeRef: params.scopeRef ?? { tagName: scopeUnit.tagName, id: scopeUnit.id },
+		// the consumer's own ref, or none: the same scope, a whole template included, is resolved again
+		scopeRef: params.scopeRef,
 		targetParent,
 		scenario,
 		overrides,
