@@ -1334,14 +1334,15 @@ to that scope only (`REPORT_TARGET_MISMATCH`, `meta: { field: 'targetInstance' }
   level as `ref`. A target inside a frame instance that holds no primary of the template is refused (`no-instance`):
   the frame is evidence of an instance for a fork only, never for a template update. The refusal names the project
   element above the start (`meta.instanceAbove`).
-- A `template` update of an `ssd` that starts below the level its unit (or its linked group) sits on, in a project
-  that holds the placement once, reconciles what the start holds and reports the warning `template-part-not-updated`
+- A `template` update of an `ssd` that starts below the level its unit sits on (a template of several units, linked or
+  not), whether the project holds the placement once or twice, reconciles what the start holds and reports the warning `template-part-not-updated`
   (`reason: 'started-below-frame'`, `template`: the template's level, `instance`: the project level above the start):
   the level above and what it holds outside the start are neither compared nor changed. A fork is never warned. When
   such an update writes nothing, the Header lists no new revision of the file, since the project was not brought to it.
+  An `update.ssd` run without a report follows the same rules (the refusals, the Header); only the report carries the warning.
 - A `template` update of an `ssd` of several units under a `TEMPLATE` scaffolding, in a project that holds one unit
   twice under one parent the update reaches, is refused `several-instances` (`meta.instances`: every unit placed
-  twice, units in template order, instances in document order). Name one level as `targetInstance`, or remove the copy.
+  twice, units in template order, instances in document order). They are what is in the way, not a list to pick from: naming one as `targetInstance` is no way out. Keep one placement of the template (delete the bays of one of the placements) or hold one placement per voltage level.
 - Instantiate is not scoped: a `targetInstance` it is given is not read. Fork behaves as before.
 - A copy takes no `targetInstance`.
 - A scoped `template` update that finds no instance in scope is refused with `TARGET_INSTANCE_REQUIRED`
@@ -1497,7 +1498,7 @@ stands even when the reference the update gives it to that function is declined 
 written all the same); an instance the newer revision changes nothing for records it all the same. A function
 or an application updated as part of a larger template keeps the references it holds (a function of an application keeps the `FunctionSclRef` of its FSD).
 An SSD update — template or fork — appends the newer revision to the project's `Header > SourceFiles`
-after the ones listed, unless that file version is listed already. A fork records no file on an element.
+after the ones listed, unless that file version is listed already, and except a template update started below its level that writes nothing, which records none. A fork records no file on an element.
 
 ### Functional variants an instance selected
 

@@ -11,6 +11,7 @@ import { readAttribute } from '@/v2019C1/helpers'
 
 import type { FrameInstance } from './find-frame-instances.types'
 import type {
+	FramesAboveParams,
 	HoldsScopeRootParams,
 	ResolveSsdEvidenceParams,
 	SsdEvidence,
@@ -89,7 +90,7 @@ export async function resolveSsdEvidence(
 /** The frame instances found that are not kept and hold a root of the scope (the root itself not counting). */
 async function framesAbove(
 	reader: Core.Query<Config> | Core.Transaction<Config>,
-	params: HoldsScopeRootParams & { kept: readonly FrameInstance[] },
+	params: FramesAboveParams,
 ): Promise<FrameInstance[]> {
 	const { frames, kept, scope, scopeCache } = params
 	if (scope.kind === 'whole' || frames.length === 0) return []

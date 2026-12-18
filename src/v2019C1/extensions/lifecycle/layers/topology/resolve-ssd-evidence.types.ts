@@ -38,6 +38,9 @@ export type SsdEvidence = {
 	above?: FrameInstance[]
 }
 
+/** What the frames above a scope are read from: the frames found, and the ones the scope keeps. */
+export type FramesAboveParams = HoldsScopeRootParams & { kept: readonly FrameInstance[] }
+
 export type HoldsScopeRootParams = {
 	/** The frame instances found, in the scope or not. */
 	frames: readonly FrameInstance[]

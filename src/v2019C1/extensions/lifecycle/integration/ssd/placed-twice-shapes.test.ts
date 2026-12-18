@@ -3,10 +3,12 @@ import chain from './fixtures/placed-twice-chain.xml?raw'
 import linkedLevels from './fixtures/placed-twice-linked-levels.xml?raw'
 import linkedPair from './fixtures/placed-twice-linked-pair.xml?raw'
 import projectChainTwice from './fixtures/placed-twice-project-chain-twice.xml?raw'
+import projectCopiedBayLateIds from './fixtures/placed-twice-project-copied-bay-late-ids.xml?raw'
 import projectCopiedBay from './fixtures/placed-twice-project-copied-bay.xml?raw'
 import projectLinkedLevelsTwice from './fixtures/placed-twice-project-linked-levels-twice.xml?raw'
 import projectMappedBay from './fixtures/placed-twice-project-mapped-bay.xml?raw'
 import projectTwiceAndOnce from './fixtures/placed-twice-project-twice-and-once.xml?raw'
+import projectTwoLevelsTwiceLateIds from './fixtures/placed-twice-project-two-levels-twice-late-ids.xml?raw'
 import projectTwoLevelsTwice from './fixtures/placed-twice-project-two-levels-twice.xml?raw'
 
 import { toDialecteError } from '@dialecte/core'
@@ -136,6 +138,25 @@ describe('report.ssd - the shapes of a template of several units placed twice', 
 				targetXml: projectTwoLevelsTwice,
 				start: projectSubstation,
 				expectedRefusal: { ...SEVERAL, instances: ['bay-v1-b1-first', 'bay-v1-b1-second'] },
+			},
+		'a bay copied by hand whose id sorts before its original, updated from the level: refused, the original first (document order)':
+			{
+				sourceXml: linkedPair,
+				targetXml: projectCopiedBayLateIds,
+				start: projectLevel,
+				expectedRefusal: { ...SEVERAL, instances: ['bay-z-original', 'bay-a-copy'] },
+			},
+		'… updated with no element of the project named: refused, the original first': {
+			sourceXml: linkedPair,
+			targetXml: projectCopiedBayLateIds,
+			expectedRefusal: { ...SEVERAL, instances: ['bay-z-original', 'bay-a-copy'] },
+		},
+		'two levels each holding a unit twice, the ids of the second level sorting first, updated from the substation: refused, the first level in document order':
+			{
+				sourceXml: linkedPair,
+				targetXml: projectTwoLevelsTwiceLateIds,
+				start: projectSubstation,
+				expectedRefusal: { ...SEVERAL, instances: ['bay-z-v1-b1-first', 'bay-y-v1-b1-second'] },
 			},
 		'a level holding a unit twice, updated from another level holding the pair once: not refused': {
 			sourceXml: linkedPair,

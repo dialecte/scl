@@ -352,7 +352,7 @@ function refusalOf(
 	return { key: refusal.key, reason: refusal.meta?.reason, instances: refusal.meta?.instances }
 }
 
-/** The refusal the case expects: the placements of each unit it names, in the template's order, in document order. */
+/** The refusal the case expects: the placements of each unit it names, in the template's order, each in document order. */
 async function expectedRefusalOf(params: {
 	testCase: TestCase
 	target: Target
@@ -366,7 +366,21 @@ async function expectedRefusalOf(params: {
 			tagName: 'Bay',
 			attributes: { templateUuid },
 		})
-		instances.push(...records.map(({ tagName, id }) => ({ tagName, id })))
+		const inDocumentOrder = await inChildrenOrder({ target, records })
+		instances.push(...inDocumentOrder.map(({ tagName, id }) => ({ tagName, id })))
 	}
 	return { key: 'TARGET_INSTANCE_REQUIRED', reason: 'several-instances', instances }
+}
+
+/** The records ordered as their parent lists them (the store reads them in id order, which is no document order). */
+async function inChildrenOrder(params: {
+	target: Target
+	records: Awaited<ReturnType<Target['query']['any']['findByAttributes']>>
+}) {
+	const { target, records } = params
+	const [first] = records
+	if (!first?.parent) return records
+	const parent = await target.query.any.getRecord(first.parent)
+	const position = new Map((parent?.children ?? []).map(({ id }, index) => [id, index]))
+	return [...records].sort((a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0))
 }
