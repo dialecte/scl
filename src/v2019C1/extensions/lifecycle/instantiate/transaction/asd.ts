@@ -106,6 +106,7 @@ export async function placeApplication(
 		sourceIsProject && isTopologyLevel(targetParent.tagName)
 			? await resolveCopyLanding(tx, {
 					sourceQuery,
+					applicationRef,
 					functionRefs: composedFunctionRefs,
 					anchor: targetParent as Scl.Ref<TopologyStructuralTag>,
 					decisionMappings,

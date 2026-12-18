@@ -1,4 +1,5 @@
 import { assertNotIntoOwnSubtree } from './assert-own-subtree'
+import { resolveApplicationMove } from './resolve-application-move'
 
 import { throwDialecteError, toDialecteError } from '@dialecte/core'
 
@@ -15,7 +16,8 @@ import type * as Core from '@dialecte/core'
  * definition does not admit), then the refusal of an all-identity key the element shares at its
  * new parent (`IDENTITY_COLLISION`), then the editable attributes `rename` gives (the others ignored) with the name
  * numbered when taken there; without a name given, the name the report proposed is written. The commit follows the
- * move and refuses what `reportMove` listed (a move it does not follow).
+ * move and refuses what `reportMove` listed (a move it does not follow). An Application moves with the Functions it
+ * composes (`resolveApplicationMove`), each under the level its source level mirrors, in the same transaction.
  *
  * @intent write a cut and paste after its review, move an element to another parent with a new name
  */
@@ -23,7 +25,9 @@ export async function applyMove(
 	tx: Core.Transaction<Config>,
 	params: ApplyMoveParams,
 ): Promise<Scl.RawRecord<Scl.ElementsOf>> {
-	const { ref, parent, before, rename } = params
+	const { ref, parent, before, rename, decisionMappings } = params
+	// what the element carries, read before anything is staged, as the report read it
+	const { followers } = await resolveApplicationMove(tx, { ref, parent, decisionMappings })
 	await tx.any
 		.move(ref, { parent, ...(before ? { before } : {}) })
 		.catch(async function keepOwnSubtreeKey(error) {
@@ -35,6 +39,12 @@ export async function applyMove(
 		})
 	await assertNoIdentityCollision(tx, { ref })
 	await resolvePlacementCollision(tx, { ref, overrides: editableOf({ ref, rename }) })
+	// the Functions it composes follow, appended under where each lands: no rename, a taken name is numbered
+	for (const follower of followers) {
+		await tx.any.move(follower.ref, { parent: follower.parent })
+		await assertNoIdentityCollision(tx, { ref: follower.ref })
+		await resolvePlacementCollision(tx, { ref: follower.ref, overrides: {} })
+	}
 	const moved = await tx.getRecord(ref)
 	if (!moved) {
 		return throwDialecteError('ASSERTION_FAILED', {

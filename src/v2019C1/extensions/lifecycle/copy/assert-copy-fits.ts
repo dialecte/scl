@@ -16,6 +16,7 @@ import { FSD_PLACEABLE_ROOT_TAGS } from '@/v2019C1/extensions/lifecycle/contract
 import { collisionOverrides } from '@/v2019C1/extensions/lifecycle/engine/decide'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { findComposedFunctionRefs } from '@/v2019C1/extensions/lifecycle/instance/composed-functions'
+import { readApplicationSourceLevels } from '@/v2019C1/extensions/lifecycle/layers/application'
 import { placedFunctionTag } from '@/v2019C1/extensions/lifecycle/layers/function/placed-function-tag'
 import { resolveFunctionSatellites } from '@/v2019C1/extensions/lifecycle/layers/function/satellites'
 import { FUNCTION_ROLE_CONTAINERS } from '@/v2019C1/extensions/lifecycle/layers/function/satellites.constants'
@@ -23,7 +24,6 @@ import {
 	claimPlacedIedNames,
 	resolveIedCollisions,
 } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
-import { readSourceLevels } from '@/v2019C1/extensions/lifecycle/layers/topology/resolve-primary-placement'
 import { throwRefusal } from '@/v2019C1/extensions/lifecycle/refusal'
 import { isTopologyLevel } from '@/v2019C1/helpers'
 
@@ -216,7 +216,7 @@ function assertParentAdmits(params: {
  * not hold, or one outside the anchor (`MAPPING_CHOICE_NOT_A_CANDIDATE`: a paste lands under what was picked); one that
  * cannot hold a function (`INVALID_PARENT_CHILD`). A choice for anything else is not read here.
  */
-async function assertLevelChoicesFit(params: {
+export async function assertLevelChoicesFit(params: {
 	/** The document the copy is pasted into: where the chosen levels are. */
 	query: Core.Query<Config>
 	/** The document the copy reads: where its functions sit. */
@@ -229,9 +229,13 @@ async function assertLevelChoicesFit(params: {
 	const { query, sourceQuery, applicationRef, anchor, mappings, operation } = params
 	if (!mappings || mappings.size === 0) return
 	const functionRefs = await findComposedFunctionRefs(sourceQuery, applicationRef)
-	// the rows: the levels the functions sit on, as the placement reads them, when they are several (one lands where
+	// the rows: the levels the application and its functions sit on, as the placement reads them, when they are several (one lands where
 	// the copy is pasted)
-	const sourceLevels = await readSourceLevels({ sourceQuery, primaryRefs: functionRefs })
+	const sourceLevels = await readApplicationSourceLevels({
+		sourceQuery,
+		applicationRef,
+		functionRefs,
+	})
 	if (sourceLevels.length <= 1) return
 	const levels = new Map(sourceLevels.map((level) => [level.sourceRef.id, level] as const))
 	const chosen: {

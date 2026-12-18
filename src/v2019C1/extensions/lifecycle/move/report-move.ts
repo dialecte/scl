@@ -1,6 +1,8 @@
 import { findOwnSubtreeRefusal } from './assert-own-subtree'
 import { judgeMovedName } from './move-name'
 import { FOLLOWING_STEPS, MOVE_ANCHOR_REFUSAL_KEYS } from './move.constants'
+import { describeFollowers, stageFollowers, levelRefusalOf } from './report-followers'
+import { resolveApplicationMove } from './resolve-application-move'
 
 import { ERROR_CATALOG, throwDialecteError, toDialecteError } from '@dialecte/core'
 import { toRef } from '@dialecte/core/helpers'
@@ -35,6 +37,10 @@ import type * as Core from '@dialecte/core'
  * follow, an all-identity key the element shares there). The commit's side effects are not in it: the preview after
  * `applyMove` lists them.
  *
+ * An Application moves with the Functions it composes (a Function another Application composes stays) (`resolveApplicationMove`): they are listed in `move.followers`,
+ * and those another Application composes too, which stay, in `move.staying`; a level they land on that waits on the
+ * consumer's choice is the refusal `MAPPING_UNDECIDED`.
+ *
  * The instance's `title` is the element's name (its tag when it has none: no description is read), and `upToDate` holds
  * only when there is nothing to move.
  *
@@ -47,7 +53,7 @@ export async function reportMove(
 	tx: Core.Transaction<Config>,
 	params: ReportMoveParams,
 ): Promise<MoveReport> {
-	const { ref, parent, before } = params
+	const { ref, parent, before, decisionMappings } = params
 	if (tx.getStagedOperations().length > 0) {
 		return throwDialecteError('ASSERTION_FAILED', {
 			detail:
@@ -57,11 +63,20 @@ export async function reportMove(
 	const missing = await missingAnchor(tx, { refs: [ref, parent] })
 	if (missing) return refusedReport({ refusals: [missing] })
 
+	// what the element carries, read before anything is staged, as the apply reads it
+	const plan = await resolveApplicationMove(tx, { ref, parent, decisionMappings }).catch(
+		(error: unknown) => levelRefusalOf(error),
+	)
+	if ('key' in plan) return refusedReport({ refusals: [plan] })
+
 	const anchorRefusal = await tx.any.move(ref, { parent, ...(before ? { before } : {}) }).then(
 		() => undefined,
 		(error) => refusalOfCore(tx, { error, ref, parent }),
 	)
 	if (anchorRefusal) return refusedReport({ refusals: [anchorRefusal] })
+
+	const followerRefusal = await stageFollowers(tx, { followers: plan.followers })
+	if (followerRefusal) return refusedReport({ refusals: [followerRefusal] })
 
 	const operations = tx.getStagedOperations()
 	if (operations.length === 0) return nothingToMoveReport()
@@ -76,6 +91,7 @@ export async function reportMove(
 	const from = toRef(moved?.oldRecord.parent ?? parent) as Scl.Ref<Scl.ElementsOf>
 	const to = toRef(moved?.newRecord.parent ?? parent) as Scl.Ref<Scl.ElementsOf>
 	const reordered = from.id === to.id
+	const followed = await describeFollowers(tx, { followers: plan.followers, operations })
 	const move: MovedElement = {
 		element: elementOf(ref),
 		from: elementOf(from),
@@ -84,9 +100,13 @@ export async function reportMove(
 		followingReferences: reordered ? 0 : followingReferencesOf({ planned }),
 		...(reordered ? { reordered: true } : {}),
 		...(judged.keyTaken ? { keyTaken: judged.keyTaken } : {}),
+		...(plan.followers.length > 0 || plan.staying.length > 0
+			? { followers: followed.moved, staying: plan.staying }
+			: {}),
 	}
 	const refusals: MoveRefusal[] = [
 		...planned.refusals,
+		...followed.collisions,
 		...(judged.identityCollision
 			? [identityCollisionRefusal({ ref, collision: judged.identityCollision })]
 			: []),
@@ -224,7 +244,7 @@ function movedReport(params: {
 			},
 		],
 		needsDecisions: move.keyTaken !== undefined,
-		summary: { ...emptySummary(), moved: 1 },
+		summary: { ...emptySummary(), moved: 1 + (move.followers?.length ?? 0) },
 		mappings: [],
 		templateInstances: [],
 		move,

@@ -23,6 +23,22 @@ if (await confirmed(preview)) await prepared.commit()
 else prepared.discard()
 ```
 
+## An Application and the Functions it composes
+
+An Application composes Functions by reference, and they sit elsewhere in the structure: moving it moves them with it, in
+the same transaction. Each Function lands where a copy lands it: the level its source level mirrors under the new parent
+(`decisionMappings` takes the consumer's choice of a level, as a copy does), every Function under the parent itself when
+that is a Line or a Process. The Application's own level is one of the levels mirrored, so a Function below it follows
+the mirror of its own level. A Function another Application also composes, or one of whose SubFunctions another Application composes, stays where it is (the other Application names
+it by uuid, which a move keeps), and so does a Function already where it would land; a reference naming a SubFunction
+stays with its Function. A choice of a level is judged as a copy judges it (a level to create is `OPTION_NOT_AVAILABLE`). An element moved under the parent it has carries nothing. The roles allocating a Function stay
+where they are, their reference follows the Function's new path.
+
+`reportMove` lists them in `move.followers` (the Function, where from and to, the records it carries, the key it
+shares there) and `move.staying` (the Function and the Applications sharing it); `summary.moved` counts the element and
+its followers, `subtreeSize` the records of the whole move. A level the Functions land on that waits on a choice is the
+refusal `MAPPING_UNDECIDED`. `applyMove` moves the Functions after the Application, a taken name numbered, no `rename`.
+
 ## `reportMove`
 
 `tx.lifecycle.reportMove({ ref, parent, before? })` stages the move in its transaction, which must hold nothing staged
