@@ -67,6 +67,8 @@ export async function readOtherIedImpacts(
 	},
 ): Promise<OtherIedImpacts> {
 	const none: OtherIedImpacts = { impacts: [], decidingGroupIds: new Set() }
+	// one set of the guard's reads for the impacts and the IED section they look up
+	const guard = params.guard ?? createGuardReads(query)
 	const instanceRef = params.report.instances[0]?.rootRef
 	if (!instanceRef || instanceRef.tagName !== 'IED') return none
 	const instanceTree = await query.any.getTree(instanceRef as Scl.Ref<'IED'>)
@@ -89,10 +91,11 @@ export async function readOtherIedImpacts(
 	const iedOf = await owningIeds(query, {
 		records: found.flatMap((record) => (record ? [toRawRecord(record) as AnyRawRecord] : [])),
 		updated: readAttribute({ record: instanceTree, name: 'name', defaults: 'none' }),
+		ieds: guard.ieds,
 	})
 	const reasons = await readGuardedIedReasons(query, {
 		operations: candidateWritesOf({ candidates, found }),
-		guard: params.guard,
+		guard,
 	})
 	const listed = new Map<string, OtherIedImpact>()
 	for (const candidate of candidates) {
@@ -103,7 +106,12 @@ export async function readOtherIedImpacts(
 		// an element of an IED with the fix engineering right, or one of a received dataflow IED the project may not
 		// write so, is left as it is: listed, no decision waits on it
 		const kept = ied.fixed ? FIXED_IED_REASON : reasons.get(candidate.element.id)
-		listed.set(key, { ied: ied.name, ...candidate, ...(kept ? { kept } : {}) })
+		listed.set(key, {
+			ied: ied.name,
+			...(ied.ref ? { iedRef: ied.ref } : {}),
+			...candidate,
+			...(kept ? { kept } : {}),
+		})
 	}
 	const impacts = [...listed.values()]
 	const deciding = impacts.filter((impact) => !impact.kept)
@@ -559,7 +567,7 @@ async function owningIeds(
 	reader: IedReader,
 	params: OwningIedsParams,
 ): Promise<Map<string, OwningIed>> {
-	const { records, updated } = params
+	const { records, updated, ieds } = params
 	const ancestries = await readAncestries({ records, query: reader })
 	const owners = new Map<string, OwningIed>()
 	const underLNode = new Map<string, AnyRawRecord>()
@@ -570,6 +578,7 @@ async function owningIeds(
 			owners.set(record.id, {
 				name: readAttribute({ record: top, name: 'name', defaults: 'none' }),
 				fixed: isFixed({ ancestry: [top] }),
+				ref: { tagName: 'IED', id: top.id },
 			})
 			continue
 		}
@@ -590,12 +599,23 @@ async function owningIeds(
 			] as const
 		}),
 	)
+	// the IEDs of the project by name, read once for the report and only when an LNode names one
+	const projectIeds = await ieds()
+	const iedRefByName = new Map(
+		projectIeds.map(
+			(ied) =>
+				[
+					readAttribute({ record: ied, name: 'name', defaults: 'none' }),
+					{ tagName: 'IED', id: ied.id } as const,
+				] as const,
+		),
+	)
 	for (const [recordId, lnode] of underLNode) {
 		const bound = readAttribute({ record: lnode, name: 'iedName', defaults: 'none' })
 		const owner = bound && bound !== UNALLOCATED_IED_NAME ? bound : specifiedOn.get(lnode.id)
 		// an LNode naming an IED sits outside it: never left as it is for that IED's right
 		if (owner && owner !== UNALLOCATED_IED_NAME && owner !== updated)
-			owners.set(recordId, { name: owner, fixed: false })
+			owners.set(recordId, { name: owner, fixed: false, ref: iedRefByName.get(owner) })
 	}
 	return owners
 }
