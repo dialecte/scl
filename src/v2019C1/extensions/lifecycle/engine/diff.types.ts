@@ -735,6 +735,17 @@ export type DiffReport = {
 export type ReportWarning =
 	| {
 			/**
+			 * A template update started below the level its unit (or its linked group) sits on: only what the start holds
+			 * is compared; the level above (`instance`, the project's) and what it holds outside the start are neither
+			 * compared nor changed. `template` is the template's level.
+			 */
+			code: 'template-part-not-updated'
+			reason: 'started-below-frame'
+			template: ReportedElement
+			instance: ReportedElement
+	  }
+	| {
+			/**
 			 * A connection landed on a subnetwork the project holds whose `type` is not the source subnetwork's: it is written
 			 * there as asked. `connection` is the source `ConnectedAP`, `subNetwork` the project's.
 			 */

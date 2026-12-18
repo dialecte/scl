@@ -24,7 +24,10 @@ export type LifecycleRefusalCode = Extract<
  *    (`OPTION_NOT_AVAILABLE`);
  *  - `source-not-updated`: an update of an IED placed from another file than an ISD or an ICD (`OPTION_NOT_AVAILABLE`);
  *  - `no-instance` / `not-an-instance` / `several-instances`: an update that does not start from one instance the
- *    project holds (`TARGET_INSTANCE_REQUIRED`);
+ *    project holds (`TARGET_INSTANCE_REQUIRED`). For a template update of an SSD, `no-instance` may carry
+ *    `meta.instanceAbove`, the project element the start sits below (the level, or the substation, an earlier
+ *    placement made), and `several-instances` of a template of several units carries `meta.instances`, every unit
+ *    placed twice under one parent, units in template order, instances in document order;
  *  - `no-lineage`: an update started from a real IED placed from a file of the source's type that carries no lineage,
  *    a copy of the device (`TARGET_INSTANCE_REQUIRED`);
  *  - `ied-frozen`: an update of an IED holding the `fix` or `dataflow` engineering right (`OPTION_NOT_AVAILABLE`);
