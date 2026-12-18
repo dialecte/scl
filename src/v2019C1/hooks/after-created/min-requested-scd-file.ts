@@ -8,6 +8,7 @@ import {
 } from '@/v2019C1/hooks/shared'
 
 import type { Scl, Config } from '@/v2019C1/config'
+import type { ScdFileReference } from '@/v2019C1/hooks/shared'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -16,7 +17,9 @@ import type * as Core from '@dialecte/core'
  *   IEDs to the current SCD;
  * - a second `MinRequestedSCDFiles` under one IED (a clone whose trigger content made the sync stage a wrapper
  *   before the cloned one) absorbs the content of the existing wrapper, which is removed, so one container remains;
- * - a `MinRequestedSCDFile` whose `fileUuid` is already listed is folded into the listed entry.
+ * - a `MinRequestedSCDFile` whose `fileUuid` is already listed absorbs the listed entries: the written entry survives,
+ *   holding the values of the first one it absorbs (its managed values stay the project's listed ones) and the user
+ *   attributes it sets, in its own position.
  */
 export async function reconcileMinRequestedScdFileOnCreate<GenericElement extends Scl.ElementsOf>(
 	query: Core.Query<Config>,
@@ -124,8 +127,27 @@ async function foldCreatedEntry(
 	if (!wrapper) return []
 
 	const projectEntries = await findProjectEntries(query, { wrapper, fileUuid })
-	const kept = projectEntries.find((projectEntry) => projectEntry.id !== entryId)
-	if (!kept) return []
+	const [firstAbsorbed, ...otherAbsorbed] = projectEntries.filter(
+		(projectEntry) => projectEntry.id !== entryId,
+	)
+	if (!firstAbsorbed) return []
 
-	return foldEntryOperations(query, { wrapper, kept, duplicates: [entry] })
+	// the entry just written survives (the record whoever wrote it holds a ref to) and takes the values of the first entry
+	// it absorbs, in document order: its managed values stay what the project already listed
+	const scdFile = await readScdFileOf(query, { entry: firstAbsorbed, fileUuid })
+	return foldEntryOperations(query, {
+		wrapper,
+		kept: entry,
+		duplicates: [firstAbsorbed, ...otherAbsorbed],
+		scdFile,
+	})
+}
+
+async function readScdFileOf(
+	query: Core.Query<Config>,
+	params: { entry: Scl.TrackedRecord<'MinRequestedSCDFile'>; fileUuid: string },
+): Promise<ScdFileReference> {
+	const { entry, fileUuid } = params
+	const { fileType, version, revision } = await query.getAttributes(entry)
+	return { fileType, fileUuid, version, revision }
 }
