@@ -425,12 +425,21 @@ export async function reportAsd(
 	// the references to it may sit in several instances: each removal comes first
 	const referenceGroups = reportInstances.flatMap((reportInstance) => reportInstance.groups)
 	await linkToReferenceRemovals(query, { groups: droppedGroups, referenceGroups })
-	// an added link goes with the group adding the category it names
-	await linkToAddedCategories(sourceQuery, {
-		groups: [...reportInstances, ...composedFunctions.instances].flatMap(
-			(instance) => instance.groups,
-		),
-	})
+	// an added link goes with the group adding the category it names, in the instance's own placement: the groups of the
+	// instance, those of the functions placed for it and those of the functions it shares with other instances
+	const placedForOne = new Set(
+		composedFunctions.placements.map((placement) => placement.reportInstance),
+	)
+	const sharedFunctions = composedFunctions.instances.filter(
+		(reportInstance) => !placedForOne.has(reportInstance),
+	)
+	for (const instances of placements) {
+		await linkToAddedCategories(sourceQuery, {
+			groups: [...new Set([...instances, ...sharedFunctions])].flatMap(
+				(reportInstance) => reportInstance.groups,
+			),
+		})
+	}
 
 	const report = assembleReport({
 		instances: [...reportInstances, ...composedFunctions.instances],

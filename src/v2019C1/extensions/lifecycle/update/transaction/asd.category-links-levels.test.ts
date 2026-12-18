@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { gainTheSiblingAndItsLink } from './__tests__/category-links-test-edits'
 import {
 	expectLinksHeld,
 	expectMappedAsLinked,
@@ -8,7 +9,13 @@ import {
 
 import { describe, expect, it } from 'vitest'
 
-import type { DocumentEdit } from './__tests__/category-links-test-steps.types'
+import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
+
+import type {
+	DocumentEdit,
+	UpdateApplicationParams,
+} from './__tests__/category-links-test-steps.types'
+import type { DecisionMap, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 
 /** The fixtures of this file, whole documents read as they are. */
 const FIXTURES: Readonly<Record<string, string>> = import.meta.glob<string>(
@@ -177,4 +184,74 @@ describe('an application forked twice from the same file', () => {
 		const forks = await forkApplicationTwice({ sourceXml: catTemplate, targetXml: projectWithCat })
 		expect(forks[1]).toEqual({ groups: [], links: ['CAT'], danglingLinks: [] })
 	})
+})
+
+/**
+ * Skips what an application instance and the functions placed for it add (its function, its function reference), and
+ * its link too unless `keepTheLink`; accepts every other group.
+ */
+function skipInstance(params: {
+	position: number
+	keepTheLink?: true
+}): (report: DiffReport) => DecisionMap {
+	return function decide(report) {
+		const applications = report.instances.filter(
+			(instance) => instance.rootRef?.tagName === 'Application',
+		)
+		const owner = applications[params.position]?.rootRef?.id
+		const skipped = new Set(
+			report.instances
+				.filter((instance) => instance.rootRef?.id === owner || instance.placedFor?.id === owner)
+				.flatMap((instance) => instance.groups)
+				.filter(
+					(group) => params.keepTheLink !== true || group.primary.tagName !== 'FunctionCategoryRef',
+				)
+				.map((group) => group.id),
+		)
+		return new Map(
+			allGroups(report).map((group) => [group.id, skipped.has(group.id) ? 'skip' : 'accept']),
+		)
+	}
+}
+
+describe('an application of two instances updated from a newer template gaining a function, its category and the link', () => {
+	const twoInstances: UpdateApplicationParams = {
+		sourceXml: fixtureOf(
+			'a-template-application-of-the-function-prot-whose-sibling-function-ctl-sits-in-cat2',
+		),
+		targetXml: fixtureOf(
+			'a-project-holding-the-category-cat-in-its-substation-with-two-voltage-levels',
+		),
+		placeAt: [
+			{ tagName: 'VoltageLevel', id: 'level' },
+			{ tagName: 'VoltageLevel', id: 'level-2' },
+		],
+		editTemplate: gainTheSiblingAndItsLink,
+	}
+
+	for (const position of [0, 1]) {
+		it(`everything of instance ${position + 1} skipped, the other accepted → the other's link written on its category and no link naming nothing`, async () => {
+			const update = await updateApplicationFromSameFile({
+				...twoInstances,
+				decide: skipInstance({ position }),
+			})
+			expect({ error: update.error, danglingLinks: update.danglingLinks }).toEqual({
+				error: undefined,
+				danglingLinks: [],
+			})
+			expect(update.links.filter((name) => name === 'CAT2')).toHaveLength(1)
+		})
+
+		it(`the function of instance ${position + 1} skipped, its link accepted, the other accepted → refused before anything is written`, async () => {
+			const update = await updateApplicationFromSameFile({
+				...twoInstances,
+				decide: skipInstance({ position, keepTheLink: true }),
+			})
+			expect({
+				errorCode: update.errorCode,
+				operations: update.operations,
+				unchanged: update.unchanged,
+			}).toEqual({ errorCode: 'SCL1006', operations: 0, unchanged: true })
+		})
+	}
 })

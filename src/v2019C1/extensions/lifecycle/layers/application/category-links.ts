@@ -9,7 +9,7 @@ import {
 import { resolveFunctionSatellitesOfEach } from '@/v2019C1/extensions/lifecycle/layers/function'
 import { landAt, landLevels } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import { resolveSatelliteMappings } from '@/v2019C1/extensions/lifecycle/mapping'
-import { readAttribute } from '@/v2019C1/helpers'
+import { isTopologyLevel, readAttribute } from '@/v2019C1/helpers'
 
 import type {
 	CategoryIdentity,
@@ -343,6 +343,8 @@ async function redirectLinkedCategories(
  * category it sits in): accepting the link while that group is skipped is refused before anything is written
  * (`assertDecisionsCoherent`), where it would write a link naming no element. The group adding the category depends in
  * turn on the one adding a function it classifies, so a link never outlives the category or the function.
+ * `groups` are those of ONE instance: its own, those of the functions placed for it, and those of the functions it
+ * shares with others. Another instance adding the same category is no reason to keep this instance's link.
  */
 export async function linkToAddedCategories(
 	sourceQuery: Core.Query<Config>,
@@ -408,11 +410,11 @@ function structureOf(params: {
 	record: AnyTrackedRecord
 	ancestors: readonly AnyTrackedRecord[]
 }): TargetStructure {
-	const chain = [params.record, ...params.ancestors]
 	const structure: TargetStructure = {}
-	for (const tagName of ['Substation', 'VoltageLevel', 'Bay'] as const) {
-		const level = chain.find((record) => record.tagName === tagName)
-		if (level) structure[tagName] = level as never
+	for (const record of [params.record, ...params.ancestors]) {
+		// the nearest level of each kind, the record itself first
+		if (isTopologyLevel(record.tagName) && !structure[record.tagName])
+			structure[record.tagName] = record as never
 	}
 	return structure
 }

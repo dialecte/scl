@@ -121,3 +121,27 @@ export async function gainTheLinkToCat({ tx }: Parameters<DocumentEdit>[0]): Pro
 		},
 	)
 }
+
+/** The newer template gains the function Ctl, which the category CAT2 classifies, and its link to CAT2. */
+export async function gainTheSiblingAndItsLink({ tx }: Parameters<DocumentEdit>[0]): Promise<void> {
+	await tx.addChild(
+		{ tagName: 'FunctionRoleContent', id: 'content' },
+		{
+			tagName: 'FunctionRef',
+			attributes: {
+				function: 'TEMPLATE/Ctl',
+				functionUuid: 'a0000000-0000-4000-8000-000000000005',
+			},
+		},
+	)
+	await tx.addChild(
+		{ tagName: 'FunctionRoleContent', id: 'content' },
+		{
+			tagName: 'FunctionCategoryRef',
+			attributes: {
+				functionCategory: 'TEMPLATE/CAT2',
+				functionCategoryUuid: 'a0000000-0000-4000-8000-000000000201',
+			},
+		},
+	)
+}
