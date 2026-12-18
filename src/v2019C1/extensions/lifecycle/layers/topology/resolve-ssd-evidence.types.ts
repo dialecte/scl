@@ -31,7 +31,15 @@ export type SsdEvidence = {
 	frames: FrameInstance[]
 	/** The scope holds no instance: reconciling it is a first placement, whatever operation was asked for. */
 	firstPlacement: boolean
+	/**
+	 * The levels an earlier placement put the unit on that hold the start but lie above the scope: never reconciled
+	 * (C1), told of (`template-part-not-updated`) or named by the refusal (`meta.instanceAbove`). Empty when none.
+	 */
+	above?: FrameInstance[]
 }
+
+/** What the frames above a scope are read from: the frames found, and the ones the scope keeps. */
+export type FramesAboveParams = HoldsScopeRootParams & { kept: readonly FrameInstance[] }
 
 export type HoldsScopeRootParams = {
 	/** The frame instances found, in the scope or not. */

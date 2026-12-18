@@ -476,6 +476,20 @@ export async function reportSsd(
 	})
 	if (iedCopies.warnings.length > 0)
 		report.warnings = [...(report.warnings ?? []), ...iedCopies.warnings]
+	// a template update started below the level the unit sits on leaves that level out: told of
+	if (evidence && !evidence.firstPlacement && policy.scopedMiss === 'refuse') {
+		for (const frame of evidence.above ?? []) {
+			report.warnings = [
+				...(report.warnings ?? []),
+				{
+					code: 'template-part-not-updated',
+					reason: 'started-below-frame',
+					template: { tagName: root.tagName, id: root.id },
+					instance: { tagName: frame.instance.tagName, id: frame.instance.id },
+				},
+			]
+		}
+	}
 	// a level nothing is decided for is the consumer's to choose before anything is written
 	if (placementLevels.some((level) => level.undecided)) report.needsDecisions = true
 	// a carried IED waiting for a name is the consumer's to name before anything is written

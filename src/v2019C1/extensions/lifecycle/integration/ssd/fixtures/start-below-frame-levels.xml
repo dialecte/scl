@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" release="5" revision="C" version="2007" dev:db-id="source">
+    <Header id="levels" uuid="levels-file-uuid" version="1" revision="1" dev:db-id="source-header"/>
+    <Substation name="TEMPLATE" dev:db-id="source-substation">
+        <VoltageLevel name="V1" uuid="vl1-uuid" dev:db-id="level-1">
+            <Bay name="B1" uuid="b1-uuid" dev:db-id="bay-1">
+                <Function name="F1" uuid="f1-uuid" dev:db-id="function-1"/>
+            </Bay>
+        </VoltageLevel>
+        <VoltageLevel name="V2" uuid="vl2-uuid" dev:db-id="level-2">
+            <Bay name="B2" uuid="b2-uuid" dev:db-id="bay-2">
+                <Function name="F2" uuid="f2-uuid" dev:db-id="function-2"/>
+            </Bay>
+        </VoltageLevel>
+    </Substation>
+</SCL>

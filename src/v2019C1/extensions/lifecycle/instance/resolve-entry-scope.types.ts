@@ -1,4 +1,5 @@
 import type { SsdEvidence } from '../layers/topology/resolve-ssd-evidence.types'
+import type { SsdScope } from '../layers/topology/resolve-ssd-scope.types'
 import type { ScenarioPolicy } from '../scenario-policy.types'
 import type { ScopeCache, ScopeMiss, TemplateScope } from './template-scope.types'
 import type { Scl } from '@/v2019C1/config'
@@ -50,4 +51,13 @@ export type FindInstancesParams = {
 	scopeCache: Map<string, boolean>
 	policy: ScenarioPolicy
 	sourceUuid: string | undefined
+	/** The ssd scope, read once at the entry. */
+	ssdScope?: SsdScope
+}
+
+/** What the refusal of an update starting from a target holding no instance reads, beside the entry's own params. */
+export type RefuseMissParams = {
+	reason: ScopeMiss['reason']
+	/** The project element above the start an earlier placement made: where the instance sits. */
+	instanceAbove?: { tagName: string; id: string }
 }

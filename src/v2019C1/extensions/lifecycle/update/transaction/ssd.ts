@@ -64,6 +64,7 @@ export async function ssd(
 	params: ReconcileSsdParams,
 ): Promise<WrittenSsd> {
 	const { sourceQuery, scopeRef, scenario, report, decisions } = params
+	const stagedBefore = tx.getStagedOperations().length
 
 	const scope = await resolveSsdScope(sourceQuery, { ref: scopeRef })
 	if (!scope) return { applications: [], functions: [], ieds: [] }
@@ -134,8 +135,14 @@ export async function ssd(
 			? await updateEachInstance(tx, { process, copies })
 			: await updateProcessSection(tx, process)
 
-	// the project now holds this revision of the file: its Header lists it, in every scenario
-	if (followsSource({ groups: report ? allGroups(report) : [], decisions })) {
+	// a template update that wrote nothing while its start left the level above out does not hold this revision
+	const startedBelowFrame = policy.scopedMiss === 'refuse' && (evidence?.above?.length ?? 0) > 0
+	const wroteNothing = tx.getStagedOperations().length === stagedBefore
+	// the project now holds this revision of the file: its Header lists it, in every scenario but that one
+	if (
+		!(startedBelowFrame && wroteNothing) &&
+		followsSource({ groups: report ? allGroups(report) : [], decisions })
+	) {
 		await writeProvenance(tx, {
 			sourceQuery,
 			target: {

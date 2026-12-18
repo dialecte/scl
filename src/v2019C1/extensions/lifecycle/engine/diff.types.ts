@@ -695,7 +695,8 @@ export type DiffReport = {
 	revisionBase?: 'given' | 'absent'
 	/**
 	 * The units of an SSD template the report acts on, when the element named comes with the units linked to it by a
-	 * reference (a terminal of one on a connectivity node of the other): they are placed and updated together.
+	 * reference (a terminal of one on a connectivity node of the other): they are placed and updated together, unless the update starts below their level (then only what the start holds is
+	 * updated, and the report warns, see `template-part-not-updated`).
 	 */
 	scopeUnits?: ReportedElement[]
 	/** What the report did that the consumer should know of: see {@link ReportWarning}. Absent when nothing. */
@@ -733,6 +734,17 @@ export type DiffReport = {
  * consumer lets pair by name (`Resolution.referencesByName: 'placeholders'`).
  */
 export type ReportWarning =
+	| {
+			/**
+			 * A template update started below the level its unit sits on (a template of several units, linked or not): only what the start holds
+			 * is compared; the level above (`instance`, the project's) and what it holds outside the start are neither
+			 * compared nor changed. `template` is the template's level.
+			 */
+			code: 'template-part-not-updated'
+			reason: 'started-below-frame'
+			template: ReportedElement
+			instance: ReportedElement
+	  }
 	| {
 			/**
 			 * A connection landed on a subnetwork the project holds whose `type` is not the source subnetwork's: it is written
