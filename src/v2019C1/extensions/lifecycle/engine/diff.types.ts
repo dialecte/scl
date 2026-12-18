@@ -1,4 +1,5 @@
 import type { EditableAttribute, IdentityCollision } from '../constraints'
+import type { DECISION_ACTIONS } from '../contract.constants'
 import type { IedCollisions, LifecycleScenario, LifecycleVerb } from '../contract.types'
 import type { OffLevel } from '../layers/topology/resolve-primary-placement.types'
 import type { ReportMapping } from '../mapping/mapping.types'
@@ -1000,9 +1001,11 @@ export type ReportWarning =
  * e.g. a user-chosen name that overrides the auto-resolved collision value).
  */
 export type GroupDecision =
-	| 'accept'
-	| 'skip'
-	| { action: 'accept' | 'skip'; values?: Record<string, string> }
+	| DecisionAction
+	| { action: DecisionAction; values?: Record<string, string> }
+
+/** What a decision does with its group. */
+export type DecisionAction = (typeof DECISION_ACTIONS)[number]
 
 /**
  * The consumer's decisions, keyed by `DecisionGroup.id`. A group absent from the

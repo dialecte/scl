@@ -17,6 +17,7 @@ import {
 } from '@/v2019C1/extensions/lifecycle/engine'
 import { resolvePlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
+import { assertResolutionShape } from '@/v2019C1/extensions/lifecycle/engine/resolution-shape'
 import { resolveEntryScope, ssdScopeOf } from '@/v2019C1/extensions/lifecycle/instance'
 import {
 	assertMappingsCoherent,
@@ -120,6 +121,8 @@ async function applyReport(
 ): Promise<ApplyResult> {
 	const { params, enter } = context
 	enter('check')
+	// a resolution value its field does not take is refused before anything is read: never taken for a default
+	assertResolutionShape({ resolution: params.resolution })
 	const { report } = params
 	const decisions = params.resolution?.decisions ?? new Map()
 	const decisionMappings = params.resolution?.mappings

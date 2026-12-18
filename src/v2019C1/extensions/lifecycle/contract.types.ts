@@ -1,4 +1,13 @@
-import type { FSD_PLACEABLE_ROOT_TAGS } from './contract.constants'
+import type {
+	ALL_ELEMENTS,
+	BOUND_LOGICAL_NODE_TYPES,
+	FSD_PLACEABLE_ROOT_TAGS,
+	INPUT_PROPOSAL_WORDS,
+	NOT_PERMITTED_RULES,
+	REFERENCES_BY_NAME,
+	SHARED_FUNCTIONS,
+	SUPERVISION_POLICIES,
+} from './contract.constants'
 import type { Scl, Config } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
 import type { KeepNameTypesFrom } from '@/v2019C1/extensions/data-model/transaction'
@@ -202,7 +211,7 @@ export type IedCollisions = 'number' | 'refuse'
  * template specifies, the implementation does not change it), or `keep` (the project keeps the type it holds, the
  * template's change listed as kept).
  */
-export type BoundLogicalNodeTypes = 'follow' | 'keep'
+export type BoundLogicalNodeTypes = (typeof BOUND_LOGICAL_NODE_TYPES)[number]
 
 /**
  * Whether a reference of the project whose uuids disagree with the template's pairs with it by the names of what both
@@ -211,7 +220,7 @@ export type BoundLogicalNodeTypes = 'follow' | 'keep'
  * elements of several types, or naming an element of another type; each such pairing is listed in
  * `DiffReport.warnings`).
  */
-export type ReferencesByName = 'never' | 'placeholders'
+export type ReferencesByName = (typeof REFERENCES_BY_NAME)[number]
 
 /**
  * What a first placement of an application does with a function it composes that the level it lands on already
@@ -219,7 +228,7 @@ export type ReferencesByName = 'never' | 'placeholders'
  * beside), or `merge` (it stands on that one: one found is taken, several are the consumer's to choose, none is
  * placed).
  */
-export type SharedFunctions = 'clone' | 'merge'
+export type SharedFunctions = (typeof SHARED_FUNCTIONS)[number]
 
 /**
  * What the consumer resolved, handed to the lifecycle surface as ONE object:
@@ -274,7 +283,7 @@ export type Resolution = {
  * LSVS): follow the newer file's (`'follow-source'`), or keep the project's (`'keep-project'`): an LN the file dropped
  * stays the project's, and the references of a supervision LN the file holds stay the project's.
  */
-export type SupervisionPolicy = 'follow-source' | 'keep-project'
+export type SupervisionPolicy = (typeof SUPERVISION_POLICIES)[number]
 
 /**
  * Which inputs of the IEDs a substation template carries are bound to an element of the project the report proposes
@@ -282,7 +291,9 @@ export type SupervisionPolicy = 'follow-source' | 'keep-project'
  * those the map names, by the template input's record id, each with the candidate chosen. A map naming an input the
  * report does not propose, or an element it does not offer for it, is refused (`INPUT_PROPOSAL_NOT_OFFERED`).
  */
-export type InputProposals = 'none' | 'all' | ReadonlyMap<string, Core.AnyRefOrRecord>
+export type InputProposals =
+	| (typeof INPUT_PROPOSAL_WORDS)[number]
+	| ReadonlyMap<string, Core.AnyRefOrRecord>
 
 /**
  * Values the project keeps that the consumer takes over: the template's value of each is listed and written as any
@@ -295,7 +306,7 @@ export type TakeOver = { element: Core.AnyRefOrRecord }
  * The values a consumer takes over: every one the update keeps (`'all'`), or those of the elements named. An element
  * naming no value the report keeps below it is refused (`TAKE_OVER_NOT_OFFERED`).
  */
-export type TakeOvers = 'all' | readonly TakeOver[]
+export type TakeOvers = (typeof ALL_ELEMENTS)[number] | readonly TakeOver[]
 
 /**
  * What an IED update given the version it was placed from does with a project edit of a part only the device's tool may
@@ -303,7 +314,7 @@ export type TakeOvers = 'all' | readonly TakeOver[]
  * permitted (`notPermitted: true`); `'decide'` keeps the project's edit and lists it, undecided, until the consumer names
  * it in `takeOver` (the device file's is written) or `keep` (the project's stays).
  */
-export type NotPermittedRule = 'apply' | 'decide'
+export type NotPermittedRule = (typeof NOT_PERMITTED_RULES)[number]
 
 /**
  * An edit of the project the consumer keeps against the device file's, under `notPermitted: 'decide'`: `element` is the
@@ -315,7 +326,7 @@ export type Keep = { element: Core.AnyRefOrRecord }
  * The not-permitted edits a consumer keeps: every one (`'all'`), or those of the elements named. An element naming no
  * undecided edit is refused (`KEEP_NOT_OFFERED`).
  */
-export type Keeps = 'all' | readonly Keep[]
+export type Keeps = (typeof ALL_ELEMENTS)[number] | readonly Keep[]
 
 /**
  * A consumer's own step after the whole apply, in the same transaction: what it writes is

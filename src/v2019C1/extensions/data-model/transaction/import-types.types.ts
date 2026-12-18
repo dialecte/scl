@@ -1,3 +1,4 @@
+import type { KEEP_NAME_TYPES_FROM } from './import-types.constants'
 import type { Scl, Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
 
@@ -8,7 +9,7 @@ export type TypeRecord =
 	| Scl.TrackedRecord<'DOType'>
 	| Scl.TrackedRecord<'LNodeType'>
 
-export type KeepNameTypesFrom = 'source' | 'target'
+export type KeepNameTypesFrom = (typeof KEEP_NAME_TYPES_FROM)[number]
 
 export type ImportTypesStats = {
 	reused: number

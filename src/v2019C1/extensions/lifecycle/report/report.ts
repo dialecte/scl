@@ -27,6 +27,7 @@ import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { readDiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy'
 import { resolvePlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
+import { assertResolutionShape } from '@/v2019C1/extensions/lifecycle/engine/resolution-shape'
 import {
 	assertKeepsOffered,
 	assertTakeOversOffered,
@@ -89,6 +90,8 @@ export async function report(
 	// what the report lists and names is shared by all it describes: the names it gives to the
 	// elements to create are those apply gives them, one after the other
 	const pass = createReportPass()
+	// a resolution value its field does not take is refused before anything is read: never taken for a default
+	assertResolutionShape({ resolution: target.resolution })
 	// a copy the report does not offer is refused before anything is read beyond the documents
 	await assertCopyFits({ query, target })
 	// what the report is made for, read first: a source an IED is not placed from is refused before anything is diffed

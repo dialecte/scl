@@ -140,6 +140,16 @@ export const SCL_ERRORS = defineErrors({
 		code: 'SCL1016',
 		message: 'The device file holds several IEDs',
 	},
+	/**
+	 * A value a consumer passes in the resolution of `report` or `apply` is outside what its field takes: a decision that
+	 * is neither accepted nor skipped, a mapping choice that names no element, an option word that does not exist, or a
+	 * field the resolution does not have. Refused before anything is read or written. `meta: { field, value, allowed,
+	 * key? }`, `key` the group id or the source id of the entry
+	 */
+	RESOLUTION_VALUE_INVALID: {
+		code: 'SCL1017',
+		message: 'The resolution holds a value its field does not take',
+	},
 	/** The template file holds nothing that can be instantiated, or not the element an SSD operation names. */
 	TEMPLATE_ROOT_NOT_FOUND: {
 		code: 'SCL2001',
