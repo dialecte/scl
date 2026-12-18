@@ -15,3 +15,11 @@ export const FOLLOWING_STEPS = [
 	'tupleNames',
 	'moves',
 ] as const satisfies readonly CommitStepName[]
+
+/** The keys a choice of the level a Function lands on is refused with: a report lists them instead of throwing. */
+export const MOVE_LEVEL_REFUSAL_KEYS = [
+	'MAPPING_UNDECIDED',
+	'OPTION_NOT_AVAILABLE',
+	'MAPPING_CHOICE_NOT_A_CANDIDATE',
+	'INVALID_PARENT_CHILD',
+] as const

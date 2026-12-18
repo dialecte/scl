@@ -31,6 +31,8 @@ import {
 	readComposedFunctionCategories,
 	readVariantSelection,
 	readVariantTemplate,
+	applicationPrimaryRefs,
+	readApplicationSourceLevels,
 	resolveApplicationSatellites,
 	resolveApplicationScope,
 	resolveCategoryLinkRedirects,
@@ -45,7 +47,6 @@ import {
 	findLanding,
 	landAt,
 	readTemplateLevels,
-	readSourceLevels,
 	landLevelsByTag,
 	resolveLandedLevels,
 	resolveLevelLandings,
@@ -195,16 +196,17 @@ export async function reportAsd(
 	const composedFunctionRefs = firstPlacement
 		? await findComposedFunctionRefs(sourceQuery, applicationRef)
 		: []
-	// a copy lands the content of each level its functions sit on in the source; the application stays where the consumer
-	// pasted it
+	// a copy lands the content of each level the application and its functions sit on in the source, the application
+	// itself under the consumer's anchor
 	const bySourceLevels = policy.placement === 'source-levels'
 	const placement =
 		firstPlacement && params.anchor && (params.resolvePlacement || bySourceLevels)
 			? await resolvePrimaryPlacement(query, {
 					sourceQuery,
-					primaryRefs: bySourceLevels
-						? composedFunctionRefs
-						: [applicationRef, ...composedFunctionRefs],
+					primaryRefs: applicationPrimaryRefs({
+						applicationRef,
+						functionRefs: composedFunctionRefs,
+					}),
 					anchor: params.anchor,
 					decisionMappings,
 					levels: bySourceLevels ? 'source' : 'template',
@@ -719,7 +721,7 @@ async function listApplicationPlacement(
 		scope,
 		held,
 		landings: sharedLandings,
-		primaryRefs: [applicationRef, ...composedFunctionRefs],
+		primaryRefs: applicationPrimaryRefs({ applicationRef, functionRefs: composedFunctionRefs }),
 		stoodOnIds: new Set(
 			composedFunctionRefs
 				.filter(function isStoodOn(functionRef) {
@@ -1024,7 +1026,11 @@ async function readCopyMappingScope(params: {
 	// one source level: everything lands under the anchor
 	const sourceLevels =
 		placementLevels.length > 0
-			? await readSourceLevels({ sourceQuery, primaryRefs: composedFunctionRefs })
+			? await readApplicationSourceLevels({
+					sourceQuery,
+					applicationRef,
+					functionRefs: composedFunctionRefs,
+				})
 			: []
 	const functionLandings = mapFunctionLandings({
 		sourceLevels,

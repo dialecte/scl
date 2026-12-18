@@ -1,3 +1,4 @@
+export { applicationPrimaryRefs, readApplicationSourceLevels } from './application-primaries'
 export { resolveApplicationScope } from './application-scope'
 export { cloneApplicationContent } from './clone-application'
 export {

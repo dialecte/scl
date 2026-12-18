@@ -135,7 +135,9 @@ export type ResolveCopyLandingParams = {
 	tx: Core.Transaction<Config>
 	/** The document the copy reads: the same document, as committed. */
 	sourceQuery: Core.Query<Config>
-	/** The functions the copy places, whose levels in the source are its rows. */
+	/** The Application the copy places. */
+	applicationRef: Scl.Ref<'Application'>
+	/** The functions that travel with it: with the Application, what the levels in the source (its rows) are read from. */
 	functionRefs: readonly Scl.Ref<Scl.ElementsOf>[]
 	/** The level the consumer pasted the copy under. */
 	anchor: Scl.Ref<TopologyStructuralTag>
