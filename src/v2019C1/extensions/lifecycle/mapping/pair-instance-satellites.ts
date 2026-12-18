@@ -16,6 +16,7 @@ import type {
 	StoredRef,
 } from './mapping.types'
 import type { ReferenceIdentitySide } from '@/v2019C1/extensions/lifecycle/engine/reference-match.types'
+import type { TargetLineage } from '@/v2019C1/extensions/lifecycle/engine/target-lineages.types'
 import type { AnyTreeRecord } from '@dialecte/core'
 
 /**
@@ -42,69 +43,126 @@ export async function pairInstanceSatellites(
 
 	const pairs = new Map<string, InstanceSatellitePair>()
 	const pairedInstanceIds = new Set<string>()
-	// each project element read once, and what its references name brought back to the source in one read
-	const instanceTrees = await readSatelliteTrees({ reader, refs: instanceSatelliteRefs })
-	const targetLineages = await readTargetLineages(reader, {
-		nodes: [...instanceTrees.values()],
-		matchKey,
-		referrerTags: REFERENCE_TAG_NAMES,
-	})
-	// the variables repeating their own logical node: the project's judged once, a source's once when it is first read
-	const repeatedInInstances = await readRepeatedLNodeIds(reader, {
-		nodes: [...instanceTrees.values()],
-	})
-	const repeatedInSources = new Map<string, ReadonlySet<string>>()
+	// each project element's subtree read once, when a step compares its references: and what they name brought back to the
+	// source, for the elements read at that step in one read
+	const instanceTrees = new Map<string, AnyTreeRecord>()
+	const readInstanceTrees = new Set<string>()
+	const targetLineages = new Map<string, readonly TargetLineage[]>()
+	// the variables repeating their own logical node: the project's judged as its elements are read, a source's when read
+	const repeatedInInstances = new Set<string>()
+	async function readTreesOf(refs: readonly StoredRef[]): Promise<void> {
+		const unread = refs.filter((ref) => !readInstanceTrees.has(ref.id))
+		if (unread.length === 0) return
+		for (const ref of unread) readInstanceTrees.add(ref.id)
+		const trees = await readSatelliteTrees({ reader, refs: unread })
+		for (const [id, tree] of trees) instanceTrees.set(id, tree)
+		const lineages = await readTargetLineages(reader, {
+			nodes: [...trees.values()],
+			matchKey,
+			referrerTags: REFERENCE_TAG_NAMES,
+		})
+		for (const [uuid, carriers] of lineages) targetLineages.set(uuid, carriers)
+		for (const id of await readRepeatedLNodeIds(reader, { nodes: [...trees.values()] }))
+			repeatedInInstances.add(id)
+	}
+
+	// an attribute of an element, read once however many it is compared with
+	const instanceAttributes = new Map<string, Promise<string | undefined>>()
+	const sourceAttributes =
+		params.sourceReads?.attributes ?? new Map<string, Promise<string | undefined>>()
+	function readOnce(params: {
+		side: 'source' | 'instance'
+		ref: StoredRef
+		name: string
+	}): Promise<string | undefined> {
+		const { side, ref, name } = params
+		const memoKey = `${ref.id}/${name}`
+		const attributes = side === 'source' ? sourceAttributes : instanceAttributes
+		let value = attributes.get(memoKey)
+		if (!value) {
+			const query = side === 'source' ? sourceQuery : reader
+			value = query.any.getAttribute(ref, { name }) as Promise<string | undefined>
+			attributes.set(memoKey, value)
+		}
+		return value
+	}
 
 	async function carriesLineage({
 		source,
 		instanceRef,
 	}: Parameters<Qualifies>[0]): Promise<boolean> {
-		const sourceUuid = await sourceQuery.any.getAttribute(source.ref, { name: 'uuid' })
+		const sourceUuid = await readOnce({ side: 'source', ref: source.ref, name: 'uuid' })
 		if (!sourceUuid) return false
-		const lineage = await reader.any.getAttribute(instanceRef, { name: matchKey })
+		const lineage = await readOnce({ side: 'instance', ref: instanceRef, name: matchKey })
 		return lineage === sourceUuid
+	}
+
+	// what the references of each element name, read once per element however many it is compared with
+	const sourceIdentitiesBySource =
+		params.sourceReads?.identities ?? new Map<string, Promise<ReadonlySet<string>>>()
+	const instanceIdentitiesByInstance = new Map<string, Promise<ReadonlySet<string>>>()
+
+	function readSourceIdentities(source: SourceSatellite): Promise<ReadonlySet<string>> {
+		let identities = sourceIdentitiesBySource.get(source.ref.id)
+		if (!identities) {
+			identities = (async function read() {
+				const sourceTree = await sourceQuery.any.getTree(source.ref)
+				const found = new Set<string>()
+				if (!sourceTree) return found
+				const repeatedLNodeIds = await readRepeatedLNodeIds(sourceQuery, { nodes: [sourceTree] })
+				await collectReferenceIdentities(sourceQuery, {
+					node: sourceTree,
+					side: { side: 'source', repeatedLNodeIds },
+					identities: found,
+				})
+				return found
+			})()
+			sourceIdentitiesBySource.set(source.ref.id, identities)
+		}
+		return identities
+	}
+
+	function readInstanceIdentities(instanceRef: StoredRef): Promise<ReadonlySet<string>> {
+		let identities = instanceIdentitiesByInstance.get(instanceRef.id)
+		if (!identities) {
+			identities = (async function read() {
+				const instanceTree = instanceTrees.get(instanceRef.id)
+				const found = new Set<string>()
+				if (instanceTree)
+					await collectReferenceIdentities(reader, {
+						node: instanceTree,
+						side: {
+							side: 'instance',
+							matchKey,
+							targetLineages,
+							repeatedLNodeIds: repeatedInInstances,
+						},
+						identities: found,
+					})
+				return found
+			})()
+			instanceIdentitiesByInstance.set(instanceRef.id, identities)
+		}
+		return identities
 	}
 
 	async function sharesReferencedTarget({
 		source,
 		instanceRef,
 	}: Parameters<Qualifies>[0]): Promise<boolean> {
-		const sourceTree = await sourceQuery.any.getTree(source.ref)
-		const instanceTree = instanceTrees.get(instanceRef.id)
-		if (!sourceTree || !instanceTree) return false
-
-		const repeatedInSource =
-			repeatedInSources.get(source.ref.id) ??
-			(await readRepeatedLNodeIds(sourceQuery, { nodes: [sourceTree] }))
-		repeatedInSources.set(source.ref.id, repeatedInSource)
-		const sourceIdentities = new Set<string>()
-		await collectReferenceIdentities(sourceQuery, {
-			node: sourceTree,
-			side: { side: 'source', repeatedLNodeIds: repeatedInSource },
-			identities: sourceIdentities,
-		})
+		if (!instanceTrees.has(instanceRef.id)) return false
+		const sourceIdentities = await readSourceIdentities(source)
 		if (sourceIdentities.size === 0) return false
-
-		const instanceIdentities = new Set<string>()
-		await collectReferenceIdentities(reader, {
-			node: instanceTree,
-			side: {
-				side: 'instance',
-				matchKey,
-				targetLineages,
-				repeatedLNodeIds: repeatedInInstances,
-			},
-			identities: instanceIdentities,
-		})
+		const instanceIdentities = await readInstanceIdentities(instanceRef)
 		return [...sourceIdentities].some((identity) => instanceIdentities.has(identity))
 	}
 
 	async function sharesKey({ source, instanceRef }: Parameters<Qualifies>[0]): Promise<boolean> {
 		const key = source.policy?.key
 		if (!key) return false
-		const sourceKey = await sourceQuery.any.getAttribute(source.ref, { name: key })
+		const sourceKey = await readOnce({ side: 'source', ref: source.ref, name: key })
 		if (!sourceKey) return false
-		const instanceKey = await reader.any.getAttribute(instanceRef, { name: key })
+		const instanceKey = await readOnce({ side: 'instance', ref: instanceRef, name: key })
 		return instanceKey === sourceKey
 	}
 
@@ -114,18 +172,23 @@ export async function pairInstanceSatellites(
 
 	const steps: PairingStep[] = [
 		{ qualifies: carriesLineage, projectOwned: false, sharedOnly: false },
-		{ qualifies: sharesReferencedTarget, projectOwned: true, sharedOnly: false },
+		{ qualifies: sharesReferencedTarget, projectOwned: true, sharedOnly: false, readsTrees: true },
 		{ qualifies: sharesKey, projectOwned: true, sharedOnly: true },
-		{ qualifies: isLeft, projectOwned: true, sharedOnly: true },
+		...(params.pairsTheOnlyLeft === false
+			? []
+			: [{ qualifies: isLeft, projectOwned: true, sharedOnly: true } as PairingStep]),
 	]
 
-	for (const { qualifies, projectOwned, sharedOnly } of steps) {
+	for (const { qualifies, projectOwned, sharedOnly, readsTrees } of steps) {
 		const remainingSources = sourceSatellites.filter(
 			(source) => !pairs.has(source.ref.id) && (!sharedOnly || source.policy !== undefined),
 		)
 		const remainingInstanceRefs = instanceSatelliteRefs.filter(
 			(instanceRef) => !pairedInstanceIds.has(instanceRef.id),
 		)
+
+		// the subtrees of the elements still left, the first time a step compares their references
+		if (readsTrees && remainingSources.length > 0) await readTreesOf(remainingInstanceRefs)
 
 		// who qualifies for whom at this step
 		const qualifying: { source: SourceSatellite; instanceRef: StoredRef }[] = []

@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A project whose substation holds 21 categories, CAT among them, and 6 voltage levels, each with a bay. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+    <Header id="project" version="0" revision="1" dev:db-id="header"/>
+    <Substation name="S1" dev:db-id="substation">
+        <Private type="eIEC61850-6-100" dev:db-id="private">
+            <eIEC61850-6-100:FunctionCategory name="CAT" uuid="a0000000-0000-4000-8000-000000000300" dev:db-id="category">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C01" uuid="a0000000-0000-4000-8000-000000000301" dev:db-id="category-2">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C02" uuid="a0000000-0000-4000-8000-000000000302" dev:db-id="category-3">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C03" uuid="a0000000-0000-4000-8000-000000000303" dev:db-id="category-4">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C04" uuid="a0000000-0000-4000-8000-000000000304" dev:db-id="category-5">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C05" uuid="a0000000-0000-4000-8000-000000000305" dev:db-id="category-6">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C06" uuid="a0000000-0000-4000-8000-000000000306" dev:db-id="category-7">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C07" uuid="a0000000-0000-4000-8000-000000000307" dev:db-id="category-8">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C08" uuid="a0000000-0000-4000-8000-000000000308" dev:db-id="category-9">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C09" uuid="a0000000-0000-4000-8000-000000000309" dev:db-id="category-10">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C10" uuid="a0000000-0000-4000-8000-000000000310" dev:db-id="category-11">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C11" uuid="a0000000-0000-4000-8000-000000000311" dev:db-id="category-12">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C12" uuid="a0000000-0000-4000-8000-000000000312" dev:db-id="category-13">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C13" uuid="a0000000-0000-4000-8000-000000000313" dev:db-id="category-14">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C14" uuid="a0000000-0000-4000-8000-000000000314" dev:db-id="category-15">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C15" uuid="a0000000-0000-4000-8000-000000000315" dev:db-id="category-16">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C16" uuid="a0000000-0000-4000-8000-000000000316" dev:db-id="category-17">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C17" uuid="a0000000-0000-4000-8000-000000000317" dev:db-id="category-18">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C18" uuid="a0000000-0000-4000-8000-000000000318" dev:db-id="category-19">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C19" uuid="a0000000-0000-4000-8000-000000000319" dev:db-id="category-20">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="C20" uuid="a0000000-0000-4000-8000-000000000320" dev:db-id="category-21">
+            </eIEC61850-6-100:FunctionCategory>
+        </Private>
+        <VoltageLevel name="V1" dev:db-id="level">
+            <Bay name="B1" dev:db-id="bay"/>
+        </VoltageLevel>
+        <VoltageLevel name="V2" dev:db-id="level-2">
+            <Bay name="B1" dev:db-id="bay-2"/>
+        </VoltageLevel>
+        <VoltageLevel name="V3" dev:db-id="level-3">
+            <Bay name="B1" dev:db-id="bay-3"/>
+        </VoltageLevel>
+        <VoltageLevel name="V4" dev:db-id="level-4">
+            <Bay name="B1" dev:db-id="bay-4"/>
+        </VoltageLevel>
+        <VoltageLevel name="V5" dev:db-id="level-5">
+            <Bay name="B1" dev:db-id="bay-5"/>
+        </VoltageLevel>
+        <VoltageLevel name="V6" dev:db-id="level-6">
+            <Bay name="B1" dev:db-id="bay-6"/>
+        </VoltageLevel>
+    </Substation>
+</SCL>

@@ -75,6 +75,64 @@ export async function resolveFunctionSatellites(
 	})
 }
 
+/**
+ * The categories classifying each function (or one of its subfunctions), for several functions at once, in the order
+ * given: the functions, their subfunctions, the references naming them, those references' ancestors and the document
+ * order each read once for all of them, whatever their number.
+ */
+export async function resolveFunctionSatellitesOfEach(
+	query: Core.Query<Config>,
+	params: { primaryRefs: readonly Scl.Ref<'Function'>[] },
+): Promise<Scl.Ref<Scl.ElementsOf>[][]> {
+	const { primaryRefs } = params
+	if (primaryRefs.length === 0) return []
+
+	const primaries = await query.any.getRecords([...primaryRefs])
+	const descendants = await query.findDescendantsOfEach([...primaryRefs], {
+		collect: 'SubFunction',
+	})
+	const uuidsByFunction = primaries.map(function uuidsOf(primary, index) {
+		const subFunctions = descendants[index]?.SubFunction ?? []
+		return new Set(
+			[primary, ...subFunctions].flatMap(function uuidOf(record) {
+				const uuid = record ? readAttribute({ record, name: 'uuid' }) : undefined
+				return uuid ? [uuid] : []
+			}),
+		)
+	})
+	const uuids = [...new Set(uuidsByFunction.flatMap((byFunction) => [...byFunction]))]
+	if (uuids.length === 0) return primaryRefs.map(() => [])
+
+	const referrers = await query.any.findByAttributes({
+		tagName: FUNCTION_REFERENCE_BY_CONTAINER.FunctionCategory,
+		attributes: { functionUuid: uuids },
+	})
+	const ancestries = referrers.length > 0 ? await query.any.findAncestorsOfEach(referrers) : []
+
+	const held = new Map<string, AnyTrackedRecord>()
+	const containerIdsByUuid = new Map<string, Set<string>>()
+	referrers.forEach(function holdContainer(referrer, index) {
+		const container = (ancestries[index] ?? []).find(function isContainer(ancestor) {
+			return ancestor.tagName === 'FunctionCategory'
+		})
+		const uuid = readAttribute({ record: referrer, name: 'functionUuid' })
+		if (!container || !uuid) return
+		held.set(container.id, container)
+		const ids = containerIdsByUuid.get(uuid) ?? new Set<string>()
+		ids.add(container.id)
+		containerIdsByUuid.set(uuid, ids)
+	})
+	const ordered = await sortInDocumentOrder(query, { records: [...held.values()] })
+	return uuidsByFunction.map(function satellitesOf(byFunction) {
+		const ids = new Set(
+			[...byFunction].flatMap((uuid) => [...(containerIdsByUuid.get(uuid) ?? [])]),
+		)
+		return ordered
+			.filter((container) => ids.has(container.id))
+			.map((container) => toRef(container) as Scl.Ref<Scl.ElementsOf>)
+	})
+}
+
 /** The references a container tag holds naming one of `uuids` — none when that tag is not looked for. One read. */
 async function findReferencesHeldBy(
 	query: Core.Query<Config>,

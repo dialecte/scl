@@ -1392,6 +1392,31 @@ A function or an application placed as part of a larger template carries that te
 not its own: a function an application gains gets no `FunctionSclRef`, a primary a substation
 template gains no `FunctionSclRef` / `ApplicationSclRef`.
 
+#### Links to categories
+
+An application links to the categories that classify its functions (`FunctionCategoryRef`, by the uuid of the category).
+An update from the template the instance was placed from keeps each such link on the category the instance holds,
+whichever way the project came to hold it: one it already had and the placement paired by name, one chosen at the
+placement, one renamed since, a sub-category (the link stays on the sub-category), a category held by a voltage level or
+a bay instead of the level the application sits in, and one per instance when several instances hold their own. Such a
+link is no change: `report` lists nothing for it, `apply` writes nothing, a second `report` still lists nothing, and
+the categories `report.mappings` gives name the elements the links name. A newer template that gains a link to a
+category the project holds lists one added link, written on that category.
+
+A link whose function a selection of variants leaves out is left as the instance holds it, on the category the project
+holds, however it was renamed; the link the instance holds in place of one the update sets aside is never listed as
+removed. A link to a category that classifies none of the functions of the application is left as it is. An update does
+not repair a link that already names no element.
+
+An added link is a decision group of its own and **depends on the group that adds its category**, and through it on the
+group that adds a new function the category classifies: a category added with a function travels in that function's
+group. Accepting the link while that group is skipped is refused, before anything is written, with
+`DECISION_DEPENDENCY_SKIPPED`, so an update never writes a link naming no element; skipping both writes nothing for the
+link and the next update offers them again. With several instances the dependency is the instance's own: the groups of the instance, of the functions placed
+for it, and of the functions it holds (a function several instances hold counts for each of them). Leaving the category out of
+one instance does not refuse the link of another instance, whether the function is one the newer template gained or one
+both instances already held. A link to a category the project already holds depends on no group.
+
 #### Provenance after an update
 
 An instance records the revision of the file it holds. After a template update, the instance's own

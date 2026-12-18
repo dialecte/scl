@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A template application at the substation, its function in the bay, linked to CAT, a category of the voltage level. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+    <Header id="template" version="0" revision="1" dev:db-id="header"/>
+    <Substation name="TEMPLATE" dev:db-id="substation">
+        <Private type="eIEC61850-6-100" dev:db-id="private">
+            <eIEC61850-6-100:Application name="HMI" type="DCS" uuid="a0000000-0000-4000-8000-000000000100" dev:db-id="application">
+                <eIEC61850-6-100:FunctionRole name="ROOT" dev:db-id="role">
+                    <eIEC61850-6-100:FunctionRoleContent dev:db-id="content">
+                        <eIEC61850-6-100:FunctionRef function="TEMPLATE/TEMPLATE/TEMPLATE/Prot" functionUuid="a0000000-0000-4000-8000-000000000001" dev:db-id="function-ref"/>
+                        <eIEC61850-6-100:FunctionCategoryRef functionCategory="TEMPLATE/TEMPLATE/CAT" functionCategoryUuid="a0000000-0000-4000-8000-000000000200" dev:db-id="link"/>
+                    </eIEC61850-6-100:FunctionRoleContent>
+                </eIEC61850-6-100:FunctionRole>
+            </eIEC61850-6-100:Application>
+        </Private>
+        <VoltageLevel name="TEMPLATE" dev:db-id="level">
+            <Private type="eIEC61850-6-100" dev:db-id="level-private">
+                <eIEC61850-6-100:FunctionCategory name="CAT" uuid="a0000000-0000-4000-8000-000000000200" dev:db-id="category">
+                    <eIEC61850-6-100:FunctionCatRef function="TEMPLATE/TEMPLATE/TEMPLATE/Prot" functionUuid="a0000000-0000-4000-8000-000000000001" dev:db-id="classification"/>
+                </eIEC61850-6-100:FunctionCategory>
+            </Private>
+            <Bay name="TEMPLATE" dev:db-id="bay">
+                <Function name="Prot" uuid="a0000000-0000-4000-8000-000000000001" dev:db-id="function">
+                    <LNode iedName="None" lnClass="PTOC" lnInst="1" lnType="T" uuid="a0000000-0000-4000-8000-000000000002" dev:db-id="lnode"/>
+                </Function>
+            </Bay>
+        </VoltageLevel>
+    </Substation>
+    <DataTypeTemplates dev:db-id="dtt">
+        <LNodeType id="T" lnClass="PTOC" dev:db-id="lnt">
+            <DO name="Op" type="D" dev:db-id="do"/>
+        </LNodeType>
+        <DOType id="D" cdc="ACT" dev:db-id="dot">
+            <DA name="general" bType="BOOLEAN" fc="ST" dev:db-id="da"/>
+        </DOType>
+    </DataTypeTemplates>
+</SCL>

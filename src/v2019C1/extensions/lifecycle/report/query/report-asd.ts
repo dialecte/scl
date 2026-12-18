@@ -25,11 +25,15 @@ import { findComposedFunctionRefs } from '@/v2019C1/extensions/lifecycle/instanc
 import { resolveTargetStructure } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/resolve-target-structure'
 import {
 	findDroppedComposedFunctions,
+	linkToAddedCategories,
 	NO_VARIANT_SELECTION,
+	readCategoryLinks,
+	readComposedFunctionCategories,
 	readVariantSelection,
 	readVariantTemplate,
 	resolveApplicationSatellites,
 	resolveApplicationScope,
+	resolveCategoryLinkRedirects,
 	resolveComposedFunctions,
 	resolveRoleSatellites,
 	resolveScopedSelections,
@@ -71,7 +75,10 @@ import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type { StandingPlacement } from '@/v2019C1/extensions/lifecycle/engine/standing'
 import type { ScopeCache, TemplateScope } from '@/v2019C1/extensions/lifecycle/instance'
-import type { VariantSelection } from '@/v2019C1/extensions/lifecycle/layers/application'
+import type {
+	CategoryLinks,
+	VariantSelection,
+} from '@/v2019C1/extensions/lifecycle/layers/application'
 import type { PlacementLevel, TemplateLevel } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import type {
 	CopyMappingScope,
@@ -318,6 +325,10 @@ export async function reportAsd(
 			scope,
 			scopeCache,
 		})
+		const namedLinks = await readCategoryLinks(sourceQuery, { applicationRef })
+		const categoryLinks = await readComposedFunctionCategories(sourceQuery, {
+			links: namedLinks,
+		})
 		for (const instance of applicationInstances) {
 			const { selection, referencesNotPlaced } = scopedSelections.get(instance.id) ?? {
 				selection: NO_VARIANT_SELECTION,
@@ -326,6 +337,7 @@ export async function reportAsd(
 			selections.set(instance.id, selection)
 			const { instanceDiff } = await reportApplicationInstance(query, {
 				templateLevels,
+				categoryLinks,
 				pass: params.pass,
 				sourceQuery,
 				applicationRef,
@@ -413,6 +425,27 @@ export async function reportAsd(
 	// the references to it may sit in several instances: each removal comes first
 	const referenceGroups = reportInstances.flatMap((reportInstance) => reportInstance.groups)
 	await linkToReferenceRemovals(query, { groups: droppedGroups, referenceGroups })
+	// an added link goes with the group adding the category it names, in the instance's own placement: the groups of the
+	// instance, those of the functions placed for it, and those of the functions it holds — a function several
+	// instances hold is in each of their placements; one no instance of the application holds is in all
+	const placedForOne = new Set(
+		composedFunctions.placements.map((placement) => placement.reportInstance),
+	)
+	const heldFunctions = composedFunctions.instances.filter(
+		(reportInstance) => !placedForOne.has(reportInstance),
+	)
+	for (const instances of placements) {
+		const owner = instances[0]?.rootRef?.id
+		const held = heldFunctions.filter(function heldByTheOwner(reportInstance) {
+			const holders = composedFunctions.holders.get(reportInstance) ?? []
+			return holders.length === 0 || (owner !== undefined && holders.includes(owner))
+		})
+		await linkToAddedCategories(sourceQuery, {
+			groups: [...new Set([...instances, ...held])].flatMap(
+				(reportInstance) => reportInstance.groups,
+			),
+		})
+	}
 
 	const report = assembleReport({
 		instances: [...reportInstances, ...composedFunctions.instances],
@@ -430,6 +463,8 @@ async function reportApplicationInstance(
 	params: {
 		/** The template's levels, read once per report: see `readTemplateLevels`. */
 		templateLevels: readonly TemplateLevel[]
+		/** The categories the template application's links name, read once per report: see `readCategoryLinks`. */
+		categoryLinks?: CategoryLinks
 		sourceQuery: Core.Query<Config>
 		applicationRef: Scl.Ref<'Application'>
 		instance: AnyTrackedRecord | undefined
@@ -513,18 +548,36 @@ async function reportApplicationInstance(
 		...(params.selection?.leftOut ?? []),
 		...(roleSatellites?.unplacedReferenceIds ?? []),
 	])
+	// its links to a category the instance already holds are the template's links to that category
+	const categoryLanding =
+		instance && params.categoryLinks
+			? await resolveCategoryLinkRedirects(query, {
+					sourceQuery,
+					links: params.categoryLinks,
+					instance,
+					matchKey: params.matchKey ?? 'templateUuid',
+					decisionMappings: params.decisionMappings,
+					templateLevels: params.templateLevels,
+					selection: params.selection,
+				})
+			: undefined
+	const categoryRedirects = categoryLanding?.redirectMappings ?? []
+	const notComparedIds = new Set([...notSelected, ...(categoryLanding?.setAsideLinkIds ?? [])])
 	const applicationReport = await diff({
 		sourceQuery,
 		targetQuery: query,
 		sourceRootRef: applicationRef,
 		instanceRootRef: instance,
 		matchKey: params.matchKey,
-		redirectMappings: reading.redirectMappings,
+		redirectMappings: [...reading.redirectMappings, ...categoryRedirects],
 		removalBase: params.removalBase,
 		diffPolicy: params.diffPolicy,
 		placeholderLineages: params.placeholderLineages,
 		namesFollow: params.namesFollow,
-		notSelected,
+		notSelected: notComparedIds,
+		foreignInstanceIds: categoryLanding?.keptInstanceLinkIds.size
+			? categoryLanding.keptInstanceLinkIds
+			: undefined,
 	})
 
 	async function resolveForeignScope(): Promise<ReadonlySet<string>> {
@@ -726,6 +779,8 @@ async function reportComposedFunctions(
 	instances: ReportInstance[]
 	choices: ReportMapping[]
 	placements: StandingPlacement[]
+	/** The record ids of the instances of the application each reconciled function sits in: see `heldFunctions`. */
+	holders: Map<ReportInstance, readonly string[]>
 }> {
 	const { sourceQuery, applicationRef, applicationInstances, policy, anchor } = params
 	const { matchKey } = policy
@@ -747,7 +802,12 @@ async function reportComposedFunctions(
 			})
 			reportInstances.push(reportInstance)
 		}
-		return { instances: reportInstances, choices: params.shared?.mappings ?? [], placements: [] }
+		return {
+			instances: reportInstances,
+			choices: params.shared?.mappings ?? [],
+			placements: [],
+			holders: new Map(),
+		}
 	}
 
 	const composedFunctions = await resolveComposedFunctions(query, {
@@ -760,6 +820,7 @@ async function reportComposedFunctions(
 	})
 	const choices: ReportMapping[] = []
 	const placements: StandingPlacement[] = []
+	const holders = new Map<ReportInstance, readonly string[]>()
 	for (const { child, standings, choices: instanceChoices, unclaimed } of composedFunctions) {
 		const functionRef = child.ref as Scl.Ref<'Function'>
 		for (const instance of applicationInstances) {
@@ -771,6 +832,8 @@ async function reportComposedFunctions(
 		const reconciled = new Map<string, AnyTrackedRecord>()
 		// the selections of the instances of the application standing on each function of the project
 		const standers = new Map<string, VariantSelection[]>()
+		// the instances of the application each of them is held by
+		const heldBy = new Map<string, string[]>()
 		for (const instance of applicationInstances) {
 			const standing = standings.get(instance.id)
 			if (!standing || standing.kind === 'undecided') continue
@@ -778,10 +841,12 @@ async function reportComposedFunctions(
 			if (standing.kind === 'owned') {
 				for (const owned of standing.elements) {
 					reconciled.set(owned.id, owned)
+					heldBy.set(owned.id, [...(heldBy.get(owned.id) ?? []), instance.id])
 					standOn({ standers, functionId: owned.id, selection })
 				}
 			} else if (standing.kind === 'taken') {
 				reconciled.set(standing.element.id, standing.element)
+				heldBy.set(standing.element.id, [...(heldBy.get(standing.element.id) ?? []), instance.id])
 				standOn({ standers, functionId: standing.element.id, selection })
 			} else if (!selection?.leftOut.has(functionRef.id)) {
 				// a function the template gained that the instance's selection leaves out is not placed for it
@@ -829,9 +894,10 @@ async function reportComposedFunctions(
 				selection: sharedSelection(standers.get(functionInstance.id) ?? []),
 			})
 			reportInstances.push(reportInstance)
+			holders.set(reportInstance, heldBy.get(functionInstance.id) ?? [])
 		}
 	}
-	return { instances: reportInstances, choices, placements }
+	return { instances: reportInstances, choices, placements, holders }
 }
 
 /** The report of one composed function: placed afresh (`instance` undefined) or reconciled. */
