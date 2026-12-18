@@ -26,6 +26,7 @@ import {
 	withoutMovedOut,
 	withTreeParents,
 } from './moved'
+import { nameMatchOf } from './name-match-of'
 import { editedAttributesOf } from './not-permitted'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
 import { createPairingMemo } from './pairing-memo'
@@ -84,6 +85,7 @@ import type {
 } from './diff.types'
 import type { PinnedMatches } from './match-child.types'
 import type { NotPermittedEdit } from './not-permitted.types'
+import type { NameMatching } from './pair-by-key.types'
 import type { PlaceholderLineages } from './placeholder-lineages.types'
 import type { ProjectFileUuid } from './project-file-entries.types'
 import type { ProjectOwnedAttributes } from './project-owned-attributes.types'
@@ -227,6 +229,11 @@ export async function diff(params: {
 	 * pairs by key. Default: false.
 	 */
 	pinnedRoot?: boolean
+	/**
+	 * An update of an application, a function or a substation from a newer template: what the template adds is paired with
+	 * the project's own element of the same name, as the consumer chose: see {@link NameMatching}. Default: none.
+	 */
+	nameMatching?: NameMatching
 }): Promise<InstanceDiff> {
 	const { sourceQuery, targetQuery, sourceRootRef, instanceRootRef, keepLeftoverRefs } = params
 	const leftoverRefPolicy = params.leftoverRefPolicy
@@ -280,6 +287,7 @@ export async function diff(params: {
 			matchKey,
 			// under a root the update starts from, an element the project made is never the source's
 			systemElementsPair: !(params.pinnedRoot ?? false),
+			nameMatch: nameMatchOf(params.nameMatching),
 		})
 	// what the caller decided wins over the key pass
 	const redirectedSourceUuids = new Map([...byKey.redirectedSourceUuids, ...redirected])

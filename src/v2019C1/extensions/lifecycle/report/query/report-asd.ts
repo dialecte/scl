@@ -14,6 +14,7 @@ import { withReferencesNotPlaced } from '@/v2019C1/extensions/lifecycle/engine/c
 import { assembleReport, diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { addDroppedGroups, placeFor } from '@/v2019C1/extensions/lifecycle/engine/group'
 import { linkPlacementDependencies } from '@/v2019C1/extensions/lifecycle/engine/link-placement-dependencies'
+import { nameMatchingOf } from '@/v2019C1/extensions/lifecycle/engine/name-match-of'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { describeStandingChoice } from '@/v2019C1/extensions/lifecycle/engine/standing'
 import {
@@ -54,6 +55,7 @@ import {
 	withLandedLevels,
 } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import { readLinkedSections } from '@/v2019C1/extensions/lifecycle/linked-sections/read'
+import { describeMatchMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 
 import type { PlacementListing } from './placement-listing.types'
@@ -232,6 +234,8 @@ export async function reportAsd(
 	const diffPolicy = copyScope ? { ...params.diffPolicy, copy: copyScope } : params.diffPolicy
 
 	const reportInstances: ReportInstance[] = []
+	// the match choices the instances offer: the report's own, no instance lists them
+	const matchChoices: ReportMapping[] = []
 	// what each instance's selection of variants leaves out of the template, by instance record id
 	const selections = new Map<string, VariantSelection>()
 	// a first placement merging the functions applications share: what the application stands on, read once for it and
@@ -337,7 +341,8 @@ export async function reportAsd(
 				referencesNotPlaced: [],
 			}
 			selections.set(instance.id, selection)
-			const { instanceDiff } = await reportApplicationInstance(query, {
+			const { instanceDiff, matchMappings } = await reportApplicationInstance(query, {
+				scenario,
 				templateLevels,
 				categoryLinks,
 				pass: params.pass,
@@ -362,6 +367,7 @@ export async function reportAsd(
 			})
 			if (selection.variantsNotSelected.length > 0)
 				reportInstance.variantsNotSelected = selection.variantsNotSelected
+			matchChoices.push(...matchMappings)
 			// the functions the scope does not reach are neither placed nor referenced: told of
 			reportInstances.push(withReferencesNotPlaced({ told: reportInstance, referencesNotPlaced }))
 		}
@@ -453,6 +459,7 @@ export async function reportAsd(
 		instances: [...reportInstances, ...composedFunctions.instances],
 		templateRoots: reportInstances,
 	})
+	report.mappings = [...report.mappings, ...matchChoices]
 	report.offLevel = placement.offLevel
 	// a level nothing is decided for is the consumer's to choose before anything is written
 	if (placement.levels.some((level) => level.undecided)) report.needsDecisions = true
@@ -490,6 +497,8 @@ async function reportApplicationInstance(
 		stoodOn?: readonly RedirectMapping[]
 		/** The first placement it is part of: see `PlacementListing`. */
 		placementListing?: PlacementListing
+		/** What the report is for: an update from a newer template pairs what it adds with what the project holds by name. */
+		scenario?: LifecycleScenario
 	},
 ): Promise<ReportedApplicationInstance> {
 	const { sourceQuery, applicationRef, instance } = params
@@ -580,7 +589,19 @@ async function reportApplicationInstance(
 		foreignInstanceIds: categoryLanding?.keptInstanceLinkIds.size
 			? categoryLanding.keptInstanceLinkIds
 			: undefined,
+		nameMatching: nameMatchingOf({
+			scenario: params.scenario,
+			instance,
+			decisionMappings: params.decisionMappings,
+		}),
 	})
+	// what the template adds that the project holds by name: offered as a match choice, listed by the report
+	const matchMappings = instance
+		? await describeMatchMappings(query, {
+				offers: [...(applicationReport.keyPairings?.nameMatches?.values() ?? [])],
+				placedFor: instance,
+			})
+		: []
 
 	async function resolveForeignScope(): Promise<ReadonlySet<string>> {
 		return params.foreignScope ?? new Set()
@@ -645,7 +666,7 @@ async function reportApplicationInstance(
 		told: applicationReport,
 		referencesNotPlaced: roleSatellites?.referencesNotPlaced ?? [],
 	})
-	return { instanceDiff, satellitesNotPlaced: roleSatellites?.unplaced ?? [] }
+	return { instanceDiff, satellitesNotPlaced: roleSatellites?.unplaced ?? [], matchMappings }
 }
 
 /**

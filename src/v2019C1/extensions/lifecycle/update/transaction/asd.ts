@@ -25,6 +25,7 @@ import {
 	reportInstanceById,
 } from '@/v2019C1/extensions/lifecycle/engine/decide'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
+import { nameMatchingOf } from '@/v2019C1/extensions/lifecycle/engine/name-match-of'
 import { reconcile } from '@/v2019C1/extensions/lifecycle/engine/reconcile'
 import {
 	deleteDropped,
@@ -351,6 +352,11 @@ export async function asd(
 			foreignInstanceIds: categoryLanding.keptInstanceLinkIds.size
 				? categoryLanding.keptInstanceLinkIds
 				: undefined,
+			nameMatching: nameMatchingOf({
+				scenario: params.scenario,
+				instance,
+				decisionMappings: params.decisionMappings,
+			}),
 		})
 		const foreignScope = new Set([
 			...(foreignScopes.get(instance.id) ?? []),

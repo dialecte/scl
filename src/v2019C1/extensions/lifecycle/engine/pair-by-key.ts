@@ -7,7 +7,13 @@ import { isSingletonChild } from '@/v2019C1/extensions/identity/query/singleton-
 import { UUIDLESS_TUPLE_REFERRER_TAGS } from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
-import type { KeyCounterpart, KeyPassResult, PairByKeyParams } from './pair-by-key.types'
+import type {
+	KeyCounterpart,
+	KeyPassResult,
+	NameMatchOffer,
+	NameMatchParams,
+	PairByKeyParams,
+} from './pair-by-key.types'
 import type { ReferenceReader } from './pair-by-target.types'
 import type { AnyTreeRecord } from '@dialecte/core'
 
@@ -23,6 +29,10 @@ import type { AnyTreeRecord } from '@dialecte/core'
  * before the walk, so a reference naming a paired element (a data set entry naming a logical node walked after it)
  * pairs through `redirectedSourceUuids`. Never the root, never outside an IED: elsewhere a uuid is the element's
  * identity for its life. Reads the trees as held, no query.
+ *
+ * The name mode (`nameMatch`, outside an IED): under an application, a function or a substation a newer template
+ * updates, a source child the walk finds no counterpart for by lineage is paired with the project's child of the same
+ * tag and name that holds no lineage, once. Several qualify: no default, nothing paired until the consumer chose.
  */
 export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPassResult {
 	const pinnedMatches = new Map<string, string>()
@@ -31,8 +41,20 @@ export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPassResult {
 	const twins = new Set<string>()
 	const displaced = new Map<string, string>()
 	const matches = new Map<string, string>()
-	const pairings = { pinnedMatches, redirectedSourceUuids, keys, twins, displaced, matches }
-	if (!KEY_PAIRING_ROOT_TAGS.has(params.sourceTree.tagName)) return pairings
+	const nameMatches = new Map<string, NameMatchOffer>()
+	const pairings = {
+		pinnedMatches,
+		redirectedSourceUuids,
+		keys,
+		twins,
+		displaced,
+		matches,
+		nameMatches,
+	}
+	const inIed = KEY_PAIRING_ROOT_TAGS.has(params.sourceTree.tagName)
+	// outside an IED, the pass only pairs by name, and walks the pairs of the lineage to reach what is added below them
+	const nameMatch = inIed ? undefined : params.nameMatch
+	if (!inIed && !nameMatch) return pairings
 
 	const { targetIndexes } = params
 	const readers = targetIndexes && {
@@ -65,10 +87,17 @@ export function pairByKeyOnLineageMiss(params: PairByKeyParams): KeyPassResult {
 				sourceChild,
 				readers,
 				matches,
+				nameMatch,
 			})
 			if (counterpart?.displaced) displaced.set(sourceChild.id, counterpart.displaced.id)
+			if (counterpart?.nameOffer) nameMatches.set(sourceChild.id, counterpart.nameOffer)
 			if (!counterpart?.record) continue
 			takenOf(parent.instanceNode).add(counterpart.record.id)
+			// by name, only what is paired by name is recorded: the rest is walked to reach what is added below it
+			if (nameMatch && !counterpart.nameOffer) {
+				pending.push([sourceChild, counterpart.record])
+				continue
+			}
 			matches.set(sourceChild.id, counterpart.record.id)
 			if (counterpart.key !== undefined) {
 				pinnedMatches.set(sourceChild.id, counterpart.record.id)
@@ -132,6 +161,7 @@ function counterpartOf(
 		taken: ReadonlySet<string>
 		matches: ReadonlyMap<string, string>
 		readers: { source: ReferenceReader; instance: ReferenceReader } | undefined
+		nameMatch: NameMatchParams | undefined
 	},
 ): KeyCounterpart | undefined {
 	const { sourceChild, instanceNode, taken, index, sourceUuids, matchKey, systemElementsPair } =
@@ -162,6 +192,14 @@ function counterpartOf(
 	}
 	const hit = index.get(sourceUuid)
 	if (hit) return hit.tagName === tagName ? { record: hit } : undefined
+	if (params.nameMatch) {
+		return nameCounterpartOf({
+			sourceChild,
+			tagName,
+			candidates: sameTag,
+			nameMatch: params.nameMatch,
+		})
+	}
 	// the lineage misses: an instance child whose lineage names nothing the template holds may be it, by its key; one
 	// carrying no lineage is the system tool's own, never a template element's
 	const free = sameTag.filter((child) => {
@@ -194,6 +232,50 @@ function counterpartOf(
 		(child) => child.tagName === tagName && keyOf({ record: child, fields }) === key,
 	)
 	return twins.length > 1 ? { record, key, amongTwins: true } : { record, key }
+}
+
+/**
+ * The name mode: the project's child of the source child's tag and name that holds no lineage (neither `templateUuid`
+ * nor `originUuid`), among the instance children left free. One: the default pairing; several: none, left to the consumer;
+ * the consumer's choice, an element of the project or a creation, wins.
+ */
+function nameCounterpartOf(params: {
+	sourceChild: AnyTreeRecord
+	tagName: string
+	candidates: readonly AnyTreeRecord[]
+	nameMatch: NameMatchParams
+}): KeyCounterpart | undefined {
+	const { sourceChild, tagName, nameMatch } = params
+	if (!nameMatch.tags.has(tagName)) return undefined
+	const name = readAttribute({ record: sourceChild, name: 'name', defaults: 'none' })
+	if (!name) return undefined
+	const candidates = params.candidates.filter(
+		(child) =>
+			readAttribute({ record: child, name: 'name', defaults: 'none' }) === name &&
+			!readAttribute({ record: child, name: 'templateUuid', defaults: 'none' }) &&
+			!readAttribute({ record: child, name: 'originUuid', defaults: 'none' }),
+	)
+	if (candidates.length === 0) return undefined
+	const offer = {
+		sourceId: sourceChild.id,
+		tagName,
+		placedForId: nameMatch.placedForId,
+		candidates,
+	}
+	const decision = nameMatch.decisions.get(`${nameMatch.placedForId}::${sourceChild.id}`)
+	if (decision && 'create' in decision) {
+		return { nameOffer: { ...offer, declined: true, ambiguous: false } }
+	}
+	const chosen =
+		decision && 'existing' in decision
+			? candidates.find((candidate) => candidate.id === decision.existing.id)
+			: undefined
+	const paired = chosen ?? (candidates.length === 1 ? candidates[0] : undefined)
+	return {
+		record: paired,
+		key: `name=${name}`,
+		nameOffer: { ...offer, declined: false, paired, ambiguous: paired === undefined },
+	}
 }
 
 /**

@@ -227,10 +227,11 @@ export type DecisionMapping = { existing: Scl.Ref<Scl.ElementsOf> } | { create: 
 export type DecisionMappings = ReadonlyMap<string, DecisionMapping>
 
 /**
- * What a mapping is about: a structural `level` of the template (where its content is placed), or
- * a `shared` element the project holds once and the template refers to.
+ * What a mapping is about: a structural `level` of the template (where its content is placed), a
+ * `shared` element the project holds once and the template refers to, or a `match`: an element a newer
+ * template adds under an instance that the project already holds by name, offered to be paired with it.
  */
-export type MappingKind = 'level' | 'shared'
+export type MappingKind = 'level' | 'shared' | 'match'
 
 /** What the report says about one source element that lands on an element of the project. */
 export type ReportMapping = {
