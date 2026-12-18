@@ -62,14 +62,21 @@ const targetXml = /* xml */ `
 	</SCL>
 `
 
-const skipAll =
-	() =>
-	(groups: DecisionGroup[]): DecisionMap =>
-		new Map(groups.map((g) => [g.id, 'skip'] as const))
+function acceptAll() {
+	return function decide(groups: DecisionGroup[]): DecisionMap {
+		return new Map(groups.map((g) => [g.id, 'accept'] as const))
+	}
+}
+
+function skipAll() {
+	return function decide(groups: DecisionGroup[]): DecisionMap {
+		return new Map(groups.map((g) => [g.id, 'skip'] as const))
+	}
+}
 
 // The application un-allocates from the role: the AllocationRoleRef link is
 // dropped, but the AllocationRole catalog element stays in the template.
-const mutate = async (tx: Scl.Transaction): Promise<void> => {
+async function mutate(tx: Scl.Transaction): Promise<void> {
 	await tx.update(applicationRef, { attributes: { desc: 'no longer allocates HMI_PC' } })
 	await tx.delete(allocationRoleRefRef)
 }
@@ -80,7 +87,7 @@ describe('lifecycle.apply — dropping an AllocationRoleRef link (catalog Alloca
 			sourceXml,
 			targetXml,
 			mutate,
-			decide: () => new Map(),
+			decide: acceptAll(),
 			expectedQueries: ['//v2019C1:AllocationRole[@templateUuid="ar-src-uuid"][@name="HMI_PC"]'],
 			unexpectedQueries: ['//v2019C1:AllocationRoleRef'],
 		},

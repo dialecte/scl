@@ -241,7 +241,7 @@ describe('lifecycle — a shared element the template retires', () => {
 				],
 				expected: {
 					held: ['AllocationRole HMI_PC: B1/Prot'],
-					listed: ['removed AllocationRoleRef', 'target-only FunctionRef'],
+					listed: ['target-only AllocationRoleRef', 'target-only FunctionRef'],
 				},
 			},
 		'a role the template retires that an application of the project refers to, though it allocates none of its functions → the role stays, without the instance function':

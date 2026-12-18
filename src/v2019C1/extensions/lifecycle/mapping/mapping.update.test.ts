@@ -1,3 +1,4 @@
+// dialecte-allow test-file-long: the file was over the limit before this change, which only revises one role row and turns arrow helpers into functions
 import { describe, expect } from 'vitest'
 
 import { apply } from '@/v2019C1/extensions/lifecycle/apply'
@@ -119,7 +120,7 @@ const secondRoleUnusedSourceXml = twoBareRolesSourceXml.replace(
 )
 
 /** The Application of the template starts referring to the role "BAY_CTRL". */
-const referSecondRole = async (tx: Scl.Transaction): Promise<void> => {
+async function referSecondRole(tx: Scl.Transaction): Promise<void> {
 	await tx.addChild(applicationRef, {
 		tagName: 'AllocationRoleRef',
 		attributes: {
@@ -155,7 +156,7 @@ const renamedProjectRoles = [
 ]
 
 /** The project's author renames both roles. */
-const renameBothProjectRoles = async (tx: Scl.Transaction): Promise<void> => {
+async function renameBothProjectRoles(tx: Scl.Transaction): Promise<void> {
 	await tx.update(projectRoleRef, { attributes: { name: 'Workstation' } })
 	await tx.update(projectControlRoleRef, { attributes: { name: 'Controller' } })
 }
@@ -219,12 +220,12 @@ function flattenNodes(node: DiffNode): DiffNode[] {
 /** The record id standing, in an expected mapping, for an element the instantiate created. */
 const CREATED = createdRoleRef.id
 
-const describeTemplateRevision = async (tx: Scl.Transaction): Promise<void> => {
+async function describeTemplateRevision(tx: Scl.Transaction): Promise<void> {
 	await tx.update(applicationRef, { attributes: { desc: 'revision 2' } })
 }
 
 /** The template gains the function "Ctrl", composed by the Application and allocated to its role. */
-const allocateSecondFunction = async (tx: Scl.Transaction): Promise<void> => {
+async function allocateSecondFunction(tx: Scl.Transaction): Promise<void> {
 	await tx.addChild({ tagName: 'Bay', id: 'bay-s' } as Scl.Ref<'Bay'>, {
 		tagName: 'Function',
 		attributes: { name: 'Ctrl', uuid: 'control-source-uuid' },
@@ -359,7 +360,7 @@ describe('shared-element mapping — an update finds the mapping the instantiate
 					announcedNewAllocations: 0,
 					allocationsOfTheProject: 1,
 					roleNames: ['HMI_PC'],
-					applicationRoles: [],
+					applicationRoles: ['S1/HMI_PC'],
 					roleDescription: 'Operator workstation',
 					roleAllocations: ['S1/V1/B1/Local', 'S1/V1/B1/Prot'],
 				},
@@ -755,8 +756,9 @@ describe('shared-element mapping — an update finds the mapping the instantiate
 
 		const projectRolesAtStart = await target.query.getRecordsByTagName('AllocationRole')
 		const projectRoleIdsAtStart = new Set(projectRolesAtStart.map((role) => role.id))
-		const nameCreated = (ref: Scl.Ref<Scl.ElementsOf>): Scl.Ref<Scl.ElementsOf> =>
-			ref.id && projectRoleIdsAtStart.has(ref.id) ? ref : { ...ref, id: CREATED }
+		function nameCreated(ref: Scl.Ref<Scl.ElementsOf>): Scl.Ref<Scl.ElementsOf> {
+			return ref.id && projectRoleIdsAtStart.has(ref.id) ? ref : { ...ref, id: CREATED }
+		}
 
 		// 1. first instantiate, with the consumer's choices
 		const decisionMappings = new Map(testCase.chosenAtInstantiate ?? [])
