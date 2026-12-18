@@ -30,6 +30,19 @@
 			"declaredAt": "src/v2019C1/dialecte.ts:15"
 		},
 		{
+			"path": "@dialecte/scl/v2019C1.findComposedFunctionRefs",
+			"root": "export",
+			"entry": "@dialecte/scl/v2019C1",
+			"otherRoutes": [],
+			"signature": "(sourceQuery: Core.Query<Config>, applicationRef: Scl.Ref<'Application'>) => Promise<Scl.Ref<'Function'>[]>",
+			"summary": "The source Functions an Application composes, each found by the `functionUuid` it refers to, in the order the `FunctionRef`s name them: one read of the Application's subtree and one of the Functions, whatever their number. A uuid naming no Function (a SubFunction, or none) gives none; two Functions sharing a uuid give the first; the same uuid named twice gives one; a `FunctionRef` with no `functionUuid` (named by its path only) is not followed, and an Application composing nothing gives none without a search of the Functions.",
+			"intents": [
+				"which functions an application of a template file composes",
+				"find the functions a project application refers to"
+			],
+			"declaredAt": "src/v2019C1/extensions/lifecycle/instance/composed-functions.ts:34"
+		},
+		{
 			"path": "@dialecte/scl/v2019C1.firstOf",
 			"root": "export",
 			"entry": "@dialecte/scl/v2019C1",

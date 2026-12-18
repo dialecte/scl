@@ -25,7 +25,11 @@ export async function collectComposedFunctionUuids(
 /**
  * The source Functions an Application composes, each found by the `functionUuid` it refers to, in the order the
  * `FunctionRef`s name them: one read of the Application's subtree and one of the Functions, whatever their number. A
- * uuid naming no Function (a SubFunction, or none) gives none; two Functions sharing a uuid give the first.
+ * uuid naming no Function (a SubFunction, or none) gives none; two Functions sharing a uuid give the first; the same
+ * uuid named twice gives one; a `FunctionRef` with no `functionUuid` (named by its path only) is not followed, and an
+ * Application composing nothing gives none without a search of the Functions.
+ *
+ * @intent which functions an application of a template file composes, find the functions a project application refers to
  */
 export async function findComposedFunctionRefs(
 	sourceQuery: Core.Query<Config>,
