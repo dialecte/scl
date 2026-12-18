@@ -66,10 +66,11 @@ export async function asd(query: Core.Query<Config>): Promise<SourceRoot<'asd'>>
 
 /**
  * What an SSD template file holds to instantiate, read-only and never throwing on the shape of the
- * file: the one unit, or the scaffolding of units linked together (`found`), none, or several to choose
- * from, each with the units linked to it. A scaffolding with nothing named below it is found at its
- * deepest level. A file whose scaffolding holds two elements named `TEMPLATE` side by side is not valid: it reads as
- * none, and the verbs refuse it with `SSD_TEMPLATE_NOT_UNIQUE`.
+ * file: the one unit, or the `TEMPLATE` scaffolding of the units it holds, placed whole (`found`), none, or several
+ * named substations to choose from, each with the units linked to it. A scaffolding with nothing named below it is
+ * found at its deepest level. A file whose scaffolding holds two elements named `TEMPLATE` side by side is not valid:
+ * it reads as none, and the verbs refuse it with `SSD_TEMPLATE_NOT_UNIQUE`. So does a level holding named elements and
+ * an element named `TEMPLATE` beside them, refused with `SSD_TEMPLATE_BESIDE_NAMED`.
  *
  * @intent which unit of an SSD template file to instantiate, root of a substation template file, is the SSD file ambiguous
  */

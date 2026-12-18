@@ -280,31 +280,15 @@ describe('query.lifecycle.sourceRoot', () => {
 			sourceXml: templateFile({ substation: templateBay('') }),
 			expected: { kind: 'found', ref: { tagName: 'Bay', id: 'bay-1' } },
 		},
-		'ssd: two bays linked to nothing → several, each alone': {
+		'ssd: two bays linked to nothing → found their scaffolding, one scope': {
 			verb: 'ssd',
 			sourceXml: twoNamedBays,
-			expected: {
-				kind: 'several',
-				candidates: [
-					{ ref: { tagName: 'Bay', id: 'bay-1' }, name: 'B1', linked: [] },
-					{ ref: { tagName: 'Bay', id: 'bay-2' }, name: 'B2', linked: [] },
-				],
-			},
+			expected: { kind: 'found', ref: { tagName: 'VoltageLevel', id: 'voltage-level-1' } },
 		},
-		'ssd: two linked bays and a third → several, the pair as one candidate with its linked bay': {
+		'ssd: two linked bays and a third → found their scaffolding, one scope of three': {
 			verb: 'ssd',
 			sourceXml: linkedBays({ third: true }),
-			expected: {
-				kind: 'several',
-				candidates: [
-					{
-						ref: { tagName: 'Bay', id: 'bay-1' },
-						name: 'B1',
-						linked: [{ ref: { tagName: 'Bay', id: 'bay-2' }, name: 'B2' }],
-					},
-					{ ref: { tagName: 'Bay', id: 'bay-3' }, name: 'B3', linked: [] },
-				],
-			},
+			expected: { kind: 'found', ref: { tagName: 'VoltageLevel', id: 'voltage-level-1' } },
 		},
 		'ssd: no substation → none': {
 			verb: 'ssd',

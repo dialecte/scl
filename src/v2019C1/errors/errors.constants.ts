@@ -204,6 +204,18 @@ export const SCL_ERRORS = defineErrors({
 		message: 'A level of the template holds several elements named TEMPLATE',
 	},
 	/**
+	 * An SSD template one of whose levels holds named elements and an element named `TEMPLATE` beside them: nothing tells
+	 * whether the scaffolding or the named elements are to be acted on, whatever the consumer names. Nothing is written.
+	 * `meta: { parent: { tagName, id, name? }, named: [{ tagName, id, name }], template: { tagName, id, name } }` — the
+	 * element holding them (the file's root for substations), the named elements in document order, and the `TEMPLATE`
+	 * element.
+	 */
+	SSD_TEMPLATE_BESIDE_NAMED: {
+		code: 'SCL2025',
+		message:
+			'A level of the template holds named elements and an element named TEMPLATE beside them',
+	},
+	/**
 	 * Decisions given to `apply` that do not name a group the report says waits for one (`requiresDecision`): its
 	 * suggested action cannot be written as it is. Nothing is written. `meta: { groupIds }` — every such group left out;
 	 * or, for what no group holds (an IED update given no decisions: a change both sides touched, a not-permitted edit

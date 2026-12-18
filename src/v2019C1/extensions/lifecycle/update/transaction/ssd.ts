@@ -170,7 +170,8 @@ async function placeFirstTime(
 	const leftOut = decisions ? leftOutRefIds({ groups, decisions }).sourceIds : undefined
 	const { cloneMappings, ieds } = await instantiateSsd(tx, {
 		sourceQuery,
-		scopeRef: { tagName: scopeUnit.tagName, id: scopeUnit.id },
+		// the consumer's ref resolves to the same scope: a unit of a whole template would resolve to itself alone
+		scopeRef: params.scopeRef ?? { tagName: scopeUnit.tagName, id: scopeUnit.id },
 		targetParent,
 		scenario,
 		overrides,

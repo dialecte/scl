@@ -49,7 +49,8 @@ export type SsdScopeParent = {
  * What {@link readSsdScope} reads: the scope (`scope`), the candidates when several elements could be instantiated
  * and none is chosen (`ambiguous`), nothing when nothing is named and the file holds no substation (`none`), the
  * element named that the file does not hold (`absent`), or a level of the scaffolding holding several elements
- * named `TEMPLATE`, which a valid file never holds (`duplicate-templates`).
+ * named `TEMPLATE`, which a valid file never holds (`duplicate-templates`), or a level holding named elements and an
+ * element named `TEMPLATE` beside them (`mixed-template`).
  */
 export type SsdScopeRead =
 	| { kind: 'scope'; scope: SsdScope }
@@ -57,3 +58,9 @@ export type SsdScopeRead =
 	| { kind: 'none' }
 	| { kind: 'absent'; ref: Scl.Ref<TopologyStructuralTag> }
 	| { kind: 'duplicate-templates'; parent: SsdScopeParent; duplicates: SsdScopeUnit[] }
+	| {
+			kind: 'mixed-template'
+			parent: SsdScopeParent
+			named: SsdScopeUnit[]
+			template: SsdScopeUnit
+	  }

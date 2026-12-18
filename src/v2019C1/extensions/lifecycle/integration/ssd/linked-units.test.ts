@@ -1,6 +1,5 @@
 import { findByName, listGroups, reportAndApply } from '../integration-helpers'
 
-import { toDialecteError } from '@dialecte/core'
 import { describe, expect } from 'vitest'
 
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
@@ -32,8 +31,6 @@ type TestCase = SclTest.BaseXmlTestCase & {
 	anchor: Scl.Ref<Scl.ElementsOf>
 	/** The units the report says it acts on, by name; none when it acts on the element named alone. */
 	expectedUnits?: string[]
-	/** The refusal of the report: the candidates it lists, `<name> + <linked names>`. */
-	expectedCandidates?: string[]
 	/** Then updated from the template's second revision, or from `newerXml`: the groups of that report. */
 	expectedUpdateGroups?: string[]
 	newerXml?: string
@@ -124,7 +121,7 @@ const TWIN_TERMINAL_ON_ITS_NODE =
 	'//default:VoltageLevel[@templateUuid="00000000-0000-4000-8000-000000000520"]//default:Terminal[@cNodeUuid = //default:ConnectivityNode[@templateUuid="00000000-0000-4000-8000-000000000517"]/@uuid]'
 
 // Units of the first named level joined by a reference are one element: placed together, each level where the Map
-// step puts it; units with no reference between them still wait for a choice.
+// step puts it; units with no reference between them are placed together too: a template is placed whole.
 describe('ssd: units linked by a reference are one element', () => {
 	const testCases: SclTest.TestCases<TestCase> = {
 		'the two levels of the transformer template, its scaffolding named: placed together, the terminal on its node':
@@ -180,21 +177,30 @@ describe('ssd: units linked by a reference are one element', () => {
 				'//default:Terminal[@cNodeUuid="node-uuid"]',
 			],
 		},
-		'two bays with no reference between them, their scaffolding named: refused with both': {
+		'two bays with no reference between them, their scaffolding named: both placed together': {
 			sourceXml: baysXml({ linked: false, third: false }),
 			targetXml: levelProjectXml,
 			scope: { tagName: 'VoltageLevel', name: 'TEMPLATE' },
 			anchor: projectVoltageLevel,
-			expectedCandidates: ['B1', 'B2'],
-			unexpectedQueries: ['//default:Bay'],
+			expectedUnits: ['B1', 'B2'],
+			expectedQueries: [
+				'//default:VoltageLevel[@name="V1"]/default:Bay[@name="B1"]',
+				'//default:VoltageLevel[@name="V1"]/default:Bay[@name="B2"]',
+			],
+			unexpectedQueries: ['//default:VoltageLevel[2]', '//default:VoltageLevel[@name="TEMPLATE"]'],
 		},
-		'three bays, two linked, their scaffolding named: refused with two candidates': {
+		'three bays, two linked, their scaffolding named: all three placed together': {
 			sourceXml: baysXml({ linked: true, third: true }),
 			targetXml: levelProjectXml,
 			scope: { tagName: 'VoltageLevel', name: 'TEMPLATE' },
 			anchor: projectVoltageLevel,
-			expectedCandidates: ['B1 + B2', 'B3'],
-			unexpectedQueries: ['//default:Bay'],
+			expectedUnits: ['B1', 'B2', 'B3'],
+			expectedQueries: [
+				'//default:VoltageLevel[@name="V1"]/default:Bay[@name="B1"]',
+				'//default:VoltageLevel[@name="V1"]/default:Bay[@name="B2"]',
+				'//default:VoltageLevel[@name="V1"]/default:Bay[@name="B3"]/default:Function[@name="F3"]',
+			],
+			unexpectedQueries: ['//default:VoltageLevel[2]', '//default:VoltageLevel[@name="TEMPLATE"]'],
 		},
 		'… one of the linked pair named: the pair placed, the third bay left out': {
 			sourceXml: baysXml({ linked: true, third: true }),
@@ -254,16 +260,9 @@ describe('ssd: units linked by a reference are one element', () => {
 			scenario: 'instantiate',
 		})
 		const placed = reportAndApply({ document: target, lifecycle: placement })
-		if (testCase.expectedCandidates) {
-			const refusal = toDialecteError(await placed.catch((error: unknown) => error))
-			expect(refusal?.key).toBe('SSD_SCOPE_AMBIGUOUS')
-			expect(describeCandidates(refusal?.meta?.candidates)).toEqual(testCase.expectedCandidates)
-			return { assertOn: 'target' }
-		}
 		const { report } = await placed
-		expect(await namesOf({ query: source.query, units: report.scopeUnits })).toEqual(
-			testCase.expectedUnits,
-		)
+		const unitNames = await namesOf({ query: source.query, units: report.scopeUnits })
+		expect(unitNames).toEqual(testCase.expectedUnits)
 
 		if (testCase.expectedUpdateGroups) {
 			const newer = await openSclDocument({
@@ -308,19 +307,11 @@ async function namesOf(params: {
 	const names: string[] = []
 	for (const unit of units) {
 		const ref = { tagName: unit.tagName, id: unit.id } as Scl.Ref<Scl.ElementsOf>
-		names.push((await query.any.getAttribute(ref, { name: 'name' })) ?? '')
+		const name = await query.any.getAttribute(ref, { name: 'name' })
+		names.push(name ?? '')
 	}
 	return names
 }
-
-/** Each candidate of a refusal as `<name> + <linked names>`. */
-function describeCandidates(candidates: unknown): string[] {
-	const list = (candidates ?? []) as { name: string; linked: { name: string }[] }[]
-	return list.map((candidate) =>
-		[candidate.name, ...candidate.linked.map((unit) => unit.name)].join(' + '),
-	)
-}
-
 const twoLevelsProjectXml = /* xml */ `
 	<SCL ${ns} ${id}="project">
 		<Header id="project" uuid="project-file-uuid" ${id}="project-header"/>

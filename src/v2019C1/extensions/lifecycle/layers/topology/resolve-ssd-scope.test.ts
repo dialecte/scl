@@ -99,20 +99,12 @@ describe('resolveSsdScope', () => {
 			expected: { tagName: 'VoltageLevel', id: 'vl-1' },
 			expectedUnits: ['bay-1', 'bay-2'],
 		},
-		'three bays, two linked, none chosen: refused with two candidates': {
+		'three bays, two linked, none chosen: one scope, the scaffolding with all three': {
 			sourceXml: linkedBays({ third: true }),
-			expectedRefusal: {
-				key: 'SSD_SCOPE_AMBIGUOUS',
-				candidates: [
-					{
-						tagName: 'Bay',
-						id: 'bay-1',
-						name: 'B1',
-						linked: [{ tagName: 'Bay', id: 'bay-2', name: 'B2' }],
-					},
-					{ tagName: 'Bay', id: 'bay-3', name: 'B3', linked: [] },
-				],
-			},
+			expected: { tagName: 'VoltageLevel', id: 'vl-1' },
+			expectedUnits: ['bay-1', 'bay-2', 'bay-3'],
+			expectedQueries: ['//default:Bay[@name="B3"]'],
+			expectedLeftOut: [],
 		},
 		'… one of the linked pair named: the pair, the third bay left out': {
 			sourceXml: linkedBays({ third: true }),
@@ -144,12 +136,6 @@ describe('resolveSsdScope', () => {
 		},
 		'two linked bays in a named voltage level, one of them named: it alone': {
 			sourceXml: linkedBays({ third: false, level: 'V1' }),
-			ref: { tagName: 'Bay', id: 'bay-2' },
-			expected: { tagName: 'Bay', id: 'bay-2' },
-			expectedUnits: ['bay-2'],
-		},
-		'a bay linked to a TEMPLATE bay beside it, named: it alone, the scaffolding is no unit': {
-			sourceXml: linkedBays({ third: false }).replaceAll('B1', 'TEMPLATE'),
 			ref: { tagName: 'Bay', id: 'bay-2' },
 			expected: { tagName: 'Bay', id: 'bay-2' },
 			expectedUnits: ['bay-2'],
@@ -240,33 +226,53 @@ describe('resolveSsdScope', () => {
 			sourceXml: /* xml */ `<SCL ${ns} ${id}="scl-1"/>`,
 			expected: undefined,
 		},
-		'two named bays at the first named level, none chosen: refused with both': {
+		'two named bays at the first named level, none chosen: one scope, the scaffolding with both': {
 			sourceXml: twoNamedBays,
-			expectedRefusal: {
-				key: 'SSD_SCOPE_AMBIGUOUS',
-				candidates: [
-					{ tagName: 'Bay', id: 'bay-1', name: 'B1', linked: [] },
-					{ tagName: 'Bay', id: 'bay-2', name: 'B2', linked: [] },
-				],
-			},
+			expected: { tagName: 'VoltageLevel', id: 'vl-1' },
+			expectedUnits: ['bay-1', 'bay-2'],
+			expectedQueries: ['//default:Bay[@name="B2"]'],
 		},
 
-		'two named bays, the TEMPLATE substation named: refused with both': {
+		'two named bays, the TEMPLATE substation named: one scope, the scaffolding with both': {
 			sourceXml: twoNamedBays,
 			ref: { tagName: 'Substation', id: 'sub-1' },
-			expectedRefusal: {
-				key: 'SSD_SCOPE_AMBIGUOUS',
-				candidates: [
-					{ tagName: 'Bay', id: 'bay-1', name: 'B1', linked: [] },
-					{ tagName: 'Bay', id: 'bay-2', name: 'B2', linked: [] },
-				],
-			},
+			expected: { tagName: 'VoltageLevel', id: 'vl-1' },
+			expectedUnits: ['bay-1', 'bay-2'],
+			expectedQueries: ['//default:Bay[@name="B2"]'],
 		},
+
+		'two unlinked bays, the second named: it alone, the scaffolding is no unit': {
+			sourceXml: twoNamedBays,
+			ref: { tagName: 'Bay', id: 'bay-2' },
+			expected: { tagName: 'Bay', id: 'bay-2' },
+			expectedUnits: ['bay-2'],
+			expectedQueries: ['//default:Bay[@name="B2"]'],
+		},
+
+		'a TEMPLATE substation holding two named voltage levels, none chosen: one scope, the substation':
+			{
+				sourceXml: /* xml */ `
+				<SCL ${ns} ${id}="scl-1">
+					<Substation name="TEMPLATE" ${id}="sub-1">
+						<VoltageLevel name="HV" ${id}="vl-2">
+							<Bay name="B1" ${id}="bay-1"/>
+						</VoltageLevel>
+						<VoltageLevel name="MV" ${id}="vl-3">
+							<Bay name="B2" ${id}="bay-2"/>
+						</VoltageLevel>
+					</Substation>
+				</SCL>
+			`,
+				expected: { tagName: 'Substation', id: 'sub-1' },
+				expectedUnits: ['vl-2', 'vl-3'],
+				expectedQueries: ['//default:VoltageLevel[@name="MV"]'],
+			},
 
 		'two named bays, the second chosen: it is the scope': {
 			sourceXml: twoNamedBays,
 			ref: { tagName: 'Bay', id: 'bay-2' },
 			expected: { tagName: 'Bay', id: 'bay-2' },
+			expectedQueries: ['//default:Bay[@name="B2"]'],
 		},
 
 		'a named level chosen above the first named one: it is the scope': {
@@ -281,58 +287,7 @@ describe('resolveSsdScope', () => {
 			`,
 			ref: { tagName: 'VoltageLevel', id: 'vl-1' },
 			expected: { tagName: 'VoltageLevel', id: 'vl-1' },
-		},
-
-		'the TEMPLATE voltage level chosen: walked down to the one bay it holds': {
-			sourceXml: /* xml */ `
-				<SCL ${ns} ${id}="scl-1">
-					<Substation name="TEMPLATE" ${id}="sub-1">
-						<VoltageLevel name="TEMPLATE" ${id}="vl-1">
-							<Bay name="B1" ${id}="bay-1"/>
-						</VoltageLevel>
-						<VoltageLevel name="V2" ${id}="vl-2">
-							<Bay name="B2" ${id}="bay-2"/>
-						</VoltageLevel>
-					</Substation>
-				</SCL>
-			`,
-			ref: { tagName: 'VoltageLevel', id: 'vl-1' },
-			expected: { tagName: 'Bay', id: 'bay-1' },
-		},
-
-		'a named bay beside a TEMPLATE one: the named bay is the unit': {
-			sourceXml: /* xml */ `
-				<SCL ${ns} ${id}="scl-1">
-					<Substation name="TEMPLATE" ${id}="sub-1">
-						<VoltageLevel name="TEMPLATE" ${id}="vl-1">
-							<Bay name="TEMPLATE" ${id}="bay-1"/>
-							<Bay name="B2" ${id}="bay-2"/>
-						</VoltageLevel>
-					</Substation>
-				</SCL>
-			`,
-			expected: { tagName: 'Bay', id: 'bay-2' },
-		},
-
-		'two named voltage levels beside a TEMPLATE one, none chosen: refused with both': {
-			sourceXml: /* xml */ `
-				<SCL ${ns} ${id}="scl-1">
-					<Substation name="TEMPLATE" ${id}="sub-1">
-						<VoltageLevel name="TEMPLATE" ${id}="vl-1">
-							<Bay name="B1" ${id}="bay-1"/>
-						</VoltageLevel>
-						<VoltageLevel name="HV" ${id}="vl-2"/>
-						<VoltageLevel name="MV" ${id}="vl-3"/>
-					</Substation>
-				</SCL>
-			`,
-			expectedRefusal: {
-				key: 'SSD_SCOPE_AMBIGUOUS',
-				candidates: [
-					{ tagName: 'VoltageLevel', id: 'vl-2', name: 'HV', linked: [] },
-					{ tagName: 'VoltageLevel', id: 'vl-3', name: 'MV', linked: [] },
-				],
-			},
+			expectedQueries: ['//default:VoltageLevel[@name="V1"]'],
 		},
 
 		'an element the file does not hold chosen: refused': {
@@ -354,7 +309,12 @@ describe('resolveSsdScope', () => {
 				testCase.expectedRefusal,
 			)
 		} else {
-			const scope = await resolved
+			const outcome = await resolved.then(
+				(read) => ({ scope: read, refusal: undefined }),
+				(error: unknown) => ({ scope: undefined, refusal: toDialecteError(error)?.key }),
+			)
+			expect(outcome.refusal).toBeUndefined()
+			const scope = outcome.scope
 			expect(scope?.root).toEqual(testCase.expected)
 			if (testCase.expectedUnits) {
 				expect(scope?.units.map((unit) => unit.id)).toEqual(testCase.expectedUnits)
