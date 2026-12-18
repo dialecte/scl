@@ -1,4 +1,5 @@
 import dataSetsXml from './fixtures/an-ied-with-two-data-sets-named-alike.xml?raw'
+import applicationsXml from './fixtures/applications-with-functions-to-move.xml?raw'
 import twoBaysXml from './fixtures/two-bays-and-two-voltage-levels.xml?raw'
 
 import { toDialecteError } from '@dialecte/core'
@@ -96,6 +97,19 @@ describe('tx.lifecycle.reportMove - every refusal listed up front', () => {
 				instances: 1,
 				staged: 3,
 			},
+		// A6 composes F5 (in VL1/B1); VL2 is another level, the row of VL1 a level of the source
+		'A6 to VL2, the row of VL1 chosen to be created → OPTION_NOT_AVAILABLE listed, as a copy refuses it':
+			{
+				sourceXml: applicationsXml,
+				move: {
+					ref: ref('Application', 'a6'),
+					parent: ref('VoltageLevel', 'vl2'),
+					decisionMappings: new Map([['vl1', { create: {} }]]),
+				},
+				refusals: ['OPTION_NOT_AVAILABLE SCL1009'],
+				instances: 0,
+				staged: 0,
+			},
 		// gcb1 names DS1 within its own logical node: a move does not follow it; LD2's LLN0 holds a DS1 already
 		'DS1 to the LLN0 of LD2 → MOVE_NOT_FOLLOWED listed, and the name taken with DS1_1 proposed': {
 			sourceXml: dataSetsXml,
@@ -142,6 +156,26 @@ describe('tx.lifecycle.reportMove - every refusal listed up front', () => {
 			instances: testCase.instances,
 			staged: testCase.staged,
 		})
+	}
+
+	runSclTestCases.withoutExport({ testCases, act })
+})
+
+type NoMappingCase = SclTest.BaseXmlTestCase & { move: ReportMoveParams }
+
+// A move places the functions where their levels land, it offers no choice a consumer decides a mapping for.
+describe('tx.lifecycle.reportMove - an application move lists no mapping', () => {
+	const testCases: SclTest.TestCases<NoMappingCase> = {
+		'A6 to VL2 → the report lists no mapping, so no canCreate': {
+			sourceXml: applicationsXml,
+			move: { ref: ref('Application', 'a6'), parent: ref('VoltageLevel', 'vl2') },
+		},
+	}
+
+	async function act({ testCase, source }: SclTest.ActParams<NoMappingCase>): Promise<void> {
+		const { report } = await reported({ source, move: testCase.move })
+		const perInstance = report.instances.flatMap((instance) => instance.mappings)
+		expect({ listed: report.mappings, perInstance }).toEqual({ listed: [], perInstance: [] })
 	}
 
 	runSclTestCases.withoutExport({ testCases, act })
