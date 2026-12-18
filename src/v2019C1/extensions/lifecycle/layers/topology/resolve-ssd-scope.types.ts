@@ -4,8 +4,9 @@ import type { ROOT_ELEMENT } from '@/v2019C1/definition/constants.generated'
 
 export type ResolveSsdScopeParams = {
 	/**
-	 * The element the consumer names: a named level is the scope, with the units it is linked to; the `TEMPLATE`
-	 * scaffolding is walked down to the unit it holds. None: the walk starts at the file's substations.
+	 * The element the consumer names: a named level is the scope, a partial placement with the units it is linked to; the
+	 * `TEMPLATE` scaffolding is walked down to the units it holds, placed whole. None: the walk starts at the file's
+	 * substations.
 	 */
 	ref?: Scl.Ref<TopologyStructuralTag>
 }
@@ -18,23 +19,23 @@ export type SsdScopeUnit = {
 }
 
 /**
- * A unit of the template the consumer can name, listed when several elements could be instantiated and none is chosen,
- * with the units linked to it by a reference (`linked`): naming it places them together.
+ * A named substation the consumer can name, listed when several have no `TEMPLATE` above them and none is chosen.
+ * `linked` is always empty: a scaffolding's units are placed whole, linked or not.
  */
 export type SsdScopeCandidate = SsdScopeUnit & { linked: SsdScopeUnit[] }
 
 /** What an SSD operation acts on. */
 export type SsdScope = {
-	/** The element it is rooted at: the unit, or the `TEMPLATE` scaffolding holding the linked units. */
+	/** The element it is rooted at: the unit, or the `TEMPLATE` scaffolding holding the units placed whole. */
 	root: Scl.Ref<TopologyStructuralTag>
-	/** The units it places or updates: one, or the units of the template linked to each other by references. */
+	/** The units it places or updates: one with the units linked to it, or every unit of the scaffolding. */
 	units: SsdScopeUnit[]
 	/**
-	 * The root is the `TEMPLATE` scaffolding of a group of linked units: it lands, as a level above a unit does, on the
-	 * project's level of its kind.
+	 * The root is the `TEMPLATE` scaffolding of several units: it lands, as a level above a unit does, on the project's
+	 * level of its kind.
 	 */
 	scaffolding: boolean
-	/** The record ids under the root the operation leaves out: the units the group does not hold, and what they hold. */
+	/** The record ids under the root the operation leaves out: the units a partial placement does not hold, and what they hold. */
 	leftOut: ReadonlySet<string>
 }
 

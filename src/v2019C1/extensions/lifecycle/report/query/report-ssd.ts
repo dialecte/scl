@@ -99,8 +99,9 @@ import type * as Core from '@dialecte/core'
  * listed once, with the first primary it applies to; what applies to the levels only, or what they hold applying to
  * no primary, with the frame.
  *
- * The scope is the element the consumer names, the unit its `TEMPLATE` scaffolding holds when it names that; several
- * units there and none chosen is refused with `SSD_SCOPE_AMBIGUOUS`.
+ * The scope is the element the consumer names, or the whole template its `TEMPLATE` scaffolding holds when it names
+ * that or nothing; several named substations with no `TEMPLATE` above them and none chosen is refused with
+ * `SSD_SCOPE_AMBIGUOUS`.
  *
  * A substation template's own report (`carriesIeds`) places with a first placement the IEDs of the file the LNodes it
  * adds are bound to (see `boundIeds`; an LNode of a level above the scope, which it does not write, carries none): one
@@ -118,7 +119,7 @@ export async function reportSsd(
 		sourceQuery: Core.Query<Config>
 		/**
 		 * The element of the SSD the consumer names (see {@link resolveSsdScope}): a named level is the scope, the
-		 * `TEMPLATE` scaffolding is walked down to the one unit it holds. None: read from the file.
+		 * `TEMPLATE` scaffolding is walked down to the units it holds, placed whole. None: read from the file.
 		 */
 		scopeRef?: Scl.Ref<TopologyStructuralTag>
 		targetParent: Scl.Ref<Scl.ElementsOf>
