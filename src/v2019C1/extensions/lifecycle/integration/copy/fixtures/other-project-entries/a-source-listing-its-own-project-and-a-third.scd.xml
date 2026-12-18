@@ -1,0 +1,26 @@
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dev="http://dialecte.dev/XML/DEV" version="2007" revision="C" release="5" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1" dev:db-id="project">
+	<!-- The project (Header ...100) holding the IED G1 that lists the minimum SCD of the project itself (...100) and of a third project (...200): a gateway -->
+	<Header id="project" fileType="SCD" uuid="a0000000-0000-4000-8000-000000000100" version="1" revision="A"/>
+	<IED name="G1" manufacturer="ACME" uuid="a0000000-0000-4000-8000-000000000010" dev:db-id="g1">
+		<AccessPoint name="AP1" uuid="a0000000-0000-4000-8000-000000000011">
+			<Server>
+				<Authentication/>
+				<LDevice inst="LD1" uuid="a0000000-0000-4000-8000-000000000020">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_Type" uuid="a0000000-0000-4000-8000-000000000021"><DataSet name="DS1"><FCDA ldInst="LD1" lnClass="LLN0" doName="Beh" fc="ST"/></DataSet></LN0>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+		<MinRequestedSCDFiles>
+			<MinRequestedSCDFile fileType="SCD" fileName="project" fileUuid="a0000000-0000-4000-8000-000000000100" version="1" revision="A"/>
+			<MinRequestedSCDFile fileType="SCD" fileName="third" fileUuid="a0000000-0000-4000-8000-000000000200" version="1" revision="A"/>
+		</MinRequestedSCDFiles>
+	</IED>
+	<DataTypeTemplates>
+		<LNodeType id="LLN0_Type" lnClass="LLN0">
+			<DO name="Beh" type="Status_Type"/>
+		</LNodeType>
+		<DOType id="Status_Type" cdc="SPS">
+			<DA name="stVal" bType="BOOLEAN" fc="ST"/>
+		</DOType>
+	</DataTypeTemplates>
+</SCL>
