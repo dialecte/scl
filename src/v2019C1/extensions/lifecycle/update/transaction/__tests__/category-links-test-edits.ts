@@ -145,3 +145,29 @@ export async function gainTheSiblingAndItsLink({ tx }: Parameters<DocumentEdit>[
 		},
 	)
 }
+
+/** The newer template makes the category CAT2 classify the function Prot, which the application already holds, and links CAT2. */
+export async function gainCat2ForProtAndItsLink({
+	tx,
+}: Parameters<DocumentEdit>[0]): Promise<void> {
+	await tx.addChild(
+		{ tagName: 'FunctionCategory', id: 'category-2' },
+		{
+			tagName: 'FunctionCatRef',
+			attributes: {
+				function: 'TEMPLATE/Prot',
+				functionUuid: 'a0000000-0000-4000-8000-000000000001',
+			},
+		},
+	)
+	await tx.addChild(
+		{ tagName: 'FunctionRoleContent', id: 'content' },
+		{
+			tagName: 'FunctionCategoryRef',
+			attributes: {
+				functionCategory: 'TEMPLATE/CAT2',
+				functionCategoryUuid: 'a0000000-0000-4000-8000-000000000201',
+			},
+		},
+	)
+}

@@ -426,16 +426,22 @@ export async function reportAsd(
 	const referenceGroups = reportInstances.flatMap((reportInstance) => reportInstance.groups)
 	await linkToReferenceRemovals(query, { groups: droppedGroups, referenceGroups })
 	// an added link goes with the group adding the category it names, in the instance's own placement: the groups of the
-	// instance, those of the functions placed for it and those of the functions it shares with other instances
+	// instance, those of the functions placed for it, and those of the functions it holds — a function several
+	// instances hold is in each of their placements; one no instance of the application holds is in all
 	const placedForOne = new Set(
 		composedFunctions.placements.map((placement) => placement.reportInstance),
 	)
-	const sharedFunctions = composedFunctions.instances.filter(
+	const heldFunctions = composedFunctions.instances.filter(
 		(reportInstance) => !placedForOne.has(reportInstance),
 	)
 	for (const instances of placements) {
+		const owner = instances[0]?.rootRef?.id
+		const held = heldFunctions.filter(function heldByTheOwner(reportInstance) {
+			const holders = composedFunctions.holders.get(reportInstance) ?? []
+			return holders.length === 0 || (owner !== undefined && holders.includes(owner))
+		})
 		await linkToAddedCategories(sourceQuery, {
-			groups: [...new Set([...instances, ...sharedFunctions])].flatMap(
+			groups: [...new Set([...instances, ...held])].flatMap(
 				(reportInstance) => reportInstance.groups,
 			),
 		})
@@ -773,6 +779,8 @@ async function reportComposedFunctions(
 	instances: ReportInstance[]
 	choices: ReportMapping[]
 	placements: StandingPlacement[]
+	/** The record ids of the instances of the application each reconciled function sits in: see `heldFunctions`. */
+	holders: Map<ReportInstance, readonly string[]>
 }> {
 	const { sourceQuery, applicationRef, applicationInstances, policy, anchor } = params
 	const { matchKey } = policy
@@ -794,7 +802,12 @@ async function reportComposedFunctions(
 			})
 			reportInstances.push(reportInstance)
 		}
-		return { instances: reportInstances, choices: params.shared?.mappings ?? [], placements: [] }
+		return {
+			instances: reportInstances,
+			choices: params.shared?.mappings ?? [],
+			placements: [],
+			holders: new Map(),
+		}
 	}
 
 	const composedFunctions = await resolveComposedFunctions(query, {
@@ -807,6 +820,7 @@ async function reportComposedFunctions(
 	})
 	const choices: ReportMapping[] = []
 	const placements: StandingPlacement[] = []
+	const holders = new Map<ReportInstance, readonly string[]>()
 	for (const { child, standings, choices: instanceChoices, unclaimed } of composedFunctions) {
 		const functionRef = child.ref as Scl.Ref<'Function'>
 		for (const instance of applicationInstances) {
@@ -818,6 +832,8 @@ async function reportComposedFunctions(
 		const reconciled = new Map<string, AnyTrackedRecord>()
 		// the selections of the instances of the application standing on each function of the project
 		const standers = new Map<string, VariantSelection[]>()
+		// the instances of the application each of them is held by
+		const heldBy = new Map<string, string[]>()
 		for (const instance of applicationInstances) {
 			const standing = standings.get(instance.id)
 			if (!standing || standing.kind === 'undecided') continue
@@ -825,10 +841,12 @@ async function reportComposedFunctions(
 			if (standing.kind === 'owned') {
 				for (const owned of standing.elements) {
 					reconciled.set(owned.id, owned)
+					heldBy.set(owned.id, [...(heldBy.get(owned.id) ?? []), instance.id])
 					standOn({ standers, functionId: owned.id, selection })
 				}
 			} else if (standing.kind === 'taken') {
 				reconciled.set(standing.element.id, standing.element)
+				heldBy.set(standing.element.id, [...(heldBy.get(standing.element.id) ?? []), instance.id])
 				standOn({ standers, functionId: standing.element.id, selection })
 			} else if (!selection?.leftOut.has(functionRef.id)) {
 				// a function the template gained that the instance's selection leaves out is not placed for it
@@ -876,9 +894,10 @@ async function reportComposedFunctions(
 				selection: sharedSelection(standers.get(functionInstance.id) ?? []),
 			})
 			reportInstances.push(reportInstance)
+			holders.set(reportInstance, heldBy.get(functionInstance.id) ?? [])
 		}
 	}
-	return { instances: reportInstances, choices, placements }
+	return { instances: reportInstances, choices, placements, holders }
 }
 
 /** The report of one composed function: placed afresh (`instance` undefined) or reconciled. */

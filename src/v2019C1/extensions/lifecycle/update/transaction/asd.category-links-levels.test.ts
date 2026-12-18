@@ -1,5 +1,8 @@
 /// <reference types="vite/client" />
-import { gainTheSiblingAndItsLink } from './__tests__/category-links-test-edits'
+import {
+	gainCat2ForProtAndItsLink,
+	gainTheSiblingAndItsLink,
+} from './__tests__/category-links-test-edits'
 import {
 	expectLinksHeld,
 	expectMappedAsLinked,
@@ -254,4 +257,97 @@ describe('an application of two instances updated from a newer template gaining 
 			}).toEqual({ errorCode: 'SCL1006', operations: 0, unchanged: true })
 		})
 	}
+})
+
+/**
+ * Skips the group adding the category on the function the instance holds (the second instance's function is named
+ * `Prot_1`), and the instance's link unless `keepTheLink`; accepts every other group.
+ */
+function skipCategoryOfInstance(params: {
+	position: number
+	keepTheLink?: true
+}): (report: DiffReport) => DecisionMap {
+	const applicationName = ['HMI', 'HMI_1'][params.position]
+	const functionName = ['Prot', 'Prot_1'][params.position]
+	return function decide(report) {
+		const skipped = new Set(
+			report.instances
+				.filter(
+					(instance) =>
+						instance.title === functionName ||
+						(params.keepTheLink !== true && instance.title === applicationName),
+				)
+				.flatMap((instance) => instance.groups)
+				.map((group) => group.id),
+		)
+		return new Map(
+			allGroups(report).map((group) => [group.id, skipped.has(group.id) ? 'skip' : 'accept']),
+		)
+	}
+}
+
+describe('an application of two instances updated from a newer template whose new category classifies a function both hold', () => {
+	const bothHoldTheFunction: UpdateApplicationParams = {
+		sourceXml: fixtureOf(
+			'a-template-application-of-the-function-prot-whose-sibling-function-ctl-sits-in-cat2',
+		),
+		targetXml: fixtureOf(
+			'a-project-holding-the-category-cat-in-its-substation-with-two-voltage-levels',
+		),
+		placeAt: [
+			{ tagName: 'VoltageLevel', id: 'level' },
+			{ tagName: 'VoltageLevel', id: 'level-2' },
+		],
+		editTemplate: gainCat2ForProtAndItsLink,
+	}
+
+	for (const position of [0, 1]) {
+		it(`the category group of instance ${position + 1} skipped with its link, the other accepted → applied, no link naming nothing`, async () => {
+			const update = await updateApplicationFromSameFile({
+				...bothHoldTheFunction,
+				decide: skipCategoryOfInstance({ position }),
+			})
+			expect({ error: update.error, danglingLinks: update.danglingLinks }).toEqual({
+				error: undefined,
+				danglingLinks: [],
+			})
+		})
+
+		it(`the category group of instance ${position + 1} skipped, its link accepted, the other accepted → refused before anything is written`, async () => {
+			const update = await updateApplicationFromSameFile({
+				...bothHoldTheFunction,
+				decide: skipCategoryOfInstance({ position, keepTheLink: true }),
+			})
+			expect({
+				errorCode: update.errorCode,
+				operations: update.operations,
+				unchanged: update.unchanged,
+			}).toEqual({ errorCode: 'SCL1006', operations: 0, unchanged: true })
+		})
+	}
+
+	it('one instance, its category group skipped with its link → applied, no link naming nothing', async () => {
+		const update = await updateApplicationFromSameFile({
+			...bothHoldTheFunction,
+			placeAt: [{ tagName: 'VoltageLevel', id: 'level' }],
+			decide: skipCategoryOfInstance({ position: 0 }),
+		})
+		expect({ error: update.error, danglingLinks: update.danglingLinks }).toEqual({
+			error: undefined,
+			danglingLinks: [],
+		})
+	})
+
+	it('one instance, its category group skipped, its link accepted → refused before anything is written', async () => {
+		const update = await updateApplicationFromSameFile({
+			...bothHoldTheFunction,
+			placeAt: [{ tagName: 'VoltageLevel', id: 'level' }],
+			decide: skipCategoryOfInstance({ position: 0, keepTheLink: true }),
+		})
+		expect({
+			errorCode: update.errorCode,
+			operations: update.operations,
+			unchanged: update.unchanged,
+		}).toEqual({ errorCode: 'SCL1006', operations: 0, unchanged: true })
+	})
 })

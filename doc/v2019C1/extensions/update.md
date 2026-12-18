@@ -1404,17 +1404,18 @@ the categories `report.mappings` gives name the elements the links name. A newer
 category the project holds lists one added link, written on that category.
 
 A link whose function a selection of variants leaves out is left as the instance holds it, on the category the project
-holds, however it was renamed. A link to a category that classifies no function of the application is left as it is, as
-is a link the project added itself. An update does not repair a link of the project that already names no element.
+holds, however it was renamed; the link the instance holds in place of one the update sets aside is never listed as
+removed. A link to a category that classifies none of the functions of the application is left as it is. An update does
+not repair a link that already names no element.
 
 An added link is a decision group of its own and **depends on the group that adds its category**, and through it on the
 group that adds a new function the category classifies: a category added with a function travels in that function's
 group. Accepting the link while that group is skipped is refused, before anything is written, with
 `DECISION_DEPENDENCY_SKIPPED`, so an update never writes a link naming no element; skipping both writes nothing for the
-link and the next update offers them again. With several instances the dependency is the instance's own: the groups of
-the instance, of the functions placed for it and of the functions it shares with other instances, so leaving a category
-out of one instance does not refuse the link of another instance that adds it. A link to a category the project already
-holds depends on no group.
+link and the next update offers them again. With several instances the dependency is the instance's own: the groups of the instance, of the functions placed
+for it, and of the functions it holds (a function several instances hold counts for each of them). Leaving the category out of
+one instance does not refuse the link of another instance, whether the function is one the newer template gained or one
+both instances already held. A link to a category the project already holds depends on no group.
 
 #### Provenance after an update
 
