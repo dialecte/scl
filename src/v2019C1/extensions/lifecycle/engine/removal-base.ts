@@ -114,12 +114,18 @@ export function classifyUnmatched(params: ClassifyUnmatchedParams): UnmatchedCla
  * apply removes:
  *  - an IED's data-flow reference (`BARE_TUPLE_REFERRER_TAGS`) is the project's own (`target-only`): nothing tells one
  *    the source dropped from one the project added, so it stays unless its removal is accepted;
+ *  - in an update given no base (`lineage`), any other is the project's own as well: nothing tells a link the template
+ *    dropped from one the project added — unless the template re-targeted the slot (`slotReplaced`: its new one
+ *    replaces the project's old one) or the reference names an element this update removes (`namesRemoved`);
  *  - any other (`FunctionRef`, `Terminal`, ...) is `removed`: the link goes when the source no longer holds it.
  */
 export function classifyUnpairedReference(
 	params: ClassifyUnpairedReferenceParams,
 ): Exclude<UnmatchedClass, 'still-held'> {
-	return BARE_TUPLE_REFERRER_TAGS.has(params.tagName) ? 'target-only' : 'removed'
+	if (BARE_TUPLE_REFERRER_TAGS.has(params.tagName)) return 'target-only'
+	const keepsTheProjectsOwn =
+		params.removalBase?.kind === 'lineage' && !params.slotReplaced && !params.namesRemoved
+	return keepsTheProjectsOwn ? 'target-only' : 'removed'
 }
 
 /**

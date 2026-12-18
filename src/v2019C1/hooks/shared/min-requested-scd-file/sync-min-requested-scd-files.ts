@@ -5,6 +5,9 @@ import {
 	foldEntryOperations,
 } from './entry-operations'
 
+import { toRawRecord } from '@dialecte/core/helpers'
+
+import { readAttribute } from '@/v2019C1/helpers'
 import { splitFixedIedWrites } from '@/v2019C1/hooks/shared/fixed-ied-writes'
 
 import type { ScdFileReference } from './min-requested-scd-file.types'
@@ -12,6 +15,7 @@ import type { Scl, Config } from '@/v2019C1/config'
 import type { SplitFixedIedWrites } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
+import type { AnyRawRecord } from '@dialecte/core'
 
 /**
  * Make each IED's `MinRequestedSCDFiles` reference the current SCD: the entry whose `fileUuid` is
@@ -44,53 +48,72 @@ export async function planMinRequestedScdFiles(
 		iedRefs: Scl.Ref<'IED'>[]
 		/** The guard's reads of the hook run or commit calling it (absent: one set for this call). */
 		guard?: GuardReads
+		/** The current SCD, when the caller read it already (absent: read here). */
+		scdFile?: ScdFileReference
 	},
 ): Promise<SplitFixedIedWrites> {
 	const { iedRefs, guard } = params
 	if (iedRefs.length === 0) return { operations: [], kept: [] }
 
-	const scdFile = await readCurrentScdFile(query)
+	const scdFile = params.scdFile ?? (await readCurrentScdFile(query))
 	if (!scdFile) return { operations: [], kept: [] }
 
-	const operations: Scl.Operation[] = []
-	const syncedIedIds = new Set<string>()
-	for (const iedRef of iedRefs) {
-		if (syncedIedIds.has(iedRef.id)) continue
-		syncedIedIds.add(iedRef.id)
+	const uniqueRefs = [...new Map(iedRefs.map((ref) => [ref.id, ref])).values()]
+	const read = await query.getRecords(uniqueRefs)
+	const ieds = read.flatMap((ied) => (ied ? [ied] : []))
+	const wrapperRefs = ieds.flatMap((ied) => {
+		const wrapper = toRawRecord(ied).children.find(
+			(child) => child.tagName === 'MinRequestedSCDFiles',
+		)
+		return wrapper ? [{ tagName: 'MinRequestedSCDFiles' as const, id: wrapper.id }] : []
+	})
+	const wrapperRecords = wrapperRefs.length > 0 ? await query.getRecords(wrapperRefs) : []
+	const wrapperByIed = new Map<string, Scl.TrackedRecord<'MinRequestedSCDFiles'>>()
+	for (const wrapper of wrapperRecords) {
+		const iedId = wrapper ? toRawRecord(wrapper).parent?.id : undefined
+		if (wrapper && iedId) wrapperByIed.set(iedId, wrapper)
+	}
 
-		const iedOperations = await syncIed(query, { iedRef, scdFile })
+	const operations: Scl.Operation[] = []
+	for (const ied of ieds) {
+		const iedOperations = await syncIed(query, { ied, wrapper: wrapperByIed.get(ied.id), scdFile })
 		operations.push(...iedOperations)
 	}
 	return await splitFixedIedWrites(query, { operations, guard })
 }
 
-async function readCurrentScdFile(query: Core.Query<Config>): Promise<ScdFileReference | null> {
+/** The SCD the Header names (uuid, version, revision), or `null` without a Header uuid. */
+export async function readCurrentScdFile(
+	query: Core.Query<Config>,
+): Promise<ScdFileReference | null> {
 	const [header] = await query.getRecordsByTagName('Header')
-	if (!header) return null
+	return header ? scdFileOfHeader({ header }) : null
+}
 
-	const { uuid, version, revision } = await query.getAttributes(header)
-	const fileUuid = uuid?.trim()
+/** The SCD a Header record names, read from the record itself (no read), or `null` without a uuid. */
+export function scdFileOfHeader({ header }: { header: AnyRawRecord }): ScdFileReference | null {
+	const fileUuid = readAttribute({ record: header, name: 'uuid', defaults: 'none' })?.trim()
 	if (!fileUuid) return null
 
 	// A missing version or revision is reported by validation; the entry takes it as empty.
 	return {
 		fileType: 'SCD',
 		fileUuid,
-		version: version?.trim() ?? '',
-		revision: revision?.trim() ?? '',
+		version: readAttribute({ record: header, name: 'version', defaults: 'none' })?.trim() ?? '',
+		revision: readAttribute({ record: header, name: 'revision', defaults: 'none' })?.trim() ?? '',
 	}
 }
 
 async function syncIed(
 	query: Core.Query<Config>,
-	params: { iedRef: Scl.Ref<'IED'>; scdFile: ScdFileReference },
+	params: {
+		ied: Scl.TrackedRecord<'IED'>
+		wrapper: Scl.TrackedRecord<'MinRequestedSCDFiles'> | undefined
+		scdFile: ScdFileReference
+	},
 ): Promise<Scl.Operation[]> {
-	const { iedRef, scdFile } = params
+	const { ied, wrapper, scdFile } = params
 
-	const ied = await query.getRecord(iedRef)
-	if (!ied) return []
-
-	const wrapper = await query.getChild(ied, 'MinRequestedSCDFiles')
 	if (!wrapper) return createWrapperOperations({ ied, scdFile })
 
 	const [kept, ...duplicates] = await findProjectEntries(query, {

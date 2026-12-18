@@ -15,9 +15,9 @@ import type {
 	EntryScope,
 	FindInstancesParams,
 	FoundInstances,
+	RefuseMissParams,
 	ResolveEntryScopeParams,
 } from './resolve-entry-scope.types'
-import type { ScopeMiss } from './template-scope.types'
 
 /**
  * The scope an entry of a template verb (the report, the apply, the recipe of fsd and asd) runs under, resolved once
@@ -151,14 +151,10 @@ async function findInstances(
 
 /**
  * The refusal of a template update that starts from a target holding no instance. When the start sits below a level an
- * earlier placement made, `meta.instanceAbove` names that level of the project: the instance a start from it would reach.
+ * earlier placement made, `meta.instanceAbove` names that level of the project: where the instance sits, not a start to
+ * choose.
  */
-function refuseMiss(
-	params: ResolveEntryScopeParams & {
-		reason: ScopeMiss['reason']
-		instanceAbove?: { tagName: string; id: string }
-	},
-): never {
+function refuseMiss(params: ResolveEntryScopeParams & RefuseMissParams): never {
 	const { verb, targetInstance, operation, reason, instanceAbove } = params
 	return throwRefusal({
 		code: 'TARGET_INSTANCE_REQUIRED',

@@ -74,6 +74,12 @@ export type ClassifyUnmatchedParams = {
 export type ClassifyUnpairedReferenceParams = {
 	/** The reference's tag. */
 	tagName: string
+	/** What tells a dropped element from the project's own: given none, an update cannot tell a dropped link from an added one. */
+	removalBase?: RemovalBase
+	/** The newer version holds an unpaired child of this tag under the same parent: it re-targeted the slot. */
+	slotReplaced?: boolean
+	/** What the reference names is removed by this update. */
+	namesRemoved?: boolean
 }
 
 /**

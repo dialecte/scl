@@ -215,7 +215,9 @@ export async function placeFunction(
 		})
 	}
 	// a copy drops the references leaving it as decided, each in its family's shape, before anything reads the mappings of
-	// what it wrote: inside one document only the groups the consumer skipped, from another one also what names nothing
+	// what it wrote: inside one document only the groups the consumer skipped, from another one also what names nothing;
+	// what it removed leaves the mappings, which name only what the placement wrote
+	let removed: ReadonlySet<string> = new Set()
 	if (copySource && (copySource === 'other-document' || params.droppedReferences?.size)) {
 		const plan = await planCopyReferences({
 			roots: [functionRef],
@@ -224,8 +226,10 @@ export async function placeFunction(
 			copySource,
 			dropped: params.droppedReferences,
 		})
-		await writeCopyReferences(tx, { plan, cloneMappings: allMappings })
+		const written = await writeCopyReferences(tx, { plan, cloneMappings: allMappings })
+		removed = written.removed
 	}
+	const placedMappings = allMappings.filter((mapping) => !removed.has(mapping.source.id ?? ''))
 
 	// a shared element created here (no project element to map onto) is named at its structural level
 	async function placementStructure(): Promise<TargetStructure> {
@@ -239,7 +243,7 @@ export async function placeFunction(
 	})
 	// a terminal of the function's equipment on the predefined grounded node names the grounded node of its level as placed
 	const placedLevels = await placeLevelsOnStructure(sourceQuery, { structure })
-	await landGroundedTerminals(tx, { sourceQuery, cloneMappings: allMappings, placedLevels })
+	await landGroundedTerminals(tx, { sourceQuery, cloneMappings: placedMappings, placedLevels })
 
 	const rootMapping = functionMappings.find((mapping) => mapping.source.id === functionRef.id)
 	if (!rootMapping) {
@@ -269,7 +273,7 @@ export async function placeFunction(
 		})
 	}
 
-	return { functionRef: instantiatedRef, cloneMappings: allMappings }
+	return { functionRef: instantiatedRef, cloneMappings: placedMappings }
 }
 
 /**

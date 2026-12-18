@@ -92,6 +92,11 @@ Known primitives people re-implement by mistake:
   (Substation, VoltageLevel, Bay), a Function or SubFunction (`fsd`), or an Application (`asd`); never a list.
   Absent = every instance. No instance in scope: `TARGET_INSTANCE_REQUIRED` (`no-instance`, `not-an-instance`),
   nothing is placed. A copy takes none; instantiate does not read it.
+  A template update given no earlier version keeps a link or reference the project added and the template
+  never had: it is listed `target-only` (the project's own) and removed only if the consumer accepts it. It is
+  listed `removed` when the template holds a reference of the same tag under the same parent that replaces it,
+  when it names an element the update removes, and in a fork. A link the template really dropped while its
+  target stays cannot be told from one the project added: it is kept too.
 - Public constants, guards and types for consumers come from `extensions/public.ts`, re-exported
   by the package entry. Lifecycle internals (`engine/`, `layers/`, `lifecycle/transplant/transaction/primitives`)
   are not public: import them only when composing a new verb inside scl.

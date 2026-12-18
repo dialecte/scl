@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SUB1 lists one MinRequestedSCDFile, of another project's file (no entry for this project).  This project is "Project" (Header uuid set). P1 publishes the DataSet DS1 (an FCDA on its PTOC1 Op) through the GSEControl GCB1 (registering SUB1 by an IEDName) and also holds a logical node PTOC2 nobody refers to; SUB1 receives it by the ExtRef In1 (a GOOSE subscription naming P1, its LD1, PTOC1, GCB1). No IED lists any MinRequestedSCDFile yet. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" release="5" revision="C" version="2007" dev:db-id="project">
+    <Header id="Project" uuid="11111111-2222-3333-4444-555555555555" version="2" revision="B" dev:db-id="header"/>
+    <IED name="P1" manufacturer="ACME" type="P1" dev:db-id="p1">
+        <AccessPoint name="AP1" dev:db-id="p1-ap1">
+            <Server dev:db-id="p1-server">
+                <Authentication dev:db-id="p1-authentication"/>
+                <LDevice inst="LD1" dev:db-id="p1-ld1">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="p1-ln0">
+                        <DataSet name="DS1" dev:db-id="p1-ds1">
+                            <FCDA ldInst="LD1" lnClass="PTOC" lnInst="1" doName="Op" daName="general" fc="ST" dev:db-id="p1-ds1-ptoc1-op"/>
+                        </DataSet>
+                        <GSEControl name="GCB1" datSet="DS1" appID="P1GCB1" confRev="1" dev:db-id="p1-gcb1">
+                            <IEDName dev:db-id="p1-gcb1-sub1">SUB1</IEDName>
+                        </GSEControl>
+                    </LN0>
+                    <LN lnClass="PTOC" inst="1" lnType="PTOC_T" dev:db-id="p1-ptoc1"/>
+                    <LN lnClass="PTOC" inst="2" lnType="PTOC_T" dev:db-id="p1-ptoc2"/>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <IED name="SUB1" manufacturer="ACME" type="S" dev:db-id="sub1">
+        <MinRequestedSCDFiles dev:db-id="sub1-list"><MinRequestedSCDFile fileType="SCD" fileUuid="99999999-0000-4000-8000-000000000001" version="1" revision="A" dev:db-id="sub1-other-entry"/></MinRequestedSCDFiles>
+        <AccessPoint name="AP1" dev:db-id="sub1-ap1">
+            <Server dev:db-id="sub1-server">
+                <Authentication dev:db-id="sub1-authentication"/>
+                <LDevice inst="LD1" dev:db-id="sub1-ld1">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="sub1-ln0">
+                        <Inputs dev:db-id="sub1-inputs">
+                            <ExtRef intAddr="In1" iedName="P1" ldInst="LD1" lnClass="PTOC" lnInst="1" doName="Op" daName="general" serviceType="GOOSE" srcLDInst="LD1" srcLNClass="LLN0" srcCBName="GCB1" dev:db-id="sub1-in1"/>
+                        </Inputs>
+                    </LN0>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <DataTypeTemplates dev:db-id="data-type-templates">
+        <LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lln0-type"><DO name="Beh" type="ENS_T" dev:db-id="lln0-beh"/></LNodeType>
+        <LNodeType id="PTOC_T" lnClass="PTOC" dev:db-id="ptoc-type"><DO name="Op" type="ACT_T" dev:db-id="ptoc-op"/></LNodeType>
+        <DOType id="ENS_T" cdc="ENS" dev:db-id="ens-type"><DA name="stVal" fc="ST" bType="INT32" dev:db-id="ens-stval"/></DOType>
+        <DOType id="ACT_T" cdc="ACT" dev:db-id="act-type"><DA name="general" fc="ST" bType="BOOLEAN" dev:db-id="act-general"/></DOType>
+    </DataTypeTemplates>
+</SCL>

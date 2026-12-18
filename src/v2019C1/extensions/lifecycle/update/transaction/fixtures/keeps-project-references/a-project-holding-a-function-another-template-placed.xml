@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A project whose substation holds a function another template placed. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="root" eIEC61850-6-100:version="2019" eIEC61850-6-100:revision="C" eIEC61850-6-100:release="1">
+    <Header id="project" version="0" revision="1" dev:db-id="header"/>
+    <Substation name="S1" dev:db-id="substation">
+        <Private type="eIEC61850-6-100" dev:db-id="private">
+            <eIEC61850-6-100:FunctionCategory name="CAT" uuid="a0000000-0000-4000-8000-000000000300" dev:db-id="category">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="CAT2" uuid="a0000000-0000-4000-8000-000000000310" dev:db-id="category-2">
+            </eIEC61850-6-100:FunctionCategory>
+            <eIEC61850-6-100:FunctionCategory name="PX" uuid="a0000000-0000-4000-8000-000000000333" dev:db-id="category-px">
+            </eIEC61850-6-100:FunctionCategory>
+        </Private>
+        <Function name="Other" uuid="a0000000-0000-4000-8000-000000000500" templateUuid="a0000000-0000-4000-8000-000000000900" dev:db-id="function-other">
+            <Private type="eIEC61850-6-100" dev:db-id="function-other-private">
+                <eIEC61850-6-100:FunctionSclRef dev:db-id="function-other-ref">
+                    <eIEC61850-6-100:SclFileReference fileName="library.xml" fileType="FSD" fileUuid="f6b39a55-0481-54d0-bd87-5ee1f8f20bd5" revision="1" version="0" dev:db-id="function-other-file"/>
+                </eIEC61850-6-100:FunctionSclRef>
+            </Private>
+        </Function>
+        <VoltageLevel name="V1" dev:db-id="level">
+            <Bay name="B1" dev:db-id="bay"/>
+        </VoltageLevel>
+    </Substation>
+</SCL>

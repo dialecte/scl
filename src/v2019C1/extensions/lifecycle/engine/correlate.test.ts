@@ -1,27 +1,23 @@
-import { annotateInstance, sourceToTargetMap } from './correlate'
+import { annotateInstance, clearAnnotations, sourceToTargetMap } from './correlate'
 
 import { describe, expect, it } from 'vitest'
 
-import type { AppliedTargets } from './correlate'
-import type { DiffNode, ReportInstance } from './diff.types'
+import type { AppliedTargets } from './correlate.types'
+import type { DiffNode, DiffReport, ReportInstance } from './diff.types'
 import type { AnyRefOrRecord } from '@dialecte/core'
 
 // Minimal refs — annotateInstance only reads `id`/`tagName`.
-const ref = (tagName: string, id: string): AnyRefOrRecord => ({ tagName, id }) as AnyRefOrRecord
+function ref(tagName: string, id: string): AnyRefOrRecord {
+	return { tagName, id } as AnyRefOrRecord
+}
 
-const node = (partial: Partial<DiffNode> & Pick<DiffNode, 'change' | 'tagName'>): DiffNode => ({
-	children: [],
-	...partial,
-})
+function node(partial: Partial<DiffNode> & Pick<DiffNode, 'change' | 'tagName'>): DiffNode {
+	return { children: [], ...partial }
+}
 
-const instance = (tree: DiffNode, groups: ReportInstance['groups'] = []): ReportInstance => ({
-	title: 't',
-	linked: false,
-	upToDate: false,
-	tree,
-	groups,
-	mappings: [],
-})
+function instance(tree: DiffNode, groups: ReportInstance['groups'] = []): ReportInstance {
+	return { title: 't', linked: false, upToDate: false, tree, groups, mappings: [] }
+}
 
 describe('sourceToTargetMap', () => {
 	it('maps each source id to its target ref', () => {
@@ -111,8 +107,8 @@ describe('annotateInstance', () => {
 	})
 
 	it('two instances of one template annotate independently (multi-instance disambiguation)', () => {
-		const makeTree = (): DiffNode =>
-			node({
+		function makeTree(): DiffNode {
+			return node({
 				change: 'unchanged',
 				tagName: 'Function',
 				instanceRef: ref('Function', 'i'),
@@ -120,6 +116,7 @@ describe('annotateInstance', () => {
 					node({ change: 'added', tagName: 'LNode', sourceRef: ref('LNode', 's-shared') }),
 				],
 			})
+		}
 		const treeA = makeTree()
 		const treeB = makeTree()
 		annotateInstance({
@@ -132,5 +129,100 @@ describe('annotateInstance', () => {
 		})
 		expect(treeA.children[0]!.appliedRef).toEqual(ref('LNode', 'a-A'))
 		expect(treeB.children[0]!.appliedRef).toEqual(ref('LNode', 'a-B'))
+	})
+})
+
+// A group's primary is a node of its own when the group is not built from the tree: a group of references, or an
+// element group whose primary is a copy of the tree node. Every node of every group is annotated and cleared.
+describe('annotateInstance and clearAnnotations - every node of every group, its primary included', () => {
+	function tree(): DiffNode {
+		return node({ change: 'unchanged', tagName: 'IED', instanceRef: ref('IED', 'i-ied') })
+	}
+
+	function referencesGroup(params: {
+		primary: DiffNode
+		companions: DiffNode[]
+	}): ReportInstance['groups'][number] {
+		const { primary, companions } = params
+		return {
+			id: 'outside-references:output',
+			change: 'added',
+			title: 'keep references output',
+			primary,
+			companions,
+			dependsOn: [],
+			suggestedAction: 'skip',
+			kind: 'references',
+		}
+	}
+
+	it('a group of references, its primary written and a companion not written -> the primary carries what it became, the companion none', () => {
+		const primary = node({
+			change: 'added',
+			tagName: 'ExtCtrl',
+			sourceRef: ref('ExtCtrl', 's-kept'),
+		})
+		const companion = node({
+			change: 'added',
+			tagName: 'ExtCtrl',
+			sourceRef: ref('ExtCtrl', 's-not-written'),
+		})
+		const added: AppliedTargets = new Map([['s-kept', ref('ExtCtrl', 'a-kept')]])
+
+		annotateInstance({
+			reportInstance: instance(tree(), [referencesGroup({ primary, companions: [companion] })]),
+			added,
+		})
+
+		expect([primary.appliedRef, companion.appliedRef]).toEqual([
+			ref('ExtCtrl', 'a-kept'),
+			undefined,
+		])
+	})
+
+	it('an element group whose primary is a copy of its tree node -> the copy carries the same element as the tree node', () => {
+		const child = node({ change: 'added', tagName: 'LNode', sourceRef: ref('LNode', 's-ln') })
+		const root = node({ ...tree(), children: [child] })
+		const copyOfChild = { ...child, children: [] }
+		const group: ReportInstance['groups'][number] = {
+			id: 'LNode:s-ln',
+			change: 'added',
+			title: 'added LNode',
+			primary: copyOfChild,
+			companions: [],
+			dependsOn: [],
+			suggestedAction: 'accept',
+		}
+
+		annotateInstance({
+			reportInstance: instance(root, [group]),
+			added: new Map([['s-ln', ref('LNode', 'a-ln')]]),
+		})
+
+		expect([child.appliedRef, copyOfChild.appliedRef]).toEqual([
+			ref('LNode', 'a-ln'),
+			ref('LNode', 'a-ln'),
+		])
+	})
+
+	it('a group of references annotated by an earlier run -> clearAnnotations leaves its primary with none', () => {
+		const primary = node({
+			change: 'added',
+			tagName: 'ExtCtrl',
+			sourceRef: ref('ExtCtrl', 's-kept'),
+			appliedRef: ref('ExtCtrl', 'a-earlier'),
+		})
+		const reportInstance = instance(tree(), [referencesGroup({ primary, companions: [] })])
+
+		const report: DiffReport = {
+			instances: [reportInstance],
+			needsDecisions: false,
+			summary: { added: 0, removed: 0, modified: 0, moved: 0, kept: 0 },
+			mappings: [],
+			templateInstances: [],
+		}
+		clearAnnotations({ report })
+
+		expect(primary.appliedRef).toBeUndefined()
 	})
 })

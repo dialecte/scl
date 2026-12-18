@@ -108,7 +108,8 @@ export function isAccepted(params: { group: DecisionGroup; decisions: DecisionMa
  * Whether an instance follows the newer source after its update, so that it records the source file it now holds: it
  * does unless every change the source brings to it is declined. An instance the source changes nothing for follows it
  * (it holds that revision already); the elements the project added (`target-only`) are the project's, not a change
- * the source brings. Without decisions every change is written: it follows.
+ * the source brings. Without decisions every change is written: it follows. A template update of an SSD started below
+ * its level that writes nothing records no file at all: the transaction decides that, this predicate does not.
  */
 export function followsSource(params: {
 	groups: readonly DecisionGroup[]
