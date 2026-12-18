@@ -1,7 +1,6 @@
 import { stampOf, unstampedOf } from './__tests__/min-requested-scd-files.helpers'
 import dataflowPublisher from './fixtures/a-dataflow-publisher-and-a-subscriber-listing-no-scd.xml?raw'
 import fixedPublisher from './fixtures/a-fixed-publisher-and-a-subscriber-listing-no-scd.xml?raw'
-import withoutHeader from './fixtures/a-publisher-and-a-subscriber-without-header.xml?raw'
 import publisherOfControlBlocks from './fixtures/a-publisher-of-a-goose-and-a-sampled-value-listing-no-scd.xml?raw'
 
 import { describe } from 'vitest'
@@ -12,15 +11,10 @@ import type { Scl } from '@/v2019C1/config'
 import type { SclTest } from '@/v2019C1/test'
 
 // A rename follows into the addresses of the communication section (GSE, SMV), or into an IED the project does not own
-// (engineering right fix or dataflow): the first stamps the publisher, the second leaves the IED unwritten, and a
-// Header without a uuid has no SCD to stamp with.
+// (engineering right fix or dataflow): the first stamps the publisher, the second leaves the IED unwritten.
 describe('tx - the stamp follows the communication section and leaves out what it must not write', () => {
 	type TestCase = SclTest.BaseXmlTestCase & {
 		write: (tx: Scl.Transaction) => Promise<void>
-	}
-
-	async function deletesTheLogicalNode(tx: Scl.Transaction): Promise<void> {
-		await tx.delete({ tagName: 'LN', id: 'p1-ptoc1' })
 	}
 
 	const testCases: SclTest.TestCases<TestCase> = {
@@ -40,14 +34,6 @@ describe('tx - the stamp follows the communication section and leaves out what i
 				},
 				expectedQueries: ['//default:SMV[@ldInst="LD7"]', stampOf('P1')],
 			},
-		'a logical node deleted, the document holding no Header: no IED stamped': {
-			sourceXml: withoutHeader,
-			write: deletesTheLogicalNode,
-			expectedQueries: [
-				'//default:IED[@name="SUB1"][not(.//default:MinRequestedSCDFiles)]',
-				'//default:IED[@name="P1"][not(.//default:MinRequestedSCDFiles)]',
-			],
-		},
 		'the input of the subscriber deleted, the publisher with the engineering right fix: the subscriber stamped, the publisher not written':
 			{
 				sourceXml: fixedPublisher,

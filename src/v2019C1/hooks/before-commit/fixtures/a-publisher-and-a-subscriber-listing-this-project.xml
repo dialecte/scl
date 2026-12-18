@@ -22,7 +22,6 @@
         </AccessPoint>
     </IED>
     <IED name="SUB1" manufacturer="ACME" type="S" dev:db-id="sub1">
-        <MinRequestedSCDFiles dev:db-id="sub1-list"><MinRequestedSCDFile fileType="SCD" fileUuid="11111111-2222-3333-4444-555555555555" version="2" revision="B" dev:db-id="sub1-own-entry"/></MinRequestedSCDFiles>
         <AccessPoint name="AP1" dev:db-id="sub1-ap1">
             <Server dev:db-id="sub1-server">
                 <Authentication dev:db-id="sub1-authentication"/>
@@ -35,6 +34,7 @@
                 </LDevice>
             </Server>
         </AccessPoint>
+        <MinRequestedSCDFiles dev:db-id="sub1-list"><MinRequestedSCDFile fileType="SCD" fileUuid="11111111-2222-3333-4444-555555555555" version="2" revision="B" dev:db-id="sub1-own-entry"/></MinRequestedSCDFiles>
     </IED>
     <DataTypeTemplates dev:db-id="data-type-templates">
         <LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lln0-type"><DO name="Beh" type="ENS_T" dev:db-id="lln0-beh"/></LNodeType>

@@ -1,3 +1,5 @@
+import { REFERENCE_UUID_ATTRIBUTES } from './net-stamp-operations.constants'
+
 import {
 	MIN_REQUESTED_SCD_DESCRIPTIVE_ATTRIBUTES,
 	MIN_REQUESTED_SCD_IED_IGNORED_ATTRIBUTES,
@@ -59,7 +61,7 @@ function countsAsConfiguration({
 	)
 }
 
-/** A reference uuid (`lnUuid`, `srcCBUuid`...) the record did not hold before. */
+/** A reference uuid of the registry (`lnUuid`, `srcCBUuid`...) the record did not hold before. */
 function isFilledInCompanion({
 	before,
 	name,
@@ -67,5 +69,8 @@ function isFilledInCompanion({
 	before: Scl.RawRecord<Scl.ElementsOf>
 	name: string
 }): boolean {
-	return name.endsWith('Uuid') && !readAttribute({ record: before, name, defaults: 'none' })
+	return (
+		REFERENCE_UUID_ATTRIBUTES.get(before.tagName)?.has(name) === true &&
+		!readAttribute({ record: before, name, defaults: 'none' })
+	)
 }

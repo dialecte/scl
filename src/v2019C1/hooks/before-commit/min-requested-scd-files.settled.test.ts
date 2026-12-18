@@ -1,5 +1,5 @@
 import { stampOf } from './__tests__/min-requested-scd-files.helpers'
-import privateSourceFiles from './fixtures/a-publisher-and-a-subscriber-holding-private-source-files.xml?raw'
+import privateSourceFiles from './fixtures/a-publisher-and-a-subscriber-holding-a-vendor-private.xml?raw'
 import otherProject from './fixtures/a-publisher-and-a-subscriber-listing-another-project.xml?raw'
 import thisProject from './fixtures/a-publisher-and-a-subscriber-listing-this-project.xml?raw'
 

@@ -12,6 +12,7 @@ import { splitFixedIedWrites } from '@/v2019C1/hooks/shared/fixed-ied-writes'
 
 import type { ScdFileReference } from './min-requested-scd-file.types'
 import type { Scl, Config } from '@/v2019C1/config'
+import type { StepWrites } from '@/v2019C1/hooks/before-commit/commit-plan.types'
 import type { SplitFixedIedWrites } from '@/v2019C1/hooks/shared/fixed-ied-writes.types'
 import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
@@ -50,6 +51,8 @@ export async function planMinRequestedScdFiles(
 		guard?: GuardReads
 		/** The current SCD, when the caller read it already (absent: read here). */
 		scdFile?: ScdFileReference
+		/** The writes of the commit's steps before, which the IEDs are read through (absent: as the store holds them). */
+		writes?: StepWrites
 	},
 ): Promise<SplitFixedIedWrites> {
 	const { iedRefs, guard } = params
@@ -59,15 +62,18 @@ export async function planMinRequestedScdFiles(
 	if (!scdFile) return { operations: [], kept: [] }
 
 	const uniqueRefs = [...new Map(iedRefs.map((ref) => [ref.id, ref])).values()]
-	const read = await query.getRecords(uniqueRefs)
-	const ieds = read.flatMap((ied) => (ied ? [ied] : []))
+	const writes = params.writes ?? { pending: new Map(), gone: new Set<string>() }
+	const read = await readThrough({ query, writes, refs: uniqueRefs })
+	const ieds = read.flatMap((ied) => (ied ? [ied as Scl.TrackedRecord<'IED'>] : []))
 	const wrapperRefs = ieds.flatMap((ied) => {
 		const wrapper = toRawRecord(ied).children.find(
 			(child) => child.tagName === 'MinRequestedSCDFiles',
 		)
 		return wrapper ? [{ tagName: 'MinRequestedSCDFiles' as const, id: wrapper.id }] : []
 	})
-	const wrapperRecords = wrapperRefs.length > 0 ? await query.getRecords(wrapperRefs) : []
+	const wrapperRecords = (
+		wrapperRefs.length > 0 ? await readThrough({ query, writes, refs: wrapperRefs }) : []
+	) as (Scl.TrackedRecord<'MinRequestedSCDFiles'> | undefined)[]
 	const wrapperByIed = new Map<string, Scl.TrackedRecord<'MinRequestedSCDFiles'>>()
 	for (const wrapper of wrapperRecords) {
 		const iedId = wrapper ? toRawRecord(wrapper).parent?.id : undefined
@@ -80,6 +86,26 @@ export async function planMinRequestedScdFiles(
 		operations.push(...iedOperations)
 	}
 	return await splitFixedIedWrites(query, { operations, guard })
+}
+
+/**
+ * The records of `refs` as the commit's steps before leave them: the record a step wrote, none for one a step deleted,
+ * and the store's for every other (one read for those).
+ */
+async function readThrough(params: {
+	query: Core.Query<Config>
+	writes: StepWrites
+	refs: readonly { tagName: Scl.ElementsOf; id: string }[]
+}): Promise<(Core.AnyTrackedRecord | AnyRawRecord | undefined)[]> {
+	const { query, writes, refs } = params
+	const unwritten = refs.filter((ref) => !writes.pending.has(ref.id) && !writes.gone.has(ref.id))
+	const stored =
+		unwritten.length > 0 ? await query.getRecords(unwritten as Scl.Ref<Scl.ElementsOf>[]) : []
+	const storedById = new Map(unwritten.map((ref, index) => [ref.id, stored[index]] as const))
+	return refs.map((ref) => {
+		if (writes.gone.has(ref.id)) return undefined
+		return writes.pending.get(ref.id) ?? storedById.get(ref.id)
+	})
 }
 
 /** The SCD the Header names (uuid, version, revision), or `null` without a Header uuid. */

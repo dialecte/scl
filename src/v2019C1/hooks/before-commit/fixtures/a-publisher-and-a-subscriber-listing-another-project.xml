@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- SUB1 lists one MinRequestedSCDFile, of another project's file (no entry for this project).  This project is "Project" (Header uuid set). P1 publishes the DataSet DS1 (an FCDA on its PTOC1 Op) through the GSEControl GCB1 (registering SUB1 by an IEDName) and also holds a logical node PTOC2 nobody refers to; SUB1 receives it by the ExtRef In1 (a GOOSE subscription naming P1, its LD1, PTOC1, GCB1). No IED lists any MinRequestedSCDFile yet. -->
+<!-- SUB1 lists one MinRequestedSCDFile, of another project's file (no entry for this project).  This project is "Project" (Header uuid set). P1 publishes the DataSet DS1 (an FCDA on its PTOC1 Op) through the GSEControl GCB1 (registering SUB1 by an IEDName) and also holds a logical node PTOC2 nobody refers to; SUB1 receives it by the ExtRef In1 (a GOOSE subscription naming P1, its LD1, PTOC1, GCB1). . -->
 <SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" release="5" revision="C" version="2007" dev:db-id="project">
     <Header id="Project" uuid="11111111-2222-3333-4444-555555555555" version="2" revision="B" dev:db-id="header"/>
     <IED name="P1" manufacturer="ACME" type="P1" dev:db-id="p1">
@@ -22,7 +22,6 @@
         </AccessPoint>
     </IED>
     <IED name="SUB1" manufacturer="ACME" type="S" dev:db-id="sub1">
-        <MinRequestedSCDFiles dev:db-id="sub1-list"><MinRequestedSCDFile fileType="SCD" fileUuid="99999999-0000-4000-8000-000000000001" version="1" revision="A" dev:db-id="sub1-other-entry"/></MinRequestedSCDFiles>
         <AccessPoint name="AP1" dev:db-id="sub1-ap1">
             <Server dev:db-id="sub1-server">
                 <Authentication dev:db-id="sub1-authentication"/>
@@ -35,6 +34,7 @@
                 </LDevice>
             </Server>
         </AccessPoint>
+        <MinRequestedSCDFiles dev:db-id="sub1-list"><MinRequestedSCDFile fileType="SCD" fileUuid="99999999-0000-4000-8000-000000000001" version="1" revision="A" dev:db-id="sub1-other-entry"/></MinRequestedSCDFiles>
     </IED>
     <DataTypeTemplates dev:db-id="data-type-templates">
         <LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lln0-type"><DO name="Beh" type="ENS_T" dev:db-id="lln0-beh"/></LNodeType>

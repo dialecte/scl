@@ -1,4 +1,5 @@
 import { netStampOperations } from './net-stamp-operations'
+import { iedsStampedByWrites } from './stamped-ieds'
 
 import {
 	MIN_REQUESTED_SCD_CONNECTED_AP_TRIGGER_TAGS,
@@ -6,9 +7,6 @@ import {
 	MIN_REQUESTED_SCD_SUBNETWORK_TRIGGER_TAGS,
 } from '@/v2019C1/constants'
 import { readAttribute } from '@/v2019C1/helpers'
-import { iedsStampedOnCreate } from '@/v2019C1/hooks/after-created/min-requested-scd-file'
-import { iedsStampedOnUpdate } from '@/v2019C1/hooks/after-updated/min-requested-scd-file'
-import { iedsStampedOnDelete } from '@/v2019C1/hooks/before-delete/min-requested-scd-file'
 import {
 	planMinRequestedScdFiles,
 	readCurrentScdFile,
@@ -16,11 +14,7 @@ import {
 import { recordOfOperation } from '@/v2019C1/hooks/shared/operation-record'
 
 import type { CommitStepParams, CommitStepResult } from './commit-plan.types'
-import type {
-	IedsOfChangedParams,
-	SettledByParams,
-	StampedByParams,
-} from './min-requested-scd-files.types'
+import type { SettledByParams } from './min-requested-scd-files.types'
 import type { Scl } from '@/v2019C1/config'
 
 /**
@@ -29,7 +23,10 @@ import type { Scl } from '@/v2019C1/config'
  * configuration change of the IED holding it, though no hook ran for it. An IED whose list the transaction itself already wrote is left alone
  * (the hooks stamped what the caller wrote).
  */
-export async function minRequestedScdFiles({ plan }: CommitStepParams): Promise<CommitStepResult> {
+export async function minRequestedScdFiles({
+	plan,
+	writes,
+}: CommitStepParams): Promise<CommitStepResult> {
 	// the transaction's operations hold what the cascades of the delete and the hooks wrote beside the caller's own
 	const followUps = netStampOperations({
 		operations: [...plan.operations, ...[...plan.staged.values()].flat()],
@@ -44,20 +41,13 @@ export async function minRequestedScdFiles({ plan }: CommitStepParams): Promise<
 		operations: plan.operations,
 		fileUuid: scdFile.fileUuid,
 	})
-	const iedRefs = new Map<string, Scl.Ref<'IED'>>()
-	// the records changed inside an IED climb to it in one batch; every other write is read as its hook reads it
-	const climbing = followUps.filter((operation) => isChangedInsideIed({ operation }))
-	const climbed = await iedsOfChanged({ query: plan.query, operations: climbing })
-	for (const ref of climbed) if (!settled.has(ref.id)) iedRefs.set(ref.id, ref)
-	for (const operation of followUps) {
-		if (climbing.includes(operation)) continue
-		const stamped = await stampedBy({ query: plan.query, operation })
-		for (const ref of stamped) if (!settled.has(ref.id)) iedRefs.set(ref.id, ref)
-	}
-	if (iedRefs.size === 0) return { operations: [] }
+	const stamped = await iedsStampedByWrites({ query: plan.query, operations: followUps })
+	const iedRefs = stamped.filter((ref) => !settled.has(ref.id))
+	if (iedRefs.length === 0) return { operations: [] }
 
 	const { operations } = await planMinRequestedScdFiles(plan.query, {
-		iedRefs: [...iedRefs.values()],
+		iedRefs,
+		writes,
 		guard: plan.guard,
 		scdFile,
 	})
@@ -72,47 +62,6 @@ function holdsConfiguration({ operation }: { operation: Scl.Operation }): boolea
 		MIN_REQUESTED_SCD_CONNECTED_AP_TRIGGER_TAGS.has(tagName) ||
 		MIN_REQUESTED_SCD_SUBNETWORK_TRIGGER_TAGS.has(tagName)
 	)
-}
-
-/** Whether an operation updates a record of an IED's own content, whose IED is the closest `IED` above it. */
-function isChangedInsideIed({ operation }: { operation: Scl.Operation }): boolean {
-	if (operation.status !== 'updated') return false
-	const { tagName } = operation.newRecord
-	return (
-		MIN_REQUESTED_SCD_IED_TRIGGER_TAGS.has(tagName) &&
-		!MIN_REQUESTED_SCD_CONNECTED_AP_TRIGGER_TAGS.has(tagName) &&
-		!MIN_REQUESTED_SCD_SUBNETWORK_TRIGGER_TAGS.has(tagName)
-	)
-}
-
-/** The IEDs holding the records the operations updated, once each: the ancestors of all of them read in one batch. */
-async function iedsOfChanged({
-	query,
-	operations,
-}: IedsOfChangedParams): Promise<Scl.Ref<'IED'>[]> {
-	if (operations.length === 0) return []
-	const records = operations.flatMap((operation) =>
-		operation.status === 'updated' ? [operation.newRecord] : [],
-	)
-	const ancestries = await query.findAncestorsOfEach(records)
-	const ids = new Set<string>()
-	for (const ancestry of ancestries) {
-		const ied = ancestry.find((ancestor) => ancestor.tagName === 'IED')
-		if (ied) ids.add(ied.id)
-	}
-	return [...ids].map((id) => ({ tagName: 'IED' as const, id }))
-}
-
-/** The IEDs one operation stamps, as the hook of its kind reads them. */
-async function stampedBy({ query, operation }: StampedByParams): Promise<Scl.Ref<'IED'>[]> {
-	if (operation.status === 'created')
-		return iedsStampedOnCreate(query, { record: operation.newRecord })
-	if (operation.status === 'deleted')
-		return iedsStampedOnDelete(query, { record: operation.oldRecord })
-	return iedsStampedOnUpdate(query, {
-		oldRecord: operation.oldRecord,
-		newRecord: operation.newRecord,
-	})
 }
 
 /**
