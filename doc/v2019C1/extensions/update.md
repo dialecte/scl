@@ -729,8 +729,9 @@ twice is not moved.
 
 An IED's data-flow reference the newer template lacks (`FCDA`, `ClientLN`, `IEDName`, `Association`, `KDC`,
 `ServerAt`) is listed the same way, whether the project added it or the template dropped it: nothing tells the two
-apart, so it stays unless its removal is accepted. Any other reference without a uuid of its own the template lacks is the project's own in an update given no earlier version
-(`target-only`, see [What an update keeps](#what-an-update-keeps)), and `removed` in the cases listed there.
+apart, so it stays unless its removal is accepted. Any other reference without a uuid of its own the template lacks is
+the project's own in an update given no earlier version (`target-only`, see
+[What an update keeps](#what-an-update-keeps)), and `removed` in the cases listed there.
 
 ```ts
 type DecisionGroup = {
@@ -1339,26 +1340,56 @@ to that scope only (`REPORT_TARGET_MISMATCH`, `meta: { field: 'targetInstance' }
 
 ### What an update keeps
 
-A template update given no earlier version of the template (`fsd`, `asd`, `ssd`) keeps what the project added to an instance and the template never had. Nothing tells a link the project added from one the template dropped, so the update does not take either away on its own: the reference is listed as the project's own (`target-only`, its own decision group), kept unless the consumer accepts its removal, and a second `report` after the `apply` lists no change for it.
+A template update given no earlier version of the template (`fsd`, `asd`, `ssd`) keeps what the project added to an
+instance and the template never had. Nothing tells a link the project added from one the template dropped, so the update
+does not take either away on its own: the reference is listed as the project's own (`target-only`, its own decision
+group), kept unless the consumer accepts its removal, and a second `report` after the `apply` lists no change for it.
 
 This covers the references that carry no uuid of their own and that the instance holds for an element:
 
-- links to categories (`FunctionCategoryRef`, `FunctionCatRef`), to functions (`FunctionRef`), to roles (`AllocationRoleRef`), to variants (`FunctionalVariantRef`), to behaviour descriptions and variables (`BehaviorDescriptionRef`, `BehaviorReference`, `VariableRef`, `VariableApplyTo`);
-- the compositions and data links of a function (`ControllingLNode`, `SubscriberLNode`, `LNodeDataRef`, `LNodeInputRef`, `LNodeOutputRef`);
-- the references to the primary system and its processes (`PowerSystemRelation`, `PowerSystemRelationRef`, `ProcessResourceRef`, `ProjectProcessReference`, `Resource`);
+- links to categories (`FunctionCategoryRef`, `FunctionCatRef`), to functions (`FunctionRef`), to roles
+  (`AllocationRoleRef`), to variants (`FunctionalVariantRef`), to behaviour descriptions and variables
+  (`BehaviorDescriptionRef`, `BehaviorReference`, `VariableRef`, `VariableApplyTo`);
+- the compositions and data links of a function (`ControllingLNode`, `SubscriberLNode`, `LNodeDataRef`, `LNodeInputRef`,
+  `LNodeOutputRef`);
+- the references to the primary system and its processes (`PowerSystemRelation`, `PowerSystemRelationRef`,
+  `ProcessResourceRef`, `ProjectProcessReference`, `Resource`);
 - the connection points of an equipment (`Terminal`, `NeutralPoint`).
 
-A link the project added to a role of one instance of an application stays on that instance only; an application of several instances keeps each instance's own. A role the project added to a placed application, and the allocation of an application to a role the template retired while the project keeps it, stay too. When the project dropped that role as well, the allocation goes with it.
+A link the project added to a role of one instance of an application stays on that instance only; an application of
+several instances keeps each instance's own. A role the project added to a placed application, and the allocation of an
+application to a role the template retired while the project keeps it, stay too. When the project dropped that role as
+well, the allocation goes with it.
 
 Three cases still list the reference as `removed`:
 
-1. **The template replaced the slot.** The template holds a reference of the same tag, under the same parent, that no reference of the instance pairs with: the template re-pointed the link, or moved a `Terminal` or a `NeutralPoint` to another connectivity node. The project's old reference is what the template dropped, and keeping it would double the link or go over the number of terminals an equipment may have. This holds even when the new reference is unrelated to the project's: a template that gains a link of the same tag under the same parent takes the place of the project's link, which is listed removed.
-2. **It names an element this update removes.** An element whose lineage the template no longer holds, a function the update drops, a role, a category, a variable or a behaviour description the template retires and nothing else holds: the references to it go with it, as the removal's `sideEffects` list.
-3. **The update is a fork, or has a base.** A `fork` reads the uuids of the previous revision, which a reference does not have, and keeps listing a reference the previous revision never held as `removed`. An IED update given the version it was placed from compares with that version instead (see [The base of an IED update](#the-base-of-an-ied-update)).
+1. **The template replaced the slot.** The template holds a reference of the same tag, under the same parent, that no
+   reference of the instance pairs with: the template re-pointed the link, or moved a `Terminal` or a `NeutralPoint` to
+   another connectivity node. The project's old reference is what the template dropped, and keeping it would double the
+   link or go over the number of terminals an equipment may have. This holds even when the new reference is unrelated to
+   the project's: a template that gains a link of the same tag under the same parent takes the place of the project's
+   link, which is listed removed.
+2. **It names an element this update removes.** An element whose lineage the template no longer holds, a function the
+   update drops, or a role, a category, a variable or a behaviour description the template made for the instance and no
+   longer holds: the references to it go with it, as the removal's `sideEffects` list. The reference goes whatever else
+   names the element; an element another application or function still names stays, and only the references the instance
+   gave it are removed. A function, a category or a role another template placed is that template's: the project's link
+   to it is the project's own.
+3. **The update is a fork, or has a base.** A `fork` reads the uuids of the previous revision, which a reference does
+   not have, and keeps listing a reference the previous revision never held as `removed`. An IED update given the
+   version it was placed from compares with that version instead (see [The base of an IED
+   update](#the-base-of-an-ied-update)).
 
-**What cannot be told apart.** Without a base version, a link the template really dropped looks the same as a link the project added when its target stays: a link to a category that still classifies the function, or the allocation of an application to a role the template retired and the project kept. Both are kept and listed as the project's own, never accepted by default; the consumer accepts their removal when the template meant to drop them.
+**What cannot be told apart.** Without a base version, a link the template really dropped looks the same as a link the
+project added when its target stays: a link to a category that still classifies the function, or the allocation of an
+application to a role the template retired and the project kept. Both are kept and listed as the project's own, never
+accepted by default; the consumer accepts their removal when the template meant to drop them.
 
-**Known limit.** The elements this update removes are found among the instance's own elements, the functions it drops and the roles, categories, variables and behaviour descriptions the template retires. A primary element outside those, one the template drops from another part of the project, is not among them: a reference to it is kept and listed as the project's own, as above.
+**Known limit.** The elements this update removes are found among the instance's own elements, the functions it drops,
+and the roles, categories, variables and behaviour descriptions the template made for the instance (each holds a
+reference naming an element of the instance). A primary element outside those, one the template drops from another part
+of the project, is not among them, and neither is a satellite that holds no reference naming the instance: a reference
+to it is kept and listed as the project's own, as above.
 
 ### Multiple instances of one template
 
@@ -1785,7 +1816,12 @@ The update verbs are built on two engine primitives in `extensions/lifecycle/eng
 - matched element → update its user-visible attributes in place, and its text when it holds text only (no element child on either side: a `BayType`, an `IEDName`), its surrounding whitespace aside. The vendor data a matched element holds in an SCL `Private` (which the compared trees otherwise see through) is compared wrapper by wrapper: each wrapper of the template is paired with the instance's wrapper of its `type`, in order (twins of one `type` are paired in order and the report warns, `identical-elements-paired-in-order`). A wrapper holding text, nothing or XML of another namespace is compared whole: its text, its other attributes (a `source`) and, holding XML, its content (`contentReplaced`, the elements never listed one by one); accepted, the template's replaces the project's in place. A wrapper the instance lacks is added, an empty one too, with its content. A wrapper only the instance holds is removed when the template's IED writes that `type` elsewhere (the device's own data, which the new version dropped here; a `type` found elsewhere in the file is not the device's), accepted as any removal, and left alone, unlisted, otherwise (another tool's or the project's). Given the version the IED was placed from, a dropped wrapper the project changed is `removed-but-changed`, one the project deleted and the new version changed `deleted-but-changed`, and one the project deleted that the new version left as it was stays deleted. A wrapper holding the extension's own elements (`eIEC61850-6-100`) is walked element by element as ever. Each wrapper is a node of its own, decided as an attribute change is;
 - new source element → add its subtree (via [`transplant.deep`](./transplant) + `identity.writeIdentity` stamp), then auto-resolve a name [collision](#placement-collision-resolution) on the added element against its instance parent. An element the template holds inside a transparent wrapper (a `Private`, which the compared trees show through) is added inside the instance parent's wrapper of the same `type` — the one it holds, else a new one with the template wrapper's attributes —, never beside it;
 - instance element whose template lineage is gone from the source → delete — except a level of the topology (a `Substation`, `VoltageLevel` or `Bay`) in a template update: its lineage names the template level it was made from, not the template that placed it, and another template placed in a level of the unit carries one too. Such a level is **target-only**, kept unless its removal is accepted (a fork given its previous revision removes a level that revision held);
-- instance **reference** element (a uuid-less link such as an `AllocationRoleRef`) with no matching source child: in a template update given no earlier version it is the project's own, **target-only** and kept unless its removal is accepted, see [What an update keeps](#what-an-update-keeps); it is removed when the template holds an unpaired reference of the same tag under the same parent, when it names an element the update removes, and in a fork. An IED's data-flow reference (`FCDA`, `ClientLN`, `IEDName`, `Association`, `KDC`, `ServerAt`) with no matching source child is **target-only** instead (next line): nothing tells one the template dropped from one the project added.
+- instance **reference** element (a uuid-less link such as an `AllocationRoleRef`) with no matching source child: in a
+  template update given no earlier version it is the project's own, **target-only** and kept unless its removal is
+  accepted, see [What an update keeps](#what-an-update-keeps); it is removed when the template holds an unpaired
+  reference of the same tag under the same parent, when it names an element the update removes, and in a fork. An IED's
+  data-flow reference (`FCDA`, `ClientLN`, `IEDName`, `Association`, `KDC`, `ServerAt`) with no matching source child is
+  **target-only** instead (next line): nothing tells one the template dropped from one the project added.
 - instance element with **no** template lineage that the pipeline did not create (an author-added element such as a `DOS`/`DAS` added to an `LNode` after instantiation) → **target-only**: reported as its own decision group defaulting to keep, preserved by default and deleted only when that group is explicitly accepted. What the pipeline itself creates (naming and provenance: `LNodeSpecNaming`, `FunctionSclRef`, `ApplicationSclRef`, `SclFileReference`) and the elements of the tags the consumer names in `resolution.consumerManagedTags` are excluded, and the transparent `Private` wrapper is unwrapped.
 
 Because the instance is already in instance-space, comparing template to instance is clean once identity and the project-owned `name` are excluded (a fork compares the `name` too: its names follow the revision, `namesFollow`) — no attribute-suppression heuristics. A type reference (`lnType`) is the exception: an id of each document, compared by the type it names (see [Decision groups](#decision-groups-full-track)); a matched element whose type changed is pointed at the type the template's closure resolves to, imported once the reconcile is done.

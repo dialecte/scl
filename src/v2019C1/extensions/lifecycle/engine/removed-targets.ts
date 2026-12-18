@@ -1,11 +1,9 @@
 import { isSupervisionLn } from './change-ownership'
 import { classifyUnmatched } from './removal-base'
+import { SATELLITE_BACK_REFERENCES, SATELLITE_TARGET_TAGS } from './removed-targets.constants'
 
-import { CROSS_CUTTING_SATELLITE_CONTAINERS } from '@/v2019C1/extensions/lifecycle/cross-cutting/applied-satellites.constants'
-import { carriesOwnProvenance } from '@/v2019C1/extensions/lifecycle/instance/own-provenance'
-import { APPLICATION_SATELLITE_LINKS } from '@/v2019C1/extensions/lifecycle/layers/application/satellites.constants'
-import { FUNCTION_SATELLITE_CONTAINERS } from '@/v2019C1/extensions/lifecycle/layers/function/satellites.constants'
 import { uuidsNamedBy } from '@/v2019C1/extensions/reference/query/find/named-targets'
+import { PROVENANCE_ANCHOR_KIND_BY_TAG } from '@/v2019C1/extensions/reference/query/provenance/get-provenance.constants'
 import { readAttribute } from '@/v2019C1/helpers'
 
 import type {
@@ -13,7 +11,7 @@ import type {
 	ReadRemovedTargetsParams,
 	RemovedTargets,
 } from './removed-targets.types'
-import type { AnyTreeRecord } from '@dialecte/core'
+import type { AnyTrackedRecord, AnyTreeRecord } from '@dialecte/core'
 
 /**
  * The uuids of the project's elements this update removes, read once before the walk from the two trees in hand: the
@@ -39,31 +37,23 @@ export function namesRemovedTarget(params: NamesRemovedTargetParams): boolean {
 	return uuidsNamedBy(params.node).some((named) => params.removedTargets.has(named.uuid))
 }
 
-/** The tags of the satellites a reference of an instance names outward. */
-function satelliteTargetTags(): readonly string[] {
-	return [
-		...APPLICATION_SATELLITE_LINKS.map((link) => link.targetTag),
-		...FUNCTION_SATELLITE_CONTAINERS,
-		...CROSS_CUTTING_SATELLITE_CONTAINERS,
-	]
-}
-
 /**
- * A satellite the instance's references name, made from a template element the newer version's document no longer
- * holds, is retired by this update. What the document holds of each satellite tag is read once, whatever the number of
- * references; an element of the project's own (no lineage) is never retired.
+ * A satellite made for the instance by the template, which the newer version's document no longer holds, is retired by
+ * this update: it carries the lineage of an element the document lacks and holds a reference naming an element of the
+ * instance. A satellite another template placed carries a lineage this document never held too, but serves nothing of
+ * this instance: the project's link to it is its own. What the document holds of each satellite tag is read once,
+ * whatever the number of references; an element of the project's own (no lineage) is never retired.
  */
 async function retiredSatellites(params: ReadRemovedTargetsParams): Promise<string[]> {
-	const satelliteTags = satelliteTargetTags()
 	const candidates = [...params.targetLineages].filter(([, carriers]) =>
-		carriers.some((carrier) => carrier.lineage && satelliteTags.includes(carrier.tagName)),
+		carriers.some((carrier) => carrier.lineage && SATELLITE_TARGET_TAGS.has(carrier.tagName)),
 	)
 	if (candidates.length === 0) return []
 	const tags = new Set(
 		candidates.flatMap(([, carriers]) =>
 			carriers
 				.map((carrier) => carrier.tagName)
-				.filter((tagName) => satelliteTags.includes(tagName)),
+				.filter((tagName) => SATELLITE_TARGET_TAGS.has(tagName)),
 		),
 	)
 	// dialecte-allow query-in-loop: one read per satellite tag (a few at most): core reads one tag per call
@@ -75,16 +65,59 @@ async function retiredSatellites(params: ReadRemovedTargetsParams): Promise<stri
 			return uuid ? [uuid] : []
 		}),
 	)
-	return candidates
+	const dropped = candidates
 		.filter(([, carriers]) =>
 			carriers.some(
 				(carrier) =>
-					satelliteTags.includes(carrier.tagName) &&
+					SATELLITE_TARGET_TAGS.has(carrier.tagName) &&
 					carrier.lineage !== undefined &&
 					!held.has(carrier.lineage),
 			),
 		)
 		.map(([uuid]) => uuid)
+	if (dropped.length === 0) return []
+	const madeForTheInstance = await satellitesMadeForTheInstance(params)
+	return dropped.filter((uuid) => madeForTheInstance.has(uuid))
+}
+
+/**
+ * The uuids of the satellites of the project holding a reference that names an element of the instance (or a function it
+ * composes): one read per kind of reference and one read of the ancestors of what they found, whatever the number of
+ * satellites.
+ */
+async function satellitesMadeForTheInstance(
+	params: ReadRemovedTargetsParams,
+): Promise<Set<string>> {
+	const scope = [
+		...new Set([
+			...uuidsOfSubtree(params.instanceTree),
+			...namedFunctionUuids(params.instanceTree),
+		]),
+	]
+	const reads = SATELLITE_BACK_REFERENCES.map((link) =>
+		// dialecte-allow query-in-loop: one read per kind of reference (five at most): core reads one tag per call
+		params.targetQuery.any.findByAttributes({
+			tagName: link.referenceTag,
+			attributes: { [link.uuidAttribute]: scope },
+		}),
+	)
+	const found = await Promise.all(reads)
+	const referrers = found.flatMap((records, index) =>
+		records.map((record) => ({ record, container: SATELLITE_BACK_REFERENCES[index]?.container })),
+	)
+	if (referrers.length === 0) return new Set()
+	const ancestries = await params.targetQuery.any.findAncestorsOfEach(
+		referrers.map((referrer) => referrer.record),
+	)
+	return new Set(
+		referrers.flatMap((referrer, index) => {
+			const holder = (ancestries[index] ?? []).find(
+				(ancestor) => ancestor.tagName === referrer.container,
+			)
+			const uuid = holder ? readAttribute({ record: holder, name: 'uuid', defaults: 'none' }) : ''
+			return uuid ? [uuid] : []
+		}),
+	)
 }
 
 /** What the subtree of `node` holds that this update removes: see `readRemovedTargets`. */
@@ -132,16 +165,41 @@ async function droppedFunctions(args: {
 	const functions = (await params.targetQuery.any.getRecordsByTagName('Function')).filter(
 		(record) => wanted.has(readAttribute({ record, name: 'uuid', defaults: 'none' })),
 	)
-	const own = await Promise.all(
-		functions.map((record) => carriesOwnProvenance(params.targetQuery, record)),
+	const ownUuids = await ownProvenanceUuids({ query: params.targetQuery, functions })
+	return candidates.filter((functionUuid) => !ownUuids.has(functionUuid))
+}
+
+/**
+ * The uuids of the functions that record a file of their own: the `SclFileReference`s below the functions, read once,
+ * each one theirs when no nearer element recording a file holds it.
+ */
+// dialecte-allow duplicate-read: one read of the references below all the candidate functions, where findOwnProvenance reads one tree per element
+async function ownProvenanceUuids(args: {
+	query: ReadRemovedTargetsParams['targetQuery']
+	functions: readonly AnyTrackedRecord[]
+}): Promise<Set<string>> {
+	const { query, functions } = args
+	if (functions.length === 0) return new Set()
+	const below = await query.findDescendantsOfEach(
+		functions.flatMap(function asFunctionRef(record) {
+			return record.tagName === 'Function' ? [{ tagName: 'Function' as const, id: record.id }] : []
+		}),
+		{ collect: 'SclFileReference' },
 	)
-	const ownUuids = new Set(
-		functions.flatMap((record, index) => {
-			const uuid = readAttribute({ record, name: 'uuid', defaults: 'none' })
-			return own[index] && uuid ? [uuid] : []
+	const references = functions.flatMap((record, index) =>
+		(below[index]?.SclFileReference ?? []).map((reference) => ({ record, reference })),
+	)
+	if (references.length === 0) return new Set()
+	const ancestries = await query.any.findAncestorsOfEach(references.map((entry) => entry.reference))
+	return new Set(
+		references.flatMap((entry, index) => {
+			const nearest = (ancestries[index] ?? []).find(
+				(ancestor) => ancestor.tagName in PROVENANCE_ANCHOR_KIND_BY_TAG,
+			)
+			const uuid = readAttribute({ record: entry.record, name: 'uuid', defaults: 'none' })
+			return nearest?.id === entry.record.id && uuid ? [uuid] : []
 		}),
 	)
-	return candidates.filter((functionUuid) => !ownUuids.has(functionUuid))
 }
 
 /** The uuids of an element and of everything it holds. */

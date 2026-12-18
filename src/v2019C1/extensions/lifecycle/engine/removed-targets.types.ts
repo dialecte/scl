@@ -1,6 +1,6 @@
 import type { RemovalBase } from './removal-base.types'
 import type { TargetLineages } from './target-lineages.types'
-import type { Config } from '@/v2019C1/config'
+import type { Config, Scl } from '@/v2019C1/config'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
 import type { AnyTreeRecord } from '@dialecte/core'
@@ -33,4 +33,11 @@ export type NamesRemovedTargetParams = {
 	/** A reference of the instance: its tag and its attributes. */
 	node: Pick<AnyTreeRecord, 'tagName' | 'attributes'>
 	removedTargets: RemovedTargets
+}
+
+/** A reference a satellite holds naming an element of what it serves: its container's tag, its tag, its uuid attribute. */
+export type SatelliteBackReference = {
+	container: Scl.ElementsOf
+	referenceTag: Scl.ElementsOf
+	uuidAttribute: string
 }

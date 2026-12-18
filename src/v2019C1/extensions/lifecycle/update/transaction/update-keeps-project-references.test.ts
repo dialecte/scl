@@ -35,6 +35,7 @@ const catAndCat2Project = fixtureOf(
 	'a-project-holding-the-categories-cat-and-cat2-in-its-substation',
 )
 const catCat2AndPxProject = fixtureOf('a-project-holding-the-categories-cat-cat2-and-px')
+const otherCategoryProject = fixtureOf('a-project-holding-the-category-px-another-template-placed')
 const twoLevelsProject = fixtureOf(
 	'a-project-holding-the-categories-cat-cat2-and-px-with-two-voltage-levels',
 )
@@ -145,15 +146,28 @@ describe('an application updated from a newer template - the links the project a
 		])
 		expect([...update.links].sort()).toEqual(['CAT', 'CAT', 'PX'])
 	})
+
+	it("a link the project added from the instance to a category another template placed → it is kept and listed as the project's, not removed", async () => {
+		const update = await updateApplicationFromSameFile({
+			sourceXml: catTemplate,
+			targetXml: otherCategoryProject,
+			editProject: linkTheProjectsCategory({ name: 'PX', index: 0 }),
+			editTemplate: gainTheSubFunction,
+		})
+		expect(update.groups).toEqual(['target-only FunctionCategoryRef', 'added SubFunction'])
+		expect(update.links).toEqual(['CAT', 'PX'])
+	})
 })
 
 const roleTemplate = fixtureOf('a-template-application-allocated-to-the-role-hmi-pc')
 const otherFunctionProject = fixtureOf('a-project-holding-a-function-another-template-placed')
 
 /** The kinds of reference an update lists removed when the template drops them: derived from the constants. */
-const KINDS_OF_REFERENCE = [...DISPOSABLE_REFERENCE_TAGS]
-	.filter((tagName) => !KEEP_ON_ORPHAN_REFS.has(tagName) && !BARE_TUPLE_REFERRER_TAGS.has(tagName))
-	.sort()
+const KINDS_OF_REFERENCE = [...DISPOSABLE_REFERENCE_TAGS].filter(isOfTheTwentyOne).sort()
+
+function isOfTheTwentyOne(tagName: string): boolean {
+	return !KEEP_ON_ORPHAN_REFS.has(tagName) && !BARE_TUPLE_REFERRER_TAGS.has(tagName)
+}
 
 describe('an update from a newer template - every kind of reference the project added', () => {
 	it('the kinds are the 21 the constants derive → no kind is left out of the cases below', () => {
@@ -161,7 +175,7 @@ describe('an update from a newer template - every kind of reference the project 
 	})
 
 	for (const tagName of KINDS_OF_REFERENCE) {
-		it(`a ${tagName} the project added, one case per kind of the 21 derived, an update from a newer template → none is listed as removed`, () => {
+		it(`a ${tagName} no template reference pairs with, one case per kind of the 21 derived, an update given no base → it is classified target-only`, () => {
 			expect(classifyUnpairedReference({ tagName, removalBase: { kind: 'lineage' } })).toBe(
 				'target-only',
 			)
