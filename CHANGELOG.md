@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-12-18
+
+### Changed
+
+- **Breaking**: `@dialecte/core` is a peer dependency at `^0.24.0` (it was `^0.23.0`). Migration: install `@dialecte/core` 0.24.x next to scl; core 0.24.0 changes the storage registry and the SQLite engine and hub protocols, so every package and worker of an app must run the same core version. scl is built and tested on core 0.24.0.
+- `identity.query.resolveIdentity` returns the kind `fields` instead of `positional` for a `SubscriberLNode` and a `ControllingLNode`: their key is `inputName` and `pLN`, `outputName` and `pLN`. Pairing children by key now pairs these two tags by that key, where it took the first one in order.
+
+### Fixed
+
+- An application update keeps links on its instances' categories, refuses a link to a skipped one.
+- An update from the template an instance was placed from no longer lists a change, nor writes one, for a subscriber or controlling placeholder that names a logical node and no process resource: it is paired with its own copy by its name and logical node.
+- An update from the same template no longer lists a change for a behaviour input or output that repeats the uuid of its own logical node, whether the template, the project or both hold it.
+- A report of a placement that leaves references out now keeps each group's primary and companions as the very nodes of its tree, instead of copies that a decision could not find there.
+
 ## [0.36.0] - 2026-12-16
 
 ### Added
