@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Applications to move. S1/VL1 holds in its Private: A1 composing F1 (B1) and F2 (B2); A2 composing F2 (so F2 is shared
+     by A1 and A2); A6 composing F5 (B1); A7 composing nothing; A10 composing the SubFunction SF1 of F1 (so F1 is
+     shared with A10 through SF1); A11 composing F6 (holding SF6, shared with none); and the AllocationRole R1 holding
+     FunctionRefs to F1 and F6. S1/VL1/B1 holds F1 (holding SF1), F5 and F6 (holding SF6); B2 holds F2.
+     S1/VL2 holds B1 and B2, empty; S1/VL3 holds B7 and a Function named F5. The Line LN1 and the Bay S1/VL1/B3 hold nothing. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="project" eIEC61850-6-100:release="1" eIEC61850-6-100:revision="C" eIEC61850-6-100:version="2019">
+    <Header id="project" version="1" revision="A" dev:db-id="header"/>
+    <Substation name="S1" dev:db-id="s1">
+        <VoltageLevel name="VL1" dev:db-id="vl1">
+            <Private type="eIEC61850-6-100" dev:db-id="vl1-private">
+                    <eIEC61850-6-100:Application name="A1" type="DCS" uuid="a1" dev:db-id="a1">
+                        <eIEC61850-6-100:FunctionRole name="ROOT" dev:db-id="a1-root">
+                            <eIEC61850-6-100:FunctionRoleContent dev:db-id="a1-content">
+                            <eIEC61850-6-100:FunctionRef function="S1/VL1/B1/F1" functionUuid="f1" dev:db-id="a1-f1"/>
+                            <eIEC61850-6-100:FunctionRef function="S1/VL1/B2/F2" functionUuid="f2" dev:db-id="a1-f2"/>
+                            </eIEC61850-6-100:FunctionRoleContent>
+                        </eIEC61850-6-100:FunctionRole>
+                    </eIEC61850-6-100:Application>
+                    <eIEC61850-6-100:Application name="A2" type="DCS" uuid="a2" dev:db-id="a2">
+                        <eIEC61850-6-100:FunctionRole name="ROOT" dev:db-id="a2-root">
+                            <eIEC61850-6-100:FunctionRoleContent dev:db-id="a2-content">
+                            <eIEC61850-6-100:FunctionRef function="S1/VL1/B2/F2" functionUuid="f2" dev:db-id="a2-f2"/>
+                            </eIEC61850-6-100:FunctionRoleContent>
+                        </eIEC61850-6-100:FunctionRole>
+                    </eIEC61850-6-100:Application>
+                    <eIEC61850-6-100:Application name="A6" type="DCS" uuid="a6" dev:db-id="a6">
+                        <eIEC61850-6-100:FunctionRole name="ROOT" dev:db-id="a6-root">
+                            <eIEC61850-6-100:FunctionRoleContent dev:db-id="a6-content">
+                            <eIEC61850-6-100:FunctionRef function="S1/VL1/B1/F5" functionUuid="f5" dev:db-id="a6-f5"/>
+                            </eIEC61850-6-100:FunctionRoleContent>
+                        </eIEC61850-6-100:FunctionRole>
+                    </eIEC61850-6-100:Application>
+                    <eIEC61850-6-100:Application name="A7" type="DCS" uuid="a7" dev:db-id="a7">
+                    </eIEC61850-6-100:Application>
+                    <eIEC61850-6-100:Application name="A10" type="DCS" uuid="a10" dev:db-id="a10">
+                        <eIEC61850-6-100:FunctionRole name="ROOT" dev:db-id="a10-root">
+                            <eIEC61850-6-100:FunctionRoleContent dev:db-id="a10-content">
+                            <eIEC61850-6-100:FunctionRef function="S1/VL1/B1/F1/SF1" functionUuid="sf1" dev:db-id="a10-sf1"/>
+                            </eIEC61850-6-100:FunctionRoleContent>
+                        </eIEC61850-6-100:FunctionRole>
+                    </eIEC61850-6-100:Application>
+                    <eIEC61850-6-100:Application name="A11" type="DCS" uuid="a11" dev:db-id="a11">
+                        <eIEC61850-6-100:FunctionRole name="ROOT" dev:db-id="a11-root">
+                            <eIEC61850-6-100:FunctionRoleContent dev:db-id="a11-content">
+                                <eIEC61850-6-100:FunctionRef function="S1/VL1/B1/F6" functionUuid="f6" dev:db-id="a11-f6"/>
+                            </eIEC61850-6-100:FunctionRoleContent>
+                        </eIEC61850-6-100:FunctionRole>
+                    </eIEC61850-6-100:Application>
+                <eIEC61850-6-100:AllocationRole name="R1" uuid="r1" dev:db-id="r1">
+                    <eIEC61850-6-100:FunctionRef function="S1/VL1/B1/F1" functionUuid="f1" dev:db-id="r1-f1"/>
+                    <eIEC61850-6-100:FunctionRef function="S1/VL1/B1/F6" functionUuid="f6" dev:db-id="r1-f6"/>
+                </eIEC61850-6-100:AllocationRole>
+            </Private>
+            <Bay name="B1" dev:db-id="b1">
+                <Function name="F1" uuid="f1" dev:db-id="f1">
+                    <SubFunction name="SF1" uuid="sf1" dev:db-id="sf1"/>
+                </Function>
+                <Function name="F5" uuid="f5" dev:db-id="f5"/>
+                <Function name="F6" uuid="f6" dev:db-id="f6">
+                    <SubFunction name="SF6" uuid="sf6" dev:db-id="sf6"/>
+                </Function>
+            </Bay>
+            <Bay name="B2" dev:db-id="b2">
+                <Function name="F2" uuid="f2" dev:db-id="f2"/>
+            </Bay>
+            <Bay name="B3" dev:db-id="b3"/>
+        </VoltageLevel>
+        <VoltageLevel name="VL2" dev:db-id="vl2">
+            <Bay name="B1" dev:db-id="vl2-b1"/>
+            <Bay name="B2" dev:db-id="vl2-b2"/>
+        </VoltageLevel>
+        <VoltageLevel name="VL3" dev:db-id="vl3">
+            <Bay name="B7" dev:db-id="vl3-b7"/>
+            <Function name="F5" uuid="f5x" dev:db-id="vl3-f5"/>
+        </VoltageLevel>
+    </Substation>
+    <Line name="LN1" dev:db-id="ln1"/>
+</SCL>
