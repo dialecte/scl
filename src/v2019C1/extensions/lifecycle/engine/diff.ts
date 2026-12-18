@@ -300,6 +300,7 @@ export async function diff(params: {
 	// the elements this update removes, read once from the trees: what a reference of the project may name and go with
 	const removedTargets = await readRemovedTargets({
 		sourceQuery,
+		targetQuery: targetQuery,
 		sourceTree,
 		instanceTree,
 		sourceUuids,

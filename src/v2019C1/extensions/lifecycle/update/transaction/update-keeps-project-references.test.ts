@@ -1,9 +1,22 @@
 /// <reference types="vite/client" />
+import { listGroups, reportAndApply } from '../../integration/integration-helpers'
 import { updateApplicationFromSameFile } from './__tests__/category-links-test-steps'
 
 import { describe, expect, it } from 'vitest'
 
+import { KEEP_ON_ORPHAN_REFS } from '@/v2019C1/constants/reference-pairs'
+import { classifyUnpairedReference } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
+import {
+	BARE_TUPLE_REFERRER_TAGS,
+	DISPOSABLE_REFERENCE_TAGS,
+} from '@/v2019C1/extensions/reference/constants/reference-uuids.constants'
+import { runSclTestCases } from '@/v2019C1/test'
+
 import type { DocumentEdit } from './__tests__/category-links-test-steps.types'
+import type { Config, Scl } from '@/v2019C1/config'
+import type { LifecycleTarget } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { SclTest } from '@/v2019C1/test'
+import type * as Core from '@dialecte/core'
 
 /** The fixtures of this file, whole documents read as they are. */
 const FIXTURES: Readonly<Record<string, string>> = import.meta.glob<string>(
@@ -132,4 +145,161 @@ describe('an application updated from a newer template - the links the project a
 		])
 		expect([...update.links].sort()).toEqual(['CAT', 'CAT', 'PX'])
 	})
+})
+
+const roleTemplate = fixtureOf('a-template-application-allocated-to-the-role-hmi-pc')
+const otherFunctionProject = fixtureOf('a-project-holding-a-function-another-template-placed')
+
+/** The kinds of reference an update lists removed when the template drops them: derived from the constants. */
+const KINDS_OF_REFERENCE = [...DISPOSABLE_REFERENCE_TAGS]
+	.filter((tagName) => !KEEP_ON_ORPHAN_REFS.has(tagName) && !BARE_TUPLE_REFERRER_TAGS.has(tagName))
+	.sort()
+
+describe('an update from a newer template - every kind of reference the project added', () => {
+	it('the kinds are the 21 the constants derive → no kind is left out of the cases below', () => {
+		expect(KINDS_OF_REFERENCE).toHaveLength(21)
+	})
+
+	for (const tagName of KINDS_OF_REFERENCE) {
+		it(`a ${tagName} the project added, one case per kind of the 21 derived, an update from a newer template → none is listed as removed`, () => {
+			expect(classifyUnpairedReference({ tagName, removalBase: { kind: 'lineage' } })).toBe(
+				'target-only',
+			)
+		})
+	}
+})
+
+describe('an application updated from a newer template - what else the project added', () => {
+	it("a link the project added from the instance to an element another template placed → it is kept and listed as the project's", async () => {
+		const update = await updateApplicationFromSameFile({
+			sourceXml: catTemplate,
+			targetXml: otherFunctionProject,
+			editProject: async function referToTheOtherFunction({ query, tx }) {
+				const [content] = await query.getRecordsByTagName('FunctionRoleContent')
+				if (!content) throw new Error('no content')
+				await tx.addChild(content, {
+					tagName: 'FunctionRef',
+					attributes: {
+						function: 'S1/Other',
+						functionUuid: 'a0000000-0000-4000-8000-000000000500',
+					},
+				})
+			},
+			editTemplate: gainTheSubFunction,
+		})
+		expect(update.groups).toEqual(['target-only FunctionRef', 'added SubFunction'])
+		expect(update.secondGroups).toEqual(['target-only FunctionRef'])
+	})
+
+	it('a role the project added to a placed application, an update from a newer template → it stays and is not listed as removed', async () => {
+		const update = await updateApplicationFromSameFile({
+			sourceXml: catTemplate,
+			targetXml: catCat2AndPxProject,
+			editProject: async function addTheProjectsRole({ query, tx }) {
+				const [application] = await query.getRecordsByTagName('Application')
+				if (!application) throw new Error('no application')
+				await tx.addChild(application, { tagName: 'FunctionRole', attributes: { name: 'MINE' } })
+			},
+			editTemplate: gainTheSubFunction,
+		})
+		expect(update.groups).toEqual(['target-only FunctionRole', 'added SubFunction'])
+		expect(update.secondGroups).toEqual(['target-only FunctionRole'])
+	})
+})
+
+/** The project makes the role its own: it no longer carries the lineage of the template's role. */
+async function keepTheRoleAsItsOwn(params: {
+	tx: Core.Transaction<Config>
+	role: Scl.Ref<'AllocationRole'>
+}): Promise<void> {
+	await params.tx.update(params.role, { attributes: { templateUuid: '' } })
+}
+
+/** The project drops the role the placement made. */
+async function dropTheRole(params: {
+	tx: Core.Transaction<Config>
+	role: Scl.Ref<'AllocationRole'>
+}): Promise<void> {
+	await params.tx.delete(params.role)
+}
+
+type RetireTheRoleTestCase = SclTest.BaseXmlTestCase & {
+	targetXml: string
+	/** What the project does to the role the placement made, before the update. */
+	editRole: (params: {
+		tx: Core.Transaction<Config>
+		role: Scl.Ref<'AllocationRole'>
+	}) => Promise<void>
+	/** The groups of the update's report, `<change> <tag>`. */
+	expectedGroups: string[]
+}
+
+/**
+ * Places the application, has the project keep or drop the role the placement made, then updates the application
+ * from the template, which no longer holds the role: the groups the update lists are asserted, the document it
+ * leaves is the case's export.
+ */
+async function updateApplicationRetiringTheRole({
+	testCase,
+	source,
+	target,
+}: SclTest.ActParams<RetireTheRoleTestCase>): Promise<SclTest.ActResult> {
+	if (!target) throw new Error('target required')
+	function lifecycleOf(params: {
+		query: typeof source.query
+		scenario: 'instantiate' | 'template'
+	}): LifecycleTarget {
+		return {
+			verb: 'asd',
+			sourceQuery: params.query,
+			ref: { tagName: 'Application', id: 'application' },
+			anchor: { tagName: 'Substation', id: 'substation' },
+			scenario: params.scenario,
+		}
+	}
+	await reportAndApply({
+		document: target,
+		lifecycle: lifecycleOf({ query: source.query, scenario: 'instantiate' }),
+	})
+	await target.transaction(async function editTheRole(tx) {
+		const [role] = await target.query.getRecordsByTagName('AllocationRole')
+		if (!role) throw new Error('the placement made no role')
+		await testCase.editRole({ tx, role })
+	})
+	await source.transaction(async function retireTheRole(tx) {
+		await tx.delete({ tagName: 'AllocationRoleRef', id: 'role-ref' })
+		await tx.delete({ tagName: 'AllocationRole', id: 'allocation-role' })
+	})
+	const { report } = await reportAndApply({
+		document: target,
+		lifecycle: lifecycleOf({ query: source.query, scenario: 'template' }),
+	})
+	expect(listGroups(report)).toEqual(testCase.expectedGroups)
+	return { assertOn: 'target' as const }
+}
+
+describe('an application updated from a newer template - a role the template retires', () => {
+	const testCases: SclTest.TestCases<RetireTheRoleTestCase> = {
+		"a shared role the template retires and the project keeps, the application's allocation to it → the allocation is kept and listed as the project's":
+			{
+				sourceXml: roleTemplate,
+				targetXml: catAndCat2Project,
+				editRole: keepTheRoleAsItsOwn,
+				expectedGroups: ['target-only AllocationRoleRef', 'target-only FunctionRef'],
+				expectedQueries: [
+					'//v2019C1:Application/v2019C1:AllocationRoleRef',
+					'//v2019C1:AllocationRole[@name="HMI_PC"]',
+				],
+			},
+		'a shared role the template retires, the role dropped by the project too → the allocation is removed with it':
+			{
+				sourceXml: roleTemplate,
+				targetXml: catAndCat2Project,
+				editRole: dropTheRole,
+				expectedGroups: [],
+				unexpectedQueries: ['//v2019C1:AllocationRoleRef', '//v2019C1:AllocationRole'],
+			},
+	}
+
+	runSclTestCases.withExport({ testCases, act: updateApplicationRetiringTheRole })
 })

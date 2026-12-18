@@ -9,6 +9,8 @@ import type { AnyTreeRecord } from '@dialecte/core'
 export type RemovedTargets = ReadonlySet<string>
 
 export type ReadRemovedTargetsParams = {
+	/** The project's document: what is below a function tells whether it was placed from a file of its own. */
+	targetQuery: Core.Query<Config> | Core.Transaction<Config>
 	/** The newer version's document: what it still holds of each satellite tag, read once. */
 	sourceQuery: Core.Query<Config>
 	/** The newer version's subtree. */

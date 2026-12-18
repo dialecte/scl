@@ -293,6 +293,7 @@ export async function reconcile(
 	// the elements this update removes, read from the trees before the first write, as the report read them
 	const removedTargets = await readRemovedTargets({
 		sourceQuery,
+		targetQuery: tx,
 		sourceTree,
 		instanceTree,
 		sourceUuids,
