@@ -25,6 +25,7 @@ import { isOwnEntry, isOwnWrapper, ownEntriesIn } from './project-file-entries'
 import { projectOwnedAttributes } from './project-owned-attributes'
 import { indexRedirectedSourceUuids, readRepeatedLNodeIdsOfWalk } from './reference-match'
 import { acceptsRemoval, classifyUnmatched, classifyUnpairedReference } from './removal-base'
+import { namesRemovedTarget, readRemovedTargets } from './removed-targets'
 import { readTargetLineages } from './target-lineages'
 import { attributeVerdictsOf } from './three-way'
 import { createTypeComparison, typeChangesOf } from './type-change'
@@ -62,6 +63,7 @@ import type { ReconcileBeforeRemovals } from './reconcile.types'
 import type { ReconcileAdditions, ReconcileResult } from './reconcile.types'
 import type { RedirectedSourceUuids, RepeatedLNodeIds } from './reference-match.types'
 import type { RemovalBase } from './removal-base.types'
+import type { RemovedTargets } from './removed-targets.types'
 import type { TargetLineages } from './target-lineages.types'
 import type { TypeFollowing } from './type-change.types'
 import type { EditViews, ValueOwnership } from './value-ownership.types'
@@ -288,6 +290,21 @@ export async function reconcile(
 		matchKey,
 		referrerTags: DISPOSABLE_REFERENCE_TAGS,
 	})
+	// the elements this update removes, read from the trees before the first write, as the report read them
+	const removedTargets = await readRemovedTargets({
+		sourceQuery,
+		sourceTree,
+		instanceTree,
+		sourceUuids,
+		matchKey,
+		removalBase: params.removalBase,
+		targetLineages,
+		keepsSupervision: keepsSupervision({
+			supervision: params.supervision,
+			removalBase: params.removalBase,
+		}),
+		pairedInstanceIds: new Set([...byKey.matches.keys(), ...byKey.matches.values()]),
+	})
 	// the behaviour variables repeating their own logical node, judged once on each side before the first write
 	const repeatedLNodeIds = await readRepeatedLNodeIdsOfWalk({
 		source: { query: sourceQuery, nodes: [sourceTree] },
@@ -381,6 +398,7 @@ export async function reconcile(
 		keepNameTypesFrom,
 		matchKey,
 		targetLineages,
+		removedTargets,
 		repeatedLNodeIds,
 		identityMode,
 		bumpsCollisions,
@@ -493,6 +511,8 @@ async function reconcileChildren(
 		matchKey: MatchKey
 		/** The lineage of what the instance's references name, read once before the reconcile writes. */
 		targetLineages: TargetLineages
+		/** The uuids of the project's elements this update removes, read once before the reconcile writes. */
+		removedTargets: RemovedTargets
 		/** The behaviour variables repeating their own logical node, judged once before the reconcile writes. */
 		repeatedLNodeIds: RepeatedLNodeIds
 		/** The identity written on what is added; none on a contribution, finalized by the placement it is part of. */
@@ -566,6 +586,8 @@ async function reconcileChildren(
 		withinProjectOwned,
 	} = params
 	const matchedInstanceIds = new Set<string>()
+	// the tags of the source children no child of the instance pairs with: the slots the template re-targeted
+	const unpairedSourceTags = new Set<string>()
 	// what is read of the instance's children while its source children are paired, read once
 	const pairingMemo = createPairingMemo()
 	// each source child paired, with the instance child it paired with: the order of a data set's entries
@@ -613,6 +635,7 @@ async function reconcileChildren(
 			pairingMemo,
 		})
 
+		if (!match) unpairedSourceTags.add(sourceChild.tagName)
 		if (match) {
 			const matched = match.record
 			matchedInstanceIds.add(matched.id)
@@ -683,6 +706,7 @@ async function reconcileChildren(
 				keepNameTypesFrom,
 				matchKey,
 				targetLineages: params.targetLineages,
+				removedTargets: params.removedTargets,
 				repeatedLNodeIds: params.repeatedLNodeIds,
 				identityMode,
 				bumpsCollisions,
@@ -892,7 +916,15 @@ async function reconcileChildren(
 		if (
 			DISPOSABLE_REFERENCE_TAGS.has(instanceChild.tagName) &&
 			!KEEP_ON_ORPHAN_REFS.has(instanceChild.tagName) &&
-			classifyUnpairedReference({ tagName: instanceChild.tagName }) === 'removed'
+			classifyUnpairedReference({
+				tagName: instanceChild.tagName,
+				removalBase: params.removalBase,
+				slotReplaced: unpairedSourceTags.has(instanceChild.tagName),
+				namesRemoved: namesRemovedTarget({
+					node: instanceChild,
+					removedTargets: params.removedTargets,
+				}),
+			}) === 'removed'
 		) {
 			// a shared element's other links are not this template's to drop: explicit accept only
 			if (keepLeftoverRefs && !accepted) continue

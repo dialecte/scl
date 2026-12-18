@@ -42,6 +42,7 @@ import {
 } from './reference-match'
 import { unresolvedRetargets } from './reference-retargets'
 import { classifyUnmatched, classifyUnpairedReference } from './removal-base'
+import { namesRemovedTarget, readRemovedTargets } from './removed-targets'
 import { readTargetLineages } from './target-lineages'
 import { attributeVerdictsOf } from './three-way'
 import { createTypeComparison, typeChangesOf } from './type-change'
@@ -88,6 +89,7 @@ import type { ProjectFileUuid } from './project-file-entries.types'
 import type { ProjectOwnedAttributes } from './project-owned-attributes.types'
 import type { RedirectedSourceUuids, RepeatedLNodeIds } from './reference-match.types'
 import type { RemovalBase } from './removal-base.types'
+import type { RemovedTargets } from './removed-targets.types'
 import type { TargetLineages } from './target-lineages.types'
 import type { TypeComparison } from './type-change.types'
 import type { ValueOwnership } from './value-ownership.types'
@@ -295,6 +297,18 @@ export async function diff(params: {
 	})
 
 	const diffPolicy = params.diffPolicy ?? readDiffPolicy({})
+	// the elements this update removes, read once from the trees: what a reference of the project may name and go with
+	const removedTargets = await readRemovedTargets({
+		sourceQuery,
+		sourceTree,
+		instanceTree,
+		sourceUuids,
+		matchKey,
+		removalBase,
+		targetLineages,
+		keepsSupervision: keepsSupervision({ supervision: diffPolicy.supervision, removalBase }),
+		pairedInstanceIds: new Set([...byKey.matches.keys(), ...byKey.matches.values()]),
+	})
 	// the types read on each side, once for the whole diff (the walk and the deleted data alike)
 	const typeComparison = createTypeComparison()
 	// what the project keeps of the template's values: the values it may set, read once from the template's types
@@ -326,6 +340,7 @@ export async function diff(params: {
 		refsAlwaysAdded,
 		matchKey,
 		targetLineages,
+		removedTargets,
 		repeatedLNodeIds,
 		removalBase,
 		ownerTypes,
@@ -412,6 +427,8 @@ async function diffMatched(params: {
 	matchKey: MatchKey
 	/** The lineage of what the instance's references name, read once for the diff. */
 	targetLineages: TargetLineages
+	/** The uuids of the project's elements this update removes, read once for the diff. */
+	removedTargets: RemovedTargets
 	/** The behaviour variables repeating their own logical node, judged once for the diff. */
 	repeatedLNodeIds: RepeatedLNodeIds
 	removalBase: RemovalBase
@@ -510,6 +527,8 @@ async function diffMatched(params: {
 	const renamed: RenamedNode[] = []
 	// the children the source adds, compared below with what the instance holds
 	const added: AddedChild[] = []
+	// the tags of the source children no child of the instance pairs with: the slots the template re-targeted
+	const unpairedSourceTags = new Set<string>()
 
 	// source children: matched -> recurse; unmatched -> added subtree
 	for (const sourceChild of walkedChildrenOf({ node: sourceNode })) {
@@ -548,6 +567,7 @@ async function diffMatched(params: {
 			sourceIsProject: params.sourceIsProject,
 			pairingMemo,
 		})
+		if (!match) unpairedSourceTags.add(sourceChild.tagName)
 		if (match) {
 			const matched = match.record
 			matchedInstanceIds.add(matched.id)
@@ -575,6 +595,7 @@ async function diffMatched(params: {
 				refsAlwaysAdded,
 				matchKey,
 				targetLineages: params.targetLineages,
+				removedTargets: params.removedTargets,
 				repeatedLNodeIds: params.repeatedLNodeIds,
 				removalBase,
 				ownerTypes,
@@ -840,7 +861,16 @@ async function diffMatched(params: {
 				const kept = unchangedRefNode(instanceChild)
 				if (sibling.pairedByName) kept.pairedByName = sibling.pairedByName
 				children.push(kept)
-			} else if (classifyUnpairedReference({ tagName: instanceChild.tagName }) === 'removed') {
+			} else if (
+				classifyUnpairedReference({
+					tagName: instanceChild.tagName,
+					removalBase,
+					slotReplaced: unpairedSourceTags.has(instanceChild.tagName),
+					namesRemoved:
+						genuinelyRemoved ||
+						namesRemovedTarget({ node: instanceChild, removedTargets: params.removedTargets }),
+				}) === 'removed'
+			) {
 				children.push(removedNode(instanceChild))
 			} else {
 				// nothing tells one the template dropped from one the project added: listed whatever the consumer's tags

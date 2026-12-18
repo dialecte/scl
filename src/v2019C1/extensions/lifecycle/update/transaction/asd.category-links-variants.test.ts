@@ -81,8 +81,9 @@ describe('an application updated from the template it was placed from - a varian
 			targetXml: fixtureOf('a-project-holding-the-categories-cat-cat2-and-px'),
 			edit: inSequence(leaveOutCtl, renameCat2, linkTheProjectsOwnCategoryPx),
 			expected: {
-				groups: ['removed FunctionCategoryRef', ...classifiedByTheKeptFunction],
-				links: ['CAT', 'R2'],
+				groups: ['target-only FunctionCategoryRef', ...classifiedByTheKeptFunction],
+				links: ['CAT', 'R2', 'PX'],
+				secondGroups: ['target-only FunctionCategoryRef', ...classifiedByTheKeptFunction],
 			},
 		},
 		{
@@ -111,7 +112,7 @@ describe('an application updated from the template it was placed from - a varian
 		targetXml: string
 		edit: DocumentEdit
 		editTemplate?: DocumentEdit
-		expected: { groups: string[]; links: string[] }
+		expected: { groups: string[]; links: string[]; secondGroups?: string[] }
 	}[]) {
 		it(`the variant not adding the function chosen, ${label} → the links kept on the project's categories`, async () => {
 			const read = await updateAndRead({
@@ -120,7 +121,7 @@ describe('an application updated from the template it was placed from - a varian
 				editProject: edit,
 				editTemplate,
 			})
-			expect(read).toEqual({ ...expected, secondGroups: classifiedByTheKeptFunction })
+			expect(read).toEqual({ secondGroups: classifiedByTheKeptFunction, ...expected })
 		})
 	}
 })

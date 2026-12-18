@@ -82,7 +82,7 @@ describe('an application updated from the template it was placed from - what the
 				return new Map(allGroups(report).map((group) => [group.id, 'accept']))
 			},
 		})
-		expect(update.groups).toEqual(['removed FunctionCategoryRef'])
+		expect(update.groups).toEqual(['target-only FunctionCategoryRef'])
 		expect(update.links).toEqual(['CAT'])
 	})
 
