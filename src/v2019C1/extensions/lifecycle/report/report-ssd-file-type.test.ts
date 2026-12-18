@@ -104,7 +104,7 @@ describe('query.lifecycle.report (ssd) - a source that is no substation template
 			sourceFileName: 'Q01.icd',
 			expected: {
 				key: 'OPTION_NOT_AVAILABLE',
-				meta: { option: 'sourceExtension', value: '.icd' },
+				meta: { option: 'sourceExtension', value: '.icd', reason: 'source-extension' },
 			},
 			expectedQueries: ['//default:Substation[@name="S1"]/default:VoltageLevel[@name="E1"]'],
 			unexpectedQueries: ['//default:Bay'],
@@ -115,7 +115,7 @@ describe('query.lifecycle.report (ssd) - a source that is no substation template
 			sourceFileName: 'Q01.fsd',
 			expected: {
 				key: 'OPTION_NOT_AVAILABLE',
-				meta: { option: 'sourceExtension', value: '.fsd' },
+				meta: { option: 'sourceExtension', value: '.fsd', reason: 'source-extension' },
 			},
 			expectedQueries: ['//default:Substation[@name="S1"]/default:VoltageLevel[@name="E1"]'],
 			unexpectedQueries: ['//default:Bay'],
@@ -126,7 +126,7 @@ describe('query.lifecycle.report (ssd) - a source that is no substation template
 			sourceFileName: 'Q01.asd',
 			expected: {
 				key: 'OPTION_NOT_AVAILABLE',
-				meta: { option: 'sourceExtension', value: '.asd' },
+				meta: { option: 'sourceExtension', value: '.asd', reason: 'source-extension' },
 			},
 			expectedQueries: ['//default:Substation[@name="S1"]/default:VoltageLevel[@name="E1"]'],
 			unexpectedQueries: ['//default:Bay'],

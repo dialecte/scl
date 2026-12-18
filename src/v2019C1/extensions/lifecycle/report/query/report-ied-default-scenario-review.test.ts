@@ -177,7 +177,7 @@ describe('tx.lifecycle.update.ied and query.lifecycle.report - the operation a r
 
 		expect(refusal && { key: refusal.key, meta: refusal.meta }).toEqual({
 			key: 'OPTION_NOT_AVAILABLE',
-			meta: { option: 'sourceExtension', value: '.fsd' },
+			meta: { option: 'sourceExtension', value: '.fsd', reason: 'source-extension' },
 		})
 	})
 })

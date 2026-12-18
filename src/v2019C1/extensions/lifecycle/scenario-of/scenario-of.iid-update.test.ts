@@ -38,9 +38,15 @@ type UpdateCase = SclTest.BaseXmlTestCase & {
 const P1_UUID = 'd5000000-0000-4000-8000-000000000001'
 const P2_UUID = 'd5100000-0000-4000-8000-000000000001'
 
-/** The query, the report and update.ied refusing alike. */
-function refusedAlike(refusal: { key: string; meta: unknown }): UpdateCase['expected'] {
-	return { answered: refusal, reported: refusal, updated: refusal }
+/** The query, the report and update.ied refusing alike: the thrown meta is the query's plus the reason it adds. */
+function refusedAlike(refusal: {
+	key: string
+	meta: Record<string, unknown>
+	reason?: string
+}): UpdateCase['expected'] {
+	const { reason, ...answered } = refusal
+	const thrown = reason ? { ...answered, meta: { ...answered.meta, reason } } : answered
+	return { answered, reported: thrown, updated: thrown }
 }
 
 /** The query answering a fork found so, the report listing the update of P1 found so, update.ied running. */
@@ -60,6 +66,7 @@ function notAnInstance(named: string): UpdateCase['expected'] {
 	return refusedAlike({
 		key: 'TARGET_INSTANCE_REQUIRED',
 		meta: { instances: [], named: { tagName: 'IED', id: named } },
+		reason: 'not-an-instance',
 	})
 }
 
@@ -148,6 +155,7 @@ describe('query.lifecycle.scenarioOf.ied - the IED of a project an IID updates, 
 				expected: refusedAlike({
 					key: 'OPTION_NOT_AVAILABLE',
 					meta: { option: 'engRight', value: 'fix' },
+					reason: 'ied-frozen',
 				}),
 			},
 		'P1 s IID with targetInstance P1 on an open ISD of another file → refused NOT_A_VERSION_OF_FILE other-file, as any fork there':

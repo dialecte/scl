@@ -256,7 +256,7 @@ describe('query.lifecycle.report - the IED of an IID the project holds by uuid',
 			targetXml: projectWithIidUuidAsP9,
 			expectedRefusal: {
 				key: 'OPTION_NOT_AVAILABLE',
-				meta: { option: 'scenario', value: 'fork' },
+				meta: { option: 'scenario', value: 'fork', reason: 'already-in-project' },
 			},
 			expectedQueries: ['/default:SCL[count(default:IED)=1]/default:IED[@name="P9"]'],
 		},
@@ -267,7 +267,7 @@ describe('query.lifecycle.report - the IED of an IID the project holds by uuid',
 				targetXml: projectWithIidUuidAsP1,
 				expectedRefusal: {
 					key: 'OPTION_NOT_AVAILABLE',
-					meta: { option: 'scenario', value: 'fork' },
+					meta: { option: 'scenario', value: 'fork', reason: 'already-in-project' },
 				},
 				expectedQueries: ['/default:SCL[count(default:IED)=1]'],
 			},
@@ -280,6 +280,7 @@ describe('query.lifecycle.report - the IED of an IID the project holds by uuid',
 				meta: {
 					option: 'scenario',
 					value: 'fork',
+					reason: 'already-in-project',
 					held: { tagName: 'LN0', path: expect.any(String) },
 				},
 			},
@@ -312,8 +313,10 @@ describe('query.lifecycle.report - the IED of an IID the project holds by uuid',
 		)
 		expect(refusal && { key: refusal.key, meta: refusal.meta }).toEqual(testCase.expectedRefusal)
 		const answer = await target.query.lifecycle.scenarioOf.ied({ sourceQuery, ref })
+		// the check's meta lacks the reason the thrown error adds to it
+		const { reason, ...checkMeta } = testCase.expectedRefusal.meta
 		expect(answer).toMatchObject({
-			refused: { code: testCase.expectedRefusal.key, meta: testCase.expectedRefusal.meta },
+			refused: { code: testCase.expectedRefusal.key, reason, meta: checkMeta },
 		})
 		return { assertOn: 'target' }
 	}

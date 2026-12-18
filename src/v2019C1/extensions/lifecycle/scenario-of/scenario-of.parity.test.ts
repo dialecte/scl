@@ -227,12 +227,12 @@ describe('query.lifecycle.scenarioOf.ied - the report and update.ied refuse an u
 	runSclTestCases.withoutExport({ testCases, act })
 })
 
-/** What the query tells: its refusal's code and meta, or its scenario. */
+/** What the query tells: its refusal's code and meta (with the reason a thrown error adds to it), or its scenario. */
 function toldByQuery(
 	answer: Awaited<ReturnType<Scl.Query['lifecycle']['scenarioOf']['ied']>>,
 ): Told {
 	return 'refused' in answer
-		? { code: answer.refused.code, meta: answer.refused.meta }
+		? { code: answer.refused.code, meta: { ...answer.refused.meta, reason: answer.refused.reason } }
 		: { scenario: answer.scenario }
 }
 

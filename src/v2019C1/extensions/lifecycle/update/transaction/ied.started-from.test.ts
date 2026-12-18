@@ -241,7 +241,7 @@ describe('tx.lifecycle.update.ied - an update from an ICD started from an IED it
 				targetInstance: { tagName: 'IED', id: 's1' },
 				expected: {
 					key: 'TARGET_INSTANCE_REQUIRED',
-					meta: { instances: [], named: { tagName: 'IED', id: 's1' } },
+					meta: { instances: [], named: { tagName: 'IED', id: 's1' }, reason: 'no-instance' },
 					detail: expect.stringContaining('(no-instance)'),
 				},
 				expectedQueries: ['/default:SCL/default:IED[@name="S1"][count(*)=2]'],
@@ -254,7 +254,11 @@ describe('tx.lifecycle.update.ied - an update from an ICD started from an IED it
 				targetInstance: { tagName: 'IED', id: 'bay3-p1-copy' },
 				expected: {
 					key: 'TARGET_INSTANCE_REQUIRED',
-					meta: { instances: [], named: { tagName: 'IED', id: 'bay3-p1-copy' } },
+					meta: {
+						instances: [],
+						named: { tagName: 'IED', id: 'bay3-p1-copy' },
+						reason: 'no-lineage',
+					},
 					detail: expect.stringContaining('(no-lineage)'),
 				},
 				expectedQueries: [
@@ -269,6 +273,8 @@ describe('tx.lifecycle.update.ied - an update from an ICD started from an IED it
 		const sourceQuery = await importSource({ project, xml: testCase.sourceXml, fileName: 'P1.icd' })
 		const iedRef = await onlyIed({ sourceQuery })
 		const anchor = await projectRoot(target.query)
+		// the refusal is compared after the transaction, an assertion inside it is wrapped in another error
+		const outcomes: unknown[] = []
 		await target.transaction(async function updateTheIed(tx) {
 			const outcome = await tx.lifecycle.update
 				.ied({
@@ -285,9 +291,10 @@ describe('tx.lifecycle.update.ied - an update from an ICD started from an IED it
 						return { key: refusal?.key, meta: refusal?.meta, detail: refusal?.detail }
 					},
 				)
-			expect(outcome).toEqual(testCase.expected)
+			outcomes.push(outcome)
 			expect(tx.getStagedOperations()).toEqual([])
 		})
+		expect(outcomes).toEqual([testCase.expected])
 		return { assertOn: 'target' }
 	}
 

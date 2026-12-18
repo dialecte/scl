@@ -180,6 +180,7 @@ describe('query.lifecycle.report - an IED the project already holds', () => {
 								{ tagName: 'IED', id: 'project-ied' },
 								{ tagName: 'IED', id: 'project-ied-2' },
 							],
+							reason: 'several-instances',
 						},
 					},
 				},
@@ -223,6 +224,7 @@ describe('query.lifecycle.report - an IED the project already holds', () => {
 						meta: {
 							instances: [{ tagName: 'IED', id: 'project-ied' }],
 							named: { tagName: 'IED', id: 'other-ied' },
+							reason: 'not-an-instance',
 						},
 					},
 				},
@@ -255,7 +257,10 @@ describe('query.lifecycle.report - an IED the project already holds', () => {
 			`,
 				scenario: 'fork',
 				expected: {
-					refused: { key: 'OPTION_NOT_AVAILABLE', meta: { option: 'scenario', value: 'fork' } },
+					refused: {
+						key: 'OPTION_NOT_AVAILABLE',
+						meta: { option: 'scenario', value: 'fork', reason: 'already-in-project' },
+					},
 				},
 				expectedQueries: [
 					'/default:SCL[count(default:IED)=1]/default:IED[@name="P1"][@uuid="20000000-0000-4000-8000-000000000001"]',

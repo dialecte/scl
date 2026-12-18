@@ -36,7 +36,7 @@ describe('tx.lifecycle.instantiate.ied - the IED of an IID, what the project hol
 				chosenName: 'P1',
 				expectedRefusal: {
 					key: 'OPTION_NOT_AVAILABLE',
-					meta: { option: 'scenario', value: 'fork' },
+					meta: { option: 'scenario', value: 'fork', reason: 'already-in-project' },
 				},
 				expectedQueries: [
 					'/default:SCL[count(default:IED)=1][not(default:IED/default:IEDSourceFiles)]',
@@ -52,6 +52,7 @@ describe('tx.lifecycle.instantiate.ied - the IED of an IID, what the project hol
 				meta: {
 					option: 'scenario',
 					value: 'fork',
+					reason: 'already-in-project',
 					held: { tagName: 'LN0', path: expect.any(String) },
 				},
 			},

@@ -75,7 +75,7 @@ describe('copy from another document - still refused at its entry', () => {
 		)
 		await expect(refused).resolves.toEqual({
 			key: 'OPTION_NOT_AVAILABLE',
-			meta: { option: 'scenario', value: 'copy' },
+			meta: { option: 'scenario', value: 'copy', reason: 'copy-not-offered' },
 		})
 	}
 

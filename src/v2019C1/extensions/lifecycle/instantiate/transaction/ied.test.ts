@@ -71,7 +71,7 @@ describe('tx.lifecycle.instantiate.ied - a placement not offered', () => {
 			scenario: 'instantiate',
 			expected: {
 				key: 'OPTION_NOT_AVAILABLE',
-				meta: { option: 'source', value: 'isd-instance' },
+				meta: { option: 'source', value: 'isd-instance', reason: 'instance-file-not-fork' },
 				staged: 0,
 			},
 		},
@@ -84,7 +84,7 @@ describe('tx.lifecycle.instantiate.ied - a placement not offered', () => {
 				scenario: 'fork',
 				expected: {
 					key: 'OPTION_NOT_AVAILABLE',
-					meta: { option: 'scenario', value: 'fork' },
+					meta: { option: 'scenario', value: 'fork', reason: 'already-in-project' },
 					staged: 0,
 				},
 			},
@@ -100,6 +100,7 @@ describe('tx.lifecycle.instantiate.ied - a placement not offered', () => {
 					meta: {
 						option: 'scenario',
 						value: 'fork',
+						reason: 'already-in-project',
 						held: { tagName: 'Substation', path: 'North' },
 					},
 					staged: 0,
@@ -114,7 +115,12 @@ describe('tx.lifecycle.instantiate.ied - a placement not offered', () => {
 				scenario: 'fork',
 				expected: {
 					key: 'OPTION_NOT_AVAILABLE',
-					meta: { option: 'scenario', value: 'fork', held: { tagName: 'LDevice', path: 'X/LD0' } },
+					meta: {
+						option: 'scenario',
+						value: 'fork',
+						reason: 'already-in-project',
+						held: { tagName: 'LDevice', path: 'X/LD0' },
+					},
 					staged: 0,
 				},
 			},
@@ -127,7 +133,12 @@ describe('tx.lifecycle.instantiate.ied - a placement not offered', () => {
 				scenario: 'fork',
 				expected: {
 					key: 'OPTION_NOT_AVAILABLE',
-					meta: { option: 'scenario', value: 'fork', held: { tagName: 'Bay', path: 'S1/V1/B1' } },
+					meta: {
+						option: 'scenario',
+						value: 'fork',
+						reason: 'already-in-project',
+						held: { tagName: 'Bay', path: 'S1/V1/B1' },
+					},
 					staged: 0,
 				},
 			},
@@ -139,7 +150,7 @@ describe('tx.lifecycle.instantiate.ied - a placement not offered', () => {
 				scenario: 'template',
 				expected: {
 					key: 'OPTION_NOT_AVAILABLE',
-					meta: { option: 'scenario', value: 'template' },
+					meta: { option: 'scenario', value: 'template', reason: 'already-in-project' },
 					staged: 0,
 				},
 			},

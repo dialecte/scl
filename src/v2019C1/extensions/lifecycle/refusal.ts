@@ -14,10 +14,10 @@ export function isRefused<GenericValue>(answer: GenericValue | Refused): answer 
 	return typeof answer === 'object' && answer !== null && 'refused' in answer
 }
 
-/** Throw a refusal as the error it names, with its meta and detail. */
+/** Throw a refusal as the error it names, with its meta, the reason added to it, and its detail. */
 export function throwRefusal(refusal: LifecycleRefusal): never {
 	return throwDialecteError(SCL_ERRORS[refusal.code], {
-		meta: refusal.meta,
+		meta: { ...refusal.meta, reason: refusal.reason },
 		detail: refusal.detail,
 	})
 }

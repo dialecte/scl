@@ -19,7 +19,7 @@ type NotForkCase = SclTest.BaseXmlTestCase & {
 /** The refusal of an IID's IED placed as a new IED: the source option, the IID, the instance-file rule in its detail. */
 const REFUSED_AS_NEW_IED = {
 	key: 'OPTION_NOT_AVAILABLE',
-	meta: { option: 'source', value: 'iid' },
+	meta: { option: 'source', value: 'iid', reason: 'instance-file-not-fork' },
 	detail: expect.stringContaining('it is placed as a fork only'),
 }
 

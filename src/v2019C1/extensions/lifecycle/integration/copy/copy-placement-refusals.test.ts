@@ -37,7 +37,7 @@ describe('asd copy - a choice for a level row refused at its entry', () => {
 			decision: { create: {} },
 			expected: {
 				key: 'OPTION_NOT_AVAILABLE',
-				meta: { option: 'decisionMappings', value: 'create' },
+				meta: { option: 'decisionMappings', value: 'create', reason: 'copy-not-offered' },
 			},
 		},
 		// b9-ln is an LNode of VL2/B9

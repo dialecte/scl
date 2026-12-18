@@ -76,7 +76,8 @@ export const SCL_ERRORS = defineErrors({
 	 * level (`placement: 'source-level'`, the default), a source file of an extension the operation does not read
 	 * (`sourceExtension`), an IED report reconciling an IED the project already holds (`scenario`: `template` or
 	 * `fork`), an IED read from an IID or an SCD or the IED of an ISD instance file (`source`: `iid`, `scd`,
-	 * `isd-instance`). `meta: { option, value }`
+	 * `isd-instance`). `meta: { option, value, reason? }` — `reason` is the word of a lifecycle refusal (a copy, an IED
+	 * placement or update), the one `LifecycleRefusalReason` names.
 	 */
 	OPTION_NOT_AVAILABLE: {
 		code: 'SCL1009',
@@ -126,7 +127,8 @@ export const SCL_ERRORS = defineErrors({
 	 * A fork on an open ISD or ICD document is given a file that is not a version of it: another file (the Headers name
 	 * different files, `reason: 'other-file'`, `fileUuid`, `otherFileUuid`), on an ISD the same file holding another IED
 	 * (`reason: 'other-ied'`, `iedUuid`, `otherIedUuid`), on an ICD of an edition without file identity another device
-	 * (`reason: 'other-device'`, `manufacturer`, `type`, `otherManufacturer`, `otherType`). `meta: { reason, ... }`
+	 * (`reason: 'other-device'`, `manufacturer`, `type`, `otherManufacturer`, `otherType`), or an IID of another IED or
+	 * device (`other-ied`, `other-device`, `other-name`). `meta: { reason, ... }`: `error.meta.reason` is the word.
 	 */
 	NOT_A_VERSION_OF_FILE: {
 		code: 'SCL1015',
@@ -254,7 +256,8 @@ export const SCL_ERRORS = defineErrors({
 	/**
 	 * An update of an IED the project holds several instances of, `targetInstance` naming none of them: an update changes
 	 * the one IED it starts from, never every instance of its template. `meta: { instances: [{ tagName, id }], named?:
-	 * { tagName, id } }` — `named` when the consumer named an element that is no instance.
+	 * { tagName, id }, reason }` — `named` when the consumer named an element that is no instance, `reason` the word
+	 * (`no-instance`, `not-an-instance`, `several-instances`, `no-lineage`) of the instance the update lacks.
 	 */
 	TARGET_INSTANCE_REQUIRED: {
 		code: 'SCL2012',

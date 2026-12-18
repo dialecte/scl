@@ -79,7 +79,7 @@ describe('placements from two imports of the same bytes', () => {
 
 		expect(refusal && { key: refusal.key, meta: refusal.meta }).toEqual({
 			key: 'OPTION_NOT_AVAILABLE',
-			meta: { option: 'scenario', value: 'template' },
+			meta: { option: 'scenario', value: 'template', reason: 'already-in-project' },
 		})
 	})
 
@@ -141,12 +141,12 @@ describe('placements from two imports of the same bytes', () => {
 			fileType: 'IID',
 			name: 'P1_AGAIN',
 		})
-		// the reason the refusal leaves out of its meta, as the engine answers it for the same source
+		// the reason the thrown meta adds to the check's, as the engine answers it for the same source
 		const answer = await scenarioAnswerOf({ opened, sourceQuery: again })
 
 		expect(refusal && { key: refusal.key, meta: refusal.meta }).toEqual({
 			key: 'OPTION_NOT_AVAILABLE',
-			meta: { option: 'scenario', value: 'fork' },
+			meta: { option: 'scenario', value: 'fork', reason: 'already-in-project' },
 		})
 		expect(answer).toEqual({
 			refused: expect.objectContaining({
