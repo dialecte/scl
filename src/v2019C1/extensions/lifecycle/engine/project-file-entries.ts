@@ -3,7 +3,7 @@ import { readAttribute } from '@/v2019C1/helpers'
 import type { ProjectFileUuid } from './project-file-entries.types'
 import type { Config } from '@/v2019C1/config'
 import type * as Core from '@dialecte/core'
-import type { AnyTreeRecord } from '@dialecte/core'
+import type { AnyTrackedRecord, AnyTreeRecord } from '@dialecte/core'
 
 /*
  * An IED's `MinRequestedSCDFile` entry for the project's own file is the project's: an update walk never lists, adds,
@@ -30,7 +30,7 @@ async function readHeaderUuid(query: Core.Query<Config>): Promise<string | undef
 
 /** Whether the node is an IED's entry for the file of that uuid (the project's own file). Pure. */
 export function isProjectFileEntry(params: {
-	node: AnyTreeRecord
+	node: AnyTrackedRecord
 	fileUuid: string | undefined
 }): boolean {
 	const { node, fileUuid } = params

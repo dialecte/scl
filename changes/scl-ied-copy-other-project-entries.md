@@ -1,0 +1,3 @@
+### Changed
+
+- Copying an IED leaves out the entries of its `MinRequestedSCDFiles` that name another project's file, whether the copy lands in the same document or in another one: only the entry for the project the copy lands in remains, which the after-created sync stages when the copy holds configuration, and a holder left with no entry is left out too. Before, the copy carried the source project's entry along, and, from another document, the IED then listed the minimum SCD file of two projects. An IED that serves several projects (a gateway) copied in the same document now keeps only the entry for this project. A project whose `Header` names no uuid leaves the entries as they were.
