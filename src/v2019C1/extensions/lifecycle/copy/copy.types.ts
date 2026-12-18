@@ -177,6 +177,9 @@ export type WriteCopyReferencesParams = {
 	cloneMappings: readonly Scl.CloneMapping[]
 }
 
+/** What a copy's reference plan removed: the source ids whose copy is gone, and those of what that copy held. */
+export type WriteCopyReferencesResult = { removed: ReadonlySet<string> }
+
 export type MapFunctionLandingsParams = {
 	/** The levels the copied functions sit on in the source, each with the functions it holds. */
 	sourceLevels: readonly SourceLevel[]

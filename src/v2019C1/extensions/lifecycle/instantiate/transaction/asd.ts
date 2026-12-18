@@ -215,7 +215,8 @@ export async function placeApplication(
 	// a copy drops the references leaving it as decided, each in its family's shape: classified as the report classified
 	// them (over every root it listed, so a reference to a function left out stays as written), written on what it placed
 	// only (a function left out asks nothing); inside one document only the groups skipped, from another also what names
-	// nothing
+	// nothing; what it removed leaves the mappings, which name only what the placement wrote
+	let removed: ReadonlySet<string> = new Set()
 	if (copy && copySource && (copySource === 'other-document' || params.droppedReferences?.size)) {
 		// the roles cloned whole (another document, a role the target holds none of) are judged as the roots are
 		const clonedRoles = (copySource === 'other-document' ? contentMappings : [])
@@ -228,8 +229,10 @@ export async function placeApplication(
 			copySource,
 			dropped: params.droppedReferences,
 		})
-		await writeCopyReferences(tx, { plan, cloneMappings: allMappings })
+		const written = await writeCopyReferences(tx, { plan, cloneMappings: allMappings })
+		removed = written.removed
 	}
+	const placedMappings = allMappings.filter((mapping) => !removed.has(mapping.source.id ?? ''))
 
 	// resolve a name collision for each placed composed Function at its own structural
 	// level (a repeated instantiate would otherwise duplicate a Function name in the Bay)
@@ -252,13 +255,13 @@ export async function placeApplication(
 	}
 	await nameCreatedSharedElements(tx, {
 		sourceQuery,
-		cloneMappings: allMappings,
+		cloneMappings: placedMappings,
 		resolveStructure: placementStructure,
 		decisionMappings,
 	})
 	// a terminal of a function's equipment on the predefined grounded node names the grounded node of its level as placed
 	const placedLevels = await placeLevelsOnStructure(sourceQuery, { structure })
-	await landGroundedTerminals(tx, { sourceQuery, cloneMappings: allMappings, placedLevels })
+	await landGroundedTerminals(tx, { sourceQuery, cloneMappings: placedMappings, placedLevels })
 
 	const composedFunctionInstanceRefs = composedFunctionRefs
 		.map(
@@ -272,7 +275,7 @@ export async function placeApplication(
 
 	const rootMapping = contentMappings.find((mapping) => mapping.source.id === applicationRef.id)
 	if (!rootMapping) {
-		return { composedFunctionRefs: composedFunctionInstanceRefs, cloneMappings: allMappings }
+		return { composedFunctionRefs: composedFunctionInstanceRefs, cloneMappings: placedMappings }
 	}
 
 	// validate the placed application against its parent context (resolved at the
@@ -298,6 +301,6 @@ export async function placeApplication(
 	return {
 		applicationRef: rootMapping.target as Scl.Ref<'Application'>,
 		composedFunctionRefs: composedFunctionInstanceRefs,
-		cloneMappings: allMappings,
+		cloneMappings: placedMappings,
 	}
 }
