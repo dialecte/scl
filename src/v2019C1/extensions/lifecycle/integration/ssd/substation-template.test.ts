@@ -1,7 +1,6 @@
 import { findByName, reportAndApply } from '../integration-helpers'
 
-import { toDialecteError } from '@dialecte/core'
-import { describe, expect } from 'vitest'
+import { describe } from 'vitest'
 
 import { ssd as extractSsd } from '@/v2019C1/extensions/lifecycle/extract/transaction'
 import {
@@ -23,8 +22,6 @@ type TestCase = SclTest.BaseXmlTestCase & {
 	extracted: string
 	/** The element of the extracted template the placement names, by its tag and its name. */
 	scope: { tagName: TopologyStructuralTag; name: string }
-	/** The refusal of the placement: the units it lists, `<tag> <name>`. */
-	expectedCandidates?: string[]
 }
 
 /** A project substation of one voltage level, one bay, one function. */
@@ -82,13 +79,16 @@ describe('extract.ssd of a substation, instantiated', () => {
 			],
 			unexpectedQueries: ['//default:Substation[@name="TEMPLATE"]'],
 		},
-		'two voltage levels, the template named: refused with both, nothing placed': {
+		'two voltage levels, the template named: both placed with their bays and functions': {
 			sourceXml: twoLevelsXml,
 			targetXml: twoLevelsXml,
 			extracted: 's1',
 			scope: { tagName: 'Substation', name: 'TEMPLATE' },
-			expectedCandidates: ['VoltageLevel V1', 'VoltageLevel V2'],
-			unexpectedQueries: ['//default:Substation[@name="P1"]/default:VoltageLevel'],
+			expectedQueries: [
+				'//default:Substation[@name="P1"]/default:VoltageLevel[@name="V1"]/default:Bay[@name="B1"]/default:Function[@name="Prot"]',
+				'//default:Substation[@name="P1"]/default:VoltageLevel[@name="V2"]/default:Bay[@name="B2"]/default:Function[@name="Ctrl"]',
+			],
+			unexpectedQueries: ['//default:Substation[@name="TEMPLATE"]'],
 		},
 		'two voltage levels, the second named: only it is placed': {
 			sourceXml: twoLevelsXml,
@@ -131,17 +131,7 @@ describe('extract.ssd of a substation, instantiated', () => {
 				scenario: 'instantiate',
 			},
 		})
-		if (testCase.expectedCandidates) {
-			const thrown = await placed.catch((error: unknown) => error)
-			const refusal = toDialecteError(thrown)
-			expect(refusal?.key).toBe('SSD_SCOPE_AMBIGUOUS')
-			const candidates = (refusal?.meta?.candidates ?? []) as { tagName: string; name: string }[]
-			expect(candidates.map((candidate) => `${candidate.tagName} ${candidate.name}`)).toEqual(
-				testCase.expectedCandidates,
-			)
-		} else {
-			await placed
-		}
+		await placed
 		return { assertOn: 'target' }
 	}
 

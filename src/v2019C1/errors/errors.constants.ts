@@ -161,11 +161,10 @@ export const SCL_ERRORS = defineErrors({
 		message: 'The project has no Header to record the source file in',
 	},
 	/**
-	 * An SSD whose first named level holds several elements to instantiate (a unit, or units linked by a reference), none
-	 * of them chosen: the element named is the `TEMPLATE` scaffolding above them, or none is named. The consumer asks
-	 * again naming one of them as `ref`.
-	 * `meta: { candidates: [{ tagName, id, name, linked }] }` — one per element to instantiate: a unit, as the template
-	 * holds it, with the units linked to it by a reference (placed with it).
+	 * An SSD file holding several named substations with no `TEMPLATE` above them, none of them chosen. The consumer asks
+	 * again naming one of them as `ref`. A scaffolding holding several named units is not ambiguous: it is placed whole.
+	 * `meta: { candidates: [{ tagName, id, name, linked }] }` — one per substation, as the template holds it; `linked` is
+	 * always empty.
 	 */
 	SSD_SCOPE_AMBIGUOUS: {
 		code: 'SCL2003',
@@ -202,6 +201,18 @@ export const SCL_ERRORS = defineErrors({
 	SSD_TEMPLATE_NOT_UNIQUE: {
 		code: 'SCL2009',
 		message: 'A level of the template holds several elements named TEMPLATE',
+	},
+	/**
+	 * An SSD template one of whose levels holds named elements and an element named `TEMPLATE` beside them: nothing tells
+	 * whether the scaffolding or the named elements are to be acted on, whatever the consumer names. Nothing is written.
+	 * `meta: { parent: { tagName, id, name? }, named: [{ tagName, id, name }], template: { tagName, id, name } }` — the
+	 * element holding them (the file's root for substations), the named elements in document order, and the `TEMPLATE`
+	 * element.
+	 */
+	SSD_TEMPLATE_BESIDE_NAMED: {
+		code: 'SCL2025',
+		message:
+			'A level of the template holds named elements and an element named TEMPLATE beside them',
 	},
 	/**
 	 * Decisions given to `apply` that do not name a group the report says waits for one (`requiresDecision`): its

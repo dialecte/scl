@@ -19,7 +19,6 @@ import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-
 import type { ScopeCache, SsdTemplateScope } from '@/v2019C1/extensions/lifecycle/instance'
 import type { ScopeContainerTag } from '@/v2019C1/extensions/lifecycle/instance/template-scope.types'
 import type { SsdEvidence } from '@/v2019C1/extensions/lifecycle/layers/topology/resolve-ssd-evidence.types'
-import type { SsdScopeUnit } from '@/v2019C1/extensions/lifecycle/layers/topology/resolve-ssd-scope.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { SclFileType } from '@/v2019C1/extensions/reference/transaction'
 import type * as Core from '@dialecte/core'
@@ -66,9 +65,6 @@ export type UpdateSsdParams = Omit<ReconcileSsdParams, 'templateScope' | 'scopeC
 
 /** What `update.ssd` wrote: its applications and functions, and the IEDs a first placement carried. */
 export type WrittenSsd = WrittenApplications & { ieds: AppliedInstance<'IED'>[] }
-
-/** What a first placement of `update.ssd` takes: its params, and the unit of the scope it places. */
-export type PlaceFirstTimeParams = ReconcileSsdParams & { scopeUnit: SsdScopeUnit }
 
 /** What `acceptedCarriedIeds` takes: the report's groups and the consumer's decisions. */
 export type AcceptedCarriedIedsParams = {

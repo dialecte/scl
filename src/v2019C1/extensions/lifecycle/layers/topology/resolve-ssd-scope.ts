@@ -25,10 +25,11 @@ import type * as Core from '@dialecte/core'
 
 /**
  * What an SSD operation acts on: {@link readSsdScope} read as the verbs need it, refusing what the read reports as
- * data. Several elements at the first named level are refused with `SSD_SCOPE_AMBIGUOUS`, listing one candidate per
- * element (a unit, with the units linked to it), so the consumer asks again naming one; an element named the file does
- * not hold is refused with `TEMPLATE_ROOT_NOT_FOUND`; a level holding several elements named `TEMPLATE` with
- * `SSD_TEMPLATE_NOT_UNIQUE`, naming the element holding them and each of them.
+ * data. Several named substations with no `TEMPLATE` above them are refused with `SSD_SCOPE_AMBIGUOUS`, listing one
+ * candidate per substation, so the consumer asks again naming one; an element named the file does not hold is refused
+ * with `TEMPLATE_ROOT_NOT_FOUND`; a level holding several elements named `TEMPLATE` with `SSD_TEMPLATE_NOT_UNIQUE`,
+ * and one holding named elements and an element named `TEMPLATE` beside them with `SSD_TEMPLATE_BESIDE_NAMED`, each
+ * naming the element holding them and the elements in question.
  *
  * Returns `undefined` when nothing is named and the file holds no substation.
  */
@@ -42,24 +43,24 @@ export async function resolveSsdScope(
 	if (read.kind === 'absent') return refuseAbsent({ ref: read.ref })
 	if (read.kind === 'duplicate-templates')
 		return refuseDuplicateTemplates({ parent: read.parent, duplicates: read.duplicates })
+	if (read.kind === 'mixed-template') return refuseMixedTemplate(read)
 	return undefined
 }
 
 /**
- * What an SSD operation acts on, read as data and never refusing: the scope, the candidates when several elements
- * could be instantiated, nothing, the element named that the file does not hold, or a level of the scaffolding holding
- * several elements named `TEMPLATE`.
+ * What an SSD operation acts on, read as data and never refusing: the scope, the candidates when several named
+ * substations have no `TEMPLATE` above them, nothing, the element named that the file does not hold, or a level of the
+ * scaffolding that is not clear: several elements named `TEMPLATE`, or named elements beside one.
  *
- * The first level of the template holding a named element holds the units to instantiate. Units joined by a reference
- * (a terminal of one on a connectivity node of the other, an input of one fed by the other) are one element: they are
- * placed together, rooted at the `TEMPLATE` scaffolding holding them, which lands on the project's level of its kind.
- *
- * A named level the consumer names is the scope, with the units it is linked to (a unit of a linked group selects the
- * group). The `TEMPLATE` scaffolding — named, or the file's substations when nothing is named — is walked down
- * `Substation -> VoltageLevel -> Bay` to that first level: one element there is the scope; several are `ambiguous`,
- * one candidate per element. A scaffolding with no named element below it is its deepest `TEMPLATE` level. A level
- * of the scaffolding holding several `TEMPLATE` elements is read as such (`duplicate-templates`), whatever is named:
- * names are unique among siblings, and nothing tells which scaffolding goes on.
+ * The first level of the template holding a named element holds the units to instantiate. Under a `TEMPLATE`
+ * scaffolding they are one template, placed whole, linked by a reference or not: they are rooted at the scaffolding
+ * holding them, which lands on the project's level of its kind. A named level the consumer names is a partial
+ * placement: that unit alone, with the units it is linked to (a terminal of one on a connectivity node of the other, an
+ * input of one fed by the other). The `TEMPLATE` scaffolding — named, or the file's substations when nothing is
+ * named — is walked down `Substation -> VoltageLevel -> Bay` to that first level. A scaffolding with no named element
+ * below it is its deepest `TEMPLATE` level. A level of the scaffolding holding several `TEMPLATE` elements is read as
+ * such (`duplicate-templates`), and one holding named elements beside a `TEMPLATE` one as `mixed-template`, whatever
+ * is named: names are unique among siblings, and nothing tells which scaffolding or which named elements go on.
  *
  * @intent read the scope of an SSD template without refusing, which unit of an SSD template file is instantiated
  */
@@ -68,9 +69,10 @@ export async function readSsdScope(
 	params: ResolveSsdScopeParams,
 ): Promise<SsdScopeRead> {
 	const { ref } = params
-	// a scaffolding with two TEMPLATE elements side by side is not a valid file, whatever is named
-	const duplicate = await findDuplicateTemplates(query)
-	if (duplicate) return duplicate
+	// a scaffolding with two TEMPLATE elements side by side, or one beside named elements, is not a clear file,
+	// whatever is named
+	const unclear = await findUnclearTemplate(query)
+	if (unclear) return unclear
 
 	const starts = ref ? await namedElements(query, { refs: [ref] }) : await substations(query)
 	if (starts.length === 0 && ref) return { kind: 'absent', ref }
@@ -89,12 +91,11 @@ export async function readSsdScope(
 		if (units.length > 1) {
 			// with no scaffolding above them (several named substations) units cannot be placed together
 			if (!scaffolding) return ambiguous({ groups: units.map((unit) => [unit]) })
-			const groups = await groupLinkedUnits(query, { units })
-			if (groups.length > 1) return ambiguous({ groups })
-			return { kind: 'scope', scope: await groupScope(query, { scaffolding, group: groups[0] }) }
+			// a template is placed whole: every unit of its first named level, linked or not
+			return { kind: 'scope', scope: await groupScope(query, { scaffolding, group: units }) }
 		}
 
-		// the one TEMPLATE element of the level (`findDuplicateTemplates`): the scaffolding goes on below it
+		// the one TEMPLATE element of the level (`findUnclearTemplate`): the scaffolding goes on below it
 		const [template] = level.filter(isTemplate)
 		const children = await childLevels(query, { parent: template })
 		if (children.length === 0) return { kind: 'scope', scope: unitScope(template) }
@@ -189,13 +190,14 @@ async function parentLevel(
 }
 
 /**
- * The first level of the `TEMPLATE` scaffolding holding several elements named `TEMPLATE`, walked down from the file's
- * substations, with the element holding them (the file's root for substations); none when each level holds one at
- * most. One read per level.
+ * The first level of the `TEMPLATE` scaffolding that is not clear, walked down from the file's substations, with the
+ * element holding it (the file's root for substations): several elements named `TEMPLATE` (`duplicate-templates`), or
+ * named elements and an element named `TEMPLATE` beside them (`mixed-template`); none when each level holds one
+ * `TEMPLATE` element at most and no named element beside it. One read per level.
  */
-async function findDuplicateTemplates(
+async function findUnclearTemplate(
 	query: Core.Query<Config>,
-): Promise<Extract<SsdScopeRead, { kind: 'duplicate-templates' }> | undefined> {
+): Promise<Extract<SsdScopeRead, { kind: 'duplicate-templates' | 'mixed-template' }> | undefined> {
 	let parent: SsdScopeParent = await fileRoot(query)
 	let level = await substations(query)
 	while (true) {
@@ -203,6 +205,8 @@ async function findDuplicateTemplates(
 		if (templates.length > 1) return { kind: 'duplicate-templates', parent, duplicates: templates }
 		const [template] = templates
 		if (!template) return undefined
+		const named = level.filter((element) => !isTemplate(element))
+		if (named.length > 0) return { kind: 'mixed-template', parent, named, template }
 		parent = template
 		level = await childLevels(query, { parent: template })
 	}
@@ -291,5 +295,19 @@ function refuseAbsent(params: { ref: Scl.Ref<TopologyStructuralTag> }): never {
 	const { ref } = params
 	return throwDialecteError(SCL_ERRORS.TEMPLATE_ROOT_NOT_FOUND, {
 		detail: `the template holds no <${ref.tagName}> "${ref.id}"`,
+	})
+}
+
+function refuseMixedTemplate(params: {
+	parent: SsdScopeParent
+	named: readonly SsdScopeUnit[]
+	template: SsdScopeUnit
+}): never {
+	const { parent, named, template } = params
+	const holder = parent.name ? `<${parent.tagName}> "${parent.name}"` : 'the file'
+	const names = named.map((unit) => `<${unit.tagName}> "${unit.name}"`).join(', ')
+	return throwDialecteError(SCL_ERRORS.SSD_TEMPLATE_BESIDE_NAMED, {
+		meta: { parent, named, template },
+		detail: `${holder} holds a <${template.tagName}> named "${TEMPLATE_NAME}" beside ${named.length} named element(s) (${names}): the file is not a clear template, keep the named elements or the scaffolding`,
 	})
 }
