@@ -21,6 +21,7 @@ function reportedMapping(overrides: Partial<ReportMapping>): ReportMapping {
 		reason: 'lineage',
 		ambiguous: false,
 		locked: true,
+		canCreate: false,
 		candidates: [{ ref: projectRole, title: 'HMI_PC', path: 'S1/HMI_PC' }],
 		...overrides,
 	}
@@ -42,6 +43,7 @@ const stillToDecide = reportedMapping({
 	mapping: { create: { name: 'HMI_PC_1' } },
 	reason: 'none',
 	locked: false,
+	canCreate: true,
 })
 
 describe('assembleReport — the mappings of the report', () => {

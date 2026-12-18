@@ -23,7 +23,8 @@ export async function describeStandingChoice(
 	const { child, instance, choice } = params
 	const candidates: MappingCandidate[] = []
 	for (const candidate of choice.candidates) {
-		candidates.push(await describeCandidate(query, toRef(candidate) as Scl.Ref<Scl.ElementsOf>))
+		const described = await describeCandidate(query, toRef(candidate) as Scl.Ref<Scl.ElementsOf>)
+		candidates.push(described)
 	}
 	const created = choice.decision && 'create' in choice.decision
 	const parentPath = created ? (await buildElementPath(query, choice.level))?.path : undefined
@@ -38,6 +39,7 @@ export async function describeStandingChoice(
 		reason: choice.decision ? 'decision' : 'none',
 		ambiguous: true,
 		locked: false,
+		canCreate: true,
 		candidates,
 	}
 }

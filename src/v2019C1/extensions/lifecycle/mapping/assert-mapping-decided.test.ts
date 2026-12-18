@@ -27,6 +27,7 @@ function mapping(params: {
 		reason: 'name',
 		ambiguous: !decided,
 		locked: false,
+		canCreate: true,
 		candidates: [],
 		...(dependsOn ? { dependsOn } : {}),
 	}

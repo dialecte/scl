@@ -60,7 +60,10 @@ export async function reportSharedFunctions(
 		if (standing?.kind === 'taken' && child.lineage) {
 			const element = toRef(standing.element) as Scl.Ref<Scl.ElementsOf>
 			taken.push({ sourceUuid: child.lineage, target: element })
-			if (!choice) mappings.push(await describeTakenFunction(query, { child, placedFor, element }))
+			if (!choice) {
+				const taking = await describeTakenFunction(query, { child, placedFor, element })
+				mappings.push(taking)
+			}
 		}
 		if (!standing || standing.kind === 'placed') placed.push(child.ref as Scl.Ref<'Function'>)
 	}
@@ -83,6 +86,7 @@ async function describeTakenFunction(
 		reason: 'only',
 		ambiguous: false,
 		locked: true,
+		canCreate: false,
 		candidates: [candidate],
 	}
 }

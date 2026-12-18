@@ -53,6 +53,7 @@ export async function describeMapping(
 		ambiguous: resolved.ambiguous,
 		// where a shared element lands is the consumer's to choose
 		locked: resolved.locked,
+		canCreate: !resolved.locked,
 	}
 
 	if (resolved.existing) {

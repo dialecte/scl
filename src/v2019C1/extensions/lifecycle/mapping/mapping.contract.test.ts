@@ -1,3 +1,4 @@
+// dialecte-allow test-file-long: the file was over the limit before this change, which only adds canCreate to the mapping shapes
 import { toDialecteError } from '@dialecte/core'
 import { describe, expect } from 'vitest'
 
@@ -108,6 +109,7 @@ describe('shared-element mapping — the report lists where each shared element 
 						reason: 'name',
 						ambiguous: false,
 						locked: false,
+						canCreate: true,
 						// both roles sit at the same level: listed by path
 						candidates: projectCandidates,
 					},
@@ -127,6 +129,7 @@ describe('shared-element mapping — the report lists where each shared element 
 					reason: 'decision',
 					ambiguous: false,
 					locked: false,
+					canCreate: true,
 					candidates: projectCandidates,
 				},
 			],
@@ -152,6 +155,7 @@ describe('shared-element mapping — the report lists where each shared element 
 						reason: 'decision',
 						ambiguous: false,
 						locked: false,
+						canCreate: true,
 						candidates: projectCandidates,
 					},
 				],
@@ -175,6 +179,7 @@ describe('shared-element mapping — the report lists where each shared element 
 					reason: 'decision',
 					ambiguous: false,
 					locked: false,
+					canCreate: true,
 					candidates: projectCandidates,
 				},
 			],
@@ -199,6 +204,7 @@ describe('shared-element mapping — the report lists where each shared element 
 						reason: 'decision',
 						ambiguous: false,
 						locked: false,
+						canCreate: true,
 						candidates: projectCandidates,
 					},
 				],
@@ -279,6 +285,7 @@ describe('shared-element mapping — the report lists where each shared element 
 					reason: 'none',
 					ambiguous: false,
 					locked: false,
+					canCreate: true,
 					candidates: [projectCandidates[0]],
 				},
 			],
@@ -312,6 +319,7 @@ describe('shared-element mapping — the report lists where each shared element 
 						reason: 'name',
 						ambiguous: false,
 						locked: false,
+						canCreate: true,
 						candidates: [
 							// the VoltageLevel of the placement comes before its Substation
 							{
@@ -365,6 +373,7 @@ describe('shared-element mapping — the report lists where each shared element 
 					reason: 'none',
 					ambiguous: false,
 					locked: false,
+					canCreate: true,
 					candidates: [
 						// the Bay the application is placed in, then its VoltageLevel, its Substation, the rest
 						{
