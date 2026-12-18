@@ -466,9 +466,11 @@ type AppliedPlacement = 'placed' | 'reconciled'
 ```
 
 Beyond the roots, `apply` **enriches the returned `report`**: it fills each `DiffNode`'s `appliedRef` —
-the element that node became in the applied document. It completes the source/instance/applied triple:
-an `added` node (and added companions) resolves to its freshly-created element, a `matched`/`modified`
-node to its own instance element, a `removed` node to nothing. A consumer relates the report to the
+the element that node became in the applied document — on the tree and on every node of every group, its primary and
+its companions (the holders of a copy's group of references included). It completes the source/instance/applied
+triple: an `added` node (and added companions) resolves to its freshly-created element, a `matched`/`modified`
+node to its own instance element, a `removed` node to nothing, and a reference holder a copy drops (one it does not
+write, or removes) to nothing, with what it held. A consumer relates the report to the
 result by reading the node (`node.appliedRef`) instead of re-deriving the report→document correlation
 structurally — which is how a merge-review decorates a snapshot of the applied document, and why two
 instances of one template never collide (each node carries its own `appliedRef`).
