@@ -11,7 +11,7 @@ export function copyCreatesNone(params: CopyCreatesNoneParams): boolean {
 	if (scenario !== 'copy') return false
 	if (verb === 'fsd') {
 		const { kind, tagNames } = COPY_CREATES_NONE.fsd
-		return mapping.kind === kind && tagNames.includes(mapping.tagName)
+		return mapping.kind === kind && tagNames.some((tagName) => tagName === mapping.tagName)
 	}
 	if (verb === 'asd') return mapping.kind === COPY_CREATES_NONE.asd.kind
 	return false

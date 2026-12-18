@@ -28,6 +28,8 @@ type LevelsCase = SclTest.BaseXmlTestCase & {
 	anchor: Scl.Ref<Scl.ElementsOf>
 	/** The source ids of the level rows the copy report lists, and of the levels the level guard reads. */
 	levels: string[]
+	/** The source ids of the rows the copy may create. */
+	may: string[]
 }
 
 // An application copy lists a row per level its functions sit on, when they are several; a copy creates none of them.
@@ -40,6 +42,7 @@ describe('copyCreatesNone - the level rows of an application copy are the levels
 				application: ref('Application', 'a2'),
 				anchor: ref('VoltageLevel', 'vl2'),
 				levels: ['b1', 'b3'],
+				may: [],
 			},
 		// applications-to-copy.xml: A1 composes F1 and F2, both in B1
 		'A1 over one level → no row, no level the guard reads': {
@@ -47,6 +50,7 @@ describe('copyCreatesNone - the level rows of an application copy are the levels
 			application: ref('Application', 'a1'),
 			anchor: ref('Bay', 'b2'),
 			levels: [],
+			may: ['r'],
 		},
 	}
 
@@ -65,14 +69,14 @@ describe('copyCreatesNone - the level rows of an application copy are the levels
 			functionRefs,
 		})
 		// the report marks a row `canCreate: false` where the copy creates none, by the one rule
-		const none = reported.mappings
-			.filter((mapping) => !mapping.canCreate)
-			.map((mapping) => mapping.id)
+		const none = reported.mappings.filter((mapping) => mapping.canCreate === false)
+		const may = reported.mappings.filter((mapping) => mapping.canCreate === true)
 		const guardRead = read.length > 1 ? read.map((level) => level.sourceRef.id) : []
-		expect({ none: none.sort(), guardRead: guardRead.sort() }).toEqual({
-			none: testCase.levels,
-			guardRead: testCase.levels,
-		})
+		expect({
+			none: none.map((mapping) => mapping.id).sort(),
+			may: may.map((mapping) => mapping.id).sort(),
+			guardRead: guardRead.sort(),
+		}).toEqual({ none: testCase.levels, may: testCase.may, guardRead: testCase.levels })
 	}
 
 	runSclTestCases.withoutExport({ testCases, act })
@@ -101,8 +105,8 @@ describe('query.lifecycle.report - the rows a function copy creates none of are 
 			ref: ref('Function', 'f1'),
 			anchor: ref('Bay', 'b2'),
 		})
-		const none = reported.mappings.filter((mapping) => !mapping.canCreate)
-		const may = reported.mappings.filter((mapping) => mapping.canCreate)
+		const none = reported.mappings.filter((mapping) => mapping.canCreate === false)
+		const may = reported.mappings.filter((mapping) => mapping.canCreate === true)
 		expect({
 			none: none.map((mapping) => mapping.id).sort(),
 			may: may.map((mapping) => mapping.id).sort(),

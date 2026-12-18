@@ -19,7 +19,6 @@ import { findComposedFunctionRefs } from '@/v2019C1/extensions/lifecycle/instanc
 import { readApplicationSourceLevels } from '@/v2019C1/extensions/lifecycle/layers/application'
 import { placedFunctionTag } from '@/v2019C1/extensions/lifecycle/layers/function/placed-function-tag'
 import { resolveFunctionSatellites } from '@/v2019C1/extensions/lifecycle/layers/function/satellites'
-import { FUNCTION_ROLE_CONTAINERS } from '@/v2019C1/extensions/lifecycle/layers/function/satellites.constants'
 import {
 	claimPlacedIedNames,
 	resolveIedCollisions,
@@ -251,7 +250,7 @@ export async function assertLevelChoicesFit(params: {
 		if (!level) continue
 		const { tagName } = level.sourceRef
 		if (!('existing' in decision)) {
-			// a created level is refused where the one rule says the copy creates none of its rows
+			// `copyCreatesNone` is the one gate of this refusal: a created level is refused where it says the copy creates none
 			if (!copyCreatesNone({ scenario: 'copy', verb: 'asd', mapping: { kind: 'level', tagName } }))
 				continue
 			return throwRefusal({
@@ -303,9 +302,7 @@ async function assertNoRoleCreated(params: {
 	if (created.length === 0) return
 	const roleRefs = await resolveFunctionSatellites(sourceQuery, {
 		primaryRef: functionRef,
-		containers: FUNCTION_ROLE_CONTAINERS.filter((container) =>
-			COPY_CREATES_NONE.fsd.tagNames.includes(container),
-		),
+		containers: COPY_CREATES_NONE.fsd.tagNames,
 	})
 	const roleIds = new Set(roleRefs.map((roleRef) => roleRef.id))
 	const createdRole = created.find(([sourceId]) => roleIds.has(sourceId))

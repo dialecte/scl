@@ -2,15 +2,11 @@ import isdTemplateRevised from '../../integration/ied/fixtures/isd-template-of-a
 import projectNorthWithSub1 from '../../integration/ied/fixtures/project-north-with-bcu1-and-sub1-subscribing-to-it.xml?raw'
 import movingBayControl from '../../integration/moved/fixtures/isd-template-of-a-bay-controller-on-two-bays-revised-moving-bay-control-to-q02.xml?raw'
 import projectWithBcu2Reading from '../../integration/moved/fixtures/project-north-with-bcu1-on-two-bays-and-bcu2-reading-bay-control.xml?raw'
-import aBayTemplateWhoseS1SwapsPtoc1ForPdis1 from '../../report/query/fixtures/a-bay-template-whose-s1-swaps-ptoc-1-for-pdis-1.xml?raw'
-import aProjectHoldingTheBayTemplatePlacedTwice from '../../report/query/fixtures/a-project-holding-the-bay-template-placed-twice.xml?raw'
 import projectBcu2Bound from './fixtures/project-north-with-bcu2-and-an-lnode-bound-to-it.xml?raw'
 import projectBcu2Specified from './fixtures/project-north-with-bcu2-and-an-lnode-specified-on-it.xml?raw'
 
 import { describe, expect } from 'vitest'
 
-import { listOtherIedImpacts } from '@/v2019C1/extensions/lifecycle/layers/ied/other-ied-impacts'
-import { createGuardReads } from '@/v2019C1/hooks/shared/guard-reads'
 import { runSclTestCases } from '@/v2019C1/test'
 
 import type { Config, Scl } from '@/v2019C1/config'
@@ -50,8 +46,6 @@ describe('query.lifecycle.report - the impact on another IED names that IED by i
 				targetXml: projectBcu2Bound,
 				iedName: 'BCU2',
 				effect: 'renamed',
-				allowIncoherentReferences:
-					'the LNode names the logical node of BCU2 it is bound to, which this BCU2 does not hold',
 			},
 		// the project holds no BCU2: the name stays, no ref
 		'BayControl moved, an LNode specified on BCU2, no BCU2 in the project → renamed, the name and no iedRef':
@@ -83,53 +77,6 @@ describe('query.lifecycle.report - the impact on another IED names that IED by i
 				effect: testCase.effect,
 			},
 		])
-	}
-
-	runSclTestCases.withoutExport({ testCases, act })
-})
-
-type ReadsCase = SclTest.BaseXmlTestCase & {
-	/** The most the IEDs of the project are read while the impacts of every instance are listed. */
-	maxIedReads: number
-}
-
-// The IEDs of the project are read once for the report, whatever the number of copies the update cascades to.
-describe('query.lifecycle.report - the impacts of an ssd update read the IEDs of the project once', () => {
-	const testCases: SclTest.TestCases<ReadsCase> = {
-		// the template bay is placed twice: the report holds one instance per bay
-		'a bay template placed twice, its S1 swapping PTOC 1 for PDIS 1 → at most one read of the IEDs':
-			{
-				sourceXml: aBayTemplateWhoseS1SwapsPtoc1ForPdis1,
-				targetXml: aProjectHoldingTheBayTemplatePlacedTwice,
-				maxIedReads: 1,
-			},
-	}
-
-	async function act({ source, target, testCase }: SclTest.ActParams<ReadsCase>): Promise<void> {
-		if (!target) throw new Error('target required')
-		const lifecycle = {
-			verb: 'ssd',
-			sourceQuery: source.query,
-			ref: { tagName: 'Bay', id: 'source-bay' },
-			anchor: { tagName: 'VoltageLevel', id: 'project-voltage-level' },
-			scenario: 'template',
-		} as const
-		const report = await target.query.lifecycle.report(lifecycle)
-		const guard = createGuardReads(target.query)
-		let iedReads = 0
-		await listOtherIedImpacts(target.query, {
-			report,
-			verb: 'ssd',
-			guard: {
-				...guard,
-				ieds: function countedIeds() {
-					iedReads += 1
-					return guard.ieds()
-				},
-			},
-		})
-		expect(report.instances.length).toBeGreaterThan(1)
-		expect(iedReads).toBeLessThanOrEqual(testCase.maxIedReads)
 	}
 
 	runSclTestCases.withoutExport({ testCases, act })

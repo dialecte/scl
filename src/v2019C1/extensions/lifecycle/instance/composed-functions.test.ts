@@ -17,19 +17,23 @@ const TAG_READ = 'core::store::getByTagName'
 const TWO_XML = /* xml */ `
 	<SCL ${ns} ${id}="root">
 		<Substation name="TEMPLATE" ${id}="substation">
-			<Function name="Prot" uuid="f-1" ${id}="prot"/>
-			<Function name="Ctl" uuid="f-2" ${id}="ctl"/>
-			<Function name="Mon" uuid="f-3" ${id}="mon"/>
 			<Private type="eIEC61850-6-100" ${id}="private">
 				<eIEC61850-6-100:Application name="HMI" type="DCS" uuid="a-1" ${id}="application">
 					<eIEC61850-6-100:FunctionRole name="ROOT" ${id}="role">
 						<eIEC61850-6-100:FunctionRoleContent ${id}="content">
-							<eIEC61850-6-100:FunctionRef function="TEMPLATE/Ctl" functionUuid="f-2" ${id}="ref-1"/>
-							<eIEC61850-6-100:FunctionRef function="TEMPLATE/Prot" functionUuid="f-1" ${id}="ref-2"/>
+							<eIEC61850-6-100:FunctionRef function="TEMPLATE/TEMPLATE/TEMPLATE/Ctl" functionUuid="f-2" ${id}="ref-1"/>
+							<eIEC61850-6-100:FunctionRef function="TEMPLATE/TEMPLATE/TEMPLATE/Prot" functionUuid="f-1" ${id}="ref-2"/>
 						</eIEC61850-6-100:FunctionRoleContent>
 					</eIEC61850-6-100:FunctionRole>
 				</eIEC61850-6-100:Application>
 			</Private>
+			<VoltageLevel name="TEMPLATE" ${id}="voltage-level">
+				<Bay name="TEMPLATE" ${id}="bay">
+					<Function name="Prot" uuid="f-1" ${id}="prot"/>
+					<Function name="Ctl" uuid="f-2" ${id}="ctl"/>
+					<Function name="Mon" uuid="f-3" ${id}="mon"/>
+				</Bay>
+			</VoltageLevel>
 		</Substation>
 	</SCL>
 `
@@ -37,19 +41,23 @@ const TWO_XML = /* xml */ `
 const UNKNOWN_XML = /* xml */ `
 	<SCL ${ns} ${id}="root">
 		<Substation name="TEMPLATE" ${id}="substation">
-			<Function name="Prot" uuid="f-1" ${id}="prot"/>
-			<Function name="Ctl" uuid="f-2" ${id}="ctl"/>
-			<Function name="Mon" uuid="f-3" ${id}="mon"/>
 			<Private type="eIEC61850-6-100" ${id}="private">
 				<eIEC61850-6-100:Application name="HMI" type="DCS" uuid="a-1" ${id}="application">
 					<eIEC61850-6-100:FunctionRole name="ROOT" ${id}="role">
 						<eIEC61850-6-100:FunctionRoleContent ${id}="content">
-							<eIEC61850-6-100:FunctionRef function="TEMPLATE/Gone" functionUuid="nobody" ${id}="ref-1"/>
-							<eIEC61850-6-100:FunctionRef function="TEMPLATE/Mon" functionUuid="f-3" ${id}="ref-2"/>
+							<eIEC61850-6-100:FunctionRef function="TEMPLATE/TEMPLATE/TEMPLATE/Gone" functionUuid="nobody" ${id}="ref-1"/>
+							<eIEC61850-6-100:FunctionRef function="TEMPLATE/TEMPLATE/TEMPLATE/Mon" functionUuid="f-3" ${id}="ref-2"/>
 						</eIEC61850-6-100:FunctionRoleContent>
 					</eIEC61850-6-100:FunctionRole>
 				</eIEC61850-6-100:Application>
 			</Private>
+			<VoltageLevel name="TEMPLATE" ${id}="voltage-level">
+				<Bay name="TEMPLATE" ${id}="bay">
+					<Function name="Prot" uuid="f-1" ${id}="prot"/>
+					<Function name="Ctl" uuid="f-2" ${id}="ctl"/>
+					<Function name="Mon" uuid="f-3" ${id}="mon"/>
+				</Bay>
+			</VoltageLevel>
 		</Substation>
 	</SCL>
 `
@@ -57,19 +65,23 @@ const UNKNOWN_XML = /* xml */ `
 const TWICE_XML = /* xml */ `
 	<SCL ${ns} ${id}="root">
 		<Substation name="TEMPLATE" ${id}="substation">
-			<Function name="Prot" uuid="f-1" ${id}="prot"/>
-			<Function name="Ctl" uuid="f-2" ${id}="ctl"/>
-			<Function name="Mon" uuid="f-3" ${id}="mon"/>
 			<Private type="eIEC61850-6-100" ${id}="private">
 				<eIEC61850-6-100:Application name="HMI" type="DCS" uuid="a-1" ${id}="application">
 					<eIEC61850-6-100:FunctionRole name="ROOT" ${id}="role">
 						<eIEC61850-6-100:FunctionRoleContent ${id}="content">
-							<eIEC61850-6-100:FunctionRef function="TEMPLATE/Prot" functionUuid="f-1" ${id}="ref-1"/>
-							<eIEC61850-6-100:FunctionRef function="TEMPLATE/Prot" functionUuid="f-1" ${id}="ref-2"/>
+							<eIEC61850-6-100:FunctionRef function="TEMPLATE/TEMPLATE/TEMPLATE/Prot" functionUuid="f-1" ${id}="ref-1"/>
+							<eIEC61850-6-100:FunctionRef function="TEMPLATE/TEMPLATE/TEMPLATE/Prot" functionUuid="f-1" ${id}="ref-2"/>
 						</eIEC61850-6-100:FunctionRoleContent>
 					</eIEC61850-6-100:FunctionRole>
 				</eIEC61850-6-100:Application>
 			</Private>
+			<VoltageLevel name="TEMPLATE" ${id}="voltage-level">
+				<Bay name="TEMPLATE" ${id}="bay">
+					<Function name="Prot" uuid="f-1" ${id}="prot"/>
+					<Function name="Ctl" uuid="f-2" ${id}="ctl"/>
+					<Function name="Mon" uuid="f-3" ${id}="mon"/>
+				</Bay>
+			</VoltageLevel>
 		</Substation>
 	</SCL>
 `
@@ -77,9 +89,6 @@ const TWICE_XML = /* xml */ `
 const NO_UUID_XML = /* xml */ `
 	<SCL ${ns} ${id}="root">
 		<Substation name="TEMPLATE" ${id}="substation">
-			<Function name="Prot" uuid="f-1" ${id}="prot"/>
-			<Function name="Ctl" uuid="f-2" ${id}="ctl"/>
-			<Function name="Mon" uuid="f-3" ${id}="mon"/>
 			<Private type="eIEC61850-6-100" ${id}="private">
 				<eIEC61850-6-100:Application name="HMI" type="DCS" uuid="a-1" ${id}="application">
 					<eIEC61850-6-100:FunctionRole name="ROOT" ${id}="role">
@@ -89,6 +98,13 @@ const NO_UUID_XML = /* xml */ `
 					</eIEC61850-6-100:FunctionRole>
 				</eIEC61850-6-100:Application>
 			</Private>
+			<VoltageLevel name="TEMPLATE" ${id}="voltage-level">
+				<Bay name="TEMPLATE" ${id}="bay">
+					<Function name="Prot" uuid="f-1" ${id}="prot"/>
+					<Function name="Ctl" uuid="f-2" ${id}="ctl"/>
+					<Function name="Mon" uuid="f-3" ${id}="mon"/>
+				</Bay>
+			</VoltageLevel>
 		</Substation>
 	</SCL>
 `
@@ -96,9 +112,6 @@ const NO_UUID_XML = /* xml */ `
 const NOTHING_XML = /* xml */ `
 	<SCL ${ns} ${id}="root">
 		<Substation name="TEMPLATE" ${id}="substation">
-			<Function name="Prot" uuid="f-1" ${id}="prot"/>
-			<Function name="Ctl" uuid="f-2" ${id}="ctl"/>
-			<Function name="Mon" uuid="f-3" ${id}="mon"/>
 			<Private type="eIEC61850-6-100" ${id}="private">
 				<eIEC61850-6-100:Application name="HMI" type="DCS" uuid="a-1" ${id}="application">
 					<eIEC61850-6-100:FunctionRole name="ROOT" ${id}="role">
@@ -107,6 +120,13 @@ const NOTHING_XML = /* xml */ `
 					</eIEC61850-6-100:FunctionRole>
 				</eIEC61850-6-100:Application>
 			</Private>
+			<VoltageLevel name="TEMPLATE" ${id}="voltage-level">
+				<Bay name="TEMPLATE" ${id}="bay">
+					<Function name="Prot" uuid="f-1" ${id}="prot"/>
+					<Function name="Ctl" uuid="f-2" ${id}="ctl"/>
+					<Function name="Mon" uuid="f-3" ${id}="mon"/>
+				</Bay>
+			</VoltageLevel>
 		</Substation>
 	</SCL>
 `
@@ -114,20 +134,24 @@ const NOTHING_XML = /* xml */ `
 const THREE_XML = /* xml */ `
 	<SCL ${ns} ${id}="root">
 		<Substation name="TEMPLATE" ${id}="substation">
-			<Function name="Prot" uuid="f-1" ${id}="prot"/>
-			<Function name="Ctl" uuid="f-2" ${id}="ctl"/>
-			<Function name="Mon" uuid="f-3" ${id}="mon"/>
 			<Private type="eIEC61850-6-100" ${id}="private">
 				<eIEC61850-6-100:Application name="HMI" type="DCS" uuid="a-1" ${id}="application">
 					<eIEC61850-6-100:FunctionRole name="ROOT" ${id}="role">
 						<eIEC61850-6-100:FunctionRoleContent ${id}="content">
-							<eIEC61850-6-100:FunctionRef function="TEMPLATE/Prot" functionUuid="f-1" ${id}="ref-1"/>
-							<eIEC61850-6-100:FunctionRef function="TEMPLATE/Ctl" functionUuid="f-2" ${id}="ref-2"/>
-							<eIEC61850-6-100:FunctionRef function="TEMPLATE/Mon" functionUuid="f-3" ${id}="ref-3"/>
+							<eIEC61850-6-100:FunctionRef function="TEMPLATE/TEMPLATE/TEMPLATE/Prot" functionUuid="f-1" ${id}="ref-1"/>
+							<eIEC61850-6-100:FunctionRef function="TEMPLATE/TEMPLATE/TEMPLATE/Ctl" functionUuid="f-2" ${id}="ref-2"/>
+							<eIEC61850-6-100:FunctionRef function="TEMPLATE/TEMPLATE/TEMPLATE/Mon" functionUuid="f-3" ${id}="ref-3"/>
 						</eIEC61850-6-100:FunctionRoleContent>
 					</eIEC61850-6-100:FunctionRole>
 				</eIEC61850-6-100:Application>
 			</Private>
+			<VoltageLevel name="TEMPLATE" ${id}="voltage-level">
+				<Bay name="TEMPLATE" ${id}="bay">
+					<Function name="Prot" uuid="f-1" ${id}="prot"/>
+					<Function name="Ctl" uuid="f-2" ${id}="ctl"/>
+					<Function name="Mon" uuid="f-3" ${id}="mon"/>
+				</Bay>
+			</VoltageLevel>
 		</Substation>
 	</SCL>
 `
@@ -135,18 +159,22 @@ const THREE_XML = /* xml */ `
 const ONE_XML = /* xml */ `
 	<SCL ${ns} ${id}="root">
 		<Substation name="TEMPLATE" ${id}="substation">
-			<Function name="Prot" uuid="f-1" ${id}="prot"/>
-			<Function name="Ctl" uuid="f-2" ${id}="ctl"/>
-			<Function name="Mon" uuid="f-3" ${id}="mon"/>
 			<Private type="eIEC61850-6-100" ${id}="private">
 				<eIEC61850-6-100:Application name="HMI" type="DCS" uuid="a-1" ${id}="application">
 					<eIEC61850-6-100:FunctionRole name="ROOT" ${id}="role">
 						<eIEC61850-6-100:FunctionRoleContent ${id}="content">
-							<eIEC61850-6-100:FunctionRef function="TEMPLATE/Prot" functionUuid="f-1" ${id}="ref-1"/>
+							<eIEC61850-6-100:FunctionRef function="TEMPLATE/TEMPLATE/TEMPLATE/Prot" functionUuid="f-1" ${id}="ref-1"/>
 						</eIEC61850-6-100:FunctionRoleContent>
 					</eIEC61850-6-100:FunctionRole>
 				</eIEC61850-6-100:Application>
 			</Private>
+			<VoltageLevel name="TEMPLATE" ${id}="voltage-level">
+				<Bay name="TEMPLATE" ${id}="bay">
+					<Function name="Prot" uuid="f-1" ${id}="prot"/>
+					<Function name="Ctl" uuid="f-2" ${id}="ctl"/>
+					<Function name="Mon" uuid="f-3" ${id}="mon"/>
+				</Bay>
+			</VoltageLevel>
 		</Substation>
 	</SCL>
 `

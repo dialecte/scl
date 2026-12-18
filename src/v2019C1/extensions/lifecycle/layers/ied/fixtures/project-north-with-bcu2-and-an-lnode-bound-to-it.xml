@@ -31,7 +31,7 @@
 					</LNode>
 				</Function>
 				<Function name="Alarming" uuid="e0000000-0000-4000-8000-000000000001">
-					<LNode iedName="BCU2" prefix="" lnClass="CALH" lnInst="1" uuid="e0000000-0000-4000-8000-000000000002">
+					<LNode iedName="BCU2" ldInst="ALM" prefix="" lnClass="CALH" lnInst="1" lnType="CALH_T" uuid="e0000000-0000-4000-8000-000000000002">
 						<Private type="eIEC61850-6-100">
 							<eIEC61850-6-100:LNodeSpecNaming sIedName="BCU2" sLdInst="ALM" sLnClass="CALH" sLnInst="1"/>
 							<eIEC61850-6-100:LNodeInputs>
@@ -89,10 +89,21 @@
 			</Server>
 		</AccessPoint>
 	</IED>
-	<IED name="BCU2" uuid="e0000000-0000-4000-8000-000000000030"><AccessPoint name="AP1"/></IED>
+	<IED name="BCU2" uuid="e0000000-0000-4000-8000-000000000030">
+		<AccessPoint name="AP1">
+			<Server>
+				<Authentication/>
+				<LDevice inst="ALM">
+					<LN0 lnClass="LLN0" inst="" lnType="LLN0_T"/>
+					<LN lnClass="CALH" inst="1" prefix="" lnType="CALH_T"/>
+				</LDevice>
+			</Server>
+		</AccessPoint>
+	</IED>
 	<DataTypeTemplates>
 		<LNodeType id="LLN0_T" lnClass="LLN0"><DO name="Loc" type="SPS_T"/></LNodeType>
 		<LNodeType id="LPHD_T" lnClass="LPHD"><DO name="Proxy" type="SPS_T"/></LNodeType>
+		<LNodeType id="CALH_T" lnClass="CALH"><DO name="GrAlm" type="SPS_T"/></LNodeType>
 		<LNodeType id="CSWI_T" lnClass="CSWI"><DO name="Pos" type="DPC_T"/></LNodeType>
 		<LNodeType id="CILO_T" lnClass="CILO"><DO name="EnaOpn" type="SPS_T"/></LNodeType>
 		<LNodeType id="PTOC_T" lnClass="PTOC">

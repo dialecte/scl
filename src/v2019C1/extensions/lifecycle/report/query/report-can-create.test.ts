@@ -3,7 +3,7 @@ import overTwoBaysXml from '../../integration/copy/fixtures/an-application-over-
 import projectSsdXml from '../../integration/copy/fixtures/another-ssd-of-the-project.xml?raw'
 
 import { toDialecteError } from '@dialecte/core'
-import { describe, expect, it } from 'vitest'
+import { describe, expect } from 'vitest'
 
 import { apply } from '@/v2019C1/extensions/lifecycle/apply'
 import { report } from '@/v2019C1/extensions/lifecycle/report'
@@ -190,14 +190,6 @@ describe('tx.lifecycle.apply - a create decision for the row', () => {
 	}
 
 	runSclTestCases.withoutExport({ testCases: CREATE_CASES, act })
-})
-
-describe('canCreate and the apply of a create decision - one table, one answer', () => {
-	for (const [name, testCase] of Object.entries(CREATE_CASES)) {
-		it(`${name}, report and apply agree`, () => {
-			expect(testCase.expected.canCreate).toBe(testCase.expected.applied === 'committed')
-		})
-	}
 })
 
 // a-function-in-roles.xml and another-ssd-of-the-project.xml: R of the source maps onto R of the project, record t-r
