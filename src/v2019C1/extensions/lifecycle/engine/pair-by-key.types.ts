@@ -1,6 +1,7 @@
 import type { TargetIndexes } from './pair-by-target.types'
+import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping/mapping.types'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
-import type { AnyTreeRecord } from '@dialecte/core'
+import type { AnyTrackedRecord, AnyTreeRecord } from '@dialecte/core'
 
 /**
  * What the key pass decided for an IED walk (`pairByKeyOnLineageMiss`): each source element paired by key with the
@@ -20,6 +21,51 @@ export type KeyPairings = {
 	 * the lineage found.
 	 */
 	matches: ReadonlyMap<string, string>
+	/**
+	 * The elements a newer template adds that the project holds by name (the name mode of the key pass), by source record
+	 * id: each with the project elements it may be matched with and the one it was paired with, if any. Absent outside
+	 * that mode.
+	 */
+	nameMatches?: ReadonlyMap<string, NameMatchOffer>
+}
+
+/** One element a newer template adds that the project may already hold by name: offered to be paired with it. */
+export type NameMatchOffer = {
+	/** Record id of the template element. */
+	sourceId: string
+	/** The tag the element carries once placed. */
+	tagName: string
+	/** Record id of the instance the offer is made for. */
+	placedForId: string
+	/** The project elements of the same tag, name and parent holding no lineage that it may be matched with. */
+	candidates: readonly AnyTrackedRecord[]
+	/** The element it is paired with: the only candidate by default, else the one the consumer chose. */
+	paired?: AnyTrackedRecord
+	/** Several candidates qualify and the consumer chose none: nothing is paired. */
+	ambiguous: boolean
+	/** The consumer chose to create the element beside the project's: nothing is paired. */
+	declined: boolean
+}
+
+/**
+ * The name mode of the key pass: under an instance of an application, a function or a substation that a newer template
+ * updates, an element the template adds is paired with the project's own element of the same tag, name and parent that
+ * holds no lineage.
+ */
+export type NameMatchParams = NameMatching & {
+	/** The tags the mode pairs (`readNameMatchTags`). */
+	tags: ReadonlySet<string>
+}
+
+/**
+ * What a caller of `diff` or `reconcile` gives to have an update pair what the newer template adds with the project's
+ * element of the same name: set by the update of an application, a function or a substation only.
+ */
+export type NameMatching = {
+	/** The consumer's choices: `<instance id>::<source id>`, an element of the project or a creation. */
+	decisions: DecisionMappings
+	/** Record id of the instance the walk starts from. */
+	placedForId: string
 }
 
 /**
@@ -53,6 +99,11 @@ export type PairByKeyParams = {
 	 * indexed once. Set for the two legs that pair a version of the device file with the one before it.
 	 */
 	targetIndexes?: TargetIndexes
+	/**
+	 * The name mode, outside an IED: set only by an update of an application, a function or a substation from a newer
+	 * template. Absent: the key pass pairs in an IED only.
+	 */
+	nameMatch?: NameMatchParams
 }
 
 /**
@@ -64,4 +115,6 @@ export type KeyCounterpart = {
 	key?: string
 	amongTwins?: true
 	displaced?: AnyTreeRecord
+	/** Set by the name mode: the element is a pairing of that mode, the offer made for it. */
+	nameOffer?: NameMatchOffer
 }

@@ -1218,7 +1218,7 @@ type ReportMapping = {
 	sourceId?: string // record id of the source element, when `id` is scoped to `placedFor`
 	placedFor?: AnyRefOrRecord // the project element this mapping is decided for, when listed once per such element
 	tagName: string
-	kind: MappingKind // 'level' | 'shared': a structural level of the template, or a shared element
+	kind: MappingKind // 'level' | 'shared' | 'match': a structural level of the template, a shared element, or an element the project made that the template now adds
 	mapping?: DecisionMapping // where it lands, as resolved — absent: the consumer has to choose
 	projectOwned?: true // it lands on an element the project owns (reused, not an instance of the source element)
 	parentPath?: string // for an element to create: the path of the element it is created under
@@ -1307,6 +1307,19 @@ A shared element the template brings that the instance holds nothing for (a role
 Both `report` and `apply` read this one answer, so an update no longer creates a second element beside the one the instantiate mapped.
 
 With several instances of one template, each instance has its own `mappings`. `report.mappings` lists each shared source element once: the mapping still to decide when an instance has yet to be given one (a choice reaches every such instance), else the mapping the instances carry.
+
+### Elements the project made — matched by name
+
+An update from a newer template (`scenario: 'template'`) may add an element under an instance that the project already holds under the same parent: the same tag, the same name, and no lineage — no `templateUuid` and no `originUuid`, so nothing says it came from the template. Adding the template's element beside it would leave two elements of one name, so `report` offers a **match** instead, in `report.mappings`:
+
+- `kind: 'match'`, `reason: 'name'`, `id` scoped to the instance (`<instance id>::<source id>`), `sourceId` the template's element, `placedFor` the instance, and as `candidates` the project's elements of that name under that parent. `canCreate` is `true`, `locked` is `false`, and the mapping follows from no other.
+- **One candidate**: `mapping` is `{ existing }` by default. The template's element is not added; the project's element is paired with it.
+- **Several candidates** (two roles of the project of that name): none is picked. `ambiguous` is `true`, `mapping` is absent, the report sets `needsDecisions`, and `apply` refuses (`MAPPING_UNDECIDED`, before anything is written) until the consumer chose one of the candidates. A candidate chosen for two matches is refused for the second one as not a candidate: the first choice takes it.
+- **Declined** (`{ create: {} }` under that `id`): the template's element is added beside the project's, named apart where its tag holds no uniqueness rule (`EXTRA_1`). The project's own element stays as it is, listed `target-only`. The decline needs no storage: the added element carries the template's lineage, so the next update pairs it by lineage and offers nothing.
+
+Pairing writes the template's `templateUuid` on the project's element and its `originUuid` (the template element's `originUuid`, else its `templateUuid`), then reconciles it as any element created from the template. The references that name it follow: a link to a category the template's element holds pairs with the project's own link to that category instead of being added. The children of a matched element are matched the same way, each pair a choice of its own, and a second update of the paired element lists nothing. A pair made by name raises the `element-paired-by-key` warning, with `key: 'name=<name>'`. A choice naming an element that is not a candidate is refused, by `report` and by `apply`, before anything is written.
+
+The tags that are matched are those carrying a `templateUuid` whose name alone identifies them (or that require a name and have no other identity), below an application, a function or a substation instance, bar the levels (`Substation`, `VoltageLevel`, `Bay`): the roles, categories, functions, sub-functions and equipment of the instance. It is derived from the data model, not listed. It holds for `verb: 'asd' | 'fsd' | 'ssd'`, and not for an IED (whose elements are paired by key already), a fork, a copy or an instantiation.
 
 ### Where a template lands — the levels are mappings too
 

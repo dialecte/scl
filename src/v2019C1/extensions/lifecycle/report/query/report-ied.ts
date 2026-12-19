@@ -447,6 +447,7 @@ async function reportSpecificationUpdate(
 	const report = await reportSsd(query, {
 		...shared,
 		scenario: params.scenario === 'fork' ? 'fork' : 'template',
+		matchesByName: false,
 		templateScope: scopeOfOwned({
 			frames: specificationInstance.frames,
 			primaries: specificationInstance.primaries,

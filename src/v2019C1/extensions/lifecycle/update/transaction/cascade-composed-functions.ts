@@ -124,6 +124,7 @@ export async function cascadeComposedFunctions(
 				targetParent: standing.level,
 				// a fresh one, whatever another instance holds
 				scenario: params.scenario,
+				matchesByName: params.matchesByName,
 				placesFresh: true,
 				removalBase: params.removalBase,
 				placeholderLineages: params.placeholderLineages,
@@ -199,6 +200,7 @@ async function reconcileWhereItSits(
 		functionRef,
 		targetParent: { tagName: parent.tagName, id: parent.id } as Scl.Ref<Scl.ElementsOf>,
 		scenario: params.scenario,
+		matchesByName: params.matchesByName,
 		removalBase: params.removalBase,
 		placeholderLineages: params.placeholderLineages,
 		// part of the application template: the file it records is the application's

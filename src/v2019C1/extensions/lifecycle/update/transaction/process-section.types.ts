@@ -22,6 +22,8 @@ export type UpdateProcessSectionParams = Omit<
 	scope: SsdScope
 	/** The scope's applications and the functions none of them composes. */
 	reconcilables: TopologyReconcilables
+	/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+	matchesByName?: boolean
 	/** The policy of the scenario the update is made for. */
 	policy: ScenarioPolicy
 	/** What tells a dropped element from the project's own. */

@@ -16,6 +16,7 @@ import {
 import { matchChild } from './match-child'
 import { collectUuids, indexByMatchKey } from './match-key'
 import { findMovedInAdded, movableSourceUuids, topmostBelow, writeMoves } from './moved'
+import { nameMatchOf } from './name-match-of'
 import { editedAttributesOf } from './not-permitted'
 import { pairByKeyOnLineageMiss } from './pair-by-key'
 import { createPairingMemo } from './pairing-memo'
@@ -42,6 +43,10 @@ import {
 	assertNoIdentityCollision,
 	resolvePlacementCollision,
 } from '@/v2019C1/extensions/lifecycle/constraints'
+import {
+	numberedWith,
+	splitNumber,
+} from '@/v2019C1/extensions/lifecycle/constraints/resolve-unique-value'
 import { finalizeClonedIdentity } from '@/v2019C1/extensions/lifecycle/cross-cutting/finalize-cloned-identity'
 import { leaveOutUndeclaredNodes } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope'
 import {
@@ -57,6 +62,7 @@ import type { AcceptedIds, CollisionOverrides } from './decide.types'
 import type { TextChange } from './diff.types'
 import type { ChildMatch, PinnedMatches } from './match-child.types'
 import type { PendingMove } from './moved.types'
+import type { NameMatching, NameMatchOffer } from './pair-by-key.types'
 import type { PlaceholderLineages } from './placeholder-lineages.types'
 import type { ProjectFileUuid } from './project-file-entries.types'
 import type { ReconcileBeforeRemovals } from './reconcile.types'
@@ -89,7 +95,7 @@ import type { WrittenAttributes } from '@/v2019C1/extensions/lifecycle/transplan
 import type { RedirectMapping } from '@/v2019C1/extensions/reference/transaction/apply-uuid-remap.types'
 import type { GuardReads } from '@/v2019C1/hooks/shared/guard-reads.types'
 import type * as Core from '@dialecte/core'
-import type { AnyRefOrRecord, AnyTreeRecord, OmitEntry } from '@dialecte/core'
+import type { AnyRefOrRecord, AnyTrackedRecord, AnyTreeRecord, OmitEntry } from '@dialecte/core'
 
 /**
  * Engine apply-core: reconcile an updated template subtree
@@ -219,6 +225,8 @@ export async function reconcile(
 		 * made it) never pairs by key. Default: its lineage decides.
 		 */
 		pinnedRoot?: boolean
+		/** What the report paired by name, as the consumer chose: see `NameMatching`. Default: none. */
+		nameMatching?: NameMatching
 		/** The guard's reads of the lifecycle call (absent: one set for this reconcile). */
 		guard?: GuardReads
 	} & ReconcileAdditions,
@@ -279,6 +287,7 @@ export async function reconcile(
 			matchKey,
 			// under a root the update starts from, an element the project made is never the source's
 			systemElementsPair: !(params.pinnedRoot ?? false),
+			nameMatch: nameMatchOf(params.nameMatching),
 		})
 	// what the caller decided wins over the key pass
 	const redirectedSourceUuids = new Map([...byKey.redirectedSourceUuids, ...redirected])
@@ -420,6 +429,7 @@ export async function reconcile(
 		keyPairings: new Map(
 			[...byKey.keys].filter(([sourceId]) => !params.pinnedMatches?.has(sourceId)),
 		),
+		nameMatches: byKey.nameMatches,
 		confRevBumps,
 		foreignInstanceIds: params.foreignInstanceIds,
 		// what the project deleted and the newer version left as the base had it is neither written nor listed
@@ -536,6 +546,8 @@ async function reconcileChildren(
 		pinnedMatches?: PinnedMatches
 		/** The key each source element the key pass pinned was paired on, by its record id. */
 		keyPairings?: ReadonlyMap<string, string>
+		/** What the key pass offered by name (`NameMatching`), by source record id: a paired one is written its lineage whole. */
+		nameMatches?: ReadonlyMap<string, NameMatchOffer>
 		/** The configuration revisions the walk raises, written once it is done. */
 		confRevBumps: ConfRevBumpQueue
 		foreignInstanceIds?: ReadonlySet<string>
@@ -646,9 +658,17 @@ async function reconcileChildren(
 			if (
 				match.pairedByKey !== undefined &&
 				matchKey === 'templateUuid' &&
-				(params.checkedBase || !accepted || accepted.instanceIds.has(matched.id))
+				// paired by name, the consumer's choice of the match is the consent: nothing else gates the lineage
+				(params.nameMatches?.get(sourceChild.id)?.paired ||
+					params.checkedBase ||
+					!accepted ||
+					accepted.instanceIds.has(matched.id))
 			) {
-				await restampLineage(tx, { sourceChild, matched })
+				await restampLineage(tx, {
+					sourceChild,
+					matched,
+					withOrigin: params.nameMatches?.get(sourceChild.id)?.paired !== undefined,
+				})
 			}
 			if (params.contributeOnly)
 				await recordLanding(tx, { sourceQuery, sourceChild, match, landedOn: params.landedOn })
@@ -722,6 +742,7 @@ async function reconcileChildren(
 				withinProjectOwned,
 				pinnedMatches: params.pinnedMatches,
 				keyPairings: params.keyPairings,
+				nameMatches: params.nameMatches,
 				confRevBumps: params.confRevBumps,
 				foreignInstanceIds: params.foreignInstanceIds,
 				notSelected: params.notSelected,
@@ -842,6 +863,10 @@ async function reconcileChildren(
 		// validate the added element against its instance-parent context: apply any
 		// user edit then auto-resolve a name collision among siblings (schema constraint)
 		const addRoot = cloneMappings.find((mapping) => mapping.source.id === sourceChild.id)
+		// declined to match the project's element of its name: added beside it, named apart
+		if (addRoot && params.nameMatches?.get(sourceChild.id)?.declined) {
+			await nameApart(tx, { added: addRoot.target, siblings: instanceParent.tree })
+		}
 		if (addRoot) {
 			const parentRef = toRef(instanceParent) as unknown as Scl.Ref<Scl.ElementsOf>
 			const outcome = bumpsCollisions
@@ -1241,19 +1266,57 @@ async function listTypeFollower(
 	})
 }
 
-/** Write the template element's uuid as the lineage of the instance element paired with it by key. */
-async function restampLineage(
+/**
+ * Number the name of an element added beside the project's own of that name, as the engine numbers a name (`<name>_1`):
+ * the first free among its siblings of the same tag, read from the tree as held.
+ */
+async function nameApart(
 	tx: Core.Transaction<Config>,
-	params: { sourceChild: AnyTreeRecord; matched: AnyTreeRecord },
+	params: { added: Scl.Ref<Scl.ElementsOf>; siblings: readonly AnyTreeRecord[] },
+): Promise<void> {
+	const { added, siblings } = params
+	const held = siblings.filter((sibling) => sibling.tagName === added.tagName)
+	const taken = new Set(
+		held.map((sibling) => readAttribute({ record: sibling, name: 'name', defaults: 'none' })),
+	)
+	const addedRecord = await tx.getRecord(added)
+	const name = addedRecord
+		? readAttribute({ record: addedRecord, name: 'name', defaults: 'none' })
+		: ''
+	if (!name || !taken.has(name)) return
+	const { stem, next } = splitNumber(name)
+	let number = next
+	while (taken.has(numberedWith({ stem, number }))) number++
+	await tx.any.update(added, { attributes: { name: numberedWith({ stem, number }) } })
+}
+
+/**
+ * Write the template element's uuid as the lineage of the instance element paired with it by key. Paired by name
+ * (`withOrigin`), the element also takes the template element's origin: its `originUuid`, else its `templateUuid`.
+ */
+export async function restampLineage(
+	tx: Core.Transaction<Config>,
+	params: { sourceChild: AnyTrackedRecord; matched: AnyTrackedRecord; withOrigin: boolean },
 ): Promise<void> {
 	const sourceUuid = readAttribute({ record: params.sourceChild, name: 'uuid', defaults: 'none' })
 	if (!sourceUuid) return
-	// already naming it: nothing to write
-	if (
-		readAttribute({ record: params.matched, name: 'templateUuid', defaults: 'none' }) === sourceUuid
-	)
-		return
-	await tx.any.update(params.matched, { attributes: { templateUuid: sourceUuid } })
+	const { sourceChild, matched } = params
+	const attributes: Record<string, string> = {}
+	if (readAttribute({ record: matched, name: 'templateUuid', defaults: 'none' }) !== sourceUuid)
+		attributes.templateUuid = sourceUuid
+	if (params.withOrigin) {
+		const origin =
+			readAttribute({ record: sourceChild, name: 'originUuid', defaults: 'none' }) ||
+			readAttribute({ record: sourceChild, name: 'templateUuid', defaults: 'none' })
+		if (
+			origin &&
+			readAttribute({ record: matched, name: 'originUuid', defaults: 'none' }) !== origin
+		)
+			attributes.originUuid = origin
+	}
+	// already naming them: nothing to write
+	if (Object.keys(attributes).length === 0) return
+	await tx.any.update(matched, { attributes })
 }
 
 /** Accepted ids without some instance ids; undefined (every change written) stays undefined. */

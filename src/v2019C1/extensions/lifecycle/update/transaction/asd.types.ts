@@ -24,6 +24,8 @@ export type ReconcileAsdParams = {
 	targetParent: Scl.Ref<Scl.ElementsOf>
 	/** `instantiate` forces a fresh instance; `template` (default) reconciles. */
 	scenario?: LifecycleScenario
+	/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+	matchesByName?: boolean
 	/** Placed afresh by a larger operation: a new instance whatever the project holds. */
 	placesFresh?: boolean
 	/** The previous revision of the file, for a fork: see {@link LifecycleRevisionBase}. Refused by another scenario. */

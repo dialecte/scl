@@ -86,7 +86,11 @@ import type {
 } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import type { PlacementLevel } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import type { SsdEvidence } from '@/v2019C1/extensions/lifecycle/layers/topology/resolve-ssd-evidence.types'
-import type { DecisionMappings, ReportPass } from '@/v2019C1/extensions/lifecycle/mapping'
+import type {
+	DecisionMappings,
+	ReportMapping,
+	ReportPass,
+} from '@/v2019C1/extensions/lifecycle/mapping'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
 
@@ -124,6 +128,8 @@ export async function reportSsd(
 		scopeRef?: Scl.Ref<TopologyStructuralTag>
 		targetParent: Scl.Ref<Scl.ElementsOf>
 		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 		/**
 		 * The frames and the primaries the report reaches (see `SsdTemplateScope`): those under the element the consumer
 		 * started from, or the instances one IED's specification holds, another placement's on the same level left out.
@@ -234,9 +240,15 @@ export async function reportSsd(
 
 	// on an update, each instance lists the levels it sits on and those the template gained — read
 	// once per instance, with where each level stands for the primaries the template gained
-	const { instances: frameInstances, instanceLevelsList } = await reportTopologyFrame(query, {
+	const {
+		instances: frameInstances,
+		instanceLevelsList,
+		matchChoices,
+	} = await reportTopologyFrame(query, {
 		sourceQuery,
 		scopeRef: root,
+		scenario,
+		matchesByName: params.matchesByName,
 		matchKey,
 		firstPlacement,
 		frameScope: templateScope.frames,
@@ -296,6 +308,10 @@ export async function reportSsd(
 	// per instance (for the level the instance sits on), each decided on its own — as the apply
 	// places it. Where its level is not written yet, it is reported from the level the instance sits on.
 	const primaryInstances: ReportInstance[] = []
+	// the match choices the primaries offer, with the frame's: the report's own, one per choice whatever the places
+	const matchesOffered = new Map<string, ReportMapping>(
+		matchChoices.map((choice) => [choice.id, choice]),
+	)
 	// the held primaries the revision puts on another level of their instance of the unit
 	const primaryMoves: PrimaryMove[] = []
 	for (const applicationRef of applications) {
@@ -335,6 +351,7 @@ export async function reportSsd(
 				applicationRef,
 				// placed for an instance of the unit: a new one, whatever another instance holds
 				scenario,
+				matchesByName: params.matchesByName,
 				placesFresh: gained && !readOnly,
 				scope: templateScope.primaries,
 				scopeCache,
@@ -348,6 +365,8 @@ export async function reportSsd(
 				standaloneFunctions,
 			})
 			primaryInstances.push(...placedInstances({ instances: report.instances, placedFor }))
+			for (const choice of report.mappings.filter(isMatchMapping))
+				matchesOffered.set(choice.id, choice)
 		}
 	}
 	for (const functionRef of standaloneFunctions) {
@@ -372,7 +391,10 @@ export async function reportSsd(
 				functionRef,
 				targetParent: parent ?? placedFor ?? landing,
 				scenario,
+				matchesByName: params.matchesByName,
 				placesFresh: gained,
+				// a function the template gained is offered to be matched with the project's own of its name
+				matchesGainedByName: !firstPlacement,
 				scope: templateScope.primaries,
 				scopeCache,
 				decisionMappings,
@@ -381,6 +403,8 @@ export async function reportSsd(
 				placeholderLineages: params.placeholderLineages,
 			})
 			primaryInstances.push(...placedInstances({ instances: report.instances, placedFor }))
+			for (const choice of report.mappings.filter(isMatchMapping))
+				matchesOffered.set(choice.id, choice)
 		}
 	}
 
@@ -474,6 +498,7 @@ export async function reportSsd(
 		],
 		templateRoots: moved.frameInstances,
 	})
+	report.mappings = [...report.mappings, ...matchesOffered.values()]
 	if (iedCopies.warnings.length > 0)
 		report.warnings = [...(report.warnings ?? []), ...iedCopies.warnings]
 	// a template update started below the level the unit sits on leaves that level out: told of
@@ -793,4 +818,9 @@ function assertNoCarriedIeds(params: AssertNoCarriedIedsParams): void {
 		meta: { option: 'scenario', value: 'fork' },
 		detail: `report (ssd): a fork does not place the IEDs the scope carries: ${names}`,
 	})
+}
+
+/** Whether a mapping is the match choice of an element a newer template adds that the project holds by name. */
+function isMatchMapping(mapping: ReportMapping): boolean {
+	return mapping.kind === 'match'
 }

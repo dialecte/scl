@@ -22,6 +22,11 @@ import {
 	reportInstanceById,
 } from '@/v2019C1/extensions/lifecycle/engine/decide'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
+import { nameMatchingOf } from '@/v2019C1/extensions/lifecycle/engine/name-match-of'
+import {
+	offerRootByName,
+	stampNameMatchedRoot,
+} from '@/v2019C1/extensions/lifecycle/engine/name-match-root'
 import { reconcile } from '@/v2019C1/extensions/lifecycle/engine/reconcile'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { repointAddedReferences } from '@/v2019C1/extensions/lifecycle/engine/repoint-added-references'
@@ -105,7 +110,25 @@ export async function fsd(
 	if (found.kind === 'kept') {
 		return reconcileWhereKept(tx, { params: { ...params, removalBase }, elements: found.elements })
 	}
-	const instances = found.kind === 'matched' ? found.instances : []
+	// a function the template gained: the project's own of its name under its parent, matched as the report offered
+	const gainedOffer =
+		found.kind === 'first-placement' &&
+		params.matchesGainedByName &&
+		params.matchesByName !== false &&
+		!params.resolvePlacement
+			? await offerRootByName(tx, {
+					sourceQuery,
+					rootRef: functionRef,
+					parent: targetParent,
+					nameMatching: nameMatchingOf({
+						scenario,
+						instance: targetParent,
+						decisionMappings: params.decisionMappings,
+					}),
+				})
+			: undefined
+	const instances: readonly AnyTrackedRecord[] =
+		found.kind === 'matched' ? found.instances : gainedOffer?.paired ? [gainedOffer.paired] : []
 
 	if (instances.length === 0) {
 		// first-time = one added group; gate the whole instantiate on its acceptance — the groups of
@@ -158,6 +181,10 @@ export async function fsd(
 		const instanceGroups = groupsForInstance(report, instance.id)
 		const { instanceAccepted, instanceOverrides } = gateFor({ instanceGroups, decisions })
 
+		// the function matched with the project's own takes the template's lineage
+		if (gainedOffer?.paired)
+			await stampNameMatchedRoot(tx, { sourceQuery, rootRef: functionRef, matched: instance })
+
 		// the satellites as the report read them, before the reconcile below changes the instance
 		const carried = await readCarriedSatellites(tx, {
 			templateLevels,
@@ -193,6 +220,12 @@ export async function fsd(
 			namesFollow,
 			placeholderLineages: params.placeholderLineages,
 			notSelected: params.selection?.leftOut,
+			nameMatching: nameMatchingOf({
+				scenario,
+				enabled: params.matchesByName,
+				instance,
+				decisionMappings: params.decisionMappings,
+			}),
 		})
 		// an element the instances share (a category) holds one reference per instance: this one
 		// reconciles its own, as the project stands once the earlier instances are updated

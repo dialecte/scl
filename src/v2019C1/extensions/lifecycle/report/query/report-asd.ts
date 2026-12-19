@@ -14,6 +14,7 @@ import { withReferencesNotPlaced } from '@/v2019C1/extensions/lifecycle/engine/c
 import { assembleReport, diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { addDroppedGroups, placeFor } from '@/v2019C1/extensions/lifecycle/engine/group'
 import { linkPlacementDependencies } from '@/v2019C1/extensions/lifecycle/engine/link-placement-dependencies'
+import { nameMatchingOf } from '@/v2019C1/extensions/lifecycle/engine/name-match-of'
 import { resolveRemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base'
 import { describeStandingChoice } from '@/v2019C1/extensions/lifecycle/engine/standing'
 import {
@@ -54,6 +55,8 @@ import {
 	withLandedLevels,
 } from '@/v2019C1/extensions/lifecycle/layers/topology'
 import { readLinkedSections } from '@/v2019C1/extensions/lifecycle/linked-sections/read'
+import { describeMatchMappings } from '@/v2019C1/extensions/lifecycle/mapping'
+import { describeKeyPassMatches } from '@/v2019C1/extensions/lifecycle/mapping/describe-match-mapping'
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 
 import type { PlacementListing } from './placement-listing.types'
@@ -111,6 +114,8 @@ export async function reportAsd(
 		sourceQuery: Core.Query<Config>
 		applicationRef: Scl.Ref<'Application'>
 		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 		/** Placed afresh by a larger operation: a new instance whatever the project holds. */
 		placesFresh?: boolean
 		/** The instances the report reaches, resolved once by its entry. Absent = every instance. */
@@ -232,6 +237,8 @@ export async function reportAsd(
 	const diffPolicy = copyScope ? { ...params.diffPolicy, copy: copyScope } : params.diffPolicy
 
 	const reportInstances: ReportInstance[] = []
+	// the match choices the instances offer: the report's own, no instance lists them
+	const matchChoices: ReportMapping[] = []
 	// what each instance's selection of variants leaves out of the template, by instance record id
 	const selections = new Map<string, VariantSelection>()
 	// a first placement merging the functions applications share: what the application stands on, read once for it and
@@ -337,7 +344,9 @@ export async function reportAsd(
 				referencesNotPlaced: [],
 			}
 			selections.set(instance.id, selection)
-			const { instanceDiff } = await reportApplicationInstance(query, {
+			const { instanceDiff, matchMappings } = await reportApplicationInstance(query, {
+				scenario,
+				matchesByName: params.matchesByName,
 				templateLevels,
 				categoryLinks,
 				pass: params.pass,
@@ -362,12 +371,15 @@ export async function reportAsd(
 			})
 			if (selection.variantsNotSelected.length > 0)
 				reportInstance.variantsNotSelected = selection.variantsNotSelected
+			matchChoices.push(...matchMappings)
 			// the functions the scope does not reach are neither placed nor referenced: told of
 			reportInstances.push(withReferencesNotPlaced({ told: reportInstance, referencesNotPlaced }))
 		}
 	}
 
 	const composedFunctions = await reportComposedFunctions(query, {
+		scenario,
+		matchesByName: params.matchesByName,
 		templateLevels,
 		placementListing,
 		pass: params.pass,
@@ -403,6 +415,7 @@ export async function reportAsd(
 	for (const instances of placements)
 		await linkPlacementDependencies(sourceQuery, { instances, index })
 	// which function an instance stands on, where several qualify: listed with that instance
+	matchChoices.push(...composedFunctions.matches)
 	for (const choice of composedFunctions.choices) {
 		const owner = reportInstances.find(
 			(reportInstance) => reportInstance.rootRef?.id === choice.placedFor?.id,
@@ -453,6 +466,7 @@ export async function reportAsd(
 		instances: [...reportInstances, ...composedFunctions.instances],
 		templateRoots: reportInstances,
 	})
+	report.mappings = [...report.mappings, ...matchChoices]
 	report.offLevel = placement.offLevel
 	// a level nothing is decided for is the consumer's to choose before anything is written
 	if (placement.levels.some((level) => level.undecided)) report.needsDecisions = true
@@ -490,6 +504,10 @@ async function reportApplicationInstance(
 		stoodOn?: readonly RedirectMapping[]
 		/** The first placement it is part of: see `PlacementListing`. */
 		placementListing?: PlacementListing
+		/** What the report is for: an update from a newer template pairs what it adds with what the project holds by name. */
+		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 	},
 ): Promise<ReportedApplicationInstance> {
 	const { sourceQuery, applicationRef, instance } = params
@@ -580,7 +598,20 @@ async function reportApplicationInstance(
 		foreignInstanceIds: categoryLanding?.keptInstanceLinkIds.size
 			? categoryLanding.keptInstanceLinkIds
 			: undefined,
+		nameMatching: nameMatchingOf({
+			scenario: params.scenario,
+			enabled: params.matchesByName,
+			instance,
+			decisionMappings: params.decisionMappings,
+		}),
 	})
+	// what the template adds that the project holds by name: offered as a match choice, listed by the report
+	const matchMappings = instance
+		? await describeMatchMappings(query, {
+				offers: [...(applicationReport.keyPairings?.nameMatches?.values() ?? [])],
+				placedFor: instance,
+			})
+		: []
 
 	async function resolveForeignScope(): Promise<ReadonlySet<string>> {
 		return params.foreignScope ?? new Set()
@@ -645,7 +676,7 @@ async function reportApplicationInstance(
 		told: applicationReport,
 		referencesNotPlaced: roleSatellites?.referencesNotPlaced ?? [],
 	})
-	return { instanceDiff, satellitesNotPlaced: roleSatellites?.unplaced ?? [] }
+	return { instanceDiff, satellitesNotPlaced: roleSatellites?.unplaced ?? [], matchMappings }
 }
 
 /**
@@ -746,6 +777,10 @@ async function listApplicationPlacement(
 async function reportComposedFunctions(
 	query: Core.Query<Config>,
 	params: {
+		/** What the report is for: an update from a newer template pairs what it adds with what the project holds by name. */
+		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 		/** The template's levels, read once per report: see `readTemplateLevels`. */
 		templateLevels: readonly TemplateLevel[]
 		sourceQuery: Core.Query<Config>
@@ -780,6 +815,8 @@ async function reportComposedFunctions(
 ): Promise<{
 	instances: ReportInstance[]
 	choices: ReportMapping[]
+	/** The match choices the reconciled functions offer: the report's own. */
+	matches: ReportMapping[]
 	placements: StandingPlacement[]
 	/** The record ids of the instances of the application each reconciled function sits in: see `heldFunctions`. */
 	holders: Map<ReportInstance, readonly string[]>
@@ -788,6 +825,7 @@ async function reportComposedFunctions(
 	const { matchKey } = policy
 
 	const reportInstances: ReportInstance[] = []
+	const matches: ReportMapping[] = []
 	if (applicationInstances.length === 0 && params.readOnlyInstances.length === 0) {
 		// a function stood on is listed as the mapping it is; the others are placed — one another application of the
 		// placement composes too once, with the first
@@ -797,7 +835,7 @@ async function reportComposedFunctions(
 		for (const functionRef of placed) {
 			if (listedFunctions?.has(functionRef.id)) continue
 			listedFunctions?.add(functionRef.id)
-			const reportInstance = await reportComposedFunction(query, {
+			const { reportInstance } = await reportComposedFunction(query, {
 				...params,
 				functionRef,
 				instance: undefined,
@@ -807,6 +845,7 @@ async function reportComposedFunctions(
 		return {
 			instances: reportInstances,
 			choices: params.shared?.mappings ?? [],
+			matches,
 			placements: [],
 			holders: new Map(),
 		}
@@ -852,7 +891,7 @@ async function reportComposedFunctions(
 				standOn({ standers, functionId: standing.element.id, selection })
 			} else if (!selection?.leftOut.has(functionRef.id)) {
 				// a function the template gained that the instance's selection leaves out is not placed for it
-				const reportInstance = await reportComposedFunction(query, {
+				const { reportInstance } = await reportComposedFunction(query, {
 					...params,
 					functionRef,
 					instance: undefined,
@@ -888,24 +927,30 @@ async function reportComposedFunctions(
 			records: [...reconciled.values()],
 		})
 		for (const functionInstance of scoped) {
-			const reportInstance = await reportComposedFunction(query, {
+			const composed = await reportComposedFunction(query, {
 				...params,
 				functionRef,
 				instance: functionInstance,
 				// a function several instances compose leaves out only what none of them uses
 				selection: sharedSelection(standers.get(functionInstance.id) ?? []),
 			})
+			const { reportInstance } = composed
+			matches.push(...composed.matches)
 			reportInstances.push(reportInstance)
 			holders.set(reportInstance, heldBy.get(functionInstance.id) ?? [])
 		}
 	}
-	return { instances: reportInstances, choices, placements, holders }
+	return { instances: reportInstances, choices, matches, placements, holders }
 }
 
 /** The report of one composed function: placed afresh (`instance` undefined) or reconciled. */
 async function reportComposedFunction(
 	query: Core.Query<Config>,
 	params: {
+		/** What the report is for: an update from a newer template pairs what it adds with what the project holds by name. */
+		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 		/** The template's levels, read once per report: see `readTemplateLevels`. */
 		templateLevels: readonly TemplateLevel[]
 		sourceQuery: Core.Query<Config>
@@ -928,9 +973,11 @@ async function reportComposedFunction(
 		/** On a first placement, the one it is part of: see `PlacementListing`. */
 		placementListing?: PlacementListing
 	},
-): Promise<ReportInstance> {
+): Promise<{ reportInstance: ReportInstance; matches: ReportMapping[] }> {
 	const { sourceQuery, functionRef, instance, policy } = params
 	const instanceDiff = await reportFunction(query, {
+		scenario: params.scenario,
+		matchesByName: params.matchesByName,
 		templateLevels: params.templateLevels,
 		placementListing: params.placementListing,
 		pass: params.pass,
@@ -946,7 +993,17 @@ async function reportComposedFunction(
 		namesFollow: params.namesFollow,
 		selection: params.selection,
 	})
-	return buildReportInstance(query, { instanceDiff, instance, sourceQuery, sourceRef: functionRef })
+	const reportInstance = await buildReportInstance(query, {
+		instanceDiff,
+		instance,
+		sourceQuery,
+		sourceRef: functionRef,
+	})
+	const matches = await describeKeyPassMatches(query, {
+		keyPairings: instanceDiff.keyPairings,
+		placedFor: instance,
+	})
+	return { reportInstance, matches }
 }
 
 /**

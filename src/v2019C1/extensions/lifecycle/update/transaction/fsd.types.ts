@@ -21,8 +21,12 @@ export type ReconcileFsdParams = {
 	targetParent: Scl.Ref<Scl.ElementsOf>
 	/** `instantiate` forces a fresh instance; `template` (default) reconciles. */
 	scenario?: LifecycleScenario
+	/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+	matchesByName?: boolean
 	/** Placed afresh by a larger operation: a new instance whatever the project holds. */
 	placesFresh?: boolean
+	/** A function the template gained is matched with the project's own of its name under `targetParent`, as the report offered. */
+	matchesGainedByName?: boolean
 	/** The previous revision of the file, for a fork: see {@link LifecycleRevisionBase}. Refused by another scenario. */
 	baseQuery?: Core.Query<Config>
 	/** What tells a dropped element from the project's own, when the caller read it already (once per apply). */

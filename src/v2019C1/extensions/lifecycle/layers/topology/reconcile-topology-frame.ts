@@ -20,6 +20,7 @@ import {
 	groupsForInstance,
 	reportInstanceById,
 } from '@/v2019C1/extensions/lifecycle/engine/decide'
+import { nameMatchingOf } from '@/v2019C1/extensions/lifecycle/engine/name-match-of'
 import { reconcile } from '@/v2019C1/extensions/lifecycle/engine/reconcile'
 
 import type {
@@ -30,6 +31,7 @@ import type {
 import type { InstanceLevels } from './resolve-instance-levels.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
+import type { LifecycleScenario } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DecisionMap, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/placeholder-lineages.types'
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
@@ -60,6 +62,10 @@ export async function reconcileTopologyFrame(
 	params: {
 		sourceQuery: Core.Query<Config>
 		scopeRef: Scl.Ref<TopologyStructuralTag>
+		/** What the update is for: an update from a newer template pairs what it adds with what the project holds by name. */
+		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 		matchKey: MatchKey
 		identityMode: ScenarioPolicy['identityMode']
 		/** A level the template gained whose name a sibling holds is numbered. */
@@ -158,6 +164,12 @@ export async function reconcileTopologyFrame(
 				leftOut: params.leftOut,
 			}),
 			notSelected: params.leftOut,
+			nameMatching: nameMatchingOf({
+				scenario: params.scenario,
+				enabled: params.matchesByName,
+				instance,
+				decisionMappings: params.decisionMappings,
+			}),
 			...(params.beforeRemovals
 				? {
 						beforeRemovals: async function beforeFrameRemovals({ added }) {

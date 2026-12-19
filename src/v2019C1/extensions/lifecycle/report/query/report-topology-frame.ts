@@ -10,6 +10,7 @@ import {
 	withReferencesNotPlaced,
 } from '@/v2019C1/extensions/lifecycle/engine/contribution-scope'
 import { diff } from '@/v2019C1/extensions/lifecycle/engine/diff'
+import { nameMatchingOf } from '@/v2019C1/extensions/lifecycle/engine/name-match-of'
 import {
 	describeGainedLevels,
 	describeHeldPlacement,
@@ -21,9 +22,11 @@ import {
 	resolveTemplateFrame,
 	toPinnedMatches,
 } from '@/v2019C1/extensions/lifecycle/layers/topology'
+import { describeKeyPassMatches } from '@/v2019C1/extensions/lifecycle/mapping/describe-match-mapping'
 
 import type { Config, Scl } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
+import type { LifecycleScenario } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type { ReportInstance } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type { PinnedMatches } from '@/v2019C1/extensions/lifecycle/engine/match-child.types'
@@ -31,7 +34,7 @@ import type { PlaceholderLineages } from '@/v2019C1/extensions/lifecycle/engine/
 import type { RemovalBase } from '@/v2019C1/extensions/lifecycle/engine/removal-base.types'
 import type { ScopeCache, TemplateScope } from '@/v2019C1/extensions/lifecycle/instance'
 import type { InstanceLevels } from '@/v2019C1/extensions/lifecycle/layers/topology'
-import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping'
+import type { DecisionMappings, ReportMapping } from '@/v2019C1/extensions/lifecycle/mapping'
 import type { NamesFollow } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type { MatchKey } from '@/v2019C1/extensions/lifecycle/scenario-policy.types'
 import type * as Core from '@dialecte/core'
@@ -58,6 +61,10 @@ export async function reportTopologyFrame(
 	params: {
 		sourceQuery: Core.Query<Config>
 		scopeRef: Scl.Ref<TopologyStructuralTag>
+		/** What the report is for: an update from a newer template pairs what it adds with what the project holds by name. */
+		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 		/** The scenario's key an instance element carries its source element's uuid in. */
 		matchKey: MatchKey
 		/** The project holds no instance of the scope yet, or a new one was asked for. */
@@ -83,7 +90,12 @@ export async function reportTopologyFrame(
 		/** The template's elements the scope leaves out (record ids): never matched to what the project holds, nor listed. */
 		leftOut?: ReadonlySet<string>
 	},
-): Promise<{ instances: ReportInstance[]; instanceLevelsList: InstanceLevels[] }> {
+): Promise<{
+	instances: ReportInstance[]
+	instanceLevelsList: InstanceLevels[]
+	/** The match choices the instances offer: the report's own, no instance lists them. */
+	matchChoices: ReportMapping[]
+}> {
 	const { sourceQuery, scopeRef, matchKey, mappedOnto, pinnedMatches } = params
 
 	// On instantiate the frame scope root is entirely ADDED: diff the source root against NO instance
@@ -136,7 +148,7 @@ export async function reportTopologyFrame(
 			sourceRef: scopeRef,
 		})
 		const placed = withReferencesNotPlaced({ told: reportInstance, referencesNotPlaced: notPlaced })
-		return { instances: [placed], instanceLevelsList: [] }
+		return { instances: [placed], instanceLevelsList: [], matchChoices: [] }
 	}
 
 	const frameInstances = await findFrameInstances(query, {
@@ -155,6 +167,7 @@ export async function reportTopologyFrame(
 
 	const reportInstances: ReportInstance[] = []
 	const instanceLevelsList: InstanceLevels[] = []
+	const matchChoices: ReportMapping[] = []
 	// the template's levels, read once for every instance
 	const wholeFrame = await resolveTemplateFrame(sourceQuery, scopeRef)
 	const templateFrame = leaveOutOfFrame({ templateFrame: wholeFrame, leftOut: params.leftOut })
@@ -190,7 +203,18 @@ export async function reportTopologyFrame(
 			}),
 			notSelected: params.leftOut,
 			...(projectOwned ? { instanceRootIsProjectOwned: true } : {}),
+			nameMatching: nameMatchingOf({
+				scenario: params.scenario,
+				enabled: params.matchesByName,
+				instance,
+				decisionMappings: params.decisionMappings,
+			}),
 		})
+		const matches = await describeKeyPassMatches(query, {
+			keyPairings: instanceDiff.keyPairings,
+			placedFor: instance,
+		})
+		matchChoices.push(...matches)
 		const reportInstance = await buildReportInstance(query, {
 			instanceDiff,
 			instance,
@@ -203,5 +227,5 @@ export async function reportTopologyFrame(
 		reportInstance.mappings = [...held, ...gained, ...reportInstance.mappings]
 		reportInstances.push(reportInstance)
 	}
-	return { instances: reportInstances, instanceLevelsList }
+	return { instances: reportInstances, instanceLevelsList, matchChoices }
 }
