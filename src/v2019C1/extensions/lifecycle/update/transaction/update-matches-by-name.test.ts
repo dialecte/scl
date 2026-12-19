@@ -4,6 +4,7 @@ import { updateWithMatchChoices } from './__tests__/update-matches-by-name-offer
 import { toRef } from '@dialecte/core/helpers'
 import { describe, expect, it } from 'vitest'
 
+import { TEMPLATE_INSTANCE_ROOT_TAGS } from '@/v2019C1/constants/element-tags.constants'
 import { KEEP_ON_ORPHAN_REFS } from '@/v2019C1/constants/reference-pairs'
 import { PARENTS } from '@/v2019C1/definition/constants.generated'
 import { DEFINITION } from '@/v2019C1/definition/definition.generated'
@@ -48,7 +49,7 @@ function gainTheRoleExtra(lineage: Record<string, string>): DocumentEdit {
 	}
 }
 
-/** The project made a role EXTRA of its own in its placed application: no lineage, no content. */
+/** The project made a role EXTRA of its own in its placed application: no lineage, one empty content. */
 async function projectMadeTheRoleExtra({ query, tx }: Parameters<DocumentEdit>[0]): Promise<void> {
 	const applications = await query.getRecordsByTagName('Application')
 	const placed = applications.find(
@@ -56,13 +57,14 @@ async function projectMadeTheRoleExtra({ query, tx }: Parameters<DocumentEdit>[0
 			readAttribute({ record: application, name: 'name', defaults: 'none' }) === 'HMI',
 	)
 	if (!placed) throw new Error('no placed application')
-	await tx.addChild(
+	const role = await tx.addChild(
 		toRef(placed) as never,
 		{
 			tagName: 'FunctionRole',
 			attributes: { name: 'EXTRA' },
 		} as never,
 	)
+	await tx.addChild(role as never, { tagName: 'FunctionRoleContent', attributes: {} } as never)
 }
 
 /** The consumer declines every match choice offered: a new element is added beside the project's. */
@@ -77,7 +79,7 @@ function tagsUnderAnInstance(): Set<string> {
 		for (const parent of parents) children.set(parent, [...(children.get(parent) ?? []), tagName])
 	}
 	const reached = new Set<string>()
-	const pending = ['Application', 'Function', 'Substation']
+	const pending: string[] = [...TEMPLATE_INSTANCE_ROOT_TAGS]
 	for (let tagName = pending.pop(); tagName; tagName = pending.pop()) {
 		for (const child of children.get(tagName) ?? []) {
 			if (reached.has(child)) continue
@@ -231,7 +233,7 @@ describe('an application updated from a newer template adding a role the project
 		expect(update.chosenGroups).toContain('added FunctionRole')
 		const [projectRole] = update.rolesBefore.filter((role) => role.name === 'EXTRA')
 		const kept = update.rolesAfter.find((role) => role.id === projectRole?.id)
-		expect(kept).toMatchObject({ name: 'EXTRA', templateUuid: '', originUuid: '', contents: 0 })
+		expect(kept).toMatchObject({ name: 'EXTRA', templateUuid: '', originUuid: '', contents: 1 })
 		const added = update.rolesAfter.find((role) => role.templateUuid === TEMPLATE_ROLE_UUID)
 		expect(added).toMatchObject({ contents: 1 })
 		expect(added?.id).not.toBe(projectRole?.id)
@@ -239,24 +241,5 @@ describe('an application updated from a newer template adding a role the project
 		expect(extras).toHaveLength(2)
 		expect(new Set(extras.map((role) => role.name)).size).toBe(2)
 		expect(extras.filter((role) => role.templateUuid === TEMPLATE_ROLE_UUID)).toHaveLength(1)
-	})
-
-	it('the same declined and applied, updated again → no group, no operation and no match choice (the decline sticks)', async () => {
-		const update = await updateWithMatchChoices({
-			sourceXml: roleTemplate,
-			targetXml: plainProject,
-			editProject: projectMadeTheRoleExtra,
-			editTemplate: gainTheRoleExtra({}),
-			choose: declineEveryChoice,
-		})
-		expect(update.error).toBeUndefined()
-		expect(update.offered).toHaveLength(1)
-		expect(update.chosen[0]?.landing).toBe('create')
-		expect(update.chosenGroups).toContain('added FunctionRole')
-		// the project's own role is still a project element the template does not hold
-		expect(update.againGroups).toEqual(['target-only FunctionRole'])
-		expect(update.againOperations).toBe(0)
-		expect(update.againOffered).toEqual([])
-		expect(update.freshOffered).toEqual([])
 	})
 })

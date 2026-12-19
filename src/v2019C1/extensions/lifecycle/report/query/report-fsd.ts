@@ -63,6 +63,8 @@ export async function reportFsd(
 		functionRef: SourceFunctionRef
 		targetParent: Scl.Ref<Scl.ElementsOf>
 		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 		/** Placed afresh by a larger operation: a new instance whatever the project holds. */
 		placesFresh?: boolean
 		/** The instances the report reaches, resolved once by its entry. Absent = every instance. */
@@ -120,12 +122,19 @@ export async function reportFsd(
 	// a function the template gained: the project's own of its name under its parent is offered as a match, the one
 	// matched (by default, or as chosen) taking the update as its instance
 	const gainedOffer =
-		found.kind === 'first-placement' && params.matchesGainedByName && !params.resolvePlacement
+		found.kind === 'first-placement' &&
+		params.matchesGainedByName &&
+		params.matchesByName !== false &&
+		!params.resolvePlacement
 			? await offerRootByName(query, {
 					sourceQuery,
 					rootRef: functionRef,
 					parent: targetParent,
-					nameMatching: nameMatchingOf({ scenario, instance: targetParent, decisionMappings }),
+					nameMatching: nameMatchingOf({
+						scenario,
+						instance: targetParent,
+						decisionMappings,
+					}),
 				})
 			: undefined
 	const rootMatches = gainedOffer
@@ -177,6 +186,7 @@ export async function reportFsd(
 					}
 				: params.diffPolicy
 		const instanceDiff = await reportFunction(query, {
+			matchesByName: params.matchesByName,
 			templateLevels,
 			pass: params.pass,
 			sourceQuery,
@@ -222,6 +232,7 @@ export async function reportFsd(
 	for (const instance of instances) {
 		const instanceDiff = await reportFunction(query, {
 			scenario,
+			matchesByName: params.matchesByName,
 			templateLevels,
 			pass: params.pass,
 			sourceQuery,

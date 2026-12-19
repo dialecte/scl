@@ -66,6 +66,8 @@ export async function reportFunction(
 		placementListing?: PlacementListing
 		/** What the report is for: an update from a newer template pairs what it adds with what the project holds by name. */
 		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 		/** The template's levels, read once per report: see `readTemplateLevels`. */
 		templateLevels: readonly TemplateLevel[]
 		/** On a first placement of its own, what of it is not written (record ids): see `collectUndeclaredNodeReferences`. */
@@ -88,6 +90,7 @@ export async function reportFunction(
 		namesFollow: params.namesFollow,
 		nameMatching: nameMatchingOf({
 			scenario: params.scenario,
+			enabled: params.matchesByName,
 			instance,
 			decisionMappings: params.decisionMappings,
 		}),

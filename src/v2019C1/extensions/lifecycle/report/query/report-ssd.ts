@@ -128,6 +128,8 @@ export async function reportSsd(
 		scopeRef?: Scl.Ref<TopologyStructuralTag>
 		targetParent: Scl.Ref<Scl.ElementsOf>
 		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 		/**
 		 * The frames and the primaries the report reaches (see `SsdTemplateScope`): those under the element the consumer
 		 * started from, or the instances one IED's specification holds, another placement's on the same level left out.
@@ -246,6 +248,7 @@ export async function reportSsd(
 		sourceQuery,
 		scopeRef: root,
 		scenario,
+		matchesByName: params.matchesByName,
 		matchKey,
 		firstPlacement,
 		frameScope: templateScope.frames,
@@ -348,6 +351,7 @@ export async function reportSsd(
 				applicationRef,
 				// placed for an instance of the unit: a new one, whatever another instance holds
 				scenario,
+				matchesByName: params.matchesByName,
 				placesFresh: gained && !readOnly,
 				scope: templateScope.primaries,
 				scopeCache,
@@ -387,6 +391,7 @@ export async function reportSsd(
 				functionRef,
 				targetParent: parent ?? placedFor ?? landing,
 				scenario,
+				matchesByName: params.matchesByName,
 				placesFresh: gained,
 				// a function the template gained is offered to be matched with the project's own of its name
 				matchesGainedByName: !firstPlacement,

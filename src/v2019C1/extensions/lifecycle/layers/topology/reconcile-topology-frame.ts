@@ -64,6 +64,8 @@ export async function reconcileTopologyFrame(
 		scopeRef: Scl.Ref<TopologyStructuralTag>
 		/** What the update is for: an update from a newer template pairs what it adds with what the project holds by name. */
 		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 		matchKey: MatchKey
 		identityMode: ScenarioPolicy['identityMode']
 		/** A level the template gained whose name a sibling holds is numbered. */
@@ -164,6 +166,7 @@ export async function reconcileTopologyFrame(
 			notSelected: params.leftOut,
 			nameMatching: nameMatchingOf({
 				scenario: params.scenario,
+				enabled: params.matchesByName,
 				instance,
 				decisionMappings: params.decisionMappings,
 			}),

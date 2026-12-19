@@ -85,6 +85,7 @@ export async function updateProcessSection(
 		sourceQuery,
 		scopeRef: root,
 		scenario,
+		matchesByName: params.matchesByName,
 		matchKey,
 		identityMode,
 		bumpsCollisions,
@@ -172,6 +173,7 @@ export async function updateProcessSection(
 				placedFor,
 				// a gained application is a fresh one in each instance, whatever another instance holds
 				scenario,
+				matchesByName: params.matchesByName,
 				placesFresh: placement.gained && !readOnly,
 				removalBase,
 				placeholderLineages: params.placeholderLineages,
@@ -215,6 +217,7 @@ export async function updateProcessSection(
 				targetParent: parent,
 				placedFor,
 				scenario,
+				matchesByName: params.matchesByName,
 				placesFresh: placement.gained,
 				// a function the template gained is matched with the project's own of its name, as the report offered
 				matchesGainedByName: true,

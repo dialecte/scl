@@ -5,7 +5,9 @@
     <Substation name="S1" dev:db-id="substation">
         <Private type="eIEC61850-6-100" dev:db-id="private">
             <eIEC61850-6-100:Application name="OTHER" type="DCS" uuid="b0000000-0000-4000-8000-000000000100" dev:db-id="other-application">
-                <eIEC61850-6-100:FunctionRole name="EXTRA" uuid="b0000000-0000-4000-8000-000000000110" dev:db-id="other-role"/>
+                <eIEC61850-6-100:FunctionRole name="EXTRA" uuid="b0000000-0000-4000-8000-000000000110" dev:db-id="other-role">
+                    <eIEC61850-6-100:FunctionRoleContent dev:db-id="other-role-content"/>
+                </eIEC61850-6-100:FunctionRole>
             </eIEC61850-6-100:Application>
         </Private>
         <VoltageLevel name="V1" dev:db-id="level">

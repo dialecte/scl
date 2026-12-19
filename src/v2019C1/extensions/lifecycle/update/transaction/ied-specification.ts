@@ -46,6 +46,7 @@ export async function reconcileIedSpecification(
 		sourceQuery,
 		targetParent: params.anchor,
 		scenario: params.scenario ?? 'template',
+		matchesByName: false,
 		report: params.report,
 		decisions: params.decisions,
 		keepNameTypesFrom: params.keepNameTypesFrom,

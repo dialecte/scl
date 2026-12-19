@@ -38,13 +38,14 @@ const projectWithSubCategory = fixtureOf(
 
 /** The newer template gains a role EXTRA in its application. */
 async function gainTheRoleExtra({ tx }: Parameters<DocumentEdit>[0]): Promise<void> {
-	await tx.addChild(
+	const role = await tx.addChild(
 		{ tagName: 'Application', id: 'application' },
 		{
 			tagName: 'FunctionRole',
 			attributes: { name: 'EXTRA', uuid: 'a0000000-0000-4000-8000-000000000400' },
 		},
 	)
+	await tx.addChild(role, { tagName: 'FunctionRoleContent', attributes: {} })
 }
 
 /** The newer template gains a sub-category SC in its category CAT. */
@@ -70,7 +71,10 @@ function projectAddsToTheApplication(params: {
 				readAttribute({ record: application, name: 'name', defaults: 'none' }) === 'HMI',
 		)
 		if (!placed) throw new Error('no placed application')
-		await tx.addChild(toRef(placed) as never, params as never)
+		const added = await tx.addChild(toRef(placed) as never, params as never)
+		if (params.tagName === 'FunctionRole') {
+			await tx.addChild(added as never, { tagName: 'FunctionRoleContent', attributes: {} } as never)
+		}
 	}
 }
 

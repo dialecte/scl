@@ -354,6 +354,7 @@ export async function asd(
 				: undefined,
 			nameMatching: nameMatchingOf({
 				scenario: params.scenario,
+				enabled: params.matchesByName,
 				instance,
 				decisionMappings: params.decisionMappings,
 			}),
@@ -424,6 +425,7 @@ export async function asd(
 		targetParent,
 		applicationInstances,
 		scenario,
+		matchesByName: params.matchesByName,
 		removalBase,
 		placeholderLineages: params.placeholderLineages,
 		report,

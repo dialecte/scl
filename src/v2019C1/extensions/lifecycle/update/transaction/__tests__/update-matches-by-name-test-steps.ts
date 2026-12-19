@@ -44,7 +44,6 @@ export async function updateFromTheSameTemplate(params: UpdateParams): Promise<U
 	const { project, source, target } = await createSclTestProject({
 		sourceXml,
 		targetXml,
-		allowIncoherentReferences: 'the cases leave out what a link names',
 	})
 	if (!target) throw new Error('target required')
 	const lifecycle =

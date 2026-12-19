@@ -16,8 +16,20 @@ export const LOGICAL_NODE_TAGS = ['LN', 'LN0'] as const satisfies readonly Scl.E
 /** The logical node tags, as a set. */
 export const LOGICAL_NODE_TAG_SET: ReadonlySet<string> = new Set(LOGICAL_NODE_TAGS)
 
+/** An application of the function templates. */
+export const APPLICATION_TAG = 'Application' satisfies Scl.ElementsOf
+
+/** A function of the function templates. */
+export const FUNCTION_TAG = 'Function' satisfies Scl.ElementsOf
+
 /** A substation of the process section. */
 export const SUBSTATION_TAG = 'Substation' satisfies Scl.ElementsOf
+
+/**
+ * The tags an update starts from: an application, a function or a substation instance. What a newer template may add
+ * under one of them is read from the generated definition.
+ */
+export const TEMPLATE_INSTANCE_ROOT_TAGS = [APPLICATION_TAG, FUNCTION_TAG, SUBSTATION_TAG] as const
 
 /** A line of the process section. */
 export const LINE_TAG = 'Line' satisfies Scl.ElementsOf

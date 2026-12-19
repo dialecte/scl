@@ -115,7 +115,6 @@ export async function updateRefused(params: RefusedUpdateParams): Promise<Refuse
 	const { source, target } = await createSclTestProject({
 		sourceXml,
 		targetXml,
-		allowIncoherentReferences: 'the cases leave out what a link names',
 	})
 	if (!target) throw new Error('target required')
 	const lifecycle = lifecycleOf({ verb, sourceQuery: source.document.query })
@@ -250,6 +249,10 @@ async function addMade(params: { tx: Parent['tx']; parent: AnyRefOrRecord; made:
 			...(originUuid && { originUuid }),
 		},
 	})
+	// a role holds at least one content: a role made with no child gets an empty one
+	if (tagName === 'FunctionRole' && children.length === 0) {
+		await addChildOf({ tx, parent: added, tagName: 'FunctionRoleContent', attributes: {} })
+	}
 	for (const child of children) await addMade({ tx, parent: added, made: child })
 }
 

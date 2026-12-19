@@ -28,6 +28,8 @@ export type CascadeComposedFunctionsParams = {
 	/** The instances of the application, each with the functions it composes. */
 	applicationInstances: readonly ApplicationInstance[]
 	scenario?: LifecycleScenario
+	/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+	matchesByName?: boolean
 	/** What tells an element the source dropped from one the project added, read once for the update. */
 	removalBase: RemovalBase
 	/** The lineages a reference of the project may pair by name on: see `PlaceholderLineages`. */

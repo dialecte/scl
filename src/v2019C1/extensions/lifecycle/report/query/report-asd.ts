@@ -114,6 +114,8 @@ export async function reportAsd(
 		sourceQuery: Core.Query<Config>
 		applicationRef: Scl.Ref<'Application'>
 		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 		/** Placed afresh by a larger operation: a new instance whatever the project holds. */
 		placesFresh?: boolean
 		/** The instances the report reaches, resolved once by its entry. Absent = every instance. */
@@ -344,6 +346,7 @@ export async function reportAsd(
 			selections.set(instance.id, selection)
 			const { instanceDiff, matchMappings } = await reportApplicationInstance(query, {
 				scenario,
+				matchesByName: params.matchesByName,
 				templateLevels,
 				categoryLinks,
 				pass: params.pass,
@@ -376,6 +379,7 @@ export async function reportAsd(
 
 	const composedFunctions = await reportComposedFunctions(query, {
 		scenario,
+		matchesByName: params.matchesByName,
 		templateLevels,
 		placementListing,
 		pass: params.pass,
@@ -502,6 +506,8 @@ async function reportApplicationInstance(
 		placementListing?: PlacementListing
 		/** What the report is for: an update from a newer template pairs what it adds with what the project holds by name. */
 		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 	},
 ): Promise<ReportedApplicationInstance> {
 	const { sourceQuery, applicationRef, instance } = params
@@ -594,6 +600,7 @@ async function reportApplicationInstance(
 			: undefined,
 		nameMatching: nameMatchingOf({
 			scenario: params.scenario,
+			enabled: params.matchesByName,
 			instance,
 			decisionMappings: params.decisionMappings,
 		}),
@@ -772,6 +779,8 @@ async function reportComposedFunctions(
 	params: {
 		/** What the report is for: an update from a newer template pairs what it adds with what the project holds by name. */
 		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 		/** The template's levels, read once per report: see `readTemplateLevels`. */
 		templateLevels: readonly TemplateLevel[]
 		sourceQuery: Core.Query<Config>
@@ -940,6 +949,8 @@ async function reportComposedFunction(
 	params: {
 		/** What the report is for: an update from a newer template pairs what it adds with what the project holds by name. */
 		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 		/** The template's levels, read once per report: see `readTemplateLevels`. */
 		templateLevels: readonly TemplateLevel[]
 		sourceQuery: Core.Query<Config>
@@ -966,6 +977,7 @@ async function reportComposedFunction(
 	const { sourceQuery, functionRef, instance, policy } = params
 	const instanceDiff = await reportFunction(query, {
 		scenario: params.scenario,
+		matchesByName: params.matchesByName,
 		templateLevels: params.templateLevels,
 		placementListing: params.placementListing,
 		pass: params.pass,

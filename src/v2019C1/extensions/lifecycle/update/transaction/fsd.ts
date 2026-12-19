@@ -112,7 +112,10 @@ export async function fsd(
 	}
 	// a function the template gained: the project's own of its name under its parent, matched as the report offered
 	const gainedOffer =
-		found.kind === 'first-placement' && params.matchesGainedByName && !params.resolvePlacement
+		found.kind === 'first-placement' &&
+		params.matchesGainedByName &&
+		params.matchesByName !== false &&
+		!params.resolvePlacement
 			? await offerRootByName(tx, {
 					sourceQuery,
 					rootRef: functionRef,
@@ -219,6 +222,7 @@ export async function fsd(
 			notSelected: params.selection?.leftOut,
 			nameMatching: nameMatchingOf({
 				scenario,
+				enabled: params.matchesByName,
 				instance,
 				decisionMappings: params.decisionMappings,
 			}),

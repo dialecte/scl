@@ -15,8 +15,6 @@ import type { DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.type
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping/mapping.types'
 import type * as Core from '@dialecte/core'
 
-const MATCH_KIND = 'match'
-
 /** The groups of a report, `<change> <tag>`, sorted. */
 function groupsOf(report: DiffReport): string[] {
 	return allGroups(report)
@@ -27,7 +25,7 @@ function groupsOf(report: DiffReport): string[] {
 /** The match choices of a report, its instances' included, as a case reads them. */
 function offeredOf(report: DiffReport): OfferedMapping[] {
 	return [...report.mappings, ...report.instances.flatMap((instance) => instance.mappings)]
-		.filter((mapping) => String(mapping.kind) === MATCH_KIND)
+		.filter((mapping) => mapping.kind === 'match')
 		.map((mapping) => {
 			const decided = mapping.mapping
 			const existing = decided && 'existing' in decided ? decided.existing : undefined
@@ -40,7 +38,7 @@ function offeredOf(report: DiffReport): OfferedMapping[] {
 				reason: String(mapping.reason),
 				ambiguous: mapping.ambiguous,
 				locked: mapping.locked,
-				canCreate: (mapping as { canCreate?: boolean }).canCreate,
+				canCreate: mapping.canCreate,
 				candidateIds: mapping.candidates.flatMap((candidate) =>
 					candidate.ref.id ? [candidate.ref.id] : [],
 				),
@@ -82,7 +80,6 @@ export async function updateWithMatchChoices(params: OfferParams): Promise<Match
 	const { source, target } = await createSclTestProject({
 		sourceXml,
 		targetXml,
-		allowIncoherentReferences: 'the cases leave out what a link names',
 	})
 	if (!target) throw new Error('target required')
 	const lifecycle = {

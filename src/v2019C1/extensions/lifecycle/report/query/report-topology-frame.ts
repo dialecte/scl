@@ -63,6 +63,8 @@ export async function reportTopologyFrame(
 		scopeRef: Scl.Ref<TopologyStructuralTag>
 		/** What the report is for: an update from a newer template pairs what it adds with what the project holds by name. */
 		scenario?: LifecycleScenario
+		/** Default true; false for the specification beside an IED, whose elements the IED walk pairs: no name matching. */
+		matchesByName?: boolean
 		/** The scenario's key an instance element carries its source element's uuid in. */
 		matchKey: MatchKey
 		/** The project holds no instance of the scope yet, or a new one was asked for. */
@@ -203,6 +205,7 @@ export async function reportTopologyFrame(
 			...(projectOwned ? { instanceRootIsProjectOwned: true } : {}),
 			nameMatching: nameMatchingOf({
 				scenario: params.scenario,
+				enabled: params.matchesByName,
 				instance,
 				decisionMappings: params.decisionMappings,
 			}),

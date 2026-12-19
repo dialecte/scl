@@ -140,7 +140,6 @@ export async function updateWithVerb(params: VerbUpdateParams): Promise<VerbUpda
 	const { source, target } = await createSclTestProject({
 		sourceXml,
 		targetXml,
-		allowIncoherentReferences: 'the cases leave out what a link names',
 	})
 	if (!target) throw new Error('target required')
 	const lifecycle = lifecycleOf({ verb, sourceQuery: source.document.query })

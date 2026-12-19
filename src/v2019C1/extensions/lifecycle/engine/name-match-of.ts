@@ -14,9 +14,11 @@ export function nameMatchingOf(params: {
 	scenario: LifecycleScenario | undefined
 	instance: AnyRefOrRecord | undefined
 	decisionMappings: DecisionMappings | undefined
+	/** Default true; false turns the name mode off (the specification beside an IED, whose elements the IED walk pairs). */
+	enabled?: boolean
 }): NameMatching | undefined {
-	const { scenario = 'template', instance, decisionMappings } = params
-	if (scenario !== 'template' || !instance?.id) return undefined
+	const { scenario = 'template', instance, decisionMappings, enabled = true } = params
+	if (!enabled || scenario !== 'template' || !instance?.id) return undefined
 	return { decisions: decisionMappings ?? new Map(), placedForId: instance.id }
 }
 

@@ -1,5 +1,4 @@
-import { INSTANCE_ROOT_TAGS } from './name-match-tags.constants'
-
+import { TEMPLATE_INSTANCE_ROOT_TAGS } from '@/v2019C1/constants/element-tags.constants'
 import { PARENTS } from '@/v2019C1/definition/constants.generated'
 import { DEFINITION } from '@/v2019C1/definition/definition.generated'
 import { isTopologyLevel } from '@/v2019C1/helpers'
@@ -41,7 +40,7 @@ function readTagsBelowAnInstance(): ReadonlySet<string> {
 		for (const parent of parents) children.set(parent, [...(children.get(parent) ?? []), tagName])
 	}
 	const reached = new Set<string>()
-	const pending: string[] = [...INSTANCE_ROOT_TAGS]
+	const pending: string[] = [...TEMPLATE_INSTANCE_ROOT_TAGS]
 	for (let tagName = pending.pop(); tagName; tagName = pending.pop()) {
 		for (const child of children.get(tagName) ?? []) {
 			if (reached.has(child)) continue
