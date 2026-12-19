@@ -149,11 +149,11 @@ describe('fsd copy of a SubFunction - the copy written', () => {
 			],
 		},
 		// ln-a's Block input names F2's CSWI1; the behaviour output names ln-a
-		'SF1 to B2 → its Block input still names F2 as written, its output naming the copied LNode': {
+		'SF1 to B2 → its Block input link to F2 cleared, its output naming the copied LNode': {
 			sourceXml: subFunctionXml,
 			copy: toAnchor(ref('Bay', 'b2')),
 			expectedQueries: [
-				`${COPY_IN_B2}//v2019C1:SourceRef[@input="Block"][@sourceLNodeUuid="ln-f2"][@source="S1/VL1/B2/F2/CSWI1.Pos"]`,
+				`${COPY_IN_B2}//v2019C1:SourceRef[@input="Block"][@pLN="CSWI"][@pDO="Pos"][not(@source)][not(@sourceLNodeUuid)]`,
 				`${COPY_IN_B2}//v2019C1:OutputVar[@varName="pos"][@lnodeUuid = ${COPY_IN_B2}/default:LNode[@lnClass="XCBR"]/@uuid]`,
 			],
 			unexpectedQueries: [`${COPY_IN_B2}//v2019C1:OutputVar[@lnodeUuid="ln-a"]`],

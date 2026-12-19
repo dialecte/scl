@@ -120,9 +120,15 @@ export type Decision = ClassifiedReference & {
 /** A kind of process reference a copy reads: one pair of the reference-pair registry, see `PROCESS_REFERENCE_FAMILIES`. */
 export type ProcessReferenceFamily = (typeof PROCESS_REFERENCE_FAMILY_NAMES)[number]
 
-/** What a process family is: its holder, the uuid attribute of its pair, and the shape its holder takes when dropped. */
+/**
+ * What a process family is: the holder its pair is read from, the uuid attribute of the pair, and the shape its holders
+ * take when dropped. `holder` is only the seed the registry read starts from: every element holding the pair is in
+ * `holders`.
+ */
 export type ProcessReferenceFamilyRow = {
 	holder: Scl.ElementsOf
+	/** Every element of the registry holding the same pair as `holder`, but those a pair set aside: read, never listed. */
+	holders: readonly Scl.ElementsOf[]
 	uuidAttribute: string
 	/** Dropped: the pair cleared and the holder kept (`'reduce'`), or the holder left out (`'remove'`). */
 	drop: 'reduce' | 'remove'

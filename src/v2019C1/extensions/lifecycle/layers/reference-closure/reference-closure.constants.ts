@@ -21,6 +21,7 @@ import type {
 	ProcessReferenceFamilyRow,
 	ReferencePolicy,
 } from './reference-closure.types'
+import type { Scl } from '@/v2019C1/config'
 import type { ReferencePair } from '@/v2019C1/extensions/lifecycle/layers/ied/ied-process.types'
 
 /** Where a reference's target is. */
@@ -182,19 +183,6 @@ export const PROCESS_REFERENCE_FAMILY_NAMES = [
 	'terminal-node',
 ] as const
 
-/**
- * Each process family: the holder and the uuid attribute of its pair in the reference-pair registry, and the shape its
- * holder takes when the reference is dropped, each checked against the standard: an input or output specification left
- * open keeps its own content and loses its link (`reduce`); a function reference and a terminal need what they name and
- * go whole (`remove`).
- */
-export const PROCESS_REFERENCE_FAMILIES = {
-	'source-signal': { holder: 'SourceRef', uuidAttribute: 'sourceLNodeUuid', drop: 'reduce' },
-	'control-signal': { holder: 'ControlRef', uuidAttribute: 'controlledLNodeUuid', drop: 'reduce' },
-	'function-reference': { holder: 'FunctionRef', uuidAttribute: 'functionUuid', drop: 'remove' },
-	'terminal-node': { holder: 'Terminal', uuidAttribute: 'cNodeUuid', drop: 'remove' },
-} as const satisfies Readonly<Record<ProcessReferenceFamily, ProcessReferenceFamilyRow>>
-
 /** Why a registry pair below what a copy places is no process family (`PROCESS_PAIRS_NOT_GROUPED`). */
 const NOT_GROUPED_BECAUSE = {
 	SHARED_ROLE_REFERENCE:
@@ -349,11 +337,74 @@ export const PROCESS_PAIRS_NOT_GROUPED: readonly ProcessPairNotGrouped[] = [
 	},
 ]
 
+/**
+ * Each process family: the holder and the uuid attribute of its pair in the reference-pair registry, every holder of that
+ * pair, and the shape its holders take when the reference is dropped, each checked against the standard: an input or
+ * output specification left open keeps its own content and loses its link (`reduce`); a function reference and a terminal
+ * need what they name and go whole (`remove`).
+ */
+export const PROCESS_REFERENCE_FAMILIES = {
+	'source-signal': familyRow({
+		holder: 'SourceRef',
+		uuidAttribute: 'sourceLNodeUuid',
+		drop: 'reduce',
+	}),
+	'control-signal': familyRow({
+		holder: 'ControlRef',
+		uuidAttribute: 'controlledLNodeUuid',
+		drop: 'reduce',
+	}),
+	'function-reference': familyRow({
+		holder: 'FunctionRef',
+		uuidAttribute: 'functionUuid',
+		drop: 'remove',
+	}),
+	'terminal-node': familyRow({
+		holder: 'Terminal',
+		uuidAttribute: 'cNodeUuid',
+		drop: 'remove',
+	}),
+} as const satisfies Readonly<Record<ProcessReferenceFamily, ProcessReferenceFamilyRow>>
+
+/**
+ * A family row, its holders read from the registry: every element holding the same pair (same attribute, a target in common) as
+ * the row's holder, but those a pair set aside (`PROCESS_PAIRS_NOT_GROUPED`).
+ */
+function familyRow<GenericRow extends Omit<ProcessReferenceFamilyRow, 'holders'>>(
+	row: GenericRow,
+): GenericRow & { holders: readonly Scl.ElementsOf[] } {
+	const registry: Readonly<Record<string, readonly ReferencePair[]>> = UUID_REFERENCE_PAIRS
+	function pairOf(holder: string): ReferencePair | undefined {
+		return registry[holder]?.find((candidate) => candidate.attribute.uuid === row.uuidAttribute)
+	}
+	const own = pairOf(row.holder)
+	const setAside = new Set(
+		PROCESS_PAIRS_NOT_GROUPED.map((pair) => `${pair.holder}.${pair.uuidAttribute}`),
+	)
+	const holders = Object.keys(registry)
+		.filter(function sharesThePair(holder) {
+			const pair = pairOf(holder)
+			return (
+				holder === row.holder ||
+				(own &&
+					pair &&
+					!setAside.has(`${holder}.${row.uuidAttribute}`) &&
+					pair.attribute.path === own.attribute.path &&
+					pair.target.some((tag: string) => (own.target as readonly string[]).includes(tag)))
+			)
+		})
+		.sort() as Scl.ElementsOf[]
+	return { ...row, holders }
+}
+
 /** Each process family by its holder's tag, with its registry pair: read once, as a record of that tag is met. */
 export const PROCESS_FAMILY_PAIRS: ReadonlyMap<string, readonly ProcessFamilyPair[]> = new Map(
-	Object.entries(PROCESS_REFERENCE_FAMILIES).map(function familyPairOf([family, row]) {
-		const pairs: readonly ReferencePair[] = UUID_REFERENCE_PAIRS[row.holder]
-		const pair = pairs.find((candidate) => candidate.attribute.uuid === row.uuidAttribute)
-		return [row.holder, pair ? [{ family: family as ProcessReferenceFamily, pair }] : []] as const
+	Object.entries(PROCESS_REFERENCE_FAMILIES).flatMap(function familyPairsOf([family, row]) {
+		return row.holders.map(function holderPairOf(holder) {
+			const registry: Readonly<Record<string, readonly ReferencePair[]>> = UUID_REFERENCE_PAIRS
+			const pairs = registry[holder] ?? []
+			const pair = pairs.find((candidate) => candidate.attribute.uuid === row.uuidAttribute)
+			return [holder, pair ? [{ family: family as ProcessReferenceFamily, pair }] : []] as const
+		})
 	}),
 )

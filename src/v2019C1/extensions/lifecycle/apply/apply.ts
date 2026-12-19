@@ -3,6 +3,7 @@ import { assertReportFits } from './assert-report-fits'
 import { recheckAfterApply } from './recheck-after-apply'
 import { releaseWrittenImplementation } from './release-written-implementation'
 
+import { applyBayCopy } from '@/v2019C1/extensions/lifecycle/copy/apply-bay-copy'
 import { assertCopyFits } from '@/v2019C1/extensions/lifecycle/copy/assert-copy-fits'
 import { withProgressPhases } from '@/v2019C1/extensions/lifecycle/cross-cutting/progress-phases'
 import { APPLY_PROGRESS_PHASES } from '@/v2019C1/extensions/lifecycle/cross-cutting/progress-phases.constants'
@@ -47,6 +48,7 @@ import type {
 	LifecycleApplyParams,
 	LifecycleTarget,
 } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { BayCopyScope } from '@/v2019C1/extensions/lifecycle/copy/plan-bay-copy.types'
 import type {
 	ApplyProgressPhaseKey,
 	EnterPhase,
@@ -130,7 +132,7 @@ async function applyReport(
 	clearAnnotations({ report })
 
 	// a copy the apply does not offer is refused before the report is read
-	await assertCopyFits({ query: tx, target: params })
+	const bayCopyScope = await assertCopyFits({ query: tx, target: params })
 	// the target asked, as a report reads it: the operation it decides is the one the apply runs
 	const asked = await reportTargetOf(tx, params)
 	// a previous revision only a fork reads, under that operation: refused whatever the track
@@ -170,7 +172,12 @@ async function applyReport(
 	assertNoAcceptedCollision({ groups, decisions })
 
 	try {
-		const { instances, warnings } = await writeReport(tx, { params: resolved, decisions, enter })
+		const { instances, warnings } = await writeReport(tx, {
+			params: resolved,
+			decisions,
+			enter,
+			bayCopyScope,
+		})
 		return { report: warnings ? withWarnings({ report, warnings }) : report, instances }
 	} catch (error) {
 		// the store is rolled back with the transaction: the report points at nothing it wrote
@@ -187,9 +194,11 @@ async function writeReport(
 		params: ResolvedApplyParams
 		decisions: DecisionMap
 		enter: EnterPhase<ApplyProgressPhaseKey>
+		/** What the copy of a Bay is made of, read once by the fit check. */
+		bayCopyScope: BayCopyScope | undefined
 	},
 ): Promise<VerbOutcome> {
-	const { params, decisions, enter } = context
+	const { params, decisions, enter, bayCopyScope } = context
 	const { report } = params
 	// what the update holds, read once at its entry, as the report read it; an IED's records it itself
 	const removalBase = await resolveRemovalBase({
@@ -210,6 +219,7 @@ async function writeReport(
 		decisions,
 		removalBase,
 		placeholderLineages,
+		bayCopyScope,
 	})
 
 	// what the template brings keeps the implementation it had there: what this run wrote naming a
@@ -261,6 +271,19 @@ async function applySsd(
 	params: ApplySsdParams,
 ): Promise<AppliedInstances> {
 	const { target, report, decisions, removalBase, placeholderLineages } = params
+	// a copy of a Bay is its own pass: no template scope to resolve
+	if (target.scenario === 'copy') {
+		if (!params.bayCopyScope) throw new Error('apply (ssd, copy): the fit check read no Bay')
+		return applyBayCopy(tx, {
+			sourceQuery: target.sourceQuery,
+			scope: params.bayCopyScope,
+			anchor: target.anchor,
+			report,
+			decisions,
+			decisionMappings: target.resolution?.mappings,
+			keepNameTypesFrom: target.resolution?.keepNameTypesFrom,
+		})
+	}
 	// resolved, and refused, before anything is staged
 	const entry = await resolveEntryScope(tx, {
 		verb: 'ssd',

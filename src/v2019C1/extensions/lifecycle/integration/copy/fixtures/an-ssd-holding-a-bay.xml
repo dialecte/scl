@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- An SSD holding the bay B8 of S8/VL8, with the node L8. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" release="5" revision="C" version="2007" dev:db-id="ssd">
+    <Header id="hdr-an-ssd-holding-a-bay.xml" fileType="SSD" uuid="a0000000-0000-4000-8000-000000000095" version="1" revision="A"/>
+    <Substation name="S8" dev:db-id="i-s8">
+        <VoltageLevel name="VL8" dev:db-id="i-vl8">
+            <Bay name="B8" dev:db-id="i-b8">
+                <ConnectivityNode name="L8" pathName="S8/VL8/B8/L8" uuid="n8" dev:db-id="i-l8"/>
+            </Bay>
+        </VoltageLevel>
+    </Substation>
+</SCL>

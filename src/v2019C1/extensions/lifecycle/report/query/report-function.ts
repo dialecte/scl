@@ -74,6 +74,13 @@ export async function reportFunction(
 		notPlaced?: ReadonlySet<string>
 		/** A copy of the function on its own: it joins the roles it is allocated to, listed with its categories. */
 		joinsRoles?: boolean
+		/**
+		 * The functions whose categories and roles ride with the root: a root holding several (a Bay), each of them. Default:
+		 * the root alone.
+		 */
+		carriedBy?: readonly SourceFunctionRef[]
+		/** The references (record ids) of the categories and roles the root holds itself and writes with it: no row of their own. */
+		notCarried?: ReadonlySet<string>
 	},
 ): Promise<InstanceDiff> {
 	const { sourceQuery, functionRef, instance } = params
@@ -123,26 +130,30 @@ export async function reportFunction(
 	const landings =
 		params.placementListing?.landings ??
 		(await landAt(query, { levels: params.templateLevels, at: instance ?? params.anchor }))
-	const withLayerSatellites = await foldCarriedSatellites(query, {
-		scope,
-		landings,
-		pass: params.pass,
-		sourceQuery,
-		functionRef,
-		instance,
-		report,
-		decisionMappings: params.decisionMappings,
-		// what an update adds is written where its instance sits: described from there
-		anchor: instance ? (toRef(instance) as Scl.Ref<Scl.ElementsOf>) : params.anchor,
-		matchKey: params.matchKey,
-		resolveForeignScope,
-		removalBase: params.removalBase,
-		diffPolicy: params.diffPolicy,
-		placeholderLineages: params.placeholderLineages,
-		namesFollow: params.namesFollow,
-		selection: params.selection,
-		joinsRoles: params.joinsRoles,
-	})
+	let withLayerSatellites = report
+	for (const carrier of params.carriedBy ?? [functionRef]) {
+		withLayerSatellites = await foldCarriedSatellites(query, {
+			scope,
+			landings,
+			pass: params.pass,
+			sourceQuery,
+			functionRef: carrier,
+			instance,
+			report: withLayerSatellites,
+			decisionMappings: params.decisionMappings,
+			// what an update adds is written where its instance sits: described from there
+			anchor: instance ? (toRef(instance) as Scl.Ref<Scl.ElementsOf>) : params.anchor,
+			matchKey: params.matchKey,
+			resolveForeignScope,
+			removalBase: params.removalBase,
+			diffPolicy: params.diffPolicy,
+			placeholderLineages: params.placeholderLineages,
+			namesFollow: params.namesFollow,
+			selection: params.selection,
+			joinsRoles: params.joinsRoles,
+			notCarried: params.notCarried,
+		})
+	}
 	await foldCrossCuttingSatellites(query, {
 		scope,
 		placementListing: params.placementListing,

@@ -89,6 +89,27 @@ describe('the process families of the reference planner', () => {
 			withoutReason: PROCESS_PAIRS_NOT_GROUPED.filter((pair) => pair.reason.length === 0).length,
 		}).toEqual({ uncovered: [], stale: [], overlap: [], withoutReason: 0 })
 	})
+
+	// a Bay copy places the nodes, equipment and neutral points of the Bay too: every pair below it is a family (each
+	// holder the family names), or set aside with its reason
+	it('the registry pairs of every holder a Bay may hold -> a family by its holders, or set aside', () => {
+		const below = holdersBelow(['Bay'])
+		const registered = Object.entries(UUID_REFERENCE_PAIRS)
+			.filter(([holder]) => below.has(holder))
+			.flatMap(([holder, pairs]) => pairs.map((pair) => pairKey(holder, pair.attribute.uuid)))
+		const grouped = Object.values(PROCESS_REFERENCE_FAMILIES).flatMap((row) =>
+			row.holders.map((holder) => pairKey(holder, row.uuidAttribute)),
+		)
+		const setAside = PROCESS_PAIRS_NOT_GROUPED.map((pair) =>
+			pairKey(pair.holder, pair.uuidAttribute),
+		)
+		expect({
+			uncovered: registered
+				.filter((key) => !grouped.includes(key) && !setAside.includes(key))
+				.sort(),
+			notRegistered: grouped.filter((key) => !registered.includes(key)).sort(),
+		}).toEqual({ uncovered: [], notRegistered: [] })
+	})
 })
 
 type ReadsCase = SclTest.BaseXmlTestCase & { root: Scl.Ref<'Function'> }

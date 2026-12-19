@@ -47,12 +47,12 @@ describe('copy from another document - the references leaving the copy, reported
 	}
 
 	const testCases: SclTest.TestCases<ReportedCase> = {
-		'F1 to B9 → Block a group kept; Interlock and Release told cleared, the Terminal told deleted':
+		'F1 to B9 → Block a group dropped by default; Interlock and Release told cleared, the Terminal told deleted':
 			{
 				sourceXml: threeSignalsXml,
 				targetXml: projectSsdXml,
 				copy: F1_TO_B9,
-				groups: ['outside-references:source-signal accept: block-input -> t-ln2 cleared'],
+				groups: ['outside-references:source-signal skip: block-input -> t-ln2 cleared'],
 				dropped: [
 					'source-signal interlock-input cleared',
 					'source-signal release-input cleared',
@@ -104,13 +104,13 @@ describe('copy from another document - the references leaving the copy, written 
 	}
 
 	const testCases: SclTest.TestCases<AppliedCase> = {
-		'F1 to B9, no decisions → Block names the target CSWI1, Interlock and Release reduced without pLN, QA1 copied without its Terminal':
+		'F1 to B9, no decisions → Block cleared of its link to the target CSWI1, Interlock and Release reduced without pLN, QA1 copied without its Terminal':
 			{
 				sourceXml: threeSignalsXml,
 				targetXml: projectSsdXml,
 				copy: F1_TO_B9,
 				expectedQueries: [
-					`${COPIED_F1}//v2019C1:SourceRef[@input="Block"][@sourceLNodeUuid="ln2"][@source="S9/VL9/B2/F2/CSWI1.Pos"][@sourceDoName="Pos"]`,
+					`${COPIED_F1}//v2019C1:SourceRef[@input="Block"][@pLN="CSWI"][@pDO="Pos"][not(@source)][not(@sourceLNodeUuid)][not(@sourceDoName)]`,
 					`${COPIED_F1}//v2019C1:SourceRef[@input="Interlock"][@pDO="Pos"][not(@pLN)][not(@pDA)][not(@sourceLNodeUuid)][not(@source)][not(@sourceDoName)]`,
 					`${COPIED_F1}//v2019C1:SourceRef[@input="Release"][@pDO="Pos"][not(@pLN)][not(@pDA)][not(@sourceLNodeUuid)][not(@source)][not(@sourceDoName)]`,
 					`${COPIED_F1}/default:ConductingEquipment[@name="QA1"][not(default:Terminal)]`,

@@ -569,11 +569,14 @@ document's own query and `anchor` the parent the consumer picked: `report` lists
   document holding it, or, with `copyOf: true`, the copy of a source element the copy places there before (named by
   that source element: it has no id before it is written).
 - **Outside references** — what the copy carries naming an element of the document outside it is listed per family, one
-  `DecisionGroup` each (`kind: 'references'`, id `outside-references:<family>`, kept by default, depending on nothing),
-  its rows in `references: { holder, target, effect }[]`: `source-signal` (a `SourceRef` naming an LNode, effect
-  `cleared`), `control-signal` (a `ControlRef` controlling an LNode, `cleared`), `function-reference` (a role's
-  `FunctionRef` naming a function the application does not compose, an EqFunction, `deleted`), `terminal-node` (a
-  `Terminal` on a connectivity node, `deleted`). Accepted, the reference is written as it is. Skipped, a `SourceRef` /
+  `DecisionGroup` each (`kind: 'references'`, id `outside-references:<family>`, depending on nothing), its rows in
+  `references: { holder, target, effect }[]`: `source-signal` (a `SourceRef` naming an LNode, effect `cleared`),
+  `control-signal` (a `ControlRef` controlling an LNode, `cleared`), `function-reference` (a role's or a category's
+  `FunctionRef` / `FunctionCatRef` naming a function the copy does not hold, `deleted`), `terminal-node` (a `Terminal`
+  or a `NeutralPoint` on a connectivity node, `deleted`). What each group suggests is its verb's choice
+  (`COPY_REFERENCE_DEFAULTS_BY_VERB`): a function (`fsd`) or a Bay (`ssd`) is **dropped** by default for `source-signal` and
+  `control-signal` (the data it exchanges with what stays outside is the consumer's to keep), kept for the other two; an
+  application (`asd`) keeps every family. Accepted, the reference is written as it is. Skipped, a `SourceRef` /
   `ControlRef` keeps its own content and loses its link — path, uuid and what names the data there removed together —,
   the expected data it lacked filled from what it named (`pLN`, `pDO`, `pDA`, none overwritten); a `FunctionRef` (with
   its `SignalRole`s) or a `Terminal` is not written. A skipped group never leaves its holders' elements out, and a group
@@ -591,9 +594,9 @@ document's own query and `anchor` the parent the consumer picked: `report` lists
   reference it copies: two exclusive groups held together, data missing beside a uuid, a behaviour variable naming an
   element out of its reach where the copy lands — `REFERENCE_INCOHERENT`, by the source element); the commit refuses
   with the first.
-- **Refused** with `OPTION_NOT_AVAILABLE`, before anything is read beyond the copied root: a copy made with `ssd` /
-  `ied` (`meta: { option: 'scenario', value: 'copy' }`); a root other than a `Function`
-  or an `Application` (`{ option: 'ref', value: <its tag> }`); `resolution.sharedFunctions: 'merge'`
+- **Refused** with `OPTION_NOT_AVAILABLE`, before anything is read beyond the copied root: a copy made with a verb
+  other than `fsd`, `asd`, `ssd` (a Bay) or `ied` (`meta: { option: 'scenario', value: 'copy' }`); a root other than
+  a `Function`, an `Application`, a `Bay` or an `IED` (`{ option: 'ref', value: <its tag> }`); `resolution.sharedFunctions: 'merge'`
   (`{ option: 'sharedFunctions', value: 'merge' }`). An anchor the copy cannot sit under is refused with
   `INVALID_PARENT_CHILD`.
 
@@ -614,7 +617,7 @@ await doc.transaction((tx) => tx.lifecycle.apply({ ...target, report }))
 
 The same copy reads another document of the project when `sourceQuery` is that document's query (a file imported a
 second time is another document too): `report` and `apply` take it as they take a copy inside one document, with what
-follows changed. `ssd` and `ied` stay refused (`OPTION_NOT_AVAILABLE`, `{ option: 'scenario', value: 'copy' }`).
+follows changed.
 
 - **Identity**: a plain copy, as inside one document — a uuid of its own on every element, `templateUuid` / `originUuid`
   as copied, no provenance written. Linking a project specification to its implementation is the lifecycle verbs' job,
@@ -644,6 +647,54 @@ follows changed. `ssd` and `ied` stay refused (`OPTION_NOT_AVAILABLE`, `{ option
   carries out of what it copies: kept when the document holds that function (a group the consumer may skip), else
   dropped and told (`copy-reference-dropped`, `effect: 'deleted'`). A `SubFunction` copied from another document
   creates no role: it joins the roles of the document matched by uuid or name, none otherwise.
+
+### A copy of a Bay — `scenario: 'copy'`, `verb: 'ssd'`
+
+`verb: 'ssd'` with `ref` a `Bay` and `anchor` a `VoltageLevel`, in the document itself or in another document of the
+project (`sourceQuery`): `report` lists the Bay as one added group under the anchor, `apply` writes it, in one transaction
+(one history step). The copy is its own pass: it places no template, writes no `SclFileReference` and no frame, matches
+nothing by `templateUuid`, and the report carries no `templateInstances`.
+
+- **What is copied**: the Bay exactly, with everything it holds — nodes, equipment, terminals and neutral points, logical
+  nodes, the functions and applications it holds with their categories and roles, its vendor type —, under the anchor
+  (the Bay is the root of the copy, never a row). A Bay linked to it by a terminal is outside the copy (an outside
+  reference), never a second Bay to copy. A function the Bay's applications compose outside it is copied too, each where
+  the row of its level lands it (the rows are those of `asd`: one per source level, `reason: 'name'` | `'anchor'` |
+  `'decision'`, a creation refused with `OPTION_NOT_AVAILABLE`, `{ option: 'decisionMappings', value: 'create' }`); the
+  Bay's own level has no row of its own.
+- **Names and nodes**: a name taken under the anchor is numbered (`B1` -> `B1_1`, a typed name too, `keyTaken` on the
+  Bay's group); the path of each node and what names it (`connectivityNode`, `bayName`, `cNodeName`, `cNodeUuid`) are
+  rebuilt for where the copy lands, a terminal on the predefined grounded node naming the grounded node of the copy.
+- **Identity**: a uuid of its own on every element, the lineage as copied, no provenance.
+- **Categories and roles** of a function the Bay holds: a category or a role held by the Bay is copied with it; one held
+  by a level above is, inside one document, the copy's own where it lands inside that level (`locked`), else a choice
+  pre-selected on it; from another document a category is created under the copied Bay when the document lacks it. A
+  role is created only when an application of the Bay names it (`AllocationRoleRef`): the Bay's applications are placed
+  as the `asd` copy places them, with the roles they refer to, and the copied reference names the role the copy created or
+  joined. The role rows of the functions no application composes offer no creation (`canCreate: false`), and a creation
+  decided for one is refused with `OPTION_NOT_AVAILABLE`, `{ option: 'mappings', value: 'create', sourceId }`: the copied
+  function joins the roles allocating the original, it creates none.
+- **Outside references**: the families of `asd` / `fsd` above, with the `ssd` defaults. `terminal-node` covers the
+  `Terminal` and the `NeutralPoint` naming a node of another Bay; Drop (skip) writes none of them, the equipment stays.
+  `source-signal` and `control-signal` are dropped by default.
+- **LNodes** are released from their IED (`unbinds`): no IED travels with a Bay copy.
+- **Refused** with `OPTION_NOT_AVAILABLE` (`reason: 'copy-not-offered'`): a root other than a `Bay`
+  (`{ option: 'ref', value: <its tag> }`); a source document that is not an SCD or an SSD (`{ option: 'source', value }`);
+  a target that is an ICD, IID, CID or ISD (`{ option: 'target', value }`); from another document, a decision leaving
+  out a function the Bay's applications compose (`{ option: 'leave-out', value: 'Function', sourceId }`). A parent
+  other than a `VoltageLevel` is refused with `INVALID_PARENT_CHILD`.
+
+```ts
+const target = {
+	verb: 'ssd',
+	scenario: 'copy',
+	sourceQuery: doc.query,
+	ref: bayRef,
+	anchor: voltageLevelRef,
+} as const
+const report = await doc.query.lifecycle.report(target)
+await doc.transaction((tx) => tx.lifecycle.apply({ ...target, report }))
+```
 
 ### Which scenario applies — `scenarioOf`
 

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- S1/VL1/B1 holds four logical nodes bound to the IED P1: ln-bay under the Bay (P1's LN a), ln-eq under the breaker QA1
+     (LN b), ln-node under the node L1 (LN c) and ln-fn under the function F1 (S_IED's LN d, specified on S_IED). The IED S_IED
+     is the specification IED of ln-fn. The logical node types LLN0_T and GGIO_T are declared. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="project" eIEC61850-6-100:release="1" eIEC61850-6-100:revision="C" eIEC61850-6-100:version="2019">
+    <Substation name="S1" dev:db-id="s1">
+        <VoltageLevel name="VL1" dev:db-id="vl1">
+            <Bay name="B1" dev:db-id="b1">
+                <LNode iedName="P1" ldInst="LD0" lnClass="GGIO" lnInst="1" lnUuid="p1-a" uuid="ln-bay" dev:db-id="ln-bay"/>
+                <ConductingEquipment name="QA1" type="CBR" dev:db-id="qa1">
+                    <LNode iedName="P1" ldInst="LD0" lnClass="GGIO" lnInst="2" lnUuid="p1-b" uuid="ln-eq" dev:db-id="ln-eq"/>
+                    <Terminal name="T1" connectivityNode="S1/VL1/B1/L1" substationName="S1" voltageLevelName="VL1" bayName="B1" cNodeName="L1" cNodeUuid="n1" dev:db-id="t1"/>
+                </ConductingEquipment>
+                <ConnectivityNode name="L1" pathName="S1/VL1/B1/L1" uuid="n1" dev:db-id="l1">
+                    <LNode iedName="P1" ldInst="LD0" lnClass="GGIO" lnInst="3" lnUuid="p1-c" uuid="ln-node" dev:db-id="ln-node"/>
+                </ConnectivityNode>
+                <Function name="F1" uuid="f1" dev:db-id="f1">
+                    <LNode iedName="S_IED" ldInst="LD0" lnClass="GGIO" lnInst="1" lnUuid="s-d" uuid="ln-fn" dev:db-id="ln-fn">
+                        <Private type="eIEC61850-6-100" dev:db-id="ln-fn-private">
+                            <eIEC61850-6-100:LNodeSpecNaming sIedName="S_IED" sLdInst="LD0" sLnClass="GGIO" sLnInst="1" dev:db-id="ln-fn-naming"/>
+                        </Private>
+                    </LNode>
+                </Function>
+            </Bay>
+        </VoltageLevel>
+    </Substation>
+    <IED name="P1" dev:db-id="p1">
+        <AccessPoint name="AP1" dev:db-id="p1-ap1">
+            <Server dev:db-id="p1-server">
+                <Authentication dev:db-id="p1-authentication"/>
+                <LDevice inst="LD0" dev:db-id="p1-ld0">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="p1-lln0"/>
+                    <LN lnClass="GGIO" inst="1" lnType="GGIO_T" uuid="p1-a" dev:db-id="p1-ln-a"/>
+                    <LN lnClass="GGIO" inst="2" lnType="GGIO_T" uuid="p1-b" dev:db-id="p1-ln-b"/>
+                    <LN lnClass="GGIO" inst="3" lnType="GGIO_T" uuid="p1-c" dev:db-id="p1-ln-c"/>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <IED name="S_IED" dev:db-id="s-ied">
+        <AccessPoint name="AP1" dev:db-id="s-ap1">
+            <Server dev:db-id="s-server">
+                <Authentication dev:db-id="s-authentication"/>
+                <LDevice inst="LD0" dev:db-id="s-ld0">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="s-lln0"/>
+                    <LN lnClass="GGIO" inst="1" lnType="GGIO_T" uuid="s-d" dev:db-id="s-ln-d"/>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <DataTypeTemplates dev:db-id="templates">
+        <LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lln0-type">
+            <DO name="Beh" type="ENS_T" dev:db-id="lln0-beh"/>
+        </LNodeType>
+        <LNodeType id="PTRC_T" lnClass="PTRC" dev:db-id="ptrc-type">
+            <DO name="Op" type="ACT_T" dev:db-id="ptrc-op"/>
+        </LNodeType>
+        <LNodeType id="GGIO_T" lnClass="GGIO" dev:db-id="ggio-type">
+            <DO name="Beh" type="ENS_T" dev:db-id="ggio-beh"/>
+        </LNodeType>
+        <LNodeType id="CSWI_T" lnClass="CSWI" dev:db-id="cswi-type">
+            <DO name="Pos" type="DPC_T" dev:db-id="cswi-pos"/>
+        </LNodeType>
+        <DOType id="ENS_T" cdc="ENS" dev:db-id="ens-type">
+            <DA name="stVal" bType="INT32" fc="ST" dev:db-id="ens-stval"/>
+        </DOType>
+        <DOType id="ACT_T" cdc="ACT" dev:db-id="act-type">
+            <DA name="general" bType="BOOLEAN" fc="ST" dev:db-id="act-general"/>
+        </DOType>
+        <DOType id="DPC_T" cdc="DPC" dev:db-id="dpc-type">
+            <DA name="stVal" bType="Dbpos" fc="ST" dev:db-id="dpc-stval"/>
+        </DOType>
+    </DataTypeTemplates>
+</SCL>
