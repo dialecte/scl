@@ -69,6 +69,7 @@ describe('copy - a report applied again after a discarded preview carries only w
 					'group SourceRef input=Interlock -> copy reduced',
 					'group SourceRef input=Release -> copy reduced',
 					'group Terminal - -> none',
+					'tree FunctionCatRef - -> outside the copy',
 					'tree SourceRef input=Block -> copy reduced',
 					'tree SourceRef input=Interlock -> copy reduced',
 					'tree SourceRef input=Release -> copy reduced',

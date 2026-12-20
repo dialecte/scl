@@ -75,7 +75,9 @@ export async function linesOfTheApplyBeforeCommit(params: {
 		if (seen.has(node)) return
 		seen.add(node)
 		const holder = uuidsOf.has(node.tagName)
-		if ((holder || under) && node.change !== 'removed') nodes.push({ node, where, holder })
+		// a node of the target alone (a FunctionCatRef it already held) has no source to read
+		if ((holder || under) && node.change !== 'removed' && node.sourceRef)
+			nodes.push({ node, where, holder })
 		for (const child of node.children) collect({ node: child, where, under: holder || under })
 	}
 	for (const instance of report.instances) {

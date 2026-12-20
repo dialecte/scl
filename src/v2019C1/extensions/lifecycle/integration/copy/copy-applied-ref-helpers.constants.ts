@@ -7,7 +7,9 @@ import {
 
 /** The uuid attributes a kept reference keeps, per holder of a process family, read from the engine's family rows. */
 export const PROCESS_HOLDERS: ReadonlyMap<string, readonly string[]> = new Map(
-	Object.values(PROCESS_REFERENCE_FAMILIES).map((row) => [row.holder, [row.uuidAttribute]]),
+	Object.values(PROCESS_REFERENCE_FAMILIES).flatMap((row) =>
+		row.holders.map((holder): [string, readonly string[]] => [holder, [row.uuidAttribute]]),
+	),
 )
 
 /** The uuid attributes a kept input or output keeps, per group of the IED copy's references, by its id. */
