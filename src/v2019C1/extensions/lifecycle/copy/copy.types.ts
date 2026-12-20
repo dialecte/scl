@@ -1,3 +1,4 @@
+import type { BayCopyScope } from './plan-bay-copy.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
 import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-key-taken.types'
@@ -93,10 +94,8 @@ export type RootOutsideCopyParams = {
 }
 
 export type AssertNoFunctionLeftOutParams = {
-	/** The document the copy reads. */
-	sourceQuery: Core.Query<Config>
-	/** The application copied. */
-	applicationRef: Scl.Ref<'Application'>
+	/** The functions the copy places beside its root, composed by what it copies: none may be left out. */
+	functionRefs: readonly Scl.Ref<Scl.ElementsOf>[]
 	/** The report of the copy: its groups are what the decisions leave out. */
 	report: DiffReport
 	decisions: DecisionMap | undefined
@@ -108,12 +107,14 @@ export type AssertNoFunctionLeftOutParams = {
 export type CopiedRecord = { record: AnyRawRecord; root: AnyTreeRecord }
 
 export type DescribeCopyParams = {
-	/** The copy reported: an fsd or asd target whose scenario is `copy`. */
-	target: Extract<LifecycleTarget, { verb: 'fsd' | 'asd' }>
+	/** The copy reported: an fsd, asd or ssd (a Bay) target whose scenario is `copy`. */
+	target: Extract<LifecycleTarget, { verb: 'fsd' | 'asd' | 'ssd' }>
 	/** The report of the copy, told what it copies besides what it places. */
 	report: DiffReport
 	/** What the copy reads: the document it is pasted into, or another one. */
 	copySource: CopySource
+	/** What the copy of a Bay is made of, read once by the fit check. */
+	bayCopyScope?: BayCopyScope
 }
 
 /** What a copy's report tells besides what it places: see `describeCopy`. */

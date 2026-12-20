@@ -20,6 +20,8 @@ import {
 	assertCopyFits,
 	assertNoFunctionLeftOut,
 	describeCopy,
+	readCopyFunctionRefs,
+	reportBayCopy,
 	reportIedCopy,
 } from '@/v2019C1/extensions/lifecycle/copy'
 import { acceptedCollisions, withDecisionPolicy } from '@/v2019C1/extensions/lifecycle/engine'
@@ -54,6 +56,7 @@ import type {
 	LifecycleScenario,
 } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { CopySource } from '@/v2019C1/extensions/lifecycle/copy/copy.types'
+import type { BayCopyScope } from '@/v2019C1/extensions/lifecycle/copy/plan-bay-copy.types'
 import type { DiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy.types'
 import type {
 	DecisionGroup,
@@ -97,7 +100,7 @@ export async function report(
 	// a resolution value its field does not take is refused before anything is read: never taken for a default
 	assertResolutionShape({ resolution: target.resolution })
 	// a copy the report does not offer is refused before anything is read beyond the documents
-	await assertCopyFits({ query, target })
+	const bayCopyScope = await assertCopyFits({ query, target })
 	// what the report is made for, read first: a source an IED is not placed from is refused before anything is diffed
 	const reportTarget = await reportTargetOf(query, target)
 	// a previous revision only a fork reads, under the operation the target decides: refused before anything is diffed
@@ -144,6 +147,7 @@ export async function report(
 		diffPolicy,
 		reportTarget,
 		copySource,
+		bayCopyScope,
 	})
 	// a value the consumer takes over is one the report keeps: refuse a take-over naming anything else
 	assertTakeOversOffered({ instances: report.instances, takeOver: target.resolution?.takeOver })
@@ -181,17 +185,21 @@ export async function report(
 	await tagEditableAttributes({ query, sourceQuery: target.sourceQuery, groups: allGroups(report) })
 	// a copy: the LNodes it releases, the refusals of its commit, the key a sibling holds where each root lands
 	// from another document, an application leaves out none of its functions: refused once the decisions are read
-	if (copySource === 'other-document' && target.verb === 'asd') {
-		await assertNoFunctionLeftOut({
+	if (copySource === 'other-document' && (target.verb === 'asd' || target.verb === 'ssd')) {
+		const functionRefs = await readCopyFunctionRefs({
 			sourceQuery: target.sourceQuery,
-			applicationRef: target.ref,
+			ref: target.ref,
+			bayCopyScope,
+		})
+		assertNoFunctionLeftOut({
+			functionRefs,
 			report,
 			decisions: target.resolution?.decisions,
-			operation: 'lifecycle (asd, copy)',
+			operation: `lifecycle (${target.verb}, copy)`,
 		})
 	}
-	if (copySource && (target.verb === 'fsd' || target.verb === 'asd')) {
-		const copied = await describeCopy(query, { target, report, copySource })
+	if (copySource && (target.verb === 'fsd' || target.verb === 'asd' || target.verb === 'ssd')) {
+		const copied = await describeCopy(query, { target, report, copySource, bayCopyScope })
 		report.unbinds = copied.unbinds
 		report.refusals = copied.refusals
 		for (const group of allGroups(report)) {
@@ -253,7 +261,14 @@ export async function report(
 	// and the report's list being the same ones (the apply writes `appliedRef` on them)
 	for (const instance of report.instances) {
 		for (const mapping of instance.mappings) {
-			if (copyCreatesNone({ scenario: target.scenario, verb: target.verb, mapping })) {
+			if (
+				copyCreatesNone({
+					scenario: target.scenario,
+					verb: target.verb,
+					mapping,
+					creatableRoleIds: bayCopyScope?.applicationRoleIds,
+				})
+			) {
 				mapping.canCreate = false
 			}
 		}
@@ -291,6 +306,8 @@ async function reportVerb(
 		reportTarget: ReportTarget
 		guard: GuardReads
 		copySource: CopySource | undefined
+		/** What the copy of a Bay is made of, read once by the fit check. */
+		bayCopyScope: BayCopyScope | undefined
 	},
 ): Promise<DiffReport> {
 	const { target } = params
@@ -329,6 +346,20 @@ async function reportVerb(
 			})
 		}
 		case 'ssd': {
+			// a copy of a Bay is its own pass: no template scope to resolve
+			if (target.scenario === 'copy') {
+				if (!params.bayCopyScope) throw new Error('report (ssd, copy): the fit check read no Bay')
+				return reportBayCopy(query, {
+					sourceQuery: target.sourceQuery,
+					scope: params.bayCopyScope,
+					anchor: target.anchor,
+					decisionMappings: shared.decisionMappings,
+					pass: shared.pass,
+					removalBase: shared.removalBase,
+					diffPolicy: shared.diffPolicy,
+					placeholderLineages: shared.placeholderLineages,
+				})
+			}
 			// resolved, and refused, before the verb reads anything further
 			const entry = await resolveEntryScope(query, {
 				verb: 'ssd',

@@ -1,4 +1,8 @@
-export { collectComposedFunctionUuids, findComposedFunctionRefs } from './composed-functions'
+export {
+	collectComposedFunctionUuids,
+	findComposedFunctionRefs,
+	findComposedFunctionRefsOfEach,
+} from './composed-functions'
 export {
 	findByOwnUuid,
 	findInstancesByTemplateUuid,

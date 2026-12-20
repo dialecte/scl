@@ -66,12 +66,14 @@ export async function foldCarriedSatellites(
 		landings: readonly RedirectMapping[]
 		/** A copy of the function on its own: the roles it is allocated to are folded with its categories. */
 		joinsRoles?: boolean
+		/** The references of the categories and roles left out of the fold (record ids): those a Bay copy writes with the Bay. */
+		notCarried?: ReadonlySet<string>
 	},
 ): Promise<InstanceDiff> {
 	const { sourceQuery, functionRef, instance, report } = params
 	const satelliteRefs = await resolveFunctionSatellites(sourceQuery, {
 		primaryRef: functionRef,
-		leftOut: params.selection?.within,
+		leftOut: params.selection?.within ?? params.notCarried,
 		...(params.joinsRoles ? { containers: COPIED_FUNCTION_SATELLITE_CONTAINERS } : {}),
 	})
 	const instanceSatelliteRefs = instance

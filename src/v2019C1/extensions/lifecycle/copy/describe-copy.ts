@@ -1,3 +1,4 @@
+import { COPY_REFERENCE_DEFAULTS_BY_VERB } from './copy.constants'
 import { listCopyRefusals } from './list-copy-refusals'
 import {
 	describeDroppedReferences,
@@ -16,6 +17,7 @@ import { PLACED_FUNCTION_TAGS } from '@/v2019C1/extensions/lifecycle/layers/func
 import { createLandingOf } from '@/v2019C1/extensions/lifecycle/layers/topology/source-landing'
 
 import type { CopyDescription, DescribeCopyParams } from './copy.types'
+import type { BayCopyScope } from './plan-bay-copy.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { KeyTaken } from '@/v2019C1/extensions/lifecycle/constraints/judge-key-taken.types'
 import type { DiffNode, DiffReport } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
@@ -34,12 +36,9 @@ export async function describeCopy(
 	query: Core.Query<Config>,
 	params: DescribeCopyParams,
 ): Promise<CopyDescription> {
-	const { target, report, copySource } = params
+	const { target, report, copySource, bayCopyScope } = params
 	const { sourceQuery, anchor } = target
-	const rootRefs: Scl.Ref<Scl.ElementsOf>[] =
-		target.verb === 'asd'
-			? [target.ref, ...(await findComposedFunctionRefs(sourceQuery, target.ref))]
-			: [target.ref]
+	const rootRefs = await readRootRefs({ target, sourceQuery, bayCopyScope })
 	const rootIds = new Set(rootRefs.map((root) => root.id ?? ''))
 	const satelliteRefs = listedSatellites({ report }).filter((ref) => !rootIds.has(ref.id ?? ''))
 	const read = await readCopyTrees(sourceQuery, { refs: [...rootRefs, ...satelliteRefs] })
@@ -109,10 +108,29 @@ export async function describeCopy(
 		unbinds,
 		refusals,
 		keysTaken,
-		referenceGroups: describeReferenceGroups({ plan }),
+		referenceGroups: describeReferenceGroups({
+			plan,
+			suggested: COPY_REFERENCE_DEFAULTS_BY_VERB[target.verb],
+		}),
 		droppedReferences: describeDroppedReferences({ plan }),
 		judgedReferences: new Set(plan.references.flatMap((reference) => reference.holder.id ?? [])),
 	}
+}
+
+/** The roots the copy places, the copied one first: an Application and the functions it composes, a Bay and the functions its Applications compose outside it. */
+async function readRootRefs(params: {
+	target: DescribeCopyParams['target']
+	sourceQuery: Core.Query<Config>
+	bayCopyScope: BayCopyScope | undefined
+}): Promise<Scl.Ref<Scl.ElementsOf>[]> {
+	const { target, sourceQuery, bayCopyScope } = params
+	if (target.verb === 'asd') {
+		return [target.ref, ...(await findComposedFunctionRefs(sourceQuery, target.ref))]
+	}
+	if (target.verb === 'ssd') {
+		return [target.ref, ...(bayCopyScope?.outsideFunctionRefs ?? [])]
+	}
+	return [target.ref]
 }
 
 /** Where the report lands the content of each level row, by the row's source record id: the element it maps onto. */

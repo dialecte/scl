@@ -113,11 +113,11 @@ describe('fsd copy - the copy written', () => {
 			],
 		},
 		// F1's Block input names F2's CSWI1; its breaker QA1 sits on B1's L1
-		'F1 to B2 → its Block input still names F2 and its breaker the node L1 of B1, as written': {
+		'F1 to B2 → its Block input link to F2 cleared and its breaker the node L1 of B1, as written': {
 			sourceXml: functionXml,
 			copy: TO_B2,
 			expectedQueries: [
-				`${COPY_IN_B2}//v2019C1:SourceRef[@input="Block"][@sourceLNodeUuid="ln2"][@source="S1/VL1/B2/F2/CSWI1.Pos"]`,
+				`${COPY_IN_B2}//v2019C1:SourceRef[@input="Block"][@pLN="CSWI"][@pDO="Pos"][not(@source)][not(@sourceLNodeUuid)]`,
 				`${COPY_IN_B2}/default:ConductingEquipment[@name="QA1"]/default:Terminal[@cNodeUuid="n1"][@connectivityNode="S1/VL1/B1/L1"]`,
 			],
 		},

@@ -61,16 +61,16 @@ const NOT_A_COPY = {
 }
 
 // What a copy cannot do yet is refused at its entry, by the report and by the apply alike, before anything is read or
-// written: another verb than fsd, asd and ied, a root other than a Function, a SubFunction, an Application or an IED, an
+// written: another verb than fsd, asd, ssd and ied, a root other than a Function, a SubFunction, an Application or an IED, an
 // application merged onto the functions it composes.
 describe('copy - refused at its entry', () => {
 	const testCases: SclTest.TestCases<RefusedCase> = {
-		// an untyped caller: the type refuses a copy on ssd
-		'B1 copied with the ssd verb → OPTION_NOT_AVAILABLE': {
+		// an untyped caller: the type refuses a verb a copy does not know
+		'B1 copied with an unknown verb → OPTION_NOT_AVAILABLE': {
 			sourceXml: functionXml,
 			target: ({ query }) =>
 				copyOf({
-					verb: 'ssd',
+					verb: 'xyz' as never,
 					sourceQuery: query,
 					ref: ref('Bay', 'b1'),
 					anchor: ref('VoltageLevel', 'vl1'),

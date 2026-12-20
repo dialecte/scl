@@ -56,11 +56,15 @@ function copyReferencePolicy(params: {
 }
 
 /**
- * One group per family whose references name an element of the document outside the copy: kept by default, bound to no
- * group (a skipped root's references ask nothing), each row saying what a skip does to it (`cleared`: its link removed,
+ * One group per family whose references name an element of the document outside the copy: kept or dropped by default as the
+ * copy's verb suggests, bound to no group (a skipped root's references ask nothing), each row saying what a skip does to it (`cleared`: its link removed,
  * the holder kept; `deleted`: the holder not written).
  */
-export function describeReferenceGroups(params: { plan: ReferencePlan }): DecisionGroup[] {
+export function describeReferenceGroups(params: {
+	plan: ReferencePlan
+	/** What the copy suggests for each family: kept (`accept`) or dropped (`skip`), its verb's row. */
+	suggested: Readonly<Record<ProcessReferenceFamily, 'accept' | 'skip'>>
+}): DecisionGroup[] {
 	const byFamily = new Map<ProcessReferenceFamily, ClassifiedReference[]>()
 	for (const reference of params.plan.references) {
 		// a reference the document holds the target of: what a group decides
@@ -89,7 +93,7 @@ export function describeReferenceGroups(params: { plan: ReferencePlan }): Decisi
 			primary,
 			companions,
 			dependsOn: [],
-			suggestedAction: 'accept',
+			suggestedAction: params.suggested[family],
 			kind: 'references',
 			references: rows,
 		}

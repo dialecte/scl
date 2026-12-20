@@ -3,6 +3,7 @@ import type {
 	LifecycleApplyParams,
 	LifecycleScenario,
 } from '@/v2019C1/extensions/lifecycle/contract.types'
+import type { BayCopyScope } from '@/v2019C1/extensions/lifecycle/copy/plan-bay-copy.types'
 import type {
 	DecisionMap,
 	DiffReport,
@@ -66,6 +67,8 @@ export type ResolvedApplyParams = LifecycleApplyParams & { scenario: LifecycleSc
 
 /** What the verb an apply delegates to is given: the target, the report and decisions, what was read once for it. */
 export type RunVerbParams = {
+	/** What the copy of a Bay is made of, read once by the fit check (a Bay copy only). */
+	bayCopyScope?: BayCopyScope
 	target: ResolvedApplyParams
 	report: DiffReport
 	decisions: DecisionMap

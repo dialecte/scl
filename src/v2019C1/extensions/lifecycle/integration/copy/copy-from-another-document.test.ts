@@ -1,17 +1,13 @@
 import { applyCopyFrom, keyOf, ref, reportCopyFrom } from './copy-helpers'
-import { COPY } from './copy-helpers.constants'
 import lineageXml from './fixtures/a-function-and-an-application-with-lineage.xml?raw'
 import functionXml from './fixtures/a-function-to-copy.xml?raw'
 import holdingNothingXml from './fixtures/another-ssd-holding-nothing.xml?raw'
 
-import { toDialecteError } from '@dialecte/core'
 import { describe, expect } from 'vitest'
 
 import { runSclTestCases } from '@/v2019C1/test'
 
 import type { CopyCase } from './copy-helpers.types'
-import type { Scl } from '@/v2019C1/config'
-import type { LifecycleReportParams } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { SclTest } from '@/v2019C1/test'
 
 // a-function-to-copy.xml: S1/VL1/B1 holds F1 (f1). a-function-and-an-application-with-lineage.xml: S1/VL1/B1 holds A5
@@ -38,6 +34,11 @@ describe('copy from another document - taken at its entry', () => {
 			targetXml: holdingNothingXml,
 			copy: { verb: 'asd', ref: ref('Application', 'a5'), anchor: B9 },
 		},
+		'B1 from another document to its VL9 → reported, no copy-not-offered': {
+			sourceXml: functionXml,
+			targetXml: holdingNothingXml,
+			copy: { verb: 'ssd', ref: B1, anchor: VL9 },
+		},
 	}
 
 	async function act({ testCase, source, target }: SclTest.ActParams<TakenCase>): Promise<void> {
@@ -52,46 +53,6 @@ describe('copy from another document - taken at its entry', () => {
 
 	runSclTestCases.withoutExport({ testCases, act })
 })
-
-// What a copy does not offer is still refused when it reads another document: the ssd verb.
-describe('copy from another document - still refused at its entry', () => {
-	type RefusedCase = SclTest.BaseXmlTestCase & { targetXml: string }
-
-	const testCases: SclTest.TestCases<RefusedCase> = {
-		'B1 copied with the ssd verb from another document → OPTION_NOT_AVAILABLE, copy-not-offered': {
-			sourceXml: functionXml,
-			targetXml: holdingNothingXml,
-		},
-	}
-
-	async function act({ source, target }: SclTest.ActParams<RefusedCase>): Promise<void> {
-		if (!target) throw new Error('target required')
-		const refused = target.query.lifecycle.report(ssdCopyOf({ sourceQuery: source.query })).then(
-			() => 'reported',
-			(error: unknown) => {
-				const refusal = toDialecteError(error)
-				return { key: refusal?.key, meta: refusal?.meta }
-			},
-		)
-		await expect(refused).resolves.toEqual({
-			key: 'OPTION_NOT_AVAILABLE',
-			meta: { option: 'scenario', value: 'copy', reason: 'copy-not-offered' },
-		})
-	}
-
-	runSclTestCases.withoutExport({ testCases, act })
-})
-
-/** A copy of B1 with the ssd verb, read from another document, typed loosely: a caller may ask for any verb. */
-function ssdCopyOf(params: { sourceQuery: Scl.Query }): LifecycleReportParams {
-	return {
-		verb: 'ssd',
-		sourceQuery: params.sourceQuery,
-		ref: B1,
-		anchor: VL9,
-		scenario: COPY,
-	} as unknown as LifecycleReportParams
-}
 
 // A copy into another document is a plain copy: every element a uuid of its own, its lineage (templateUuid, originUuid) as
 // copied, no provenance written for it.

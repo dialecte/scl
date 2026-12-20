@@ -1,4 +1,6 @@
+import { B1_IN_VL1 } from '../copy/bay-copy-helpers.constants'
 import { applyCopy, applyCopyFrom, copyTarget, reportCopy } from '../copy/copy-helpers'
+import busbarXml from '../copy/fixtures/a-bay-linked-to-a-busbar.xml?raw'
 import iedXml from '../copy/fixtures/an-ied-naming-ieds-the-document-lacks.scd.xml?raw'
 import { decideFamilies, iedCopyOf } from '../copy/ied-copy-helpers'
 import functionXml from './fixtures/a-function-to-paste.xml?raw'
@@ -190,4 +192,38 @@ describe('paste from another document - exactly one step of the target, the sour
 	}
 
 	runSclTestCases.withoutExport({ testCases, act })
+})
+
+// A Bay's paste is one history step, its outside terminals kept or dropped; Keep and Drop write different documents.
+describe('paste of a Bay (apply, scenario copy) - one history step, terminals kept or dropped', () => {
+	const testCases: SclTest.TestCases<PasteCase> = {
+		// B1's t2, t-tw and np name W1 of B0
+		'B1 beside itself, terminal-node kept → one step, the copy of QA1 names W1': {
+			sourceXml: busbarXml,
+			copy: B1_IN_VL1,
+			families: { 'terminal-node': 'accept' },
+			expectedQueries: [
+				'//default:Bay[@name="B1_1"]//default:Terminal[@name="T2"][@connectivityNode="S1/VL1/B0/W1"][@cNodeUuid="n9"]',
+			],
+		},
+		// B1's t2, t-tw and np name W1 of B0, which the copy does not hold
+		'B1 beside itself, terminal-node dropped → one step, no copy naming W1': {
+			sourceXml: busbarXml,
+			copy: B1_IN_VL1,
+			families: { 'terminal-node': 'skip' },
+			// the equipment stays; Keep and Drop write different documents
+			expectedQueries: [
+				'//default:Bay[@name="B1_1"]/default:ConductingEquipment[@name="QA1"]/default:Terminal[@name="T1"]',
+				'//default:Bay[@name="B1_1"]/default:ConductingEquipment[@name="QA1"][not(default:Terminal[@name="T2"])]',
+			],
+			unexpectedQueries: ['//default:Bay[@name="B1_1"]//*[@cNodeUuid="n9"]'],
+		},
+	}
+
+	async function act(params: SclTest.ActParams<PasteCase>): Promise<SclTest.ActResult> {
+		await expectPasteOneStep(params)
+		return { assertOn: 'source' }
+	}
+
+	runSclTestCases.withExport({ testCases, act })
 })

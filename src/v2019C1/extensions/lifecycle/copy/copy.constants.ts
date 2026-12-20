@@ -3,6 +3,7 @@ import { PLACEMENT_CUT_WARNING_CODES } from '@/v2019C1/extensions/lifecycle/laye
 
 import type { Scl } from '@/v2019C1/config'
 import type { ReportWarning } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type { ProcessReferenceFamily } from '@/v2019C1/extensions/lifecycle/layers/reference-closure/reference-closure.types'
 import type { StructureLanding } from '@/v2019C1/extensions/lifecycle/layers/topology/landed-levels.types'
 
 /**
@@ -14,6 +15,7 @@ export const COPY_ROOT_TAGS_BY_VERB = {
 	fsd: PLACED_FUNCTION_TAGS,
 	asd: ['Application'],
 	ied: ['IED'],
+	ssd: ['Bay'],
 } as const satisfies Record<string, readonly Scl.ElementsOf[]>
 
 /** No level of the source landed on one of the structure: a copy names the levels it names, where they are. */
@@ -39,3 +41,34 @@ export const IED_COPY_DESCRIPTION_WARNING_CODES: readonly ReportWarning['code'][
 	'address-not-carried',
 	'ied-ownership-taken',
 ]
+
+/** Every family kept. */
+const ACCEPT_EVERY_FAMILY = {
+	'source-signal': 'accept',
+	'control-signal': 'accept',
+	'function-reference': 'accept',
+	'terminal-node': 'accept',
+} as const
+
+/** The dataflow leaving what is copied is dropped; the references a copied element needs (a terminal, a function) are kept. */
+const DROP_THE_DATAFLOW = {
+	'source-signal': 'skip',
+	'control-signal': 'skip',
+	'function-reference': 'accept',
+	'terminal-node': 'accept',
+} as const
+
+/**
+ * What a copy suggests for each family of the references leaving it, per verb: kept (`accept`) or dropped (`skip`). A verb
+ * has its row, or it does not compile. The consumer keeps the dropped links by accepting the group.
+ */
+export const COPY_REFERENCE_DEFAULTS_BY_VERB = {
+	fsd: DROP_THE_DATAFLOW,
+	asd: ACCEPT_EVERY_FAMILY,
+	// an IED copy reads no process family (its references are the IED's own); the row only keeps the verbs of a copy whole
+	ied: ACCEPT_EVERY_FAMILY,
+	ssd: DROP_THE_DATAFLOW,
+} as const satisfies Record<
+	keyof typeof COPY_ROOT_TAGS_BY_VERB,
+	Readonly<Record<ProcessReferenceFamily, 'accept' | 'skip'>>
+>

@@ -11,10 +11,18 @@ export type IedCopyCase = {
 	collisions?: IedCollisions
 }
 
+/** The copy of a Bay of an SSD: the Bay (a level named instead is refused) and the VoltageLevel it is pasted under. */
+export type SsdCopyCase = {
+	verb: 'ssd'
+	ref: Scl.Ref<'Bay'>
+	anchor: Scl.Ref<Scl.ElementsOf>
+}
+
 /** A copy inside one document: the verb, the element copied and the parent it is pasted under, by record id. */
 export type CopyCase =
 	| { verb: 'fsd'; ref: Scl.Ref<'Function' | 'SubFunction'>; anchor: Scl.Ref<Scl.ElementsOf> }
 	| { verb: 'asd'; ref: Scl.Ref<'Application'>; anchor: Scl.Ref<Scl.ElementsOf> }
+	| SsdCopyCase
 	| IedCopyCase
 
 export type CopyParams = {

@@ -5,6 +5,7 @@ import { toRef } from '@dialecte/core/helpers'
 import { resolveCopyLanding } from '@/v2019C1/extensions/lifecycle/copy'
 import { assertLevelChoicesFit } from '@/v2019C1/extensions/lifecycle/copy/assert-copy-fits'
 import { findComposedFunctionRefs } from '@/v2019C1/extensions/lifecycle/instance'
+import { applicationPrimaryRefs } from '@/v2019C1/extensions/lifecycle/layers/application'
 import { isTopologyLevel, readAttribute } from '@/v2019C1/helpers'
 
 import type {
@@ -49,7 +50,11 @@ export async function resolveApplicationMove(
 		await assertLevelChoicesFit({
 			query: tx,
 			sourceQuery: tx,
-			applicationRef: ref as Scl.Ref<'Application'>,
+			primaryRefs: applicationPrimaryRefs({
+				applicationRef: ref as Scl.Ref<'Application'>,
+				functionRefs: composed,
+			}),
+			verb: 'asd',
 			anchor: parent,
 			mappings: decisionMappings,
 			operation: 'move',

@@ -113,6 +113,8 @@ async function sourceFileType(target: LifecycleTarget): Promise<SclFileType | un
 				operation: 'report (ied)',
 			})
 		case 'ssd':
+			// a copy reads a project document, whatever its extension: no type of file it is placed from
+			if (target.scenario === 'copy') return undefined
 			return readSourceFileType(target.sourceQuery, {
 				accepted: SSD_SOURCE_EXTENSIONS,
 				operation: 'report (ssd)',

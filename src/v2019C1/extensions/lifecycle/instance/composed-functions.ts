@@ -48,3 +48,41 @@ export async function findComposedFunctionRefs(
 		return id ? [{ tagName: 'Function' as const, id }] : []
 	})
 }
+
+/**
+ * The source Functions each of several Applications composes, as {@link findComposedFunctionRefs} finds them for one: the
+ * subtrees of all the Applications and the Functions of the document read once, whatever the number of Applications. The
+ * lists come in the order of `applicationRefs`.
+ *
+ * @intent which functions each application of a Bay composes, find the functions several project applications refer to
+ */
+export async function findComposedFunctionRefsOfEach(
+	sourceQuery: Core.Query<Config>,
+	applicationRefs: readonly Scl.Ref<'Application'>[],
+): Promise<Scl.Ref<'Function'>[][]> {
+	if (applicationRefs.length === 0) return []
+	const below = await sourceQuery.findDescendantsOfEach([...applicationRefs], {
+		collect: 'FunctionRef',
+	})
+	const uuidsByApplication = below.map(function uuidsOf(found) {
+		const uuids = new Set<string>()
+		for (const record of found.FunctionRef ?? []) {
+			const functionUuid = readAttribute({ record, name: 'functionUuid', defaults: 'none' })
+			if (functionUuid) uuids.add(functionUuid)
+		}
+		return uuids
+	})
+	if (uuidsByApplication.every((uuids) => uuids.size === 0)) return applicationRefs.map(() => [])
+	const functions = await sourceQuery.any.getRecordsByTagName('Function')
+	const idByUuid = new Map<string, string>()
+	for (const record of functions) {
+		const uuid = readAttribute({ record, name: 'uuid', defaults: 'none' })
+		if (uuid && !idByUuid.has(uuid)) idByUuid.set(uuid, record.id)
+	}
+	return uuidsByApplication.map(function refsOf(uuids) {
+		return [...uuids].flatMap(function toRef(functionUuid) {
+			const id = idByUuid.get(functionUuid)
+			return id ? [{ tagName: 'Function' as const, id }] : []
+		})
+	})
+}

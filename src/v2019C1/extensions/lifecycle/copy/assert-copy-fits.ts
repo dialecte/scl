@@ -4,8 +4,10 @@ import {
 	COPY_TARGET_REFUSED_FILE_TYPES,
 } from './copy-ied.constants'
 import { COPY_ROOT_TAGS_BY_VERB } from './copy.constants'
+import { readBayCopyScope } from './plan-bay-copy'
 import { readCopyFileType } from './read-copy-file-type'
 import { readCopySource } from './read-copy-source'
+import { readCopyLevels } from './resolve-copy-landing'
 
 import { throwDialecteError } from '@dialecte/core'
 import { invariant } from '@dialecte/core/utils'
@@ -16,7 +18,7 @@ import { FSD_PLACEABLE_ROOT_TAGS } from '@/v2019C1/extensions/lifecycle/contract
 import { collisionOverrides } from '@/v2019C1/extensions/lifecycle/engine/decide'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
 import { findComposedFunctionRefs } from '@/v2019C1/extensions/lifecycle/instance/composed-functions'
-import { readApplicationSourceLevels } from '@/v2019C1/extensions/lifecycle/layers/application'
+import { applicationPrimaryRefs } from '@/v2019C1/extensions/lifecycle/layers/application'
 import { placedFunctionTag } from '@/v2019C1/extensions/lifecycle/layers/function/placed-function-tag'
 import { resolveFunctionSatellites } from '@/v2019C1/extensions/lifecycle/layers/function/satellites'
 import {
@@ -29,6 +31,7 @@ import { throwRefusal } from '@/v2019C1/extensions/lifecycle/refusal'
 import { isTopologyLevel } from '@/v2019C1/helpers'
 
 import type { AssertCopyFitsParams, RootOutsideCopyParams } from './copy.types'
+import type { BayCopyScope } from './plan-bay-copy.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { SourceFunctionRef } from '@/v2019C1/extensions/lifecycle/contract.types'
 import type { DecisionMappings } from '@/v2019C1/extensions/lifecycle/mapping/mapping.types'
@@ -48,17 +51,27 @@ import type * as Core from '@dialecte/core'
  * A parent the definition does not let the copy sit under is refused with `INVALID_PARENT_CHILD`; a choice for a level
  * row the paste cannot honour as `assertLevelChoicesFit` says. Nothing for another scenario.
  */
-export async function assertCopyFits(params: AssertCopyFitsParams): Promise<void> {
+export async function assertCopyFits(
+	params: AssertCopyFitsParams,
+): Promise<BayCopyScope | undefined> {
 	const { query, target } = params
-	if (target.scenario !== 'copy') return assertRootOutsideCopy(target)
+	if (target.scenario !== 'copy') {
+		assertRootOutsideCopy(target)
+		return undefined
+	}
 	const operation = `lifecycle (${target.verb}, copy)`
 	const notACopy = { option: 'scenario', value: 'copy' }
-	if (target.verb !== 'fsd' && target.verb !== 'asd' && target.verb !== 'ied') {
+	if (
+		target.verb !== 'fsd' &&
+		target.verb !== 'asd' &&
+		target.verb !== 'ied' &&
+		target.verb !== 'ssd'
+	) {
 		return throwRefusal({
 			code: 'OPTION_NOT_AVAILABLE',
 			reason: 'copy-not-offered',
 			meta: notACopy,
-			detail: `${operation}: a copy is offered for a function (fsd), an Application (asd) and an IED (ied) only`,
+			detail: `${operation}: a copy is offered for a function (fsd), an Application (asd), a Bay (ssd) and an IED (ied) only`,
 		})
 	}
 	const rootTags: readonly string[] = COPY_ROOT_TAGS_BY_VERB[target.verb]
@@ -70,7 +83,11 @@ export async function assertCopyFits(params: AssertCopyFitsParams): Promise<void
 			detail: `${operation}: a ${target.ref.tagName} is no copy root, ${rootTags.join(' or ')} is`,
 		})
 	}
-	if (target.verb === 'ied') return assertIedCopyFits({ query, target, operation })
+	if (target.verb === 'ied') {
+		await assertIedCopyFits({ query, target, operation })
+		return undefined
+	}
+	if (target.verb === 'ssd') return assertBayCopyFits({ query, target, operation })
 	assertParentAdmits({
 		anchor: target.anchor,
 		tagName: placedFunctionTag(target.anchor),
@@ -106,10 +123,13 @@ export async function assertCopyFits(params: AssertCopyFitsParams): Promise<void
 		sourceQuery: target.sourceQuery,
 		scenario: target.scenario,
 	})
-	if (copySource === 'other-document' && target.report) {
-		await assertNoFunctionLeftOut({
-			sourceQuery: target.sourceQuery,
-			applicationRef: target.ref,
+	const checksLeftOut = copySource === 'other-document' && target.report !== undefined
+	// what the checks below read is read only when one of them runs
+	if (!checksLeftOut && (target.resolution?.mappings?.size ?? 0) === 0) return undefined
+	const composedRefs = await findComposedFunctionRefs(target.sourceQuery, target.ref)
+	if (checksLeftOut && target.report) {
+		assertNoFunctionLeftOut({
+			functionRefs: composedRefs,
 			report: target.report,
 			decisions: target.resolution?.decisions,
 			operation,
@@ -118,11 +138,13 @@ export async function assertCopyFits(params: AssertCopyFitsParams): Promise<void
 	await assertLevelChoicesFit({
 		query,
 		sourceQuery: target.sourceQuery,
-		applicationRef: target.ref,
+		primaryRefs: applicationPrimaryRefs({ applicationRef: target.ref, functionRefs: composedRefs }),
+		verb: 'asd',
 		anchor: target.anchor,
 		mappings: target.resolution?.mappings,
 		operation,
 	})
+	return undefined
 }
 
 /**
@@ -181,6 +203,72 @@ async function assertIedCopyFits(params: {
 }
 
 /**
+ * What a Bay copy needs of the documents it reads and writes and of what it is pasted under: the target is no device
+ * file and no ISD, the source a project document (an SCD or an SSD), the parent a VoltageLevel (the definition's). From
+ * another document the copy leaves out none of the functions its Applications compose outside the Bay, and a level row
+ * is chosen as `assertLevelChoicesFit` says.
+ */
+async function assertBayCopyFits(params: {
+	query: Core.Query<Config>
+	target: AssertCopyFitsParams['target'] & { verb: 'ssd' }
+	operation: string
+}): Promise<BayCopyScope> {
+	const { query, target, operation } = params
+	assertParentAdmits({ anchor: target.anchor, tagName: 'Bay', operation })
+	const targetType = await readCopyFileType(query)
+	if (targetType && COPY_TARGET_REFUSED_FILE_TYPES.has(targetType)) {
+		return throwRefusal({
+			code: 'OPTION_NOT_AVAILABLE',
+			reason: 'copy-not-offered',
+			meta: { option: 'target', value: targetType },
+			detail: `${operation}: a document of type ${targetType} takes no Bay copy, a project document does`,
+		})
+	}
+	const sourceType = await readCopyFileType(target.sourceQuery)
+	if (sourceType && !COPY_SOURCE_ACCEPTED_FILE_TYPES.has(sourceType)) {
+		return throwRefusal({
+			code: 'OPTION_NOT_AVAILABLE',
+			reason: 'copy-not-offered',
+			meta: { option: 'source', value: sourceType },
+			detail: `${operation}: a copy reads an SCD or an SSD, not a document of type ${sourceType}`,
+		})
+	}
+	const bayRef = target.ref as Scl.Ref<'Bay'>
+	const scope = await readBayCopyScope({ sourceQuery: target.sourceQuery, bayRef })
+	const { outsideFunctionRefs } = scope
+	const copySource = await readCopySource({
+		query,
+		sourceQuery: target.sourceQuery,
+		scenario: target.scenario,
+	})
+	if (copySource === 'other-document' && target.report) {
+		assertNoFunctionLeftOut({
+			functionRefs: outsideFunctionRefs,
+			report: target.report,
+			decisions: target.resolution?.decisions,
+			operation,
+		})
+	}
+	await assertLevelChoicesFit({
+		query,
+		sourceQuery: target.sourceQuery,
+		primaryRefs: [bayRef, ...outsideFunctionRefs],
+		standIns: [bayRef],
+		verb: 'ssd',
+		anchor: target.anchor,
+		mappings: target.resolution?.mappings,
+		operation,
+	})
+	await assertNoFunctionRoleCreated({
+		sourceQuery: target.sourceQuery,
+		scope,
+		decisionMappings: target.resolution?.mappings,
+		operation,
+	})
+	return scope
+}
+
+/**
  * A function placed outside a copy is the Function (or FunctionTemplate) of a template: the other tags of the function
  * family are roots of a copy only (`OPTION_NOT_AVAILABLE { option: 'ref', value: <its tag> }`).
  */
@@ -222,21 +310,30 @@ export async function assertLevelChoicesFit(params: {
 	query: Core.Query<Config>
 	/** The document the copy reads: where its functions sit. */
 	sourceQuery: Core.Query<Config>
-	applicationRef: Scl.Ref<'Application'>
+	/** The elements the copy places (an application and its functions, a Bay and the functions outside it): the rows' levels. */
+	primaryRefs: readonly Scl.Ref<Scl.ElementsOf>[]
+	/** The primaries that only stand for their level (the Bay): see `readCopyLevels`. */
+	standIns?: readonly Scl.Ref<Scl.ElementsOf>[]
+	/** The verb of the copy: what it creates is `COPY_CREATES_NONE` of it. */
+	verb: 'asd' | 'ssd'
 	anchor: Scl.Ref<Scl.ElementsOf>
 	mappings: DecisionMappings | undefined
 	operation: string
 }): Promise<void> {
-	const { query, sourceQuery, applicationRef, anchor, mappings, operation } = params
-	if (!mappings || mappings.size === 0) return
-	const functionRefs = await findComposedFunctionRefs(sourceQuery, applicationRef)
-	// the rows: the levels the application and its functions sit on, as the placement reads them, when they are several (one lands where
-	// the copy is pasted)
-	const sourceLevels = await readApplicationSourceLevels({
+	const {
+		query,
 		sourceQuery,
-		applicationRef,
-		functionRefs,
-	})
+		primaryRefs,
+		standIns = [],
+		verb,
+		anchor,
+		mappings,
+		operation,
+	} = params
+	if (!mappings || mappings.size === 0) return
+	// the rows: the levels the primaries sit on, as the placement reads them, when they are several (one lands where the
+	// copy is pasted)
+	const sourceLevels = await readCopyLevels({ sourceQuery, primaryRefs, standIns })
 	if (sourceLevels.length <= 1) return
 	const levels = new Map(sourceLevels.map((level) => [level.sourceRef.id, level] as const))
 	const chosen: {
@@ -251,7 +348,7 @@ export async function assertLevelChoicesFit(params: {
 		const { tagName } = level.sourceRef
 		if (!('existing' in decision)) {
 			// `copyCreatesNone` is the one gate of this refusal: a created level is refused where it says the copy creates none
-			if (!copyCreatesNone({ scenario: 'copy', verb: 'asd', mapping: { kind: 'level', tagName } }))
+			if (!copyCreatesNone({ scenario: 'copy', verb, mapping: { kind: 'level', tagName } }))
 				continue
 			return throwRefusal({
 				code: 'OPTION_NOT_AVAILABLE',
@@ -313,5 +410,35 @@ async function assertNoRoleCreated(params: {
 		reason: 'copy-not-offered',
 		meta: { option: 'mappings', value: 'create', sourceId },
 		detail: `${operation}: a copied function joins the roles allocating the original, it creates none ("${sourceId}")`,
+	})
+}
+
+/**
+ * A Bay copy creates no role for the functions it copies standalone: a choice creating one in place of the role they join is
+ * refused with `OPTION_NOT_AVAILABLE` (`meta: { option: 'mappings', value: 'create', sourceId }`), as for an `fsd` copy. The
+ * roles an Application of the Bay names are the ones a copy to another document creates. One read of the roles chosen, only
+ * when a choice creates something.
+ */
+async function assertNoFunctionRoleCreated(params: {
+	sourceQuery: Core.Query<Config>
+	scope: BayCopyScope
+	decisionMappings: DecisionMappings | undefined
+	operation: string
+}): Promise<void> {
+	const { sourceQuery, scope, decisionMappings, operation } = params
+	const created = [...(decisionMappings ?? [])].filter(([, decision]) => 'create' in decision)
+	if (created.length === 0) return
+	const records = await sourceQuery.any.getRecords(
+		created.map(([sourceId]) => ({ tagName: 'AllocationRole' as const, id: sourceId })),
+	)
+	const refused = records.find(function isFunctionRole(record) {
+		return record?.tagName === 'AllocationRole' && !scope.applicationRoleIds.has(record.id)
+	})
+	if (!refused) return
+	return throwRefusal({
+		code: 'OPTION_NOT_AVAILABLE',
+		reason: 'copy-not-offered',
+		meta: { option: 'mappings', value: 'create', sourceId: refused.id },
+		detail: `${operation}: a copied function joins the roles allocating the original, it creates none ("${refused.id}")`,
 	})
 }

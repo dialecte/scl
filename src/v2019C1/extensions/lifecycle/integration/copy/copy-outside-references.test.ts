@@ -33,12 +33,12 @@ describe('fsd copy - the references leaving the copy, reported per family', () =
 
 	const testCases: SclTest.TestCases<ReportedCase> = {
 		// Block names F2's ln2 (B2), QA1's Terminal B1's L1; Trip names an ExtRef (unbound by the copy)
-		'F1 to B3 → a source-signal group (Block, cleared) and a terminal-node group (QA1, deleted), kept, after nothing':
+		'F1 to B3 → a source-signal group (Block, cleared) dropped and a terminal-node group (QA1, deleted) kept, after nothing':
 			{
 				sourceXml: functionXml,
 				copy: F1_TO_B3,
 				expected: [
-					'outside-references:source-signal accept, after nothing: block-input -> ln2 cleared',
+					'outside-references:source-signal skip, after nothing: block-input -> ln2 cleared',
 					'outside-references:terminal-node accept, after nothing: qa1-terminal -> l1 deleted',
 				],
 			},
@@ -73,15 +73,16 @@ describe('fsd copy - the references leaving the copy, written as decided', () =>
 					`${COPIED_QA1}/default:Terminal[@connectivityNode="S1/VL1/B1/L1"][@cNodeUuid="n1"]`,
 				],
 			},
-		// no decision: every group at its suggestion, kept
-		"F1 to B3, no decisions → the copy of Block names F2's CSWI1, the copy of QA1 names L1": {
-			sourceXml: functionXml,
-			copy: F1_TO_B3,
-			expectedQueries: [
-				`${COPIED_BLOCK}[@source="S1/VL1/B2/F2/CSWI1.Pos"][@sourceLNodeUuid="ln2"][@sourceDoName="Pos"]`,
-				`${COPIED_QA1}/default:Terminal[@connectivityNode="S1/VL1/B1/L1"][@cNodeUuid="n1"]`,
-			],
-		},
+		// no decision: every group at its suggestion: the source signal cleared, the terminal node kept
+		"F1 to B3, no decisions → the copy of Block cleared of its link to F2's CSWI1, the copy of QA1 names L1":
+			{
+				sourceXml: functionXml,
+				copy: F1_TO_B3,
+				expectedQueries: [
+					`${COPIED_BLOCK}[@pLN="CSWI"][@pDO="Pos"][not(@source)][not(@sourceLNodeUuid)]`,
+					`${COPIED_QA1}/default:Terminal[@connectivityNode="S1/VL1/B1/L1"][@cNodeUuid="n1"]`,
+				],
+			},
 		'F1 to B3, source-signal skipped → the copy of Block kept, its link cleared, pLN CSWI and pDO Pos filled':
 			{
 				sourceXml: functionXml,
