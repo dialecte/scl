@@ -238,7 +238,11 @@ describe('an application updated from a newer template - what else the project a
 			editProject: async function addTheProjectsRole({ query, tx }) {
 				const [application] = await query.getRecordsByTagName('Application')
 				if (!application) throw new Error('no application')
-				await tx.addChild(application, { tagName: 'FunctionRole', attributes: { name: 'MINE' } })
+				const role = await tx.addChild(application, {
+					tagName: 'FunctionRole',
+					attributes: { name: 'MINE' },
+				})
+				await tx.addChild(role, { tagName: 'FunctionRoleContent' })
 			},
 			editTemplate: gainTheSubFunction,
 		})
