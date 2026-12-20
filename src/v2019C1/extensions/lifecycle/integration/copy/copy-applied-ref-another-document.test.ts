@@ -56,6 +56,7 @@ describe('copy into another document - every node of every group carries what th
 				copy: F1_TO_B9,
 				decisions: {},
 				expected: [
+					'tree FunctionCatRef - -> copy bound',
 					'tree SourceRef input=Block -> copy reduced',
 					'tree SourceRef input=Interlock -> copy reduced',
 					'tree SourceRef input=Release -> copy reduced',
