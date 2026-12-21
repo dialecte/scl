@@ -34,7 +34,9 @@ export type LifecycleRefusalCode = Extract<
  *    a copy of the device (`TARGET_INSTANCE_REQUIRED`);
  *  - `ied-frozen`: an update of an IED holding the `fix` or `dataflow` engineering right (`OPTION_NOT_AVAILABLE`);
  *  - `copy-not-offered`: a copy from another document, with another verb than fsd / asd, of another root, merged onto
- *    the functions it composes, or asked to create a level for a row (`OPTION_NOT_AVAILABLE`).
+ *    the functions it composes, or asked to create a level for a row (`OPTION_NOT_AVAILABLE`);
+ *  - `ied-shared` / `ied-not-bound`: a Bay copy asked to carry an IED that serves LNodes outside the Bay, or none of the
+ *    Bay's (`OPTION_NOT_AVAILABLE { option: 'copiedIeds', value: <iedId> }`).
  */
 export type LifecycleRefusalReason =
 	| 'other-file'
@@ -54,6 +56,8 @@ export type LifecycleRefusalReason =
 	| 'ied-frozen'
 	| 'copy-root-only'
 	| 'copy-not-offered'
+	| 'ied-shared'
+	| 'ied-not-bound'
 
 /**
  * A lifecycle operation refused, as data: the error's key (`code`), why (`reason`), the error's `meta` without the

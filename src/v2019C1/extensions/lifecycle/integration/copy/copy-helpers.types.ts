@@ -16,6 +16,8 @@ export type SsdCopyCase = {
 	verb: 'ssd'
 	ref: Scl.Ref<'Bay'>
 	anchor: Scl.Ref<Scl.ElementsOf>
+	/** The IEDs carried with the Bay, copied as one set. */
+	copiedIeds?: readonly Scl.Ref<'IED'>[]
 }
 
 /** A copy inside one document: the verb, the element copied and the parent it is pasted under, by record id. */

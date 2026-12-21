@@ -1,4 +1,5 @@
 import { assertNoFunctionLeftOut } from './assert-no-function-left-out'
+import { isBayCopyInput } from './bay-copy-input'
 import {
 	COPY_SOURCE_ACCEPTED_FILE_TYPES,
 	COPY_TARGET_REFUSED_FILE_TYPES,
@@ -30,7 +31,7 @@ import { COPY_CREATES_NONE } from '@/v2019C1/extensions/lifecycle/mapping/mappin
 import { throwRefusal } from '@/v2019C1/extensions/lifecycle/refusal'
 import { isTopologyLevel } from '@/v2019C1/helpers'
 
-import type { AssertCopyFitsParams, RootOutsideCopyParams } from './copy.types'
+import type { AssertCopyFitsParams, BayCopyInput, RootOutsideCopyParams } from './copy.types'
 import type { BayCopyScope } from './plan-bay-copy.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { SourceFunctionRef } from '@/v2019C1/extensions/lifecycle/contract.types'
@@ -75,19 +76,18 @@ export async function assertCopyFits(
 		})
 	}
 	const rootTags: readonly string[] = COPY_ROOT_TAGS_BY_VERB[target.verb]
-	if (!rootTags.includes(target.ref.tagName)) {
-		return throwRefusal({
-			code: 'OPTION_NOT_AVAILABLE',
-			reason: 'copy-not-offered',
-			meta: { option: 'ref', value: target.ref.tagName },
-			detail: `${operation}: a ${target.ref.tagName} is no copy root, ${rootTags.join(' or ')} is`,
-		})
-	}
+	if (!rootTags.includes(target.ref.tagName)) return refuseCopyRoot({ target, operation, rootTags })
 	if (target.verb === 'ied') {
 		await assertIedCopyFits({ query, target, operation })
 		return undefined
 	}
-	if (target.verb === 'ssd') return assertBayCopyFits({ query, target, operation })
+	if (target.verb === 'ssd') {
+		// the root is a Bay: any other root is refused above, the guard narrows the target the Bay copy reads
+		if (!isBayCopyInput(target)) {
+			return refuseCopyRoot({ target, operation, rootTags: COPY_ROOT_TAGS_BY_VERB.ssd })
+		}
+		return assertBayCopyFits({ query, target, operation })
+	}
 	assertParentAdmits({
 		anchor: target.anchor,
 		tagName: placedFunctionTag(target.anchor),
@@ -202,6 +202,21 @@ async function assertIedCopyFits(params: {
 	})
 }
 
+/** Refuse a root the verb's copy does not offer (`OPTION_NOT_AVAILABLE`, `copy-not-offered`, `{ option: 'ref', value: <tag> }`). */
+function refuseCopyRoot(params: {
+	target: AssertCopyFitsParams['target']
+	operation: string
+	rootTags: readonly string[]
+}): never {
+	const { target, operation, rootTags } = params
+	return throwRefusal({
+		code: 'OPTION_NOT_AVAILABLE',
+		reason: 'copy-not-offered',
+		meta: { option: 'ref', value: target.ref.tagName },
+		detail: `${operation}: a ${target.ref.tagName} is no copy root, ${rootTags.join(' or ')} is`,
+	})
+}
+
 /**
  * What a Bay copy needs of the documents it reads and writes and of what it is pasted under: the target is no device
  * file and no ISD, the source a project document (an SCD or an SSD), the parent a VoltageLevel (the definition's). From
@@ -210,7 +225,7 @@ async function assertIedCopyFits(params: {
  */
 async function assertBayCopyFits(params: {
 	query: Core.Query<Config>
-	target: AssertCopyFitsParams['target'] & { verb: 'ssd' }
+	target: AssertCopyFitsParams['target'] & BayCopyInput
 	operation: string
 }): Promise<BayCopyScope> {
 	const { query, target, operation } = params
@@ -233,8 +248,12 @@ async function assertBayCopyFits(params: {
 			detail: `${operation}: a copy reads an SCD or an SSD, not a document of type ${sourceType}`,
 		})
 	}
-	const bayRef = target.ref as Scl.Ref<'Bay'>
-	const scope = await readBayCopyScope({ sourceQuery: target.sourceQuery, bayRef })
+	const bayRef = target.ref
+	const scope = await readBayCopyScope({
+		sourceQuery: target.sourceQuery,
+		bayRef,
+		copiedIedRefs: target.copiedIeds,
+	})
 	const { outsideFunctionRefs } = scope
 	const copySource = await readCopySource({
 		query,

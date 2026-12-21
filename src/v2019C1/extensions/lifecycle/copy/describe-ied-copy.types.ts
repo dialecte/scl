@@ -39,6 +39,14 @@ export type DescribeIedCopyParams = {
 	placeholderLineages?: PlaceholderLineages
 }
 
+/** {@link DescribeIedCopyParams} for several IEDs copied as one set. */
+export type DescribeIedCopiesParams = Omit<DescribeIedCopyParams, 'ref' | 'claim'> & {
+	/** The IEDs, in the order they are named and their identifiers renewed. */
+	refs: readonly Scl.Ref<'IED'>[]
+	/** The names they claimed, one per IED in the same order, when the caller claimed them already. */
+	claims?: readonly PlacedIedClaim[]
+}
+
 /** What the connections of the copied IED are written without. */
 export type CopyCommunication = {
 	/** The IED's slice of the source Communication, its addresses added to what it leaves out. */

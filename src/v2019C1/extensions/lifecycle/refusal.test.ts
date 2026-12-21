@@ -61,6 +61,8 @@ const reasonCases: Record<LifecycleRefusalReason, ReasonCase> = {
 	'ied-frozen': { code: 'OPTION_NOT_AVAILABLE', meta: { option: 'engRight', value: 'fix' } },
 	'copy-root-only': { code: 'OPTION_NOT_AVAILABLE', meta: { option: 'ref', value: 'SubFunction' } },
 	'copy-not-offered': { code: 'OPTION_NOT_AVAILABLE', meta: { option: 'scenario', value: 'copy' } },
+	'ied-shared': { code: 'OPTION_NOT_AVAILABLE', meta: { option: 'copiedIeds', value: 'sh' } },
+	'ied-not-bound': { code: 'OPTION_NOT_AVAILABLE', meta: { option: 'copiedIeds', value: 'pz' } },
 }
 
 describe('throwRefusal - the reason of a refusal in the meta of the error it throws', () => {

@@ -1,4 +1,6 @@
+import { cloneIedCopies, settleIedCopies } from './apply-ied-copy'
 import { copyMappingScope } from './copy-mapping-scope'
+import { describeIedCopies } from './describe-ied-copy'
 import { planCopyReferences } from './plan-copy-references'
 import { droppedFamilies } from './plan-copy-references'
 import { planCopyUnbinds } from './plan-copy-unbinds'
@@ -17,8 +19,13 @@ import {
 	annotateInstance,
 	sourceToTargetMap,
 } from '@/v2019C1/extensions/lifecycle/engine/correlate'
-import { collisionOverrides } from '@/v2019C1/extensions/lifecycle/engine/decide'
+import {
+	acceptedRefIds,
+	collisionOverrides,
+	firstTimeGroups,
+} from '@/v2019C1/extensions/lifecycle/engine/decide'
 import { allGroups } from '@/v2019C1/extensions/lifecycle/engine/diff'
+import { readDiffPolicy } from '@/v2019C1/extensions/lifecycle/engine/diff-policy'
 import { nameCreatedSharedElements } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/name-created-shared-elements'
 import { resolveTargetStructure } from '@/v2019C1/extensions/lifecycle/instantiate/transaction/resolve-target-structure'
 import {
@@ -31,6 +38,10 @@ import {
 	resolveCategoryMappings,
 } from '@/v2019C1/extensions/lifecycle/layers/function'
 import {
+	claimPlacedIedNames,
+	resolveIedCollisions,
+} from '@/v2019C1/extensions/lifecycle/layers/ied/ied-name-collision'
+import {
 	landGroundedTerminals,
 	assertPlacementDecided,
 	landLevelsByTag,
@@ -40,6 +51,8 @@ import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 import { deep } from '@/v2019C1/extensions/lifecycle/transplant/transaction'
 
 import type { ApplyBayCopyParams } from './apply-bay-copy.types'
+import type { CopySource } from './copy.types'
+import type { IedCopyDescription } from './describe-ied-copy.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
 import type {
@@ -111,11 +124,13 @@ export async function applyBayCopy(
 		landings,
 		copy,
 	})
+	// read before the Bay is written: a same-document copy reads the section the copy is about to land in
+	const ieds = await describeCarriedIeds(tx, { params, copySource })
 	const bay = await deep(tx, {
 		sourceQuery,
 		ref: bayRef,
 		targetParent: anchor,
-		withTypes: { keepNameFrom: params.keepNameTypesFrom },
+		withTypes: { keepNameFrom: params.resolution?.keepNameTypesFrom },
 		leaveOut: leftToApplications,
 	})
 	const bayMapping = bay.cloneMappings.find((mapping) => mapping.source.id === bayRef.id)
@@ -141,7 +156,7 @@ export async function applyBayCopy(
 			sourceQuery,
 			applicationRef,
 			structure: categoryStructure,
-			keepNameTypesFrom: params.keepNameTypesFrom,
+			keepNameTypesFrom: params.resolution?.keepNameTypesFrom,
 			decisionMappings,
 			matchKey: policy.matchKey,
 			scope: copyScope,
@@ -200,6 +215,18 @@ export async function applyBayCopy(
 		joined.push(...roles.cloneMappings)
 		redirectMappings.push(...roles.redirectMappings)
 	}
+	// the IEDs the consumer picked travel with the Bay: written as one set, their LNodes of the copy stay bound
+	const iedCopies = ieds
+		? await cloneIedCopies(tx, {
+				sourceQuery,
+				anchor: ieds.anchor,
+				copySource,
+				refs: ieds.refs,
+				descriptions: ieds.descriptions,
+				keepNameTypesFrom: params.resolution?.keepNameTypesFrom,
+				placeholderLineages: params.placeholderLineages,
+			})
+		: undefined
 	const bayScope = await resolveContributionScope(sourceQuery, { roots: [bayRef] })
 	const applied = await cloneAppliedSatellites(tx, {
 		sourceQuery,
@@ -217,15 +244,20 @@ export async function applyBayCopy(
 		...categoryMappingsWritten,
 		...joined,
 		...applied.cloneMappings,
+		...(iedCopies?.cloneMappings ?? []),
 	]
 	await finalizeClonedIdentity(tx, {
 		cloneMappings: allMappings,
 		mode: policy.placementIdentity,
-		redirectMappings,
+		redirectMappings: [...redirectMappings, ...(iedCopies?.redirectMappings ?? [])],
 	})
 	// the LNodes of the copy are released from the IED that does not travel with it, as the report lists
 	const trees = await readCopyTrees(sourceQuery, { refs: [bayRef, ...outsideFunctionRefs] })
-	await writeCopyUnbinds(tx, { unbinds: planCopyUnbinds({ trees }), cloneMappings: allMappings })
+	const travellingIeds = new Set(ieds?.names ?? [])
+	await writeCopyUnbinds(tx, {
+		unbinds: planCopyUnbinds({ trees, travellingIeds }),
+		cloneMappings: allMappings,
+	})
 	// the references leaving the copy, as decided
 	const dropped = droppedFamilies({ groups: allGroups(report), decisions })
 	let removed: ReadonlySet<string> = new Set()
@@ -266,7 +298,16 @@ export async function applyBayCopy(
 	const placedLevels = await placeLevelsOnStructure(sourceQuery, { structure })
 	placedLevels.set(bayRef.id, bayMapping.target)
 	await landGroundedTerminals(tx, { sourceQuery, cloneMappings: placedMappings, placedLevels })
-	// every instance of the report (the Bay and each function placed outside it) tells what it became
+	if (iedCopies && ieds) {
+		await settleIedCopies(tx, {
+			sourceQuery,
+			copies: iedCopies.copies,
+			descriptions: ieds.descriptions,
+			decisions: decisions ?? new Map(),
+			cloneMappings: allMappings,
+		})
+	}
+	// every instance of the report (the Bay, each function placed outside it and each IED) tells what it became
 	const added = sourceToTargetMap(placedMappings)
 	for (const instance of report.instances) annotateInstance({ reportInstance: instance, added })
 	// the functions the copy placed, wherever they sit
@@ -277,5 +318,65 @@ export async function applyBayCopy(
 		if (target)
 			placedFunctions.set(ref.id, { ref: target as Scl.Ref<'Function'>, placement: 'placed' })
 	}
-	return { verb: 'ssd', applications, functions: [...placedFunctions.values()], ieds: [] }
+	return {
+		verb: 'ssd',
+		applications,
+		functions: [...placedFunctions.values()],
+		ieds: (iedCopies?.copies ?? []).map((copy) => ({
+			ref: copy.placed,
+			placement: 'placed' as const,
+		})),
+	}
+}
+
+/**
+ * What the IEDs a Bay copy carries are written from, read before anything is written: the project root they land under,
+ * the IEDs the consumer left in (a group it skipped is not copied) with the names they take, and their descriptions.
+ * `undefined` when none travels.
+ */
+async function describeCarriedIeds(
+	tx: Core.Transaction<Config>,
+	params: { params: ApplyBayCopyParams; copySource: CopySource },
+): Promise<
+	| {
+			anchor: Scl.Ref<'SCL'>
+			refs: Scl.Ref<'IED'>[]
+			names: string[]
+			descriptions: IedCopyDescription[]
+	  }
+	| undefined
+> {
+	const { sourceQuery, scope, report, decisions } = params.params
+	const { copySource } = params
+	const groups = firstTimeGroups(report, {})
+	const accepted = decisions
+		? acceptedRefIds({ groups, decisions }).sourceIds
+		: new Set(scope.copiedIeds.map(({ ref }) => ref.id))
+	const picked = scope.copiedIeds.filter(({ ref }) => accepted.has(ref.id))
+	if (picked.length === 0) return undefined
+	const root = await tx.getRoot()
+	const anchor = { tagName: 'SCL', id: root.id } as Scl.Ref<'SCL'>
+	const policy = scenarioPolicy({ scenario: 'copy' })
+	const overrides = decisions ? collisionOverrides({ groups, decisions }) : undefined
+	const claims = await claimPlacedIedNames(tx, {
+		sourceQuery,
+		anchor,
+		ieds: picked.map(({ ref }) => ({ iedRef: ref, chosen: overrides?.get(ref.id)?.name })),
+		collisions: resolveIedCollisions({
+			collisions: undefined,
+			placementIdentity: policy.placementIdentity,
+		}),
+	})
+	const refs = picked.map(({ ref }) => ref)
+	const descriptions = await describeIedCopies(tx, {
+		sourceQuery,
+		copySource,
+		refs,
+		claims,
+		anchor,
+		decisions,
+		diffPolicy: readDiffPolicy({ resolution: params.params.resolution, copySource }),
+		placeholderLineages: params.params.placeholderLineages,
+	})
+	return { anchor, refs, names: picked.map(({ name }) => name), descriptions }
 }

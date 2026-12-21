@@ -1,4 +1,6 @@
 import { copyMappingScope } from './copy-mapping-scope'
+import { describeIedCopies } from './describe-ied-copy'
+import { reportIedCopyInstance } from './report-ied-copy'
 import { resolveSourceLanding } from './resolve-copy-landing'
 
 import { assembleReport } from '@/v2019C1/extensions/lifecycle/engine/diff'
@@ -13,7 +15,11 @@ import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 import type { ReportBayCopyParams } from './report-bay-copy.types'
 import type { Config, Scl } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
-import type { DiffReport, ReportInstance } from '@/v2019C1/extensions/lifecycle/engine/diff.types'
+import type {
+	DiffReport,
+	ReportInstance,
+	ReportWarning,
+} from '@/v2019C1/extensions/lifecycle/engine/diff.types'
 import type * as Core from '@dialecte/core'
 
 /**
@@ -88,7 +94,37 @@ export async function reportBayCopy(
 			...first.mappings,
 		]
 	}
+	// the IEDs that travel with the Bay: one group each, what the set keeps naming outside it decided once
+	const iedWarnings: ReportWarning[] = []
+	if (scope.copiedIeds.length > 0) {
+		const root = await query.getRoot()
+		const sclRef = { tagName: 'SCL', id: root.id } as Scl.Ref<'SCL'>
+		const refs = scope.copiedIeds.map(({ ref }) => ref)
+		const descriptions = await describeIedCopies(query, {
+			sourceQuery,
+			copySource: diffPolicy.copySource ?? 'same-document',
+			refs,
+			anchor: sclRef,
+			diffPolicy,
+			placeholderLineages,
+		})
+		for (const [at, iedRef] of refs.entries()) {
+			const iedInstance = await reportIedCopyInstance(query, {
+				sourceQuery,
+				copySource: diffPolicy.copySource ?? 'same-document',
+				iedRef,
+				anchor: sclRef,
+				diffPolicy,
+				placeholderLineages,
+				collisions: undefined,
+				description: descriptions[at],
+			})
+			instances.push(iedInstance)
+			iedWarnings.push(...descriptions[at].warnings)
+		}
+	}
 	const report = assembleReport({ instances, templateRoots: [] })
+	if (iedWarnings.length > 0) report.warnings = [...(report.warnings ?? []), ...iedWarnings]
 	// a level nothing is decided for is the consumer's to choose before anything is written
 	if (landing.levels.some((level) => level.undecided)) report.needsDecisions = true
 	return report

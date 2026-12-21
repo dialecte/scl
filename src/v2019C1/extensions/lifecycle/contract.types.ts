@@ -151,6 +151,12 @@ export type LifecycleVerbTarget =
 			 * identity.
 			 */
 			collisions?: IedCollisions
+			/**
+			 * A copy of a Bay (`scenario: 'copy'`): the IEDs it carries with the Bay, copied as one set. Only the IEDs fully
+			 * assigned to the Bay (see `query.lifecycle.boundIeds`) are accepted; absent: none, every LNode of the copy is
+			 * released.
+			 */
+			copiedIeds?: readonly Scl.Ref<'IED'>[]
 	  }
 	| {
 			verb: 'ied'

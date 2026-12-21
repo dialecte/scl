@@ -15,11 +15,13 @@ import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 
 import type {
 	CopyReferenceRow,
+	DescribeIedCopiesParams,
 	DescribeIedCopyParams,
 	IedCopyDescription,
 } from './describe-ied-copy.types'
 import type { IedCopyPlan } from './plan-ied-copy.types'
-import type { Config } from '@/v2019C1/config'
+import type { RenewedElement } from './renew-identifiers.types'
+import type { Config, Scl } from '@/v2019C1/config'
 import type {
 	DecisionGroup,
 	DiffNode,
@@ -38,89 +40,128 @@ export async function describeIedCopy(
 	query: Core.Query<Config>,
 	params: DescribeIedCopyParams,
 ): Promise<IedCopyDescription> {
-	const { sourceQuery, copySource, ref, anchor, decisions } = params
-	const claim =
-		params.claim ??
-		(await readIedNameClaims(query, { sourceQuery, anchor, ieds: [{ iedRef: ref }] }))[0]
+	const { ref, claim, ...rest } = params
+	const [description] = await describeIedCopies(query, {
+		...rest,
+		refs: [ref],
+		...(claim ? { claims: [claim] } : {}),
+	})
+	return description
+}
+
+/**
+ * {@link describeIedCopy} of several IEDs copied as one set, in the order given: one closure (a reference between two of
+ * them is kept and follows the copies), the identifiers each renews taken by the next, one group per family of the
+ * references leaving the set (on the first description). A set of one is the description of that IED.
+ */
+export async function describeIedCopies(
+	query: Core.Query<Config>,
+	params: DescribeIedCopiesParams,
+): Promise<IedCopyDescription[]> {
+	const { sourceQuery, copySource, refs, anchor, decisions } = params
+	const [first, ...others] = refs
+	const claims =
+		params.claims ??
+		(await readIedNameClaims(query, {
+			sourceQuery,
+			anchor,
+			ieds: refs.map((iedRef) => ({ iedRef })),
+		}))
 	const planned = await planIedCopy(query, {
 		sourceQuery,
-		ref,
+		ref: first,
+		alsoRoots: others,
 		anchor,
 		decisions,
-		claim,
+		claim: claims[0],
 	})
 	const destinationSection = await createDataflowContext(query).iedSection()
 	const sourceSection =
 		copySource === 'same-document'
 			? destinationSection
 			: await createDataflowContext(sourceQuery).iedSection()
-	const communication = await readCopyCommunication(sourceQuery, {
-		iedRef: ref,
-		sourceName: claim.sourceName,
-	})
-	const communicationDiff = await describeIedCommunication(query, {
-		description: communication.description,
-		sourceSubNetworks: communication.sourceSubNetworks,
-		sourceQuery,
-		iedRef: ref,
-		anchor,
-		matchKey: scenarioPolicy({ scenario: 'copy' }).matchKey,
-		diffPolicy: params.diffPolicy,
-		placeholderLineages: params.placeholderLineages,
-		iedName: claim.proposal,
-		copySource,
-	})
-	const { rows, registrations } = await readCopyRegistrations(query, {
-		communicationDiff,
-		sourceQuery,
-		copySource,
-		ref,
-		plan: planned,
-		claim,
-		sourceSection,
-		destinationSection,
-	})
-	const otherProjectEntries = await planOtherProjectEntries(query, { sourceQuery, ref })
-	const plan = await withFallback(query, {
-		...params,
-		claim,
-		plan: { ...planned, leaveOut: new Set([...planned.leaveOut, ...otherProjectEntries]) },
-		fallback: new Set([...registrations.fallback, ...registrations.fallbackSupervisions]),
-	})
-	const renewals = await planCopyIdentifiers(query, {
-		sourceSection,
-		destinationSection,
-		iedId: ref.id ?? '',
-		rename: { from: claim.sourceName, to: claim.proposal },
-	})
-	const ownership = await planIedOwnership({
-		sourceQuery,
-		iedRef: ref,
-		destinationQuery: query,
-		fileType: COPY_OWNERSHIP_FILE_TYPE,
-	})
-	return {
-		plan,
-		claim,
-		renewals,
-		communication,
-		communicationDiff,
-		registrations,
-		groups: referenceGroups({ rows }),
-		leaveOut: new Set([...plan.leaveOut, ...communication.addressIds]),
-		edits: plan.edits,
-		ownership,
-		warnings: [
-			...plan.warnings.filter(isCopyWarning),
-			// a block that cannot register the copy matters only once its inputs are kept: the row's registration tells it before
-			...(keptFamilies(decisions).has('input') ? registrations.warnings : []),
-			...communication.holders.map((source): ReportWarning => ({
-				code: 'address-not-carried',
-				source,
-			})),
-			...(ownership ? [ownership.warning] : []),
-		],
+	const descriptions: IedCopyDescription[] = []
+	const rowsOfSet: CopyReferenceRow[] = []
+	const renewedBefore: RenewedElement[] = []
+	for (const [at, ref] of refs.entries()) {
+		const claim = claims[at]
+		const communication = await readCopyCommunication(sourceQuery, {
+			iedRef: ref,
+			sourceName: claim.sourceName,
+		})
+		const communicationDiff = await describeIedCommunication(query, {
+			description: communication.description,
+			sourceSubNetworks: communication.sourceSubNetworks,
+			sourceQuery,
+			iedRef: ref,
+			anchor,
+			matchKey: scenarioPolicy({ scenario: 'copy' }).matchKey,
+			diffPolicy: params.diffPolicy,
+			placeholderLineages: params.placeholderLineages,
+			iedName: claim.proposal,
+			copySource,
+		})
+		const { rows, registrations } = await readCopyRegistrations(query, {
+			communicationDiff,
+			sourceQuery,
+			copySource,
+			ref,
+			plan: planned,
+			claim,
+			sourceSection,
+			destinationSection,
+		})
+		rowsOfSet.push(...rows)
+		const otherProjectEntries = await planOtherProjectEntries(query, { sourceQuery, ref })
+		const plan = await withFallback(query, {
+			...params,
+			ref,
+			alsoRoots: refs.filter((other) => other.id !== ref.id),
+			claim,
+			plan: { ...planned, leaveOut: new Set([...planned.leaveOut, ...otherProjectEntries]) },
+			fallback: new Set([...registrations.fallback, ...registrations.fallbackSupervisions]),
+		})
+		const renewals = await planCopyIdentifiers(query, {
+			sourceSection,
+			destinationSection,
+			iedId: ref.id ?? '',
+			rename: { from: claim.sourceName, to: claim.proposal },
+			alsoTaken: renewedBefore,
+		})
+		renewedBefore.push(...renewals)
+		const ownership = await planIedOwnership({
+			sourceQuery,
+			iedRef: ref,
+			destinationQuery: query,
+			fileType: COPY_OWNERSHIP_FILE_TYPE,
+		})
+		descriptions.push({
+			plan,
+			claim,
+			renewals,
+			communication,
+			communicationDiff,
+			registrations,
+			groups: [],
+			leaveOut: new Set([...plan.leaveOut, ...communication.addressIds]),
+			edits: plan.edits,
+			ownership,
+			warnings: [
+				// the closure's warnings are the set's: carried by the first description alone
+				...(at === 0 ? plan.warnings.filter(isCopyWarning) : []),
+				// a block that cannot register the copy matters only once its inputs are kept: the row's registration tells it before
+				...(keptFamilies(decisions).has('input') ? registrations.warnings : []),
+				...communication.holders.map((source): ReportWarning => ({
+					code: 'address-not-carried',
+					source,
+				})),
+				...(ownership ? [ownership.warning] : []),
+			],
+		})
 	}
+	// what the set keeps naming outside it is decided once, by the first description's group
+	descriptions[0] = { ...descriptions[0], groups: referenceGroups({ rows: rowsOfSet }) }
+	return descriptions
 }
 
 /**
@@ -130,6 +171,7 @@ export async function describeIedCopy(
 async function withFallback(
 	query: Core.Query<Config>,
 	params: DescribeIedCopyParams & {
+		alsoRoots: readonly Scl.Ref<'IED'>[]
 		plan: IedCopyPlan
 		fallback: ReadonlySet<string>
 	},

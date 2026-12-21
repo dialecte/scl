@@ -9,7 +9,11 @@ import { buildReportInstance } from '@/v2019C1/extensions/lifecycle/report/query
 import { scenarioPolicy } from '@/v2019C1/extensions/lifecycle/scenario-policy'
 
 import type { IedCopyDescription } from './describe-ied-copy.types'
-import type { ReportIedCopyParams, WithRenewalsParams } from './report-ied-copy.types'
+import type {
+	ReportIedCopyInstanceParams,
+	ReportIedCopyParams,
+	WithRenewalsParams,
+} from './report-ied-copy.types'
 import type { Config } from '@/v2019C1/config'
 import type {
 	DiffNode,
@@ -31,7 +35,6 @@ export async function reportIedCopy(
 	params: ReportIedCopyParams,
 ): Promise<DiffReport> {
 	const { sourceQuery, iedRef, anchor, copySource } = params
-	const policy = scenarioPolicy({ scenario: 'copy' })
 	const description = await describeIedCopy(query, {
 		sourceQuery,
 		copySource,
@@ -40,42 +43,7 @@ export async function reportIedCopy(
 		diffPolicy: params.diffPolicy,
 		placeholderLineages: params.placeholderLineages,
 	})
-	const iedDiff = await diff({
-		sourceQuery,
-		targetQuery: query,
-		sourceRootRef: iedRef,
-		diffPolicy: params.diffPolicy,
-		placeholderLineages: params.placeholderLineages,
-	})
-	const communication = description.communicationDiff
-	const placement = withCompanion({
-		instanceDiff: withRenewals({
-			instanceDiff: withoutLeftOut({ instanceDiff: iedDiff, leaveOut: description.leaveOut }),
-			renewals: description.renewals,
-		}),
-		iedRef,
-		companion:
-			communication &&
-			withoutIdentityCollisions(communication, {
-				renamed: description.claim.proposal !== description.claim.sourceName,
-			}),
-	})
-	const built = await buildReportInstance(query, {
-		instanceDiff: placement,
-		instance: undefined,
-		sourceQuery,
-		sourceRef: iedRef,
-	})
-	const named = await withKeyTaken(query, { reportInstance: built, description, anchor })
-	const reportInstance = await withNameClaim(query, {
-		reportInstance: { ...named, groups: [...named.groups, ...description.groups] },
-		sourceQuery,
-		iedRef,
-		anchor,
-		collisions: params.collisions,
-		placementIdentity: policy.placementIdentity,
-		claim: description.claim,
-	})
+	const reportInstance = await reportIedCopyInstance(query, { ...params, description })
 	const report = assembleReport({ instances: [reportInstance], templateRoots: [reportInstance] })
 	const waits = reportInstance.groups.some((group) => group.requiresDecision === 'name-taken')
 	return {
@@ -194,4 +162,55 @@ function uncollidedNode(params: { node: DiffNode; own: { renamed: boolean } }): 
 		...(produced ? rest : node),
 		children: node.children.map((child) => uncollidedNode({ node: child, own })),
 	}
+}
+
+/**
+ * The report instance of the copy of one IED, from its description: the IED whole under the name it takes (its group tells
+ * the name the project holds, when it does), the connections it adds as companions of its group, the identifiers it renews
+ * as attribute changes. The groups of references the description carries come with it.
+ */
+// dialecte-allow duplicate-read: the instance of one IED of a set, the part of `reportIedCopy` the Bay copy reuses per IED
+export async function reportIedCopyInstance(
+	query: Core.Query<Config>,
+	params: ReportIedCopyInstanceParams,
+): Promise<ReportInstance> {
+	const { sourceQuery, iedRef, anchor, description } = params
+	const policy = scenarioPolicy({ scenario: 'copy' })
+	const iedDiff = await diff({
+		sourceQuery,
+		targetQuery: query,
+		sourceRootRef: iedRef,
+		diffPolicy: params.diffPolicy,
+		placeholderLineages: params.placeholderLineages,
+	})
+	const communication = description.communicationDiff
+	const placement = withCompanion({
+		instanceDiff: withRenewals({
+			instanceDiff: withoutLeftOut({ instanceDiff: iedDiff, leaveOut: description.leaveOut }),
+			renewals: description.renewals,
+		}),
+		iedRef,
+		companion:
+			communication &&
+			withoutIdentityCollisions(communication, {
+				renamed: description.claim.proposal !== description.claim.sourceName,
+			}),
+	})
+	const built = await buildReportInstance(query, {
+		instanceDiff: placement,
+		instance: undefined,
+		sourceQuery,
+		sourceRef: iedRef,
+	})
+	const named = await withKeyTaken(query, { reportInstance: built, description, anchor })
+	const reportInstance = await withNameClaim(query, {
+		reportInstance: { ...named, groups: [...named.groups, ...description.groups] },
+		sourceQuery,
+		iedRef,
+		anchor,
+		collisions: params.collisions,
+		placementIdentity: policy.placementIdentity,
+		claim: description.claim,
+	})
+	return reportInstance
 }

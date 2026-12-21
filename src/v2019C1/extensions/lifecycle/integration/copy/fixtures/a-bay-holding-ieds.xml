@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- S1/VL1 holds B1 and B2, VL2 holds nothing. B1's logical nodes are bound to PA, PB (each alone in B1: full) and SH (SH
+     also serves a logical node of B2: shared); PZ serves none. PA publishes the GOOSE gcbA (appID GA), listing PB, and
+     subscribes to PX's gcbX; PB publishes gcbB (appID GA_1, taken by the numbering of GA) and subscribes to gcbA and to gcbX.
+     PX is outside the Bay. PA and PB sit on the subnetwork N1 with an address each, PA's logical device is named L and PB's
+     L_1; PB lists its own project's file and another project's; the Header names the project. ln-a is specified on PA. -->
+<SCL xmlns="http://www.iec.ch/61850/2003/SCL" xmlns:dev="http://dialecte.dev/XML/DEV" xmlns:eIEC61850-6-100="http://www.iec.ch/61850/2019/SCL/6-100" release="5" revision="C" version="2007" dev:db-id="project" eIEC61850-6-100:release="1" eIEC61850-6-100:revision="C" eIEC61850-6-100:version="2019">
+    <Header id="project" fileType="SCD" uuid="a0000000-0000-4000-8000-000000000100" version="1" revision="A" dev:db-id="header"/>
+    <Substation name="S1" dev:db-id="s1">
+        <VoltageLevel name="VL1" dev:db-id="vl1">
+            <Bay name="B1" dev:db-id="b1">
+                <LNode iedName="PA" ldInst="LD0" lnClass="GGIO" lnInst="1" lnUuid="pa-ln" uuid="ln-a" dev:db-id="ln-a">
+                    <Private type="eIEC61850-6-100" dev:db-id="ln-a-private">
+                        <eIEC61850-6-100:LNodeSpecNaming sIedName="PA" sLdInst="LD0" sLnClass="GGIO" sLnInst="1" dev:db-id="ln-a-naming"/>
+                    </Private>
+                </LNode>
+                <LNode iedName="PB" ldInst="LD0" lnClass="GGIO" lnInst="1" lnUuid="pb-ln" uuid="ln-b" dev:db-id="ln-b"/>
+                <LNode iedName="SH" ldInst="LD0" lnClass="GGIO" lnInst="1" lnUuid="sh-ln" uuid="ln-sh1" dev:db-id="ln-sh1"/>
+            </Bay>
+            <Bay name="B2" dev:db-id="b2">
+                <LNode iedName="SH" ldInst="LD0" lnClass="GGIO" lnInst="2" lnUuid="sh-ln2" uuid="ln-sh2" dev:db-id="ln-sh2"/>
+            </Bay>
+        </VoltageLevel>
+        <VoltageLevel name="VL2" dev:db-id="vl2"/>
+    </Substation>
+    <Communication dev:db-id="communication">
+        <SubNetwork name="N1" type="8-MMS" dev:db-id="n1">
+            <ConnectedAP iedName="PA" apName="AP1" apUuid="pa-ap" dev:db-id="pa-cap"><Address dev:db-id="pa-addr"><P type="IP" dev:db-id="pa-ip">10.0.0.1</P></Address></ConnectedAP>
+            <ConnectedAP iedName="PB" apName="AP1" apUuid="pb-ap" dev:db-id="pb-cap"><Address dev:db-id="pb-addr"><P type="IP" dev:db-id="pb-ip">10.0.0.2</P></Address></ConnectedAP>
+        </SubNetwork>
+    </Communication>
+    <IED name="PA" dev:db-id="pa">
+        <AccessPoint name="AP1" uuid="pa-ap" dev:db-id="pa-ap1">
+            <Server dev:db-id="pa-server">
+                <Authentication dev:db-id="pa-authentication"/>
+                <LDevice inst="LD0" ldName="L" dev:db-id="pa-ld0">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="pa-lln0"><DataSet name="DS" dev:db-id="pa-ds"><FCDA ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" fc="ST" lnUuid="pa-ln"/></DataSet><GSEControl name="gcbA" appID="GA" confRev="1" datSet="DS" dev:db-id="pa-gcbA"><IEDName apRef="AP1">PB</IEDName></GSEControl></LN0>
+                    <LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="pa-ln" dev:db-id="pa-ln"><Inputs dev:db-id="pa-inputs"><ExtRef intAddr="in1" iedName="PX" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcbX" dev:db-id="pa-in1"/></Inputs></LN>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <IED name="PB" dev:db-id="pb">
+        <AccessPoint name="AP1" uuid="pb-ap" dev:db-id="pb-ap1">
+            <Server dev:db-id="pb-server">
+                <Authentication dev:db-id="pb-authentication"/>
+                <LDevice inst="LD0" ldName="L_1" dev:db-id="pb-ld0">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="pb-lln0"><DataSet name="DS" dev:db-id="pb-ds"><FCDA ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" fc="ST" lnUuid="pb-ln"/></DataSet><GSEControl name="gcbB" appID="GA_1" confRev="1" datSet="DS" dev:db-id="pb-gcbB"></GSEControl></LN0>
+                    <LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="pb-ln" dev:db-id="pb-ln"><Inputs dev:db-id="pb-inputs"><ExtRef intAddr="in1" iedName="PA" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcbA" dev:db-id="pb-in1"/><ExtRef intAddr="in2" iedName="PX" ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" serviceType="GOOSE" srcLDInst="LD0" srcLNClass="LLN0" srcCBName="gcbX" dev:db-id="pb-in2"/></Inputs></LN>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+        <MinRequestedSCDFiles dev:db-id="pb-min">
+            <MinRequestedSCDFile fileType="SCD" fileName="project" fileUuid="a0000000-0000-4000-8000-000000000100" version="1" revision="A" dev:db-id="pb-min-own"/>
+            <MinRequestedSCDFile fileType="SCD" fileName="another" fileUuid="a0000000-0000-4000-8000-000000000200" version="1" revision="A" dev:db-id="pb-min-other"/>
+        </MinRequestedSCDFiles>
+    </IED>
+    <IED name="PX" dev:db-id="px">
+        <AccessPoint name="AP1" dev:db-id="px-ap1">
+            <Server dev:db-id="px-server">
+                <Authentication dev:db-id="px-authentication"/>
+                <LDevice inst="LD0" dev:db-id="px-ld0">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="px-lln0"><DataSet name="DS" dev:db-id="px-ds"><FCDA ldInst="LD0" prefix="" lnClass="GGIO" lnInst="1" doName="Ind" daName="stVal" fc="ST" lnUuid="px-ln"/></DataSet><GSEControl name="gcbX" appID="GX" confRev="1" datSet="DS" dev:db-id="px-gcbX"></GSEControl></LN0>
+                    <LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="px-ln" dev:db-id="px-ln"></LN>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <IED name="SH" dev:db-id="sh">
+        <AccessPoint name="AP1" dev:db-id="sh-ap1">
+            <Server dev:db-id="sh-server">
+                <Authentication dev:db-id="sh-authentication"/>
+                <LDevice inst="LD0" dev:db-id="sh-ld0">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="sh-lln0"></LN0>
+                    <LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="sh-ln" dev:db-id="sh-ln"></LN>
+                    <LN lnClass="GGIO" inst="2" prefix="" lnType="GGIO_T" uuid="sh-ln2" dev:db-id="sh-ln2"></LN>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <IED name="PZ" dev:db-id="pz">
+        <AccessPoint name="AP1" dev:db-id="pz-ap1">
+            <Server dev:db-id="pz-server">
+                <Authentication dev:db-id="pz-authentication"/>
+                <LDevice inst="LD0" dev:db-id="pz-ld0">
+                    <LN0 lnClass="LLN0" inst="" lnType="LLN0_T" dev:db-id="pz-lln0"></LN0>
+                    <LN lnClass="GGIO" inst="1" prefix="" lnType="GGIO_T" uuid="pz-ln" dev:db-id="pz-ln"></LN>
+                </LDevice>
+            </Server>
+        </AccessPoint>
+    </IED>
+    <DataTypeTemplates dev:db-id="templates">
+        <LNodeType id="LLN0_T" lnClass="LLN0" dev:db-id="lln0-type">
+            <DO name="Beh" type="ENS_T" dev:db-id="lln0-beh"/>
+        </LNodeType>
+        <LNodeType id="GGIO_T" lnClass="GGIO" dev:db-id="ggio-type">
+            <DO name="Beh" type="ENS_T" dev:db-id="ggio-beh"/>
+            <DO name="Ind" type="SPS_T" dev:db-id="ggio-ind"/>
+        </LNodeType>
+        <DOType id="ENS_T" cdc="ENS" dev:db-id="ens-type">
+            <DA name="stVal" bType="INT32" fc="ST" dev:db-id="ens-stval"/>
+        </DOType>
+        <DOType id="SPS_T" cdc="SPS" dev:db-id="sps-type">
+            <DA name="stVal" bType="BOOLEAN" fc="ST" dev:db-id="sps-stval"/>
+        </DOType>
+    </DataTypeTemplates>
+</SCL>

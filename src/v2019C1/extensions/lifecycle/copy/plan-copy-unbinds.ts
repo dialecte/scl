@@ -10,18 +10,25 @@ import type { CopyUnbind, CopyWrite, PlanCopyUnbindsParams } from './copy.types'
 import type { AnyTreeRecord } from '@dialecte/core'
 
 /**
- * The LNodes of a copy released from the IED that does not travel with it, as a plan the report lists and the apply
+ * The LNodes of a copy released from the IED that does not travel with it (`travellingIeds`: those of an IED that does stay bound), as a plan the report lists and the apply
  * writes: a bound LNode unassigned (`iedName` `None`, `ldInst` and `lnUuid` removed, its prefix, class and instance as
  * its `LNodeSpecNaming` gives them — what the commit would complete them with), the specification IED its
  * `LNodeSpecNaming` names removed (its logical device kept), and the references of its implementation it holds cleared
  * (path, uuid and companions together). Pure: read from the source trees the copy is made of, in document order.
  */
 export function planCopyUnbinds(params: PlanCopyUnbindsParams): CopyUnbind[] {
-	return params.trees.flatMap(collectLNodes).flatMap(planLNodeUnbind)
+	const travelling = params.travellingIeds ?? new Set<string>()
+	return params.trees
+		.flatMap(collectLNodes)
+		.flatMap((lnode) => planLNodeUnbind({ lnode, travelling }))
 }
 
 /** The plan of one LNode: none when it is bound to nothing, specified on no IED and implements nothing. */
-function planLNodeUnbind(lnode: AnyTreeRecord): CopyUnbind[] {
+function planLNodeUnbind(params: {
+	lnode: AnyTreeRecord
+	travelling: ReadonlySet<string>
+}): CopyUnbind[] {
+	const { lnode, travelling } = params
 	const held = descendantsOf(lnode)
 	const specNaming = held.find((record) => record.tagName === 'LNodeSpecNaming')
 	const lnodeAttributes = readAttributes({ record: lnode, defaults: 'none' })
@@ -29,6 +36,11 @@ function planLNodeUnbind(lnode: AnyTreeRecord): CopyUnbind[] {
 		? readAttributes({ record: specNaming, defaults: 'none' })
 		: undefined
 	const bound = isAssignedToIed({ iedName: lnodeAttributes.iedName })
+	// an LNode of an IED that travels with the copy stays bound: the copy of the IED takes it over
+	const tiedTo = bound
+		? lnodeAttributes.iedName
+		: specifiedAttributes?.[SPECIFIED_IED_NAME_ATTRIBUTE]
+	if (tiedTo && travelling.has(tiedTo)) return []
 	const references = held.flatMap(releasedImplementation)
 	const specifiedOnAnIed = Boolean(specifiedAttributes?.[SPECIFIED_IED_NAME_ATTRIBUTE])
 	if (!bound && !specifiedOnAnIed && references.length === 0) return []

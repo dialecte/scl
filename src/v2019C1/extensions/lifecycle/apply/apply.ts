@@ -281,7 +281,8 @@ async function applySsd(
 			report,
 			decisions,
 			decisionMappings: target.resolution?.mappings,
-			keepNameTypesFrom: target.resolution?.keepNameTypesFrom,
+			resolution: target.resolution,
+			placeholderLineages,
 		})
 	}
 	// resolved, and refused, before anything is staged
