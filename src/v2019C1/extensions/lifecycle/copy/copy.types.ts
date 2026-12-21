@@ -54,6 +54,11 @@ export type CopyUnbind = {
 export type PlanCopyUnbindsParams = {
 	/** The source trees the copy is made of, as the source holds them: the copied root, or the Application and its functions. */
 	trees: readonly AnyTreeRecord[]
+	/**
+	 * The IEDs (by name, as the LNodes name them) that travel with the copy: an LNode bound to one of them, or specified on
+	 * one, is left bound (the apply repoints it to the IED's copy). Absent: none travels, every bound LNode is released.
+	 */
+	travellingIeds?: ReadonlySet<string>
 }
 
 export type WriteCopyUnbindsParams = {
@@ -195,4 +200,13 @@ export type CopyMappingScopeParams = {
 	anchor: Scl.Ref<Scl.ElementsOf>
 	/** Where each copied function lands when its level has a row, by its record id. */
 	functionLandings?: ReadonlyMap<string, Scl.Ref<Scl.ElementsOf>>
+}
+
+/**
+ * The ssd target of a copy of a Bay, narrowed: the contract keeps its ssd arm wide (a Bay, a level or a Substation, any
+ * scenario), `isBayCopyInput` tells this one apart at the copy router.
+ */
+export type BayCopyInput = Extract<LifecycleTarget, { verb: 'ssd' }> & {
+	scenario: 'copy'
+	ref: Scl.Ref<'Bay'>
 }

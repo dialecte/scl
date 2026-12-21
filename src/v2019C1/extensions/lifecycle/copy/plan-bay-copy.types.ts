@@ -19,4 +19,6 @@ export type BayCopyScope = {
 	writtenWithBayIds: ReadonlySet<string>
 	/** The roles an Application of the Bay names (record ids): the only roles the copy creates when the target holds none. */
 	applicationRoleIds: ReadonlySet<string>
+	/** The IEDs the copy carries with the Bay, as the consumer named them, each checked fully assigned to the Bay, in the order named. */
+	copiedIeds: readonly { ref: Scl.Ref<'IED'>; name: string }[]
 }

@@ -51,7 +51,8 @@ export async function readCopyRegistrations(
 	)
 	const holders = bound.flatMap(function nodeOf(reference) {
 		const node = sourceSection.implementations.get(reference.holder.id ?? '')
-		return node ? [{ reference, node }] : []
+		// IEDs copied as one set share a plan: each reads the references its own IED holds
+		return node && node.ied.id === params.ref.id ? [{ reference, node }] : []
 	})
 	const byBlock = new Map<string, { block: ControlBlockNode; inputs: IedNode<'ExtRef'>[] }>()
 	const blockOfInput = new Map<string, ControlBlockNode>()

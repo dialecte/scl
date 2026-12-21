@@ -16,7 +16,8 @@ import type * as Core from '@dialecte/core'
 
 /**
  * What copying an IED writes, planned before anything is written: its name, the references it carries to other IEDs and
- * what is done with each. The report and the apply read the same plan.
+ * what is done with each. The report and the apply read the same plan. IEDs copied as one set (`alsoRoots`) are one
+ * closure: a reference between two of them is `inside`.
  */
 export async function planIedCopy(
 	query: Core.Query<Config>,
@@ -27,7 +28,10 @@ export async function planIedCopy(
 		params.claim ??
 		(await readIedNameClaims(query, { sourceQuery, anchor, ieds: [{ iedRef: ref }] }))[0]
 	const references = await planReferences({
-		roots: [{ ref, depth: 'whole' }],
+		roots: [ref, ...(params.alsoRoots ?? [])].map((root) => ({
+			ref: root,
+			depth: 'whole' as const,
+		})),
 		sourceQuery,
 		destinationQuery: query,
 		policy: copyReferencePolicy({ kept: keptFamilies(decisions) }),

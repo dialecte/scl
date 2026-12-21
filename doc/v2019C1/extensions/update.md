@@ -677,11 +677,21 @@ nothing by `templateUuid`, and the report carries no `templateInstances`.
 - **Outside references**: the families of `asd` / `fsd` above, with the `ssd` defaults. `terminal-node` covers the
   `Terminal` and the `NeutralPoint` naming a node of another Bay; Drop (skip) writes none of them, the equipment stays.
   `source-signal` and `control-signal` are dropped by default.
-- **LNodes** are released from their IED (`unbinds`): no IED travels with a Bay copy.
+- **LNodes** are released from their IED (`unbinds`), unless the IED travels with the Bay (`copiedIeds`, below).
+- **IEDs** travel when named in `copiedIeds` (`Scl.Ref<'IED'>[]`, absent: none): only an IED the Bay alone uses
+  (`full` in `query.lifecycle.boundIeds({ scopeRef: bay })`). The IEDs are copied as one set through the IED copy
+  (named first, connections beside the original's without their addresses, `appID` / `smvID` / `ldName` renewed and
+  distinct across the set, no subscriber registered): a reference between two of them is kept and follows the copies,
+  those leaving the set are two groups (`outside-references:input`, `outside-references:output`) for the whole set. The
+  copied LNodes bound to a picked IED are bound to its copy (`iedName`, `sIedName`, `lnUuid`); the report lists one IED
+  group per IED; an IED group the consumer skips is left out of the set (its LNodes are released). Name collisions of the
+  carried IEDs are not offered here: each takes the next free name. A named IED the Bay shares with another Bay is refused (`reason: 'ied-shared'`), one it does not use
+  (`reason: 'ied-not-bound'`), both `{ option: 'copiedIeds', value: <the IED's id> }`.
 - **Refused** with `OPTION_NOT_AVAILABLE` (`reason: 'copy-not-offered'`): a root other than a `Bay`
   (`{ option: 'ref', value: <its tag> }`); a source document that is not an SCD or an SSD (`{ option: 'source', value }`);
   a target that is an ICD, IID, CID or ISD (`{ option: 'target', value }`); from another document, a decision leaving
-  out a function the Bay's applications compose (`{ option: 'leave-out', value: 'Function', sourceId }`). A parent
+  out a function the Bay's applications compose (`{ option: 'leave-out', value: 'Function', sourceId }`); a named IED not
+  fully assigned to the Bay (`ied-shared`, `ied-not-bound`, above). A parent
   other than a `VoltageLevel` is refused with `INVALID_PARENT_CHILD`.
 
 ```ts

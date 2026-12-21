@@ -10,7 +10,11 @@ import {
 } from '@/v2019C1/extensions/lifecycle/layers/topology'
 
 import type { CopyLanding, ResolveCopyLandingParams } from './copy.types'
-import type { ResolveSourceLandingParams, SourceLandingRows } from './resolve-copy-landing.types'
+import type {
+	LandOutsideFunctionsParams,
+	ResolveSourceLandingParams,
+	SourceLandingRows,
+} from './resolve-copy-landing.types'
 import type { Scl } from '@/v2019C1/config'
 import type { TopologyStructuralTag } from '@/v2019C1/constants'
 import type { SourceLevel } from '@/v2019C1/extensions/lifecycle/layers/topology'
@@ -102,4 +106,20 @@ function leaveStandInsOut(params: {
 	})
 	const hungFrom = new Set(kept.flatMap((level) => level.aboveIds))
 	return kept.filter((level) => level.primaryIds.length > 0 || hungFrom.has(level.sourceRef.id))
+}
+
+/**
+ * Where each function a Bay copy composes from outside the Bay lands: where the row of its level says, else on the anchor
+ * (the level the Bay is pasted under), the source level of the Bay itself having no row. Never in the copied Bay, which
+ * receives what the Bay holds.
+ */
+export function landOutsideFunctions(
+	params: LandOutsideFunctionsParams,
+): ReadonlyMap<string, Scl.Ref<TopologyStructuralTag>> {
+	const { functionLandings, outsideFunctionRefs, anchor } = params
+	const landed = new Map(functionLandings)
+	for (const functionRef of outsideFunctionRefs) {
+		if (functionRef.id && !landed.has(functionRef.id)) landed.set(functionRef.id, anchor)
+	}
+	return landed
 }

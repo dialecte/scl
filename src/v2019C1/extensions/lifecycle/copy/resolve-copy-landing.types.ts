@@ -26,3 +26,12 @@ export type ResolveSourceLandingParams = {
 export type SourceLandingRows = {
 	levels: PlacementLevel[]
 }
+
+export type LandOutsideFunctionsParams = {
+	/** Where each function lands by its source level's row, by its record id. */
+	functionLandings: ReadonlyMap<string, Scl.Ref<TopologyStructuralTag>>
+	/** The functions the copied Bay composes from outside it. */
+	outsideFunctionRefs: readonly Scl.Ref<Scl.ElementsOf>[]
+	/** The level the Bay copy is pasted under: where a function of a level without a row lands. */
+	anchor: Scl.Ref<TopologyStructuralTag>
+}

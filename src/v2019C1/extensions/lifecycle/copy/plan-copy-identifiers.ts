@@ -26,11 +26,17 @@ export async function planCopyIdentifiers(
 		destinationSection: IedSection
 		iedId: string
 		rename: { from: string; to: string }
+		/** The values the copies of the same set renewed before this one: taken too, so no two copies end alike. */
+		alsoTaken?: readonly RenewedElement[]
 	},
 ): Promise<RenewedElement[]> {
 	const { sourceSection, destinationSection, iedId, rename } = params
 	const copied = identifiersOf({ section: sourceSection }).filter(({ ied }) => ied === iedId)
-	const taken = await takenValues(query, { destinationSection })
+	const taken: Record<RenewedAttribute, ReadonlySet<string>> = await takenValues(query, {
+		destinationSection,
+	})
+	for (const { attribute, renewed } of params.alsoTaken ?? [])
+		taken[attribute] = new Set([...taken[attribute], renewed])
 	const tagNameOf = new Map(copied.map(({ id, tagName }) => [id, tagName] as const))
 	const deviceInstances = new Set(instancesOf({ section: sourceSection, iedId }))
 	return renewIdentifiers({ identifiers: copied, rename, taken, deviceInstances }).map(

@@ -45,7 +45,10 @@ export async function describeCopy(
 	// a satellite held inside a root is read with it
 	const inRoots = new Set(read.filter((tree) => rootIds.has(tree.id)).flatMap(idsOf))
 	const trees = read.filter((tree) => rootIds.has(tree.id) || !inRoots.has(tree.id))
-	const unbinds = planCopyUnbinds({ trees: trees.filter((tree) => rootIds.has(tree.id)) })
+	const unbinds = planCopyUnbinds({
+		trees: trees.filter((tree) => rootIds.has(tree.id)),
+		travellingIeds: new Set((bayCopyScope?.copiedIeds ?? []).map(({ name }) => name)),
+	})
 	// where the content of each level row lands, as the report lists it: the one answer the refusals and the keys read
 	const landingOf = createLandingOf({ landings: listLevelLandings({ report }) })
 	const refusals = await listCopyRefusals({ query, sourceQuery, trees, unbinds, anchor, landingOf })

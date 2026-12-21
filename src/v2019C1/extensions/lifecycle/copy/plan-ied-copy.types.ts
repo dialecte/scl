@@ -8,6 +8,8 @@ export type PlanIedCopyParams = {
 	/** The document the IED is read from. */
 	sourceQuery: Core.Query<Config>
 	ref: Scl.Ref<'IED'>
+	/** The other IEDs copied with `ref` as one set: one closure over all of them. */
+	alsoRoots?: readonly Scl.Ref<'IED'>[]
 	anchor: Scl.Ref<'SCL'>
 	/** The consumer's decisions on the groups of references (`outside-references:<family>`); absent: every group dropped. */
 	decisions?: DecisionMap
