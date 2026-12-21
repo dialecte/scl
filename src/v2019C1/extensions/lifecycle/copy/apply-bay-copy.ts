@@ -6,7 +6,7 @@ import { droppedFamilies } from './plan-copy-references'
 import { planCopyUnbinds } from './plan-copy-unbinds'
 import { readCopySource } from './read-copy-source'
 import { readCopyTrees } from './read-copy-trees'
-import { resolveSourceLanding } from './resolve-copy-landing'
+import { landOutsideFunctions, resolveSourceLanding } from './resolve-copy-landing'
 import { writeCopyReferences } from './write-copy-references'
 import { writeCopyUnbinds } from './write-copy-unbinds'
 
@@ -92,11 +92,17 @@ export async function applyBayCopy(
 		decisionMappings,
 	})
 	assertPlacementDecided({ placementLevels: landing.levels, operation: 'apply (ssd, copy)' })
+	// a function of a level without a row lands on the anchor, never under the Bay copy the Applications are placed under
+	const functionLandings = landOutsideFunctions({
+		functionLandings: landing.functionLandings,
+		outsideFunctionRefs,
+		anchor: anchor as Scl.Ref<TopologyStructuralTag>,
+	})
 	const copy = sameDocument
 		? copyMappingScope({
 				rootIds: [bayRef.id, ...outsideFunctionRefs.map((ref) => ref.id)],
 				anchor,
-				functionLandings: landing.functionLandings,
+				functionLandings,
 			})
 		: undefined
 	const categoryMappings = await resolveCategoryMappings(tx, {
@@ -167,7 +173,7 @@ export async function applyBayCopy(
 			alreadyPlaced: placedByApplications,
 			copy: {
 				placeUnder: bayMapping.target as Scl.Ref<TopologyStructuralTag>,
-				functionLandings: landing.functionLandings,
+				functionLandings,
 				sameDocument,
 			},
 		})
@@ -182,7 +188,7 @@ export async function applyBayCopy(
 	// each function composed outside the Bay is named under the level its row lands it
 	const outsidePlaced = outsideFunctionRefs.flatMap(function placedOf(ref) {
 		const target = placedByApplications.get(ref.id)
-		return target ? [{ ref, target, parent: landing.functionLandings.get(ref.id) ?? anchor }] : []
+		return target ? [{ ref, target, parent: functionLandings.get(ref.id) ?? anchor }] : []
 	})
 
 	// each function the Bay holds that no Application composes keeps the categories classifying it and joins the roles
